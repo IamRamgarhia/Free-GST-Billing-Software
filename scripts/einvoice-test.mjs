@@ -155,6 +155,9 @@ console.log('\n[#111] Reverse charge, SEZ and export');
   eq(sezTermsDoc.errors, ['It charges GST, but it is marked as under LUT (without payment of tax), in the LUT tick or its terms. Tick LUT on the invoice, or take the LUT wording out of its terms.'], 'SEZ "under LUT" in the terms but charging GST is refused');
   const sezPaid = buildEInvoice(makeBill({ items, client: sezClient }));
   eq([sezPaid.doc.TranDtls.SupTyp, sezPaid.doc.ValDtls.IgstVal], ['SEZWP', 4500.1], 'SEZ with payment: SEZWP, IGST');
+  // v1.10.88 - a deemed export is DEXP in the IRP schema (it was sent as B2B).
+  const deemed = buildEInvoice(makeBill({ items, client: { ...MH_BUYER, isDeemedExport: true } }));
+  eq([deemed.errors, deemed.doc.TranDtls.SupTyp, deemed.doc.TranDtls.IgstOnIntra], [[], 'DEXP', 'N'], 'deemed export: DEXP');
 
   const abroad = { name: 'Lanka Books Ltd', address: '22 Galle Road', city: 'Colombo', country: 'Sri Lanka' };
   const exp = makeBill({ items: [{ ...items[0], taxPercent: 0 }], client: abroad, opts: { isLUT: true } });

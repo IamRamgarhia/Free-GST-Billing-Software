@@ -74,8 +74,11 @@ const isExport = (data) => {
   return (data?.profile?.country || 'India') === 'India' && !!country && country !== 'India'
     && !getStateCode(clean(data?.details?.placeOfSupply)) && data?.totals?.isInterstate !== false;
 };
+// v1.10.88 - a deemed export (the client's "Deemed export" tick) is DEXP in the
+// IRP schema, as it is DE in GSTR-1; it went to the IRP as B2B.
 export const einvoiceSupplyType = (data) => {
   if (isExport(data)) return isLut(data) ? 'EXPWOP' : 'EXPWP';
+  if (data?.client?.isDeemedExport) return 'DEXP';
   if (data?.client?.isSEZ) return isLut(data) ? 'SEZWOP' : 'SEZWP';
   return 'B2B';
 };

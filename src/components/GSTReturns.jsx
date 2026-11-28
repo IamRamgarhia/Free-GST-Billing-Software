@@ -3,14 +3,15 @@ import { FileText, Download, Upload, ExternalLink, CheckCircle, ChevronDown, Che
 import { getAllBills, getAllExpenses, getAllPurchases, getProfile, getEnabledModules, getAllDebitNotes } from '../store';
 import { purchaseReturnsTax, netItc, rcmInward, splitRcmItc } from '../utils/debitNotes';
 import { purchaseLineTax } from '../utils/purchaseOrders';
-import { hsnTable, stripEmpty, lineTreatment, nilTable, expTable, exportNote, b2bInvType, docIssueSummary, docIssueDetails, cleanGstin, gstinFormatOk, hsnSplitFrom, hsnSummary, mergeHsnRows, hsnRowValue, hsnCsvRow, HSN_CSV_HEADERS, gstr1Workbook, billIsInterstate, billSplit, isExportBill, hsnSign, ecoSummary } from '../utils/gstr1Json';
-import { formatCurrency, INVOICE_TYPES, getStateCode, formatDateGST, getFilingPeriod, getFYOptions, belongsToProfile, toCsvLine, isCancelledBill, b2clThreshold, GST_PORTAL_RATES, setOffITC, placeOfSupplyLabel, countsAsSales, parseLocalDate, isModuleEnabled, gstinChecksumOk } from '../utils';
+import { docIssueSummary, cleanGstin, gstinFormatOk, cleanHsn, hsnFormatOk, hsnSplitFrom, hsnSummary, mergeHsnRows, hsnRowValue, hsnCsvRow, HSN_CSV_HEADERS, gstr1Workbook, billIsInterstate, billSplit, isExportBill, ecoSummary } from '../utils/gstr1Json';
+import { formatCurrency, INVOICE_TYPES, getStateCode, formatDateGST, getFilingPeriod, getFYOptions, belongsToProfile, toCsvLine, isCancelledBill, GST_PORTAL_RATES, setOffITC, placeOfSupplyLabel, countsAsSales, parseLocalDate, isModuleEnabled, gstinChecksumOk } from '../utils';
 import { toast } from './Toast';
 import { buildXlsxMulti } from '../utils/xlsx';
 import HelpButton from './HelpButton';
 import PageHeader, { BarButton } from './PageHeader';
 import { billInInr } from '../utils/fx';
 import { zeroRatedTotals, withoutZeroRated } from '../utils/lut';
+import { buildGstr1Json, gstr1Groups, nilRowsOf, exportWopay, billIsIntraUT, shortValueDocs } from '../utils/gstr1Build';
 // v1.10.86 - (#175) a "2B only" row opens a purchase bill filled in from 2B.
 import { purchaseFromTwoB, putTwoBDraft, keepTwoBFile, keptTwoBFile, wantsBackToTwoB, clearBackToTwoB, twoBNoteCount } from '../utils/gstr2bBill';
 
@@ -84,13 +85,7 @@ function readFilingStatus(key) {
 
 // billSplit, billIsInterstate and isExportBill live in utils/gstr1Json.js so
 // the HSN summary (Table 12) can be tested; see v1.10.84 (#166) there.
-// v1.10.83 - SEZ "without payment" (SEWOP) only when the invoice charged no
-// tax. The LUT tick, or LUT words in the terms (old invoices; the export terms
-// preset has them), cannot make an invoice that charged IGST into SEWOP.
-// einvoice.js isLut uses the same rule.
-const TAX_KEYS = ['igst', 'cgst', 'sgst', 'utgst', 'rcmTaxIgst', 'rcmTaxCgst', 'rcmTaxSgst', 'rcmTaxUtgst'];
-const billIsLut = (bill) => (!!bill?.data?.invoiceOptions?.isLUT || /\bLUT\b|Letter of Undertaking/i.test(bill?.data?.customTerms || ''))
-  && !TAX_KEYS.some((k) => Number(bill?.data?.totals?.[k]) > 0);
+// billIsLut, exportWopay and the GSTR-1 JSON builder live in utils/gstr1Build.js (v1.10.88).
 
 function getTaxableAmount(totals) {
   return totals?.taxableAmount ?? ((totals?.subtotal || 0) - (totals?.totalDiscount || 0));
@@ -669,14 +664,9 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
     [expenses, filterMode, fyFilter, quarterFilter, monthFilter, yearFilter]);
 
   // ========== Classification ==========
-  const creditNotes = filteredBills.filter(b => (b.invoiceType || 'tax-invoice') === 'credit-note');
-  const regularBills = filteredBills.filter(b => (b.invoiceType || 'tax-invoice') !== 'credit-note');
-  // v1.10.66 (#61) - exports (isExportBill, utils/gstr1Json.js) stay in
-  // regularBills, so the HSN and document summaries still include them.
-  const exportBills = regularBills.filter(isExportBill);
-  // v1.10.84 - an export is without payment (WOPAY) when it charged no IGST
-  // under a LUT: the zero-rated totals, or the LUT tick / LUT words with no tax.
-  const exportWopay = (bill) => !!bill.data?.totals?.lutZeroRated || billIsLut(bill);
+  // v1.10.88 - one grouping (utils/gstr1Build.js) for the screen, the CSV files
+  // and the JSON, so a bill is always in the same table.
+  const { creditNotes, exportBills, b2bRegular, b2cRegular, b2cLarge, b2cSmall } = gstr1Groups(filteredBills);
   // v1.10.83 - GSTR-1 Table 6A, in rupees (each invoice at its own rate). WPAY
   // = with payment of IGST, WOPAY = without (under a LUT).
   const exportRows = [...exportBills, ...noRateBills.filter(isExportBill)].map(b => {
@@ -690,46 +680,11 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
       value: t.total || 0, taxable: getTaxableAmount(t), igst: t.igst || 0, cess: t.cess || 0, missing: !!b.fxMissing,
     };
   });
-  const b2bRegular = regularBills.filter(b => b.data?.client?.gstin && !isExportBill(b));
-  const b2cRegular = regularBills.filter(b => !b.data?.client?.gstin && !isExportBill(b));
-  const b2cLarge = b2cRegular.filter(b => {
-    const isInter = billIsInterstate(b);
-    return isInter && (b.totalAmount || 0) > b2clThreshold(b.invoiceDate);
-  });
-  const b2cSmall = b2cRegular.filter(b => {
-    const isInter = billIsInterstate(b);
-    return !(isInter && (b.totalAmount || 0) > b2clThreshold(b.invoiceDate));
-  });
 
-  // v1.10.31 — Helper: is this bill intra-UT (business + client in same Union
-  // Territory without legislature)? Value comes from computeInvoiceTotals'
-  // `totals.isIntraUT` when available; falls back to state-code inspection
-  // for legacy bills computed before that flag existed.
-  const billIsIntraUT = (bill) => {
-    if (bill?.data?.totals?.isIntraUT) return true;
-    return false; // Legacy bills default to false — will treat as SGST which is safe
-  };
-
-  // v1.10.84 - each line's GST treatment (gstr1Json.lineTreatment): taxable
-  // lines go in B2B / B2C / exports as before; nil-rated, exempt and non-GST
-  // lines (0% lines, and bills of supply) go in Table 8 and GSTR-3B 3.1(c) /
-  // 3.1(e) instead. Bills of supply were in no table at all before.
-  const treatmentOf = (bill, item) => lineTreatment({
-    invoiceType: bill.invoiceType || 'tax-invoice', isExport: isExportBill(bill),
-    taxPercent: item.taxPercent, gstTreatment: item.gstTreatment,
-  });
-  const taxableLine = (bill) => (item) => treatmentOf(bill, item) === 'taxable';
+  // v1.10.84 - nil-rated, exempt and non-GST lines (0% lines, and bills of
+  // supply) go in Table 8 and GSTR-3B 3.1(c) / 3.1(e) (utils/gstr1Build.js).
   const supplyBills = allFilteredBills.filter(b => b.invoiceType === 'bill-of-supply' && !b.fxMissing);
-  const nilRows = [...filteredBills, ...supplyBills].flatMap(bill => (bill.data?.items || []).map(item => {
-    const treatment = treatmentOf(bill, item);
-    if (treatment === 'taxable') return null;
-    const isInter = billIsInterstate(bill);
-    const split = billSplit(bill, item, isInter, !!bill.data?.taxInclusive, billIsIntraUT(bill));
-    return {
-      interstate: isInter, b2b: !!bill.data?.client?.gstin, treatment,
-      txval: hsnSign(bill) * split.taxable, onTaxInvoice: bill.invoiceType !== 'bill-of-supply',
-    };
-  }).filter(Boolean));
+  const nilRows = nilRowsOf(filteredBills, supplyBills);
   const nilSum = (pred) => nilRows.filter(pred).reduce((t, r) => t + r.txval, 0);
 
   // ========== B2B Rows ==========
@@ -1330,20 +1285,29 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
     }
 
     // HSN min-digit gate (Table 12 mandatory since Jan-2025). We only
-    // WARN here — we still filter the offenders out of hsn.data below
-    // so the file uploads. This lets users move forward while nudging
-    // them to fix the source products.
+    // WARN here: a line with no HSN is left out of Table 12 (hsnSummary);
+    // the others are written as they are. This lets users move forward
+    // while nudging them to fix the source products.
+    // v1.10.88 - and an HSN that is not 4, 6 or 8 digits (a 5-digit or
+    // 2-digit code, letters): no such code is in the portal's HSN list, so
+    // Table 12 refuses it (HSN is chosen from that list from the May 2025
+    // return, GSTN advisory). Spaces and dots are taken out (cleanHsn).
     let missingHsnItemCount = 0;
     let shortHsnItemCount = 0;
+    let badHsnItemCount = 0;
     bills.forEach(bill => {
       (bill.data?.items || []).forEach(item => {
-        const hsn = String(item.hsn || '').trim();
+        const hsn = cleanHsn(item.hsn);
         if (!hsn || hsn === 'N/A') missingHsnItemCount += 1;
-        else if (hsn.replace(/\D/g, '').length < minHsnDigits) shortHsnItemCount += 1;
+        else if (!hsnFormatOk(hsn)) badHsnItemCount += 1;
+        else if (hsn.length < minHsnDigits) shortHsnItemCount += 1;
       });
     });
     if (missingHsnItemCount > 0) {
       warnings.push(`${missingHsnItemCount} item(s) have no HSN — dropped from HSN summary. GSTR-1 Table 12 requires an HSN per item.`);
+    }
+    if (badHsnItemCount > 0) {
+      warnings.push(`${badHsnItemCount} item(s) have an HSN/SAC that is not 4, 6 or 8 digits. The portal will refuse those Table 12 rows: correct the HSN on the product.`);
     }
     if (shortHsnItemCount > 0) {
       warnings.push(`${shortHsnItemCount} item(s) have HSN shorter than ${minHsnDigits} digits (required for ${aatoAbove5Cr ? '>' : '≤'}₹5 Cr AATO). Portal may reject.`);
@@ -1368,179 +1332,9 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
 
     const gstin = profile.gstin || '';
     const fp = getReturnPeriod();
-
-    const b2bMap = {};
-    b2bRegular.forEach(bill => {
-      const { client, totals, items, details } = bill.data;
-      const ctin = client.gstin;
-      const isInter = billIsInterstate(bill);
-      const isIntraUT = billIsIntraUT(bill);
-      const isRcm = !!bill.data?.invoiceOptions?.reverseCharge;
-      const pos = getStateCode(details?.placeOfSupply || client?.state || '');
-      const rateMap = {};
-      (items || []).filter(taxableLine(bill)).forEach(item => {
-        const rate = item.taxPercent || 0;
-        if (!rateMap[rate]) rateMap[rate] = { txval: 0, iamt: 0, camt: 0, samt: 0, csamt: 0 };
-        // v1.10.31 — GST-C2/H7: pass isIntraUT so UTGST folds into SGST bucket.
-        const split = billSplit(bill, item, isInter, !!bill.data?.taxInclusive, isIntraUT);
-        rateMap[rate].txval += split.taxable;
-        rateMap[rate].iamt += split.igst;
-        rateMap[rate].camt += split.cgst;
-        rateMap[rate].samt += split.sgst + split.utgst;
-        rateMap[rate].csamt += split.cess;
-      });
-      const rchrg = isRcm ? 'Y' : 'N';
-      const isSEZ = !!client?.isSEZ;
-      // v1.10.31 — GST-M3 + L5: `isLUT` now uses explicit flag first, term-
-      // scanning fallback for legacy bills (was false-positive on "no LUT
-      // applicable" text). Also GST-M9: SEZ + RCM combination — GSTN rejects
-      // SEWP/SEWOP with rchrg='Y'. Coerce inv_typ to 'R' if rchrg='Y'.
-      const isLUT = billIsLut(bill);
-      // v1.10.84 - deemed exports (the client's tick) are DE.
-      const invType = b2bInvType({ deemedExport: !!client?.isDeemedExport, rcm: isRcm, sez: isSEZ, lut: isLUT });
-      // An invoice whose lines are all nil-rated / exempt is only in Table 8.
-      if (!Object.keys(rateMap).length) return;
-      if (!b2bMap[ctin]) b2bMap[ctin] = { ctin, inv: [] };
-      // v1.10.31 — GST-C1: `val` per-invoice for RCM must reconcile with
-      // per-rate iamt/camt/samt/csamt. When RCM, computeInvoiceTotals excludes
-      // tax from `total`, but the per-rate map STILL emits the notional tax.
-      // Portal validation requires `val ≈ txval + iamt + camt + samt + csamt`.
-      // For RCM, we emit val inclusive of notional tax so both sides balance.
-      // Also GST-H5: subtract round-off from val so per-rate sum matches.
-      const rateTotal = Object.values(rateMap).reduce((s, d) => s + d.txval + d.iamt + d.camt + d.samt + d.csamt, 0);
-      const val = isRcm ? round2(rateTotal) : round2((totals?.total || 0) - (totals?.roundOff || 0));
-      b2bMap[ctin].inv.push({
-        inum: bill.invoiceNumber, idt: formatDateGST(bill.invoiceDate), val, pos, rchrg, inv_typ: invType,
-        itms: Object.entries(rateMap).map(([rt, d], i) => ({ num: i + 1, itm_det: { rt: Number(rt), txval: round2(d.txval), iamt: round2(d.iamt), camt: round2(d.camt), samt: round2(d.samt), csamt: round2(d.csamt) } })),
-      });
-    });
-
-    // v1.10.83 (#133) - credit notes to buyers without a GSTIN (not exports):
-    // a large inter-state one goes in Table 9B (cdnur, as B2CL); the rest
-    // reduce their B2CS row, as the portal expects (and as GSTR-3B and the HSN
-    // summary already do). typ "OE" (not e-commerce) on every B2CS row.
-    const unregNotes = creditNotes.filter(b => !b.data?.client?.gstin && !isExportBill(b));
-    const isLargeNote = (b) => billIsInterstate(b) && (b.totalAmount || 0) > b2clThreshold(b.invoiceDate);
-    const b2csMap = {};
-    const addB2cs = (bill, sign) => {
-      const { profile: prof, client, items, details } = bill.data;
-      const isInter = billIsInterstate(bill);
-      const isIntraUT = billIsIntraUT(bill);
-      const pos = getStateCode(details?.placeOfSupply || client?.state || prof?.state || '');
-      const splyTy = isInter ? 'INTER' : 'INTRA';
-      (items || []).filter(taxableLine(bill)).forEach(item => {
-        const rate = Number(item.taxPercent) || 0; const key = `${splyTy}_${pos}_${rate}`;
-        if (!b2csMap[key]) b2csMap[key] = { sply_ty: splyTy, pos, typ: 'OE', rt: rate, txval: 0, iamt: 0, camt: 0, samt: 0, csamt: 0 };
-        const split = billSplit(bill, item, isInter, !!bill.data?.taxInclusive, isIntraUT);
-        b2csMap[key].txval += sign * split.taxable;
-        b2csMap[key].iamt += sign * split.igst;
-        b2csMap[key].camt += sign * split.cgst;
-        b2csMap[key].samt += sign * (split.sgst + split.utgst); // v1.10.31 — UTGST folded
-        b2csMap[key].csamt += sign * split.cess; // v1.10.31 — cess from split
-      });
-    };
-    b2cSmall.forEach(bill => addB2cs(bill, 1));
-    unregNotes.filter(b => !isLargeNote(b)).forEach(bill => addB2cs(bill, -1));
-    const cdnurArr = unregNotes.filter(isLargeNote).map(bill => {
-      const { client, totals, items, details } = bill.data;
-      const rateMap = {};
-      (items || []).filter(taxableLine(bill)).forEach(item => {
-        const rate = Number(item.taxPercent) || 0; if (!rateMap[rate]) rateMap[rate] = { txval: 0, iamt: 0, csamt: 0 };
-        const split = billSplit(bill, item, true, !!bill.data?.taxInclusive);
-        rateMap[rate].txval += split.taxable; rateMap[rate].iamt += split.igst; rateMap[rate].csamt += split.cess;
-      });
-      if (!Object.keys(rateMap).length) return null;
-      return { typ: 'B2CL', ntty: 'C', nt_num: bill.invoiceNumber, nt_dt: formatDateGST(bill.invoiceDate), val: round2(totals?.total || 0),
-        pos: getStateCode(details?.placeOfSupply || client?.state || ''),
-        itms: Object.entries(rateMap).map(([rt, d], i) => ({ num: i + 1, itm_det: { rt: Number(rt), txval: round2(d.txval), iamt: round2(d.iamt), csamt: round2(d.csamt) } })) };
-    }).filter(Boolean);
-    // v1.10.84 - Table 6A: export invoices; their credit notes go in cdnur as
-    // EXPWP / EXPWOP. They were left for the user to type in by hand.
-    const exportLines = (bill) => (bill.data?.items || []).map(item => {
-      const split = billSplit(bill, item, true, !!bill.data?.taxInclusive);
-      return { rt: Number(item.taxPercent) || 0, txval: split.taxable, iamt: split.igst, csamt: split.cess };
-    });
-    const expArr = expTable(exportBills.map(bill => ({
-      inum: bill.invoiceNumber, idt: formatDateGST(bill.invoiceDate), val: bill.data?.totals?.total || 0,
-      wopay: exportWopay(bill), lines: exportLines(bill),
-    })));
-    creditNotes.filter(isExportBill).forEach(bill => cdnurArr.push(exportNote({
-      nt_num: bill.invoiceNumber, nt_dt: formatDateGST(bill.invoiceDate), val: bill.data?.totals?.total || 0,
-      wopay: exportWopay(bill), lines: exportLines(bill),
-    })));
-    const b2csArr = Object.values(b2csMap).map(d => ({ ...d, txval: round2(d.txval), iamt: round2(d.iamt), camt: round2(d.camt), samt: round2(d.samt), csamt: round2(d.csamt) }));
-
-    const b2clMap = {};
-    b2cLarge.forEach(bill => {
-      const { client, totals, items, details } = bill.data;
-      const pos = getStateCode(details?.placeOfSupply || client?.state || '');
-      const rateMap = {};
-      (items || []).filter(taxableLine(bill)).forEach(item => {
-        const rate = item.taxPercent || 0; if (!rateMap[rate]) rateMap[rate] = { txval: 0, iamt: 0, csamt: 0 };
-        // P1 #23: pass taxInclusive as 3rd arg. Pre-v1.6.8 this was omitted
-        // so tax-inclusive B2CL bills inflated taxable + IGST values.
-        const split = billSplit(bill, item, true, !!bill.data?.taxInclusive);
-        rateMap[rate].txval += split.taxable; rateMap[rate].iamt += split.igst;
-        rateMap[rate].csamt += split.cess; // rounded per line, as on the invoice
-      });
-      if (!Object.keys(rateMap).length) return;
-      if (!b2clMap[pos]) b2clMap[pos] = { pos, inv: [] };
-      b2clMap[pos].inv.push({ inum: bill.invoiceNumber, idt: formatDateGST(bill.invoiceDate), val: round2(totals?.total || 0), itms: Object.entries(rateMap).map(([rt, d], i) => ({ num: i + 1, itm_det: { rt: Number(rt), txval: round2(d.txval), iamt: round2(d.iamt), csamt: round2(d.csamt) } })) });
-    });
-
-    const cdnrMap = {};
-    creditNotes.filter(b => b.data?.client?.gstin && !isExportBill(b)).forEach(bill => {
-      const { client, totals, items, details } = bill.data;
-      const ctin = client.gstin;
-      const isInter = billIsInterstate(bill);
-      const pos = getStateCode(details?.placeOfSupply || client?.state || '');
-      const rateMap = {};
-      (items || []).filter(taxableLine(bill)).forEach(item => {
-        const rate = item.taxPercent || 0; if (!rateMap[rate]) rateMap[rate] = { txval: 0, iamt: 0, camt: 0, samt: 0, csamt: 0 };
-        // UTGST goes in samt, as for B2B (it was dropped for intra-UT notes).
-        const split = billSplit(bill, item, isInter, !!bill.data?.taxInclusive, billIsIntraUT(bill));
-        rateMap[rate].txval += split.taxable; rateMap[rate].iamt += split.igst; rateMap[rate].camt += split.cgst; rateMap[rate].samt += split.sgst + split.utgst;
-        rateMap[rate].csamt += split.cess;
-      });
-      // Same rchrg / inv_typ derivation as B2B — credit notes carry the same
-      // classification as the original supply (P1 #11, #12, #13).
-      const rchrg = bill.data?.invoiceOptions?.reverseCharge ? 'Y' : 'N';
-      const isSEZ = !!client?.isSEZ;
-      // v1.10.83 - same rules as B2B: the LUT tick first, "LUT" as a word, and
-      // SEZ with reverse charge filed as R.
-      const isLUT = billIsLut(bill);
-      const invType = b2bInvType({ deemedExport: !!client?.isDeemedExport, rcm: rchrg === 'Y', sez: isSEZ, lut: isLUT });
-      if (!Object.keys(rateMap).length) return;
-      if (!cdnrMap[ctin]) cdnrMap[ctin] = { ctin, nt: [] };
-      cdnrMap[ctin].nt.push({ ntty: 'C', nt_num: bill.invoiceNumber, nt_dt: formatDateGST(bill.invoiceDate), val: round2(totals?.total || 0), pos, rchrg, inv_typ: invType,
-        itms: Object.entries(rateMap).map(([rt, d], i) => ({ num: i + 1, itm_det: { rt: Number(rt), txval: round2(d.txval), iamt: round2(d.iamt), camt: round2(d.camt), samt: round2(d.samt), csamt: round2(d.csamt) } })) });
-    });
-
-    // v1.10.43 - the portal rejects an HSN of 'N/A' or blank, so hsnSummary
-    // leaves those lines out; the pre-flight warning told the user how many.
+    // v1.10.88 - built in utils/gstr1Build.js (checked by scripts/gst-json-validate.mjs).
+    const gstr1 = buildGstr1Json({ gstin, fp, bills: filteredBills, supplyBills, docBills: [...allFilteredBills, ...cancelledInPeriod] });
     const unknownUnitCount = hsnSum.customUnit;
-
-    const docDet = docIssueDetails(docSummary);
-
-    // v1.10.83 (#133) - as India Compliance writes it (accepted by the portal):
-    // gstin, fp, version and hash, then the tables. The turnover fields gt /
-    // cur_gt were only for 2017-18 returns and are no longer sent. Blank values
-    // and empty tables are removed: the portal rejects them.
-    const gstr1 = stripEmpty({
-      gstin, fp,
-      version: 'GST3.1.6',
-      hash: 'hash',
-      b2b: Object.values(b2bMap), b2cs: b2csArr,
-      b2cl: Object.values(b2clMap),
-      cdnr: Object.values(cdnrMap),
-      cdnur: cdnurArr,
-      exp: expArr,
-      nil: nilTable(nilRows),
-      hsn: hsnTable(hsnRows, fp),
-      doc_issue: { doc_det: docDet },
-      // v1.10.86 (#209) - Table 14(a); left out when no invoice names an operator.
-      supeco: { clttx: ecoRows },
-    });
 
     const blob = new Blob([JSON.stringify(gstr1, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -1553,6 +1347,12 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
     const postWarnings = [...warnings];
     if (unknownUnitCount > 0) {
       postWarnings.push(`${unknownUnitCount} item(s) used a custom unit and were exported as UQC 'OTH'.`);
+    }
+    // v1.10.88 - the portal refuses a document worth less than its taxable
+    // value + GST (usually a whole-bill discount taken after GST).
+    const short = shortValueDocs(gstr1);
+    if (short.length > 0) {
+      postWarnings.push(`${short.length} document(s) (${short.slice(0, 3).join(', ')}${short.length > 3 ? ', …' : ''}) are worth less than their taxable value + GST, so the portal will refuse them. This happens with a discount taken after GST: open each, set the discount to Before GST and save.`);
     }
     if (postWarnings.length > 0) {
       toast(`GSTR-1 JSON exported. ⚠ ${postWarnings.join(' · ')}`, 'warning', 10000);

@@ -1,6 +1,7 @@
 // v1.10.83 (#133) - GSTR-1 JSON parts the GST portal is strict about.
 // Run: `node scripts/gstr1-json-test.mjs`
-import { hsnSplitFrom, hsnTable, stripEmpty, lineTreatment, nilTable, expTable, exportNote, b2bInvType, docIssueSummary, docIssueDetails, cleanGstin, gstinFormatOk, hsnSummary, hsnIsB2B, isExportBill, hsnCsvRow, HSN_CSV_HEADERS, mergeHsnRows, ecoSummary } from '../src/utils/gstr1Json.js';
+import { hsnSplitFrom, hsnTable, stripEmpty, lineTreatment, nilTable, expTable, exportNote, b2bInvType, docIssueSummary, docIssueDetails, cleanGstin, gstinFormatOk, hsnSummary, hsnIsB2B, isExportBill, hsnCsvRow, HSN_CSV_HEADERS, mergeHsnRows, ecoSummary, cleanHsn, hsnFormatOk } from '../src/utils/gstr1Json.js';
+import { docValue, shortValueDocs } from '../src/utils/gstr1Build.js';
 
 let passed = 0, failed = 0;
 function eq(actual, expected, label) {
@@ -190,6 +191,30 @@ console.log('\n[#209] Table 14: supplies through e-commerce operators (supeco.cl
   eq(Object.keys(file(ecoSummary([bills[5]]))), ['gstin', 'fp', 'b2b'], 'no e-commerce sales: no supeco key at all (file unchanged)');
   eq(file(rows).supeco, { clttx: rows }, 'with e-commerce sales: supeco.clttx holds the rows');
   eq(file(rows).b2b[0].inv[0].inum, 'FK/3', 'the B2B e-commerce invoice is still in b2b');
+}
+
+console.log('\n[v1.10.88] Document value is never less than taxable value + tax (GSTN advisory, Jan 2026)');
+{
+  const b = (totals, opts = {}) => ({ data: { totals, invoiceOptions: opts } });
+  const rows = [{ txval: 1000.3, camt: 90.03, samt: 90.03 }, { txval: 400, camt: 10, samt: 10 }];
+  eq(docValue(b({ total: 1600, roundOff: -0.35 }), rows), 1600.36, 'rounded down to 1600 and an odd paisa split in two halves: the value covers the rows');
+  eq(docValue(b({ total: 1181, roundOff: 0.4 }), [{ txval: 1000, iamt: 180.6 }]), 1180.6, 'rounded up: the value before round-off');
+  eq(docValue(b({ total: 2000, roundOff: 0 }, { reverseCharge: true }), [{ txval: 2000, camt: 50, samt: 50 }]), 2100, 'reverse charge: taxable value + the tax the buyer pays');
+  eq(docValue(b({ total: 11300, roundOff: 0 }), [{ txval: 10000, camt: 900, samt: 900 }]), 11300, 'a discount after GST keeps the real value...');
+  const file = { b2b: [{ ctin: 'X', inv: [{ inum: 'INV/12', val: 11300, itms: [{ num: 1, itm_det: { rt: 18, txval: 10000, camt: 900, samt: 900 } }] }, { inum: 'INV/13', val: 1180, itms: [{ num: 1, itm_det: { rt: 18, txval: 1000, camt: 90, samt: 90 } }] }] }],
+    exp: [{ exp_typ: 'WPAY', inv: [{ inum: 'EX/1', val: 99, itms: [{ txval: 100, rt: 0, iamt: 0 }] }] }] };
+  eq(shortValueDocs(file), ['INV/12', 'EX/1'], '...and is listed, so the user is told before uploading');
+}
+
+console.log('\n[v1.10.88] HSN codes: digits only, 4 / 6 / 8 of them; empty Table 12 rows left out');
+eq([cleanHsn(' 4802 90 '), cleanHsn('4802.90.10'), cleanHsn('N/A'), cleanHsn('')], ['480290', '48029010', 'N/A', ''], 'spaces and dots go; anything else stays as typed');
+eq(['4802', '480290', '48029010', '48', '48029', 'ABCD', '4802 90'].map(hsnFormatOk), [true, true, true, false, false, false, true], '4, 6 or 8 digits only');
+{
+  const rows = [
+    { b2b: false, hsn_sc: '8471', desc: 'Laptop', uqc: 'PCS', qty: 0, rt: 18, txval: 0, iamt: 0, camt: 0, samt: 0, csamt: 0 },
+    { b2b: false, hsn_sc: '1905', desc: 'Biscuits', uqc: 'PCS', qty: 8, rt: 5, txval: 160, iamt: 0, camt: 4, samt: 4, csamt: 0 },
+  ];
+  eq(hsnTable(rows, '102026').hsn_b2c.map((r) => `${r.num}:${r.hsn_sc}`), ['1:1905'], 'a row sold and fully returned in the month (all zeros) is not written');
 }
 
 console.log('\n────────────────────────────────────────');

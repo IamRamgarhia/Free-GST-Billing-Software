@@ -1,0 +1,986 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "GST-India Invoice Document (IRP schema v1.1, as published)",
+ "type": "object",
+ "properties": {
+  "Version": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 6
+  },
+  "Irn": {
+   "type": "string",
+   "minLength": 64,
+   "maxLength": 64
+  },
+  "TranDtls": {
+   "type": "object",
+   "properties": {
+    "TaxSch": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 10,
+     "enum": [
+      "GST"
+     ],
+     "pattern": "^(GST)$"
+    },
+    "SupTyp": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 10,
+     "enum": [
+      "B2B",
+      "SEZWP",
+      "SEZWOP",
+      "EXPWP",
+      "EXPWOP",
+      "DEXP",
+      "RCMDOM",
+      "RCMIMP",
+      "SEZWPA",
+      "SEZWPNA"
+     ]
+    },
+    "RegRev": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 1,
+     "enum": [
+      "Y",
+      "N"
+     ],
+     "pattern": "^([Y|N]{1})$"
+    },
+    "EcmGstin": {
+     "type": "string",
+     "minLength": 15,
+     "maxLength": 15,
+     "pattern": "^([0-9]{2}[0-9A-Z]{13})$"
+    },
+    "IgstOnIntra": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 1,
+     "enum": [
+      "Y",
+      "N"
+     ],
+     "pattern": "^([Y|N]{1})$"
+    }
+   },
+   "required": [
+    "TaxSch",
+    "SupTyp"
+   ]
+  },
+  "DocDtls": {
+   "type": "object",
+   "properties": {
+    "Typ": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 3,
+     "enum": [
+      "INV",
+      "CRN",
+      "DBN"
+     ]
+    },
+    "No": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 16,
+     "pattern": "^([a-zA-Z1-9]{1}[a-zA-Z0-9/-]{0,15})$"
+    },
+    "Dt": {
+     "type": "string",
+     "minLength": 10,
+     "maxLength": 10,
+     "pattern": "^[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]$"
+    }
+   },
+   "required": [
+    "Typ",
+    "No",
+    "Dt"
+   ]
+  },
+  "SellerDtls": {
+   "type": "object",
+   "properties": {
+    "Gstin": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 15,
+     "pattern": "^(([0-9]{2}[0-9A-Z]{13})|URP)$"
+    },
+    "LglNm": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "TrdNm": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "Addr1": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "Addr2": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "Loc": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 50,
+     "pattern": "^([^\\\"])*$"
+    },
+    "Pin": {
+     "type": "number",
+     "minimum": 100000,
+     "maximum": 999999
+    },
+    "Stcd": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2,
+     "pattern": "^(?!0+$)([0-9]{1,2})$"
+    },
+    "Ph": {
+     "type": "string",
+     "minLength": 6,
+     "maxLength": 12,
+     "pattern": "^([0-9]{6,12})$"
+    },
+    "Em": {
+     "type": "string",
+     "minLength": 6,
+     "maxLength": 100,
+     "pattern": "^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$"
+    }
+   },
+   "required": [
+    "Gstin",
+    "LglNm",
+    "Addr1",
+    "Loc",
+    "Pin",
+    "Stcd"
+   ]
+  },
+  "BuyerDtls": {
+   "type": "object",
+   "properties": {
+    "Gstin": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 15,
+     "pattern": "^(([0-9]{2}[0-9A-Z]{13})|URP)$"
+    },
+    "LglNm": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "TrdNm": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "Pos": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2,
+     "pattern": "^(?!0+$)([0-9]{1,2})$"
+    },
+    "Addr1": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "Addr2": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "Loc": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "Pin": {
+     "type": "number",
+     "minimum": 100000,
+     "maximum": 999999
+    },
+    "Stcd": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2,
+     "pattern": "^(?!0+$)([0-9]{1,2})$"
+    },
+    "Ph": {
+     "type": "string",
+     "minLength": 6,
+     "maxLength": 12,
+     "pattern": "^([0-9]{6,12})$"
+    },
+    "Em": {
+     "type": "string",
+     "minLength": 6,
+     "maxLength": 100,
+     "pattern": "^[a-zA-Z0-9+_.-]+@[a-zA-Z0-9.-]+$"
+    }
+   },
+   "required": [
+    "Gstin",
+    "LglNm",
+    "Pos",
+    "Addr1",
+    "Loc",
+    "Stcd"
+   ]
+  },
+  "DispDtls": {
+   "type": "object",
+   "properties": {
+    "Nm": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "Addr1": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "Addr2": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "Loc": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "Pin": {
+     "type": "number",
+     "minimum": 100000,
+     "maximum": 999999
+    },
+    "Stcd": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2,
+     "pattern": "^(?!0+$)([0-9]{1,2})$"
+    }
+   },
+   "required": [
+    "Nm",
+    "Addr1",
+    "Loc",
+    "Pin",
+    "Stcd"
+   ]
+  },
+  "ShipDtls": {
+   "type": "object",
+   "properties": {
+    "Gstin": {
+     "type": "string",
+     "maxLength": 15,
+     "minLength": 3,
+     "pattern": "^(([0-9]{2}[0-9A-Z]{13})|URP)$"
+    },
+    "LglNm": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "TrdNm": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "Addr1": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "Addr2": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "Loc": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "Pin": {
+     "type": "number",
+     "minimum": 100000,
+     "maximum": 999999
+    },
+    "Stcd": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2,
+     "pattern": "^(?!0+$)([0-9]{1,2})$"
+    }
+   },
+   "required": [
+    "LglNm",
+    "Addr1",
+    "Loc",
+    "Pin",
+    "Stcd"
+   ]
+  },
+  "ItemList": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "properties": {
+     "SlNo": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 6,
+      "pattern": "^([0-9]{1,6})$"
+     },
+     "PrdDesc": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 300,
+      "pattern": "^([^\\\"])*$"
+     },
+     "IsServc": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1,
+      "enum": [
+       "Y",
+       "N"
+      ],
+      "pattern": "^([Y|N]{1})$"
+     },
+     "HsnCd": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 8,
+      "pattern": "^(?!0+$)([0-9]{4}|[0-9]{6}|[0-9]{8})$"
+     },
+     "Barcde": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 30,
+      "pattern": "^([^\\\"])*$"
+     },
+     "Qty": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 9999999999.999
+     },
+     "FreeQty": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 9999999999.999
+     },
+     "Unit": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 8,
+      "pattern": "^([A-Z|a-z]{3,8})$"
+     },
+     "UnitPrice": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999999999999.999
+     },
+     "TotAmt": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999999999999.99
+     },
+     "Discount": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999999999999.99
+     },
+     "PreTaxVal": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999999999999.99
+     },
+     "AssAmt": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999999999999.99
+     },
+     "GstRt": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999.999
+     },
+     "IgstAmt": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999999999999.99
+     },
+     "CgstAmt": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999999999999.99
+     },
+     "SgstAmt": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999999999999.99
+     },
+     "CesRt": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999.999
+     },
+     "CesAmt": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999999999999.99
+     },
+     "CesNonAdvlAmt": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999999999999.99
+     },
+     "StateCesRt": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999.999
+     },
+     "StateCesAmt": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999999999999.99
+     },
+     "StateCesNonAdvlAmt": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999999999999.99
+     },
+     "OthChrg": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999999999999.99
+     },
+     "TotItemVal": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999999999999.99
+     },
+     "OrdLineRef": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50,
+      "pattern": "^([^\\\"])*$"
+     },
+     "OrgCntry": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 2,
+      "pattern": "^([A-Z|a-z]{2})$"
+     },
+     "PrdSlNo": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20,
+      "pattern": "^([^\\\"])*$"
+     },
+     "BchDtls": {
+      "type": "object",
+      "properties": {
+       "Nm": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 20,
+        "pattern": "^([^\\\"])*$"
+       },
+       "ExpDt": {
+        "type": "string",
+        "maxLength": 10,
+        "minLength": 10,
+        "pattern": "^[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]$"
+       },
+       "WrDt": {
+        "type": "string",
+        "maxLength": 10,
+        "minLength": 10,
+        "pattern": "^[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]$"
+       }
+      },
+      "required": [
+       "Nm"
+      ]
+     },
+     "AttribDtls": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "object",
+       "properties": {
+        "Nm": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 100,
+         "pattern": "^([^\\\"])*$"
+        },
+        "Val": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 100,
+         "pattern": "^([^\\\"])*$"
+        }
+       }
+      }
+     }
+    },
+    "required": [
+     "SlNo",
+     "IsServc",
+     "HsnCd",
+     "UnitPrice",
+     "TotAmt",
+     "AssAmt",
+     "GstRt",
+     "TotItemVal"
+    ]
+   }
+  },
+  "ValDtls": {
+   "type": "object",
+   "properties": {
+    "AssVal": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 99999999999999.98
+    },
+    "CgstVal": {
+     "type": "number",
+     "maximum": 99999999999999.98,
+     "minimum": 0
+    },
+    "SgstVal": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 99999999999999.98
+    },
+    "IgstVal": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 99999999999999.98
+    },
+    "CesVal": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 99999999999999.98
+    },
+    "StCesVal": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 99999999999999.98
+    },
+    "Discount": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 99999999999999.98
+    },
+    "OthChrg": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 99999999999999.98
+    },
+    "RndOffAmt": {
+     "type": "number",
+     "minimum": -99.99,
+     "maximum": 99.99
+    },
+    "TotInvVal": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 99999999999999.98
+    },
+    "TotInvValFc": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 99999999999999.98
+    }
+   },
+   "required": [
+    "AssVal",
+    "TotInvVal"
+   ]
+  },
+  "PayDtls": {
+   "type": "object",
+   "properties": {
+    "Nm": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "AccDet": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 18,
+     "pattern": "^([^\\\"])*$"
+    },
+    "Mode": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 18,
+     "pattern": "^([^\\\"])*$"
+    },
+    "FinInsBr": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 11,
+     "pattern": "^([^\\\"])*$"
+    },
+    "PayTerm": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "PayInstr": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "CrTrn": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "DirDr": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "CrDay": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 9999
+    },
+    "PaidAmt": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 99999999999999.98
+    },
+    "PaymtDue": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 99999999999999.98
+    }
+   }
+  },
+  "RefDtls": {
+   "type": "object",
+   "properties": {
+    "InvRm": {
+     "type": "string",
+     "maxLength": 100,
+     "minLength": 3,
+     "pattern": "^([^\\\"])*$"
+    },
+    "DocPerdDtls": {
+     "type": "object",
+     "properties": {
+      "InvStDt": {
+       "type": "string",
+       "maxLength": 10,
+       "minLength": 10,
+       "pattern": "^[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]$"
+      },
+      "InvEndDt": {
+       "type": "string",
+       "maxLength": 10,
+       "minLength": 10,
+       "pattern": "^[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]$"
+      }
+     },
+     "required": [
+      " InvStDt ",
+      " InvEndDt "
+     ]
+    },
+    "PrecDocDtls": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "object",
+      "properties": {
+       "InvNo": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 16,
+        "pattern": "^[1-9a-zA-Z]{1}[0-9a-zA-Z/-]{1,15}$"
+       },
+       "InvDt": {
+        "type": "string",
+        "maxLength": 10,
+        "minLength": 10,
+        "pattern": "^[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]$"
+       },
+       "OthRefNo": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20,
+        "pattern": "^([^\\\"])*$"
+       }
+      },
+      "required": [
+       "InvNo",
+       "InvDt"
+      ]
+     }
+    },
+    "ContrDtls": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "object",
+      "properties": {
+       "RecAdvRefr": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20,
+        "pattern": "^([^\\\"])*$"
+       },
+       "RecAdvDt": {
+        "type": "string",
+        "minLength": 10,
+        "maxLength": 10,
+        "pattern": "^[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]$"
+       },
+       "TendRefr": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20,
+        "pattern": "^([^\\\"])*$"
+       },
+       "ContrRefr": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20,
+        "pattern": "^([^\\\"])*$"
+       },
+       "ExtRefr": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20,
+        "pattern": "^([^\\\"])*$"
+       },
+       "ProjRefr": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20,
+        "pattern": "^([^\\\"])*$"
+       },
+       "PORefr": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 16,
+        "pattern": "^([^\\\"])*$"
+       },
+       "PORefDt": {
+        "type": "string",
+        "minLength": 10,
+        "maxLength": 10,
+        "pattern": "^[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]$",
+        "description ": "POReferencedate "
+       }
+      }
+     }
+    }
+   }
+  },
+  "AddlDocDtls": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type ": "object ",
+    "properties ": {
+     "Url ": {
+      "type ": "string ",
+      "minLength ": 3,
+      "maxLength ": 100,
+      "pattern ": "^([^\\\"])*$",
+      "description ": "SupportingdocumentURL "
+     },
+     "Docs ": {
+      "type ": "string ",
+      "minLength ": 3,
+      "maxLength ": 1000,
+      "pattern ": "^([^\\\"])*$"
+     },
+     "Info": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 1000,
+      "pattern": "^([^\\\"])*$"
+     }
+    }
+   }
+  },
+  "ExpDtls": {
+   "type": "object",
+   "properties": {
+    "ShipBNo": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 20,
+     "pattern": "^([^\\\"])*$"
+    },
+    "ShipBDt": {
+     "type": "string",
+     "minLength": 10,
+     "maxLength": 10,
+     "pattern": "^[0-3][0-9]/[0-1][0-9]/[2][0][1-2][0-9]$"
+    },
+    "Port": {
+     "type": "string",
+     "minLength": 2,
+     "maxLength": 10,
+     "pattern": "^[0-9|A-Z|a-z]{2,10}$"
+    },
+    "RefClm": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 1,
+     "pattern": "^([Y|N]{1})$"
+    },
+    "ForCur": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 16,
+     "pattern": "^[A-Z|a-z]{3,16}$"
+    },
+    "CntCode": {
+     "type": "string",
+     "minLength": 2,
+     "maxLength": 2,
+     "pattern": "^([A-Z]{2})$"
+    },
+    "ExpDuty": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 999999999999.99
+    }
+   }
+  },
+  "EwbDtls": {
+   "type": "object",
+   "properties": {
+    "TransId": {
+     "type": "string",
+     "minLength": 15,
+     "maxLength": 15,
+     "pattern": "^([0-9]{2}[0-9A-Z]{13})$"
+    },
+    "TransName": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 100,
+     "pattern": "^([^\\\"])*$"
+    },
+    "TransMode": {
+     "type": "string",
+     "maxLength": 1,
+     "minLength": 1,
+     "enum": [
+      "1",
+      "2",
+      "3",
+      "4"
+     ],
+     "pattern": "^([1-4]{1})?$"
+    },
+    "Distance": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 4000
+    },
+    "TransDocNo": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 15,
+     "pattern": "^([a-zA-Z0-9/-]{1,15})$"
+    },
+    "TransDocDt": {
+     "type": "string",
+     "minLength": 10,
+     "maxLength": 10,
+     "pattern": "^[a-zA-Z0-9]{1}[a-zA-Z0-9-/]*$"
+    },
+    "VehNo": {
+     "type": "string",
+     "minLength": 4,
+     "maxLength": 20,
+     "pattern": "^([A-Z|a-z|0-9]{4,20})$"
+    },
+    "VehType": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 1,
+     "enum": [
+      "O",
+      "R"
+     ],
+     "pattern": "^([O|R]{1})$"
+    }
+   },
+   "required": [
+    "Distance"
+   ]
+  }
+ },
+ "required": [
+  "Version",
+  "TranDtls",
+  "DocDtls",
+  "SellerDtls",
+  "BuyerDtls",
+  "ItemList",
+  "ValDtls"
+ ]
+}
