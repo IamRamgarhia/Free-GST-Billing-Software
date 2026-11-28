@@ -3,7 +3,7 @@ import { FileText, Download, Upload, ExternalLink, CheckCircle, ChevronDown, Che
 import { getAllBills, getAllExpenses, getAllPurchases, getProfile, getEnabledModules, getAllDebitNotes } from '../store';
 import { purchaseReturnsTax, netItc, rcmInward, splitRcmItc } from '../utils/debitNotes';
 import { purchaseLineTax } from '../utils/purchaseOrders';
-import { docIssueSummary, cleanGstin, gstinFormatOk, hsnSplitFrom, hsnSummary, mergeHsnRows, hsnRowValue, hsnCsvRow, HSN_CSV_HEADERS, gstr1Workbook, billIsInterstate, billSplit, isExportBill, ecoSummary } from '../utils/gstr1Json';
+import { docIssueSummary, cleanGstin, gstinFormatOk, cleanHsn, hsnFormatOk, hsnSplitFrom, hsnSummary, mergeHsnRows, hsnRowValue, hsnCsvRow, HSN_CSV_HEADERS, gstr1Workbook, billIsInterstate, billSplit, isExportBill, ecoSummary } from '../utils/gstr1Json';
 import { formatCurrency, INVOICE_TYPES, getStateCode, formatDateGST, getFilingPeriod, getFYOptions, belongsToProfile, toCsvLine, isCancelledBill, GST_PORTAL_RATES, setOffITC, placeOfSupplyLabel, countsAsSales, parseLocalDate, isModuleEnabled, gstinChecksumOk } from '../utils';
 import { toast } from './Toast';
 import { buildXlsxMulti } from '../utils/xlsx';
@@ -11,7 +11,7 @@ import HelpButton from './HelpButton';
 import PageHeader, { BarButton } from './PageHeader';
 import { billInInr } from '../utils/fx';
 import { zeroRatedTotals, withoutZeroRated } from '../utils/lut';
-import { buildGstr1Json, gstr1Groups, nilRowsOf, exportWopay, billIsIntraUT } from '../utils/gstr1Build';
+import { buildGstr1Json, gstr1Groups, nilRowsOf, exportWopay, billIsIntraUT, shortValueDocs } from '../utils/gstr1Build';
 // v1.10.86 - (#175) a "2B only" row opens a purchase bill filled in from 2B.
 import { purchaseFromTwoB, putTwoBDraft, keepTwoBFile, keptTwoBFile, wantsBackToTwoB, clearBackToTwoB, twoBNoteCount } from '../utils/gstr2bBill';
 
@@ -1285,20 +1285,29 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
     }
 
     // HSN min-digit gate (Table 12 mandatory since Jan-2025). We only
-    // WARN here — we still filter the offenders out of hsn.data below
-    // so the file uploads. This lets users move forward while nudging
-    // them to fix the source products.
+    // WARN here: a line with no HSN is left out of Table 12 (hsnSummary);
+    // the others are written as they are. This lets users move forward
+    // while nudging them to fix the source products.
+    // v1.10.88 - and an HSN that is not 4, 6 or 8 digits (a 5-digit or
+    // 2-digit code, letters): no such code is in the portal's HSN list, so
+    // Table 12 refuses it (HSN is chosen from that list from the May 2025
+    // return, GSTN advisory). Spaces and dots are taken out (cleanHsn).
     let missingHsnItemCount = 0;
     let shortHsnItemCount = 0;
+    let badHsnItemCount = 0;
     bills.forEach(bill => {
       (bill.data?.items || []).forEach(item => {
-        const hsn = String(item.hsn || '').trim();
+        const hsn = cleanHsn(item.hsn);
         if (!hsn || hsn === 'N/A') missingHsnItemCount += 1;
-        else if (hsn.replace(/\D/g, '').length < minHsnDigits) shortHsnItemCount += 1;
+        else if (!hsnFormatOk(hsn)) badHsnItemCount += 1;
+        else if (hsn.length < minHsnDigits) shortHsnItemCount += 1;
       });
     });
     if (missingHsnItemCount > 0) {
       warnings.push(`${missingHsnItemCount} item(s) have no HSN — dropped from HSN summary. GSTR-1 Table 12 requires an HSN per item.`);
+    }
+    if (badHsnItemCount > 0) {
+      warnings.push(`${badHsnItemCount} item(s) have an HSN/SAC that is not 4, 6 or 8 digits. The portal will refuse those Table 12 rows: correct the HSN on the product.`);
     }
     if (shortHsnItemCount > 0) {
       warnings.push(`${shortHsnItemCount} item(s) have HSN shorter than ${minHsnDigits} digits (required for ${aatoAbove5Cr ? '>' : '≤'}₹5 Cr AATO). Portal may reject.`);
@@ -1338,6 +1347,12 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
     const postWarnings = [...warnings];
     if (unknownUnitCount > 0) {
       postWarnings.push(`${unknownUnitCount} item(s) used a custom unit and were exported as UQC 'OTH'.`);
+    }
+    // v1.10.88 - the portal refuses a document worth less than its taxable
+    // value + GST (usually a whole-bill discount taken after GST).
+    const short = shortValueDocs(gstr1);
+    if (short.length > 0) {
+      postWarnings.push(`${short.length} document(s) (${short.slice(0, 3).join(', ')}${short.length > 3 ? ', …' : ''}) are worth less than their taxable value + GST, so the portal will refuse them. This happens with a discount taken after GST: open each, set the discount to Before GST and save.`);
     }
     if (postWarnings.length > 0) {
       toast(`GSTR-1 JSON exported. ⚠ ${postWarnings.join(' · ')}`, 'warning', 10000);

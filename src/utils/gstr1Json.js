@@ -25,12 +25,24 @@ export function hsnTable(rows, fp) {
     const { b2b, ...row } = r; // eslint-disable-line no-unused-vars
     return { num: i + 1, ...row, desc: String(row.desc || '').trim().slice(0, HSN_DESC_MAX).trim() };
   };
-  if (!hsnSplitFrom(fp)) return { data: mergeHsnRows(rows).map(clean) };
+  // v1.10.88 - a row that nets to nothing (sold and fully returned in the
+  // month: no quantity, value or tax) says nothing and is not written.
+  const some = (r) => r.qty || r.txval || r.iamt || r.camt || r.samt || r.csamt;
+  if (!hsnSplitFrom(fp)) return { data: mergeHsnRows(rows).filter(some).map(clean) };
   return {
-    hsn_b2b: rows.filter((r) => r.b2b).map(clean),
-    hsn_b2c: rows.filter((r) => !r.b2b).map(clean),
+    hsn_b2b: rows.filter((r) => r.b2b && some(r)).map(clean),
+    hsn_b2c: rows.filter((r) => !r.b2b && some(r)).map(clean),
   };
 }
+
+// v1.10.88 - an HSN typed with spaces or dots ("4802 90", "4802.90.10") is
+// sent as its digits: the portal takes digits only (4, 6 or 8 of them).
+export const cleanHsn = (value) => {
+  const raw = String(value ?? '').trim();
+  return /^[\d\s.]+$/.test(raw) ? raw.replace(/[\s.]/g, '') : raw;
+};
+// The portal's HSN / SAC: 4, 6 or 8 digits.
+export const hsnFormatOk = (hsn) => /^(\d{4}|\d{6}|\d{8})$/.test(cleanHsn(hsn));
 
 // #141 - a GSTIN pasted with a space or an invisible character looked right
 // on screen but failed the format check (and the portal). Keep only 0-9 A-Z
@@ -264,7 +276,7 @@ export function hsnSummary(bills) {
     const b2b = hsnIsB2B(bill);
     const sign = hsnSign(bill);
     for (const item of bill.data?.items || []) {
-      const hsn = String(item.hsn || '').trim();
+      const hsn = cleanHsn(item.hsn);
       if (!hsn || hsn === 'N/A') { missingHsn += 1; continue; }
       const uqc = hsnUqc(item);
       if (uqc === 'OTH' && item.unit) customUnit += 1;

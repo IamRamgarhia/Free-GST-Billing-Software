@@ -39,6 +39,42 @@ export const treatmentOf = (bill, item) => lineTreatment({
 });
 const taxableLine = (bill) => (item) => treatmentOf(bill, item) === 'taxable';
 
+// v1.10.88 - the value of an invoice or note in the file. The portal refuses a
+// document whose taxable value + tax is more than its value ("the sum of
+// taxable value and tax amount cannot be greater than the total invoice
+// value", GSTN advisory of Jan 2026 on GSTR-1/1A/IFF). So, in every table:
+//   - the value before round-off: a total rounded down is less than the
+//     taxable value + tax it was rounded from;
+//   - under reverse charge, the taxable value + the tax the buyer pays (the
+//     printed total leaves that tax out);
+//   - with the paise the CGST and SGST halves of an odd-paisa tax add when
+//     each is rounded on its own (at most 1 paisa per rate row).
+// rows: the document's rows ({ txval, iamt, camt, samt, csamt }, any present).
+// A document worth less than its tax for another reason (a discount after
+// GST) keeps its real value; shortValueDocs lists it.
+const rowsTotal = (rows) => round2(rows.reduce((s, d) => s + (d.txval || 0) + (d.iamt || 0) + (d.camt || 0) + (d.samt || 0) + (d.csamt || 0), 0));
+const rowsOf = (itms) => (itms || []).map((i) => i.itm_det || i);
+export const docValue = (bill, rows) => {
+  const t = bill.data?.totals || {};
+  const reported = rowsTotal(rows);
+  if (bill.data?.invoiceOptions?.reverseCharge) return reported;
+  const val = round2((t.total || 0) - (t.roundOff || 0));
+  return reported > val && reported - val <= 0.01 * rows.length + 1e-9 ? reported : val;
+};
+
+// v1.10.88 - the numbers of the documents in a built file whose value is
+// still less than their taxable value + tax: the portal refuses each of them.
+export function shortValueDocs(file) {
+  const out = [];
+  const check = (no, val, itms) => { if (rowsTotal(rowsOf(itms)) > val) out.push(no); };
+  for (const r of file?.b2b || []) for (const v of r.inv) check(v.inum, v.val, v.itms);
+  for (const r of file?.b2cl || []) for (const v of r.inv) check(v.inum, v.val, v.itms);
+  for (const r of file?.exp || []) for (const v of r.inv) check(v.inum, v.val, v.itms);
+  for (const r of file?.cdnr || []) for (const n of r.nt) check(n.nt_num, n.val, n.itms);
+  for (const n of file?.cdnur || []) check(n.nt_num, n.val, n.itms);
+  return out;
+}
+
 // Which table each bill of the period goes in. `bills` are the period's tax
 // invoices and credit notes (not cancelled, in rupees).
 // v1.10.66 (#61) - exports stay in regularBills, so the HSN and document
@@ -82,7 +118,7 @@ export function buildGstr1Json({ gstin, fp, bills = [], supplyBills = [], docBil
 
   const b2bMap = {};
   b2bRegular.forEach(bill => {
-    const { client, totals, items, details } = bill.data;
+    const { client, items, details } = bill.data;
     const ctin = client.gstin;
     const isInter = billIsInterstate(bill);
     const isIntraUT = billIsIntraUT(bill);
@@ -111,16 +147,11 @@ export function buildGstr1Json({ gstin, fp, bills = [], supplyBills = [], docBil
     // An invoice whose lines are all nil-rated / exempt is only in Table 8.
     if (!Object.keys(rateMap).length) return;
     if (!b2bMap[ctin]) b2bMap[ctin] = { ctin, inv: [] };
-    // v1.10.31 — GST-C1: `val` per-invoice for RCM must reconcile with
-    // per-rate iamt/camt/samt/csamt. When RCM, computeInvoiceTotals excludes
-    // tax from `total`, but the per-rate map STILL emits the notional tax.
-    // For RCM, we emit val inclusive of notional tax so both sides balance.
-    // Also GST-H5: subtract round-off from val so per-rate sum matches.
-    const rateTotal = Object.values(rateMap).reduce((s, d) => s + d.txval + d.iamt + d.camt + d.samt + d.csamt, 0);
-    const val = isRcm ? round2(rateTotal) : round2((totals?.total || 0) - (totals?.roundOff || 0));
+    // v1.10.31 — GST-C1 / GST-H5, v1.10.88: valued as docValue gives it
+    // (reverse charge with its tax, before round-off).
+    const itms = Object.entries(rateMap).map(([rt, d], i) => ({ num: i + 1, itm_det: { rt: Number(rt), txval: round2(d.txval), iamt: round2(d.iamt), camt: round2(d.camt), samt: round2(d.samt), csamt: round2(d.csamt) } }));
     b2bMap[ctin].inv.push({
-      inum: bill.invoiceNumber, idt: formatDateGST(bill.invoiceDate), val, pos, rchrg, inv_typ: invType,
-      itms: Object.entries(rateMap).map(([rt, d], i) => ({ num: i + 1, itm_det: { rt: Number(rt), txval: round2(d.txval), iamt: round2(d.iamt), camt: round2(d.camt), samt: round2(d.samt), csamt: round2(d.csamt) } })),
+      inum: bill.invoiceNumber, idt: formatDateGST(bill.invoiceDate), val: docValue(bill, rowsOf(itms)), pos, rchrg, inv_typ: invType, itms,
     });
   });
 
@@ -151,7 +182,7 @@ export function buildGstr1Json({ gstin, fp, bills = [], supplyBills = [], docBil
   b2cSmall.forEach(bill => addB2cs(bill, 1));
   unregNotes.filter(b => !isLargeNote(b)).forEach(bill => addB2cs(bill, -1));
   const cdnurArr = unregNotes.filter(isLargeNote).map(bill => {
-    const { client, totals, items, details } = bill.data;
+    const { client, items, details } = bill.data;
     const rateMap = {};
     (items || []).filter(taxableLine(bill)).forEach(item => {
       const rate = Number(item.taxPercent) || 0; if (!rateMap[rate]) rateMap[rate] = { txval: 0, iamt: 0, csamt: 0 };
@@ -159,9 +190,9 @@ export function buildGstr1Json({ gstin, fp, bills = [], supplyBills = [], docBil
       rateMap[rate].txval += split.taxable; rateMap[rate].iamt += split.igst; rateMap[rate].csamt += split.cess;
     });
     if (!Object.keys(rateMap).length) return null;
-    return { typ: 'B2CL', ntty: 'C', nt_num: bill.invoiceNumber, nt_dt: formatDateGST(bill.invoiceDate), val: round2(totals?.total || 0),
-      pos: getStateCode(details?.placeOfSupply || client?.state || ''),
-      itms: Object.entries(rateMap).map(([rt, d], i) => ({ num: i + 1, itm_det: { rt: Number(rt), txval: round2(d.txval), iamt: round2(d.iamt), csamt: round2(d.csamt) } })) };
+    const itms = Object.entries(rateMap).map(([rt, d], i) => ({ num: i + 1, itm_det: { rt: Number(rt), txval: round2(d.txval), iamt: round2(d.iamt), csamt: round2(d.csamt) } }));
+    return { typ: 'B2CL', ntty: 'C', nt_num: bill.invoiceNumber, nt_dt: formatDateGST(bill.invoiceDate), val: docValue(bill, rowsOf(itms)),
+      pos: getStateCode(details?.placeOfSupply || client?.state || ''), itms };
   }).filter(Boolean);
   // v1.10.84 - Table 6A: export invoices; their credit notes go in cdnur as
   // EXPWP / EXPWOP.
@@ -169,19 +200,21 @@ export function buildGstr1Json({ gstin, fp, bills = [], supplyBills = [], docBil
     const split = billSplit(bill, item, true, !!bill.data?.taxInclusive);
     return { rt: Number(item.taxPercent) || 0, txval: split.taxable, iamt: split.igst, csamt: split.cess };
   });
+  // v1.10.88 - valued as docValue gives it (before round-off).
+  const expValue = (bill) => docValue(bill, expTable([{ wopay: exportWopay(bill), lines: exportLines(bill) }])[0].inv[0].itms);
   const expArr = expTable(exportBills.map(bill => ({
-    inum: bill.invoiceNumber, idt: formatDateGST(bill.invoiceDate), val: bill.data?.totals?.total || 0,
+    inum: bill.invoiceNumber, idt: formatDateGST(bill.invoiceDate), val: expValue(bill),
     wopay: exportWopay(bill), lines: exportLines(bill),
   })));
   creditNotes.filter(isExportBill).forEach(bill => cdnurArr.push(exportNote({
-    nt_num: bill.invoiceNumber, nt_dt: formatDateGST(bill.invoiceDate), val: bill.data?.totals?.total || 0,
+    nt_num: bill.invoiceNumber, nt_dt: formatDateGST(bill.invoiceDate), val: expValue(bill),
     wopay: exportWopay(bill), lines: exportLines(bill),
   })));
   const b2csArr = Object.values(b2csMap).map(d => ({ ...d, txval: round2(d.txval), iamt: round2(d.iamt), camt: round2(d.camt), samt: round2(d.samt), csamt: round2(d.csamt) }));
 
   const b2clMap = {};
   b2cLarge.forEach(bill => {
-    const { client, totals, items, details } = bill.data;
+    const { client, items, details } = bill.data;
     const pos = getStateCode(details?.placeOfSupply || client?.state || '');
     const rateMap = {};
     (items || []).filter(taxableLine(bill)).forEach(item => {
@@ -194,12 +227,13 @@ export function buildGstr1Json({ gstin, fp, bills = [], supplyBills = [], docBil
     });
     if (!Object.keys(rateMap).length) return;
     if (!b2clMap[pos]) b2clMap[pos] = { pos, inv: [] };
-    b2clMap[pos].inv.push({ inum: bill.invoiceNumber, idt: formatDateGST(bill.invoiceDate), val: round2(totals?.total || 0), itms: Object.entries(rateMap).map(([rt, d], i) => ({ num: i + 1, itm_det: { rt: Number(rt), txval: round2(d.txval), iamt: round2(d.iamt), csamt: round2(d.csamt) } })) });
+    const itms = Object.entries(rateMap).map(([rt, d], i) => ({ num: i + 1, itm_det: { rt: Number(rt), txval: round2(d.txval), iamt: round2(d.iamt), csamt: round2(d.csamt) } }));
+    b2clMap[pos].inv.push({ inum: bill.invoiceNumber, idt: formatDateGST(bill.invoiceDate), val: docValue(bill, rowsOf(itms)), itms });
   });
 
   const cdnrMap = {};
   creditNotes.filter(b => b.data?.client?.gstin && !isExportBill(b)).forEach(bill => {
-    const { client, totals, items, details } = bill.data;
+    const { client, items, details } = bill.data;
     const ctin = client.gstin;
     const isInter = billIsInterstate(bill);
     const pos = getStateCode(details?.placeOfSupply || client?.state || '');
@@ -219,8 +253,10 @@ export function buildGstr1Json({ gstin, fp, bills = [], supplyBills = [], docBil
     const invType = b2bInvType({ deemedExport: !!client?.isDeemedExport, rcm: rchrg === 'Y', sez: isSEZ, lut: isLUT });
     if (!Object.keys(rateMap).length) return;
     if (!cdnrMap[ctin]) cdnrMap[ctin] = { ctin, nt: [] };
-    cdnrMap[ctin].nt.push({ ntty: 'C', nt_num: bill.invoiceNumber, nt_dt: formatDateGST(bill.invoiceDate), val: round2(totals?.total || 0), pos, rchrg, inv_typ: invType,
-      itms: Object.entries(rateMap).map(([rt, d], i) => ({ num: i + 1, itm_det: { rt: Number(rt), txval: round2(d.txval), iamt: round2(d.iamt), camt: round2(d.camt), samt: round2(d.samt), csamt: round2(d.csamt) } })) });
+    // v1.10.88 - valued like a B2B invoice (docValue): a reverse-charge note
+    // was worth its taxable value only, less than its own rows.
+    const itms = Object.entries(rateMap).map(([rt, d], i) => ({ num: i + 1, itm_det: { rt: Number(rt), txval: round2(d.txval), iamt: round2(d.iamt), camt: round2(d.camt), samt: round2(d.samt), csamt: round2(d.csamt) } }));
+    cdnrMap[ctin].nt.push({ ntty: 'C', nt_num: bill.invoiceNumber, nt_dt: formatDateGST(bill.invoiceDate), val: docValue(bill, rowsOf(itms)), pos, rchrg, inv_typ: invType, itms });
   });
 
   // v1.10.43 - the portal rejects an HSN of 'N/A' or blank, so hsnSummary

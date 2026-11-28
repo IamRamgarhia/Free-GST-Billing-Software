@@ -46,6 +46,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   code. The security code and pairing code are in their own boxes, and the
   safety note runs across the bottom.
 
+### Fixed
+- **GSTR-1 file: no invoice is refused for its value any more.** The portal
+  refuses an invoice or note whose taxable value plus GST is more than its
+  value. That happened when the total was rounded down (B2C Large, exports,
+  credit notes), on reverse-charge credit notes (their value left the tax
+  out), and with an odd paisa of tax split into CGST and SGST. The file now
+  sends the value before round-off, with the reverse-charge tax, and covers
+  that paisa.
+- **GSTR-1 file warns about a discount taken after GST.** Such an invoice is
+  worth less than its taxable value plus GST, so the portal refuses it. The
+  message names it: set its discount to Before GST and save.
+- **HSN codes in GSTR-1 Table 12:** spaces and dots in a code are taken out
+  (4802 90 is sent as 480290), the file warns about a code that is not 4, 6 or
+  8 digits (the portal refuses it), and a row that adds up to nothing (sold
+  and fully returned in the month) is left out.
+- **E-invoice file: a deemed export goes in as DEXP**, as the e-invoice portal
+  wants. It was sent as an ordinary B2B sale.
+
 ---
 
 ## [1.10.87] - 2026-11-28
