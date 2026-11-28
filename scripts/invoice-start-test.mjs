@@ -5,8 +5,9 @@
 
 import {
   startTypeFor, startDueDate, startTaxRate, startPaidMode, startOptionsPatch,
-  htmlLineCount, htmlFirstWords, START_KEY,
+  htmlLineCount, htmlFirstWords, START_KEY, displayOptionsOf,
 } from '../src/utils/invoiceStart.js';
+import { formatDateTime } from '../src/utils/printSettings.js';
 
 let passed = 0, failed = 0;
 function eq(actual, expected, label) {
@@ -56,6 +57,22 @@ console.log('Folded section summaries');
 eq(htmlLineCount('<p>1. One</p><p>2. Two</p><p></p><ol><li>Three</li></ol>'), 3, 'counts lines with text');
 eq(htmlLineCount(''), 0, 'empty');
 eq(htmlFirstWords('<p>Call before&nbsp;delivery &amp; collect the cheque on Friday morning</p>', 30), 'Call before delivery & collec…', 'first words, shortened');
+
+console.log('Use these for new invoices (#237)');
+eq(displayOptionsOf({
+  showHSN: false, showTime: true, showLogo: false, pdfStyle: 'tally', accentColor: '#0f766e', paperSize: 'thermal80', thermalCompact: true,
+  showGST: false, showRoundOff: false, showTDS: true, showTCS: true, reverseCharge: true, currency: 'USD', customTitle: 'BILL',
+  selectedAccountId: 'acc1', recurring: { enabled: true }, isLUT: true, invoiceMode: 'services', newInvoiceStart: { type: 'quotation' },
+}), { showHSN: false, showTime: true, showLogo: false, pdfStyle: 'tally', accentColor: '#0f766e', paperSize: 'thermal80', thermalCompact: true },
+'only the look: columns, what prints, design, paper');
+eq(displayOptionsOf(null), {}, 'nothing in, nothing out');
+
+console.log('Date & time on the invoice (#230)');
+eq(formatDateTime(new Date(2026, 10, 28, 15, 12).toISOString(), {}), '28 Nov 2026, 3:12 pm', 'afternoon, the default date format');
+eq(formatDateTime(new Date(2026, 10, 28, 0, 5).toISOString(), { dateFormat: 'dd-mm-yyyy' }), '28/11/2026, 12:05 am', 'just after midnight, the Print Settings date format');
+eq(formatDateTime(new Date(2026, 10, 28, 12, 0).toISOString(), {}), '28 Nov 2026, 12:00 pm', 'noon');
+eq(formatDateTime('', {}), '', 'no time saved: nothing');
+eq(formatDateTime('nonsense', {}), '', 'a bad value: nothing');
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

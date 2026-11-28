@@ -80,3 +80,13 @@ export function htmlFirstWords(html, max = 40) {
   const text = String(html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
+
+// v1.10.87 (#237) - Customize -> "Use these for new invoices": the options
+// that only change how an invoice looks (columns, what prints, paper size,
+// design). Not the money (GST, round-off, TDS / TCS, reverse charge), and not
+// this invoice's own title, currency, bank account, recurring or LUT.
+const LOOK_KEYS = ['pdfStyle', 'accentColor', 'paperSize', 'customPaperWidth', 'customPaperHeight', 'thermalFontSize', 'thermalCompact', 'thermalCutMark', 'declarationText'];
+const MONEY_SHOW_KEYS = ['showGST', 'showRoundOff', 'showTDS', 'showTCS'];
+export function displayOptionsOf(opts) {
+  return Object.fromEntries(Object.entries(opts || {}).filter(([k]) => (k.startsWith('show') && !MONEY_SHOW_KEYS.includes(k)) || LOOK_KEYS.includes(k)));
+}

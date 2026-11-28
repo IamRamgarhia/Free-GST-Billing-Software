@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, memo } from 'react';
 import { Maximize2, ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Settings, ChevronUp, ChevronDown, MessageCircle, Check, Loader, Truck, Printer, Eye, EyeOff, QrCode } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
-import { saveBill, saveProduct, deleteBill, applyStockChanges, getNextInvoiceNumber, typedNumberInSeries, raiseInvoiceCounter, getTermsTemplates, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType, activePriceLevels, saveReceipt, deleteReceipt, reserveReceiptNo } from '../store';
+import { saveBill, saveProduct, deleteBill, applyStockChanges, getNextInvoiceNumber, typedNumberInSeries, raiseInvoiceCounter, getTermsTemplates, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, patchInvoiceDefaults, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType, activePriceLevels, saveReceipt, deleteReceipt, reserveReceiptNo } from '../store';
 import { trackedStock, clientPaperPrefs, clientPaperOptions, INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TDS_SECTIONS_2025, TCS_SECTIONS_2025, tdsSectionsFor, tcsSectionsFor, movedSection, sectionOptionLabel, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, customFieldsOf, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, SALES_INVOICE_TYPES, spreadBillDiscount, amountDue, withReceivedNow, receivedNowPayment } from '../utils';
 import { receiptForPayment, withNextReceiptNo } from '../utils/bankMatch';
 import { PAID_MODES, lastPaidMode, rememberPaidMode } from './askPaidMode';
@@ -38,9 +38,9 @@ import { phoneDigits, findClientByPhone, newPhoneClient } from '../utils/phoneCl
 import { changeSize, itemWithUnit, sizeSqft, sizeHasDims, SIZE_STEPS, withRftLines, rftSources, perimeterRft } from '../utils/glass';
 import { orderSummary, salesOrderOf, SO_STATUS_LABELS } from '../utils/salesOrders';
 // v1.10.85 - price levels and the credit-limit warning.
-import { priceForLevel } from '../utils/priceLevels';
+import { priceForLevel, lineDiscountFromProduct } from '../utils/priceLevels';
 import { findSavedClient, paidTowards, clientKey, clientTotalDue } from '../utils/clientLedger';
-import { START_KEY, lastInvoiceType, rememberInvoiceType, startTypeFor, startDueDate, startTaxRate, startPaidMode, startOptionsPatch, htmlLineCount, htmlFirstWords } from '../utils/invoiceStart';
+import { START_KEY, lastInvoiceType, rememberInvoiceType, startTypeFor, startDueDate, startTaxRate, startPaidMode, startOptionsPatch, htmlLineCount, htmlFirstWords, displayOptionsOf } from '../utils/invoiceStart';
 import CreditLimitWarning from './CreditLimitWarning';
 import { useInvoiceCards, InvoiceCard } from './InvoiceCards';
 
@@ -1160,6 +1160,12 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
   // conversion is a new document and starts without one.
   const [einvoice, setEinvoice] = useState(() => (editingBill && !editingBill._isDuplicate ? editingBill.einvoice || null : null));
   const [showEinvoice, setShowEinvoice] = useState(null); // { saved } while open
+  // v1.10.87 (#230) - when this bill was first saved (bill.createdAt), for
+  // Customize -> "Date & time". A new bill (and a duplicate or conversion)
+  // gets it on its first save; until then the preview shows the time now.
+  // A bill saved before v1.10.87 has none, and prints none.
+  const [createdAt, setCreatedAt] = useState(() => (editingBill && !editingBill._isDuplicate && !editingBill._convertToType ? editingBill.createdAt || null : null));
+  const madeAt = createdAt || (editingBill && !editingBill._isDuplicate && !editingBill._convertToType ? null : new Date().toISOString());
   const [autoSaveStatus, setAutoSaveStatus] = useState('idle'); // 'idle' | 'saving' | 'saved'
   const autoSaveTimer = useRef(null);
   // v1.10.85 - the books are closed for this invoice's date (423): auto-save
@@ -1268,6 +1274,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
   // is now debounced 800ms so quick option-tweak spins settle to one
   // request.
   const optionsPersistTimer = useRef(null);
+  const pendingPersist = useRef(null); // v1.10.87 (#237) - see below
   // v1.10.75 - a saved bill's options are that bill's, not the defaults for
   // new invoices. Opening an old bill used to write its options back as the
   // defaults (here) and then let the server defaults replace the bill's own
@@ -1287,12 +1294,20 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     localStorage.setItem('freegstbill_invoiceOptions', JSON.stringify(persistable));
     if (hasInitialized.current) {
       clearTimeout(optionsPersistTimer.current);
+      pendingPersist.current = persistable;
       optionsPersistTimer.current = setTimeout(() => {
+        pendingPersist.current = null;
         saveInvoiceDisplayOptions(persistable).catch(() => {});
       }, 800);
     }
     return () => clearTimeout(optionsPersistTimer.current);
   }, [invoiceOptions, editingSaved]);
+  // v1.10.87 (#237) - an option changed just before leaving New Invoice was
+  // dropped with the timer above, and the next invoice then took the older
+  // server copy. It is sent on the way out instead.
+  useEffect(() => () => {
+    if (pendingPersist.current) saveInvoiceDisplayOptions(pendingPersist.current).catch(() => {});
+  }, []);
 
   // Load saved display options from server on mount (overrides localStorage if available)
   useEffect(() => {
@@ -2095,10 +2110,17 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     isCharge: false, // a product picked on the delivery line makes it a product line
     // v1.10.86 - (#189, #192) the product's MRP comes along (editable on the line).
     mrp: Number(product.mrp) > 0 ? Number(product.mrp) : '',
+    // v1.10.87 (#219) - the product's default discount, if the line has none typed yet.
+    ...lineDiscountFromProduct(item, product),
   });
+  // v1.10.87 (#219) - a default discount must be seen: the Discount column comes on.
+  const showDiscountFor = (product) => {
+    if (lineDiscountFromProduct({}, product).discount) setInvoiceOptions(prev => (prev.showDiscount ? prev : { ...prev, showDiscount: true }));
+  };
   const selectProduct = useCallback((itemId, product) => {
     setItems(prev => prev.map(item => item.id === itemId ? productLine(item, product) : item));
     setProductSearch({ itemId: null, query: '' });
+    showDiscountFor(product);
   }, [countryTaxRates, clientLevel]);
 
   // v1.10.85 (#183) - a line whose name is none of the saved products (only
@@ -2180,6 +2202,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     const product = findByBarcode(products, code);
     if (!product) { toast(`No product has the barcode ${code}`, 'warning'); return; }
     setItems(prev => addScannedLine(prev, product, (line) => productLine(line, product), blankLine));
+    showDiscountFor(product);
   };
 
   const addItem = () => {
@@ -2596,9 +2619,13 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
       setSelectedClientId(linkedClient.id);
       if (billClient !== client) setClient(billClient);
     }
+    // v1.10.87 (#230) - kept from the first save (the server keeps it too).
+    const ownTime = editingBill && !editingBill._isDuplicate && !editingBill._convertToType;
+    const billCreatedAt = createdAt || serverCopy?.createdAt || (ownTime ? undefined : new Date().toISOString());
     const bill = {
       id: finalInvoiceNumber,
       clientName: billClient.name,
+      ...(billCreatedAt ? { createdAt: billCreatedAt } : {}),
       invoiceNumber: finalInvoiceNumber,
       invoiceDate: details.invoiceDate,
       invoiceType,
@@ -2642,6 +2669,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     let savedNumber = bill.id;
     try {
       await saveBill(bill, { overwrite: shouldOverwrite });
+      if (bill.createdAt && bill.createdAt !== createdAt) setCreatedAt(bill.createdAt);
       // #145 - saved under the typed number: the series carries on after it.
       // A big jump (a typo such as 1200 for 0120) is asked first, because the
       // counter never goes back down.
@@ -4788,6 +4816,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     ['showInvoiceNumber', 'Invoice number'],
                     ['showInvoiceDate', 'Invoice date'],
                     ['showDueDate', 'Due date'],
+                    // v1.10.87 (#230) - when the invoice was first saved (a new one: now).
+                    ['showTime', 'Date & time it was made (e.g. 28 Nov 2026, 3:12 pm)'],
                   ]},
                   // v1.10.84 (#152, #138) - showGST was labelled "Tax % column" but
                   // has always switched GST off for the whole invoice. It gets
@@ -4978,7 +5008,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                       onChange={e => setInvoiceOptions(prev => ({ ...prev, declarationText: e.target.value }))} />
                   </div>
                 )}
-                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.4rem' }}>
+                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
                   <button type="button" className="btn btn-secondary"
                     onClick={() => {
                       // v1.10.84 - display only: Charge GST (showGST) and the round-off
@@ -5007,6 +5037,17 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     style={{ fontSize: '0.72rem', padding: '0.3rem 0.6rem' }}>
                     Reset to default
                   </button>
+                  {/* v1.10.87 (#237) - these columns and print choices become the defaults new invoices start with. */}
+                  <button type="button" className="btn btn-secondary" data-testid="options-for-new"
+                    onClick={async () => {
+                      await patchInvoiceDefaults(displayOptionsOf(invoiceOptions));
+                      toast('Saved: new invoices start with these options', 'success');
+                    }}
+                    title="New invoices start with these columns, print choices, paper size and design. Not GST, round-off, currency or bank account."
+                    style={{ fontSize: '0.72rem', padding: '0.3rem 0.6rem' }}>
+                    Use these for new invoices
+                  </button>
+                  <HelpButton title="Use these for new invoices" doc="invoice-options#use-for-new" size={16} />
                 </div>
               </div>
             )}
@@ -6032,7 +6073,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
               <InvoicePreview ref={printRef} profile={profile} client={client} details={details}
                 items={billItems} totals={totals} invoiceType={invoiceType} customTerms={customTerms}
                 customNotes={customNotes} extraSections={extraSections} options={invoiceOptions}
-                cancelled={editingBill?.status === 'cancelled'} einvoice={einvoice} />
+                cancelled={editingBill?.status === 'cancelled'} einvoice={einvoice} madeAt={madeAt} />
             </div>
           </div>
         </div>
@@ -6062,6 +6103,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
         customNotes={customNotes}
         extraSections={extraSections}
         invoiceOptions={invoiceOptions}
+        madeAt={madeAt}
       />
 
       {/* P2 #32 — 3-option leave modal. Replaces the previous confusing

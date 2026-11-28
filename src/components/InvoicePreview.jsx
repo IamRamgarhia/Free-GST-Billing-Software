@@ -4,7 +4,7 @@ import SignatureImages from './SignatureImages';
 import DOMPurify from 'dompurify';
 import { sectionPrint, numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount, htmlHasText, splitNumberedTerms, invoiceOptionOn, DEFAULT_DECLARATION, filledOrderDetails, formatShortDate, isModuleEnabled, getStateCode, COUNTRIES } from '../utils';
 import { getEnabledModules } from '../store';
-import { getPrintSettings, getLabel, formatCurrencyEx, formatDate } from '../utils/printSettings';
+import { getPrintSettings, getLabel, formatCurrencyEx, formatDate, formatDateTime } from '../utils/printSettings';
 import InvoiceGridLayout, { HsnSummaryTable } from './InvoiceGridLayout';
 import { exportDeclaration } from '../utils/lut';
 import { purposeCodeText } from '../utils/purposeCodes';
@@ -18,7 +18,7 @@ import { fitItemTable } from '../utils/invoiceFit';
 // instance renders with previewOnly=true so it doesn't create a
 // duplicate id on the page — HTML-invalid + could confuse getElementById
 // lookups.
-const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details, items, totals, invoiceType = 'tax-invoice', customTerms, customNotes, extraSections = [], options = {}, previewOnly = false, cancelled = false, einvoice = null }, ref) => {
+const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details, items, totals, invoiceType = 'tax-invoice', customTerms, customNotes, extraSections = [], options = {}, previewOnly = false, cancelled = false, einvoice = null, madeAt = null }, ref) => {
   // v1.10.76 - the business profile can still be loading on the first render
   // (a page refresh while editing an invoice), and reading a bank field from
   // null blanked the whole app. Empty until it arrives.
@@ -183,6 +183,9 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: currencySymbol, minimumFractionDigits: 2 }).format(amount || 0);
   };
   const fmtDate = (value) => formatDate(value, _ps);
+  // v1.10.87 (#230) - "Date & time" the invoice was made, off unless chosen.
+  // madeAt: the saved bill's createdAt (a new one: now); none on older bills.
+  const madeAtText = opt('showTime', false) && madeAt ? formatDateTime(madeAt, _ps) : '';
 
   // Aliases for the different callsites below; all point to the same
   // object so they stay in sync.
@@ -360,6 +363,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
         <div style={{ display: 'flex', gap: '1.5rem', fontSize: '0.78rem' }}>
           {showInvoiceNumber && <span><strong style={{ color: '#64748b' }}>No.</strong> {details?.invoiceNumber}</span>}
           {showInvoiceDate && <span><strong style={{ color: '#64748b' }}>Date</strong> {details?.invoiceDate ? fmtDate(details.invoiceDate) : ''}</span>}
+          {madeAtText && <span><strong style={{ color: '#64748b' }}>Date &amp; time</strong> {madeAtText}</span>}
           {showDueDate && details?.dueDate && <span><strong style={{ color: '#64748b' }}>Due</strong> {fmtDate(details.dueDate)}</span>}
           {showReverseChargeLine && <span><strong style={{ color: '#64748b' }}>Reverse Charge</strong> {reverseChargeText}</span>}
         </div>
@@ -392,6 +396,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
           <div style={{ fontSize: '0.78rem', color: '#64748b', lineHeight: 1.8 }}>
             {showInvoiceNumber && <p style={{ margin: 0 }}>{details?.invoiceNumber}</p>}
             {showInvoiceDate && <p style={{ margin: 0 }}>{details?.invoiceDate ? fmtDate(details.invoiceDate) : ''}</p>}
+            {madeAtText && <p style={{ margin: 0 }}>Date &amp; time: {madeAtText}</p>}
             {showDueDate && details?.dueDate && <p style={{ margin: 0 }}>Due: {fmtDate(details.dueDate)}</p>}
             {showReverseChargeLine && <p style={{ margin: 0 }}>Reverse Charge: {reverseChargeText}</p>}
             {/* v1.10.74 - Classic and Modern print the credit note's original invoice; Minimal dropped it. */}
@@ -424,6 +429,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
           <div className="inv-meta">
             {showInvoiceNumber && <div className="inv-meta-row"><span className="inv-meta-label">No.</span><span className="inv-meta-value">{details?.invoiceNumber}</span></div>}
             {showInvoiceDate && <div className="inv-meta-row"><span className="inv-meta-label">Date</span><span className="inv-meta-value">{details?.invoiceDate ? fmtDate(details.invoiceDate) : ''}</span></div>}
+            {madeAtText && <div className="inv-meta-row"><span className="inv-meta-label">Date &amp; time</span><span className="inv-meta-value">{madeAtText}</span></div>}
             {showDueDate && details?.dueDate && (
               <div className="inv-meta-row"><span className="inv-meta-label">Due Date</span><span className="inv-meta-value">{fmtDate(details.dueDate)}</span></div>
             )}
@@ -710,6 +716,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
           {showReverseChargeLine && <div><strong style={{ fontWeight: strongWeight }}>{cap('Reverse charge')}: </strong>{cap(reverseChargeText)}</div>}
           {exportDecl && <div style={{ fontSize: '0.85em', marginTop: 2 }}>{cap(exportDecl)}</div>}
           <div><strong style={{ fontWeight: strongWeight }}>{cap('Date')}: </strong>{cap(invoiceDate)}</div>
+          {madeAtText && <div><strong style={{ fontWeight: strongWeight }}>{cap('Date & time')}: </strong>{cap(madeAtText)}</div>}
           {client?.name && (
             <div style={{ marginTop: 3 }}>
               <strong style={{ fontWeight: strongWeight }}>{cap('Bill to')}: </strong>{cap(client.name)}
@@ -1135,6 +1142,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     singleRate: taxedRates.length === 1 ? taxedRates[0] : null,
     words: (n) => (currencySymbol === 'INR' ? `INR ${numberToWords(n)}` : amountInWords(n)),
     shortDate: formatShortDate,
+    madeAtText, // v1.10.87 (#230)
     isServices: (options.invoiceMode || 'goods') === 'services',
     docLabel: ({ quotation: 'Quotation', proforma: 'Proforma', 'credit-note': 'Credit Note', 'delivery-challan': 'Challan', 'sales-order': 'Sales Order' })[invoiceType] || 'Invoice',
     placeOfSupply: placeOfSupplyText, clientAbroad, clientCountry, clientTaxIdLabel, paymentLink, purposeCode,

@@ -231,6 +231,7 @@ function TallyLayout({ ctx }) {
     orderMap.vehicleNo && ['Vehicle No.', orderMap.vehicleNo],
     orderMap.revisionNo && ['Revision No.', orderMap.revisionNo],
     (orderMap.periodFrom || orderMap.periodTo) && ['Service Period', [orderMap.periodFrom, orderMap.periodTo].filter(Boolean).join(' to ')],
+    ctx.madeAtText && ['Date & time', ctx.madeAtText], // v1.10.87 (#230)
     t.dueDate && details?.dueDate && ['Due Date', ctx.shortDate(details.dueDate)],
     ctx.showReverseChargeLine && ['Reverse Charge', ctx.reverseChargeText],
     t.placeOfSupply && ctx.placeOfSupply && ['Place of Supply', stateWithCode(ctx.placeOfSupply)],
@@ -416,6 +417,7 @@ function BoxedLayout({ ctx }) {
   const workDetails = order.find((f) => f.key === 'workDetails');
   const metaRows = [
     t.invoiceDate && ['Date', ctx.shortDate(details?.invoiceDate)],
+    ctx.madeAtText && ['Date & time', ctx.madeAtText], // v1.10.87 (#230)
     t.invoiceNumber && [`${ctx.docLabel} No`, details?.invoiceNumber],
     t.dueDate && details?.dueDate && ['Due Date', ctx.shortDate(details.dueDate)],
     ctx.showReverseChargeLine && ['Reverse Charge', ctx.reverseChargeText],

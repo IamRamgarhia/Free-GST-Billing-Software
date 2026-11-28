@@ -21,6 +21,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   adds "Total due from you: ₹X (this invoice ₹A + earlier ₹B)". The payment
   reminder on the Invoices list says the same. Only unpaid invoices with this
   business in the same currency count; cancelled ones do not.
+- **Print the time on the invoice** (#230, thanks @kgautham1995): Customize →
+  Invoice meta → **Date & time it was made** adds a line such as "Date & time:
+  28 Nov 2026, 3:12 pm" under the date, in all five styles and on thermal
+  receipts. It is the time the invoice was first saved and never changes after
+  that. Off unless you turn it on; invoices saved before this update have no
+  saved time and print none.
+- **Use these for new invoices** (#237, thanks @CamClinic): a button at the
+  bottom of the Customize panel saves this invoice's columns, print choices,
+  paper size and design as the start of every new invoice, also while editing
+  a saved invoice. It leaves GST, round-off, TDS, TCS, currency and the bank
+  account alone. A choice changed just before leaving New Invoice is no longer
+  lost.
+- **A default discount on a product** (#219, thanks @AmanKrSarkar): the product
+  form has **Default discount** (a % or an amount). Picking the product on an
+  invoice line fills in that discount, unless the line already has one; you can
+  still change it. Bulk edit and the Products CSV carry it as **Default
+  Discount** ("10%" or "50").
 
 ### Changed
 - **The menu button collapses the menu to icons and leaves it so**: it no

@@ -1,5 +1,6 @@
 // v1.10.77 (#85) - product helpers for bulk edit and the stock report.
 import { appliedStock, isCancelledBill, isServiceProduct, salesSign, baseQty } from '../utils.js';
+import { parseDiscountCell } from './priceLevels.js';
 
 const num = (v) => (v === '' || v === null || v === undefined ? 0 : Number(v));
 
@@ -15,6 +16,9 @@ export const bulkRowToProduct = (product, edits) => {
   for (const k of ['purchasePrice', 'sellingPrice', 'stock']) {
     if (!Number.isFinite(num(merged[k]))) return { error: `${name}: ${k === 'stock' ? 'stock' : 'price'} must be a number` };
   }
+  // v1.10.87 (#219) - the Default discount cell: "10%" or an amount; blank removes it.
+  const disc = 'defaultDiscount' in edits ? parseDiscountCell(edits.defaultDiscount) : null;
+  if (disc?.error) return { error: `${name}: ${disc.error} (10% or an amount)` };
   const sellingPrice = num(edits.sellingPrice ?? product.sellingPrice ?? product.rate);
   // #121 - a service keeps no stock; a blank stock stays "not tracked" (it
   // used to become 0, so editing a price made it "Out of Stock").
@@ -30,6 +34,7 @@ export const bulkRowToProduct = (product, edits) => {
       taxPercent: gst,
       unit: merged.unit || 'Nos',
       stock: isServiceProduct(merged) || blank ? undefined : num(merged.stock),
+      ...(disc || {}),
     },
   };
 };
