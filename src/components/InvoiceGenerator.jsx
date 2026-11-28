@@ -2500,7 +2500,10 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
       : getAccountById(profile, invoiceOptions.selectedAccountId);
     // v1.10.86 - what new invoices start with is a setting, not this bill's.
     const { tdsRecorded, [START_KEY]: _start, ...optionsOwn } = invoiceOptions;
-    const invoiceOptionsWithSnapshot = { ...optionsOwn, ...(isIssuedInvoice && tdsRecorded ? { tdsRecorded } : {}), paymentAccountSnapshot: snapAccount || null };
+    // v1.10.88 - no design of its own (Print & PDF "Stop using it" cleared the
+    // invoice-screen one): it keeps the Print & PDF design it was made with, so
+    // changing that later never changes how this invoice prints.
+    const invoiceOptionsWithSnapshot = { ...optionsOwn, pdfStyle: optionsOwn.pdfStyle || getPrintSettings().pdfTemplate || 'classic', ...(isIssuedInvoice && tdsRecorded ? { tdsRecorded } : {}), paymentAccountSnapshot: snapAccount || null };
 
     // v1.10.24 — Plan client-credit application. If the user chose to
     // apply any credit on this invoice (via the banner in the Billed To
@@ -4777,7 +4780,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                   <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                     {PDF_STYLES.map(s => (
                       <button key={s.id} type="button"
-                        className={`type-chip ${(invoiceOptions.pdfStyle || 'classic') === s.id ? 'type-chip-active' : ''}`}
+                        className={`type-chip ${(invoiceOptions.pdfStyle || getPrintSettings().pdfTemplate || 'classic') === s.id ? 'type-chip-active' : ''}`}
                         onClick={() => setInvoiceOptions(prev => ({ ...prev, pdfStyle: s.id }))}
                         title={s.desc}>{s.label}</button>
                     ))}

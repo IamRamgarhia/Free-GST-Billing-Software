@@ -514,7 +514,7 @@ export default [
   <tr><td>${ui('Convert to purchase bill')}</td><td>See <a href="#convert-po">Turning a purchase order into a bill</a>.</td></tr>
 </table></div>
 <p>Received and cancelled orders show only ${ui('Close')} and ${ui('Duplicate')}.</p>
-<p>The PDF is an A4 <b>PURCHASE ORDER</b>: your business name, address, state, GSTIN, phone and email at the top; the PO number, date and expected date; <b>TO (SUPPLIER)</b>; the items; taxable value, CGST and SGST (or IGST), cess and <b>TOTAL (INR)</b> with the amount in words; your notes; and <b>For</b> <i>your business</i> with your signature image (from your business details or <a href="print-settings.html#signature">print settings</a>) and <b>Authorised signatory</b>.</p>
+<p>The PDF is an A4 <b>PURCHASE ORDER</b>: your business name, address, state, GSTIN, phone and email at the top; the PO number, date and expected date; <b>TO (SUPPLIER)</b>; the items; taxable value, CGST and SGST (or IGST), cess and <b>TOTAL (INR)</b> with the amount in words; your notes; and <b>For</b> <i>your business</i> with your signature image (from <a href="settings.html#branding">Settings → Company → Branding</a>, or an <a href="print-settings.html#signature">older one in Print &amp; PDF</a>) and <b>Authorised signatory</b>.</p>
 </section>
 
 <section id="convert-po">

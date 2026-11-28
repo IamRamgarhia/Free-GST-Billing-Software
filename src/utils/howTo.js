@@ -123,7 +123,7 @@ export const HOW_TO = [
   { q: 'How do I change my business type?', k: 'business type shop kirana restaurant services trader', go: S('section-biztype'), doc: 'settings#business-type' },
   { q: 'How do I add a second business?', k: 'second business another company firm multiple profiles dusri dukaan', go: S('section-profiles'), doc: 'settings#multiple-businesses' },
   { q: 'How do I change my terms and conditions?', k: 'terms conditions notes footer', go: S('section-terms'), doc: 'settings#terms' },
-  { q: 'How do I change the invoice design?', k: 'design template style look layout colour tally style', go: S('section-print'), doc: 'print-settings#template' },
+  { q: 'How do I change the invoice design?', k: 'design template style look layout colour tally style', go: S('section-print'), doc: 'print-settings#invoice-design' },
   { q: 'How do I print invoice words in Hindi?', k: 'hindi language labels section labels', go: S('section-print'), doc: 'print-settings#labels-language' },
   { q: 'How do I print on A5 or another paper size?', k: 'paper size a5 a4 letter half page', go: NEW(), doc: 'invoice-options#paper-size' },
   { q: 'How do I turn features on or off?', k: 'features modules enable disable hide show', go: S('section-modules'), doc: 'settings#features' },

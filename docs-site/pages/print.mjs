@@ -14,33 +14,47 @@ export default [
 <p>Two buttons sit at the top of the card:</p>
 <div class="table-wrap"><table>
   <tr><th>Button</th><th>What it does</th></tr>
-  <tr><td>${ui('Reset defaults')}</td><td>Puts <b>every</b> print setting back to how it was on a fresh install, straight away and without asking. That includes your <a href="#templates">saved templates</a>, number prefixes, signature image and letterhead, so there is no way back: use it only to start over.</td></tr>
+  <tr><td>${ui('Reset defaults')}</td><td>Puts <b>every</b> print setting back to how it was on a fresh install, straight away and without asking. That includes your <a href="#templates">saved setups</a>, number prefixes, an older signature image and letterhead, so there is no way back: use it only to start over.</td></tr>
   <tr><td>${ui('Test Print')}</td><td>Sends a test print of the preview to your default printer. Pick the <b>Thermal (80mm)</b> preview tab first; in Split view it says the preview is not ready.</td></tr>
 </table></div>
 <p>These are the defaults for new invoices. On one invoice you can still turn things on or off under <a href="invoice-options.html#show-hide">Customize</a>.</p>
 <h3>Something wrong?</h3>
 <ul>
   <li><b>The preview does not change</b>: thermal settings show only on the <b>Thermal (80mm)</b> preview tab, and <a href="#pdf-font-scale">font scale</a> only in a downloaded PDF.</li>
-  <li><b>I pressed Reset defaults by mistake</b>: there is no undo. Set things again, starting with the <a href="#business-type">print style</a> and <a href="#visual-style">Visual style</a>, which set most of them in two clicks.</li>
+  <li><b>I pressed Reset defaults by mistake</b>: there is no undo. Set things again, starting with the <a href="#business-type">print style</a> and the <a href="#visual-style">design</a> in <a href="#invoice-design">Invoice design</a>, which set most of them in two clicks.</li>
 </ul>
 </section>
 
+<section id="invoice-design">
+<h2>Invoice design</h2>
+<p>The first card on the tab, <b>🎨 Invoice design</b>, holds everything about how your invoices look, from top to bottom:</p>
+<ul>
+  <li><a href="#business-type">Print style</a>: what prints on your bills, set by your business type.</li>
+  <li><a href="#visual-style">Design</a>: ready-made designs, and your own <a href="#templates">saved setups</a> in the same list.</li>
+  <li><a href="#template">Layout only</a>: the layout of A4 and A5 PDFs, keeping your colours.</li>
+  <li><a href="#colours">Colours and fonts</a>: your own colours and the PDF font. It is folded shut; click it to open.</li>
+</ul>
+<h3>New invoices use the design you saved from the invoice screen</h3>
+<p>A new invoice takes its design from the invoice screen: the <a href="invoice-options.html#style">PDF Style</a> chips in Customize, kept with ${ui('Use these for new invoices')}. Until you change that, it is <b>Classic</b>. While it is in use, a yellow note at the top of the card names it, and the design chosen here shows only in the preview and on invoices that have no design of their own.</p>
+<p>${ui('Stop using it')} makes new invoices use the design chosen on this page instead. Invoices you have already saved keep their own design. Picking a PDF Style on the invoice screen again brings the note back.</p>
+</section>
+
 <section id="business-type">
-<h2>Print style (from your business type)</h2>
-<p>The first box says <b>Print style:</b> and the style in use, for example <b>Retail Shop / Kirana (from your business type)</b>. Your <a href="settings.html#business-type">business type</a> (Settings → Company) sets it: choosing a type and saving sets a dozen or so print settings in one go, and hides options that do not apply to you. Every setting below stays editable afterwards. ${ui('Change business type')} opens the Business type card.</p>
+<h3>Print style (from your business type)</h3>
+<p>The top line says <b>Print style:</b> and the style in use, for example <b>Retail Shop / Kirana (from your business type)</b>. It decides what prints: a receipt or an A4 page, HSN codes, copies, the receipt footer and more. Your <a href="settings.html#business-type">business type</a> (Settings → Company) sets it: choosing a type and saving sets a dozen or so print settings in one go, and hides options that do not apply to you. Every setting stays editable afterwards. ${ui('Change business type')} opens the Business type card.</p>
 <p>To print in another style without changing your business type, open <b>Use another print style (keeps your business type)</b> under it:</p>
 <ol class="steps">
   <li><strong>Pick a style</strong>Click a card. The app asks <b>Apply "…" preset?</b> and says how many settings it will change.</li>
-  <li><strong>Confirm</strong>Click ${ui('Apply preset')}. The card is marked <b>ACTIVE</b> and the preview changes.</li>
+  <li><strong>Confirm</strong>Click ${ui('Apply preset')}. The card is marked <b>IN USE</b> and the preview changes.</li>
 </ol>
 <div class="table-wrap"><table>
   <tr><th>Print style</th><th>Set up for</th><th>Main settings it applies</th></tr>
   <tr><td>Retail Shop / Kirana</td><td>A counter with a thermal printer</td><td>Bold capitals, prints straight after saving, "Qty × Rate" lines, no HSN, "Thank you! Visit again!", cut mark and 2 feed lines</td></tr>
-  <tr><td>Freelancer / Consultant</td><td>Professional A4 PDFs</td><td>Minimalist design, HSN, amount in words, page numbers and header on long invoices</td></tr>
+  <tr><td>Freelancer / Consultant</td><td>Professional A4 PDFs</td><td>Minimalist layout, HSN, amount in words, page numbers and header on long invoices</td></tr>
   <tr><td>Restaurant / Cafe / Bar</td><td>80 mm receipts with a big UPI QR</td><td>Bold, prints on save, no HSN or amount in words, large UPI QR, 3 feed lines, "Thanks for dining with us!"</td></tr>
-  <tr><td>Wholesale / Trading</td><td>GST copies of goods invoices</td><td>Classic design, three copies (ORIGINAL, DUPLICATE, TRIPLICATE), HSN, amount in words, darker print</td></tr>
-  <tr><td>Manufacturing</td><td>Detailed A4 invoices</td><td>Corporate design, HSN, amount in words, page numbers and header, invoice QR, three copies</td></tr>
-  <tr><td>Service / Repair Shop</td><td>Simple single-copy bills</td><td>Classic design, no HSN, amount in words, signature shown</td></tr>
+  <tr><td>Wholesale / Trading</td><td>GST copies of goods invoices</td><td>Classic layout, three copies (ORIGINAL, DUPLICATE, TRIPLICATE), HSN, amount in words, darker print</td></tr>
+  <tr><td>Manufacturing</td><td>Detailed A4 invoices</td><td>Corporate layout, HSN, amount in words, page numbers and header, invoice QR, three copies</td></tr>
+  <tr><td>Service / Repair Shop</td><td>Simple single-copy bills</td><td>Classic layout, no HSN, amount in words, signature shown</td></tr>
 </table></div>
 <p>While a print style is chosen, options it does not need are hidden, and a note says <i>Some options are hidden because they don't apply to your … print style</i>. ${ui('Show all options')} in that note clears the print style so you can see everything; your settings stay as they are. Some options are marked <b>★ Recommended for your business</b>.</p>
 <p><b>Everything</b> as the business type has no print style of its own: your print settings stay as they are.</p>
@@ -48,8 +62,8 @@ export default [
 </section>
 
 <section id="visual-style">
-<h2>Visual style</h2>
-<p>The second box, <b>🎨 Visual style</b>: eight ready-made designs that set the colours and type for both PDFs and thermal receipts in one click. Each card shows a small invoice in its own colours; the one in use is marked <b>ACTIVE</b>. Click a card to use it, then change anything below.</p>
+<h3>Design</h3>
+<p>Eight ready-made designs that set the colours and type for both PDFs and thermal receipts in one click. Each card shows a small invoice in its own colours; the one in use is marked <b>IN USE</b>. Click a card to use it, then change anything you like.</p>
 <div class="table-wrap"><table>
   <tr><th>Design</th><th>Suits</th><th>Look</th></tr>
   <tr><td>Aurora</td><td>Freelancers, tech</td><td>Cool slate with electric blue</td></tr>
@@ -62,7 +76,48 @@ export default [
   <tr><td>Bold Retail</td><td>Fashion, sports</td><td>Black with a red accent, capitals</td></tr>
 </table></div>
 <div class="note info"><strong>A design applies at once</strong>
-<p>Unlike business types, a design is applied without asking. A few designs also change one or two other settings (Monoline shrinks the text to 90% and hides the "Qty × Rate" line; Sunset turns the tagline on), and those stay as they are when you pick another design.</p></div>
+<p>Unlike print styles, a design is applied without asking. A few designs also change one or two other settings (Monoline shrinks the text to 90% and hides the "Qty × Rate" line; Sunset turns the tagline on), and those stay as they are when you pick another design.</p></div>
+<p>Your <a href="#templates">saved setups</a> appear after the eight designs, with a dashed border.</p>
+</section>
+
+<section id="templates">
+<h3>My saved setups</h3>
+<p>Save your whole print setup under a name, so you can switch between setups (for example one for A4 and one for the receipt printer). ${ui('Reset defaults')} clears the saved setups too.</p>
+<ol class="steps">
+  <li><strong>Name it</strong>Under the designs, type a name in <b>Name this setup</b>, such as <i>Retail v1</i>.</li>
+  <li><strong>Save it</strong>Click ${ui('Save this setup')}. It appears as a card after the designs.</li>
+</ol>
+<p>Click a saved setup's card to use it; the app asks first. It replaces all your print settings with the saved ones, so save the current setup first if you want to keep it. Your list of saved setups is never changed by using one. The bin on the card deletes it.</p>
+</section>
+
+<section id="template">
+<h3>Layout only</h3>
+<p>The row of chips under the designs changes only the header and table layout of A4 and A5 PDFs, and keeps your colours: Modern (a coloured header, the default), Classic (professional), Minimal (lots of white space), Corporate (formal blue), Minimalist (grey), Boxed grid (ruled boxes, like a quotation pad) and Tally style (order boxes, an HSN tax summary and a declaration). Each design sets one of these for you; the chip in use is filled in. Thermal receipts have their own compact layout.</p>
+</section>
+
+<section id="colours">
+<h3>Colours and fonts</h3>
+<p>Click <b>Colours and fonts</b> at the bottom of the card to open it. To match your brand, tick <b>Use my own colours</b> and set six colours with the colour picker or a hex code such as <code>#1e40af</code>. The preview changes as you go. ${ui('Reset colours to defaults')} undoes them.</p>
+<div class="table-wrap"><table>
+  <tr><th>Colour</th><th>Used for</th></tr>
+  <tr><td>Primary text</td><td>Client name, item names, totals</td></tr>
+  <tr><td>Muted text</td><td>Labels, addresses, dates and numbers</td></tr>
+  <tr><td>Accent colour</td><td>Section titles and the table header</td></tr>
+  <tr><td>Accent text</td><td>Text on the accent colour, usually white</td></tr>
+  <tr><td>Header background</td><td>Behind the business name and invoice title</td></tr>
+  <tr><td>Divider lines</td><td>Lines between sections and table rows</td></tr>
+</table></div>
+<p>Keep text dark on a light background so it prints clearly. The <a href="#pdf-font">PDF font family</a> and <a href="#pdf-font-scale">PDF font scale</a> are in the same place.</p>
+</section>
+
+<section id="pdf-font">
+<h3>PDF font family</h3>
+<p>In <b>Colours and fonts</b>. <b>Font used in generated PDFs</b>: Helvetica (clean, the default), Times New Roman (traditional and formal), or Courier (typewriter style). It applies to A4, A5, Letter and Legal PDFs; thermal receipts have their own <a href="#thermal-typography">font setting</a>.</p>
+</section>
+
+<section id="pdf-font-scale">
+<h3>PDF font scale</h3>
+<p>In <b>Colours and fonts</b>. A slider for the <b>Overall size</b> of the PDF, from 80% to 140% (100% to start). Smaller fits more on a page; larger is easier to read. The on-screen preview always shows 100%; download a PDF to see the result.</p>
 </section>
 
 <section id="thermal">
@@ -174,19 +229,20 @@ export default [
 </section>
 
 <section id="signature">
-<h2>Digital signature</h2>
-<p>A default signature, used when a business has none of its own. <b>Show signature on invoice</b> is on to start. Upload a picture (PNG, JPG, WebP or SVG, up to 2 MB) with <b>Upload signature</b>; ${ui('Remove signature')} takes it off. <b>Signatory name</b>, such as <i>Rakesh Kumar · Director</i>, prints under it; left blank, the business name is used.</p>
-<p>A signature and stamp uploaded in <a href="settings.html#branding">Settings, Branding</a> for a business take priority over this one.</p>
+<h2>Signature</h2>
+<p>Your signature and stamp are set in <a href="settings.html#branding">Settings → Company → Branding</a>; ${ui('Open Branding')} on this card takes you there. Whether an invoice prints the signature is switched on or off in <a href="invoice-options.html#show-hide">Customize</a>.</p>
+<h3>An older signature is saved here</h3>
+<p>This card used to have its own signature upload. If you used it, the picture is kept and prints exactly as before: on invoices of a business with no signature in Branding, and on invoices you saved before you added one there. The card shows the picture with:</p>
+<ul>
+  <li><b>Print the older signature</b>: on to start. Turned off, the older picture does not print.</li>
+  <li>${ui('Move it to Branding')}, shown while Branding has no signature: makes it this company's signature in Branding. A copy stays here for invoices you saved before. The app reloads to show it, so save any changes you have not saved in Settings first.</li>
+  <li>${ui('Remove it')}: deletes the older picture after asking. Invoices you saved before, and any company with no signature in Branding, then print without one.</li>
+</ul>
 </section>
 
 <section id="terms-page">
 <h2>Terms &amp; Conditions on a separate page</h2>
 <p><b>Print T&amp;C on a separate page</b> moves long terms and notes to a page of their own, instead of squeezing them under the totals. Only affects invoices that have terms. Off by default. Your terms themselves are kept in <a href="settings.html#terms">Terms &amp; Conditions Templates</a>.</p>
-</section>
-
-<section id="pdf-font">
-<h2>PDF font family</h2>
-<p><b>Font used in generated PDFs</b>: Helvetica (clean, the default), Times New Roman (traditional and formal), or Courier (typewriter style). It applies to A4, A5, Letter and Legal PDFs; thermal receipts have their own <a href="#thermal-typography">font setting</a>.</p>
 </section>
 
 <section id="thermal-compatibility">
@@ -237,34 +293,9 @@ export default [
 <p>${ui('Remove letterhead')} takes the picture off. Use <a href="#margins">Print margins</a> to keep the invoice clear of the letterhead's printed parts.</p>
 </section>
 
-<section id="template">
-<h2>PDF template style (visual design)</h2>
-<p><b>Template</b> changes the header and table style of A4 and A5 PDFs: Modern (a coloured header, the default), Classic (professional), Minimal (lots of white space), Corporate (formal blue), Minimalist (grey), Boxed grid (ruled boxes, like a quotation pad) and Tally style (order boxes, an HSN tax summary and a declaration). A design chosen under <a href="#visual-style">Visual style</a> sets this for you. Thermal receipts have their own compact layout.</p>
-</section>
-
 <section id="print-darkness">
 <h2>Print darkness</h2>
 <p><b>Force darker text on printed PDF</b> darkens grey labels and addresses so they do not fade on paper printers. On by default. It only changes the PDF, not the screen. Turn it off if your printer already prints greys crisply.</p>
-</section>
-
-<section id="pdf-font-scale">
-<h2>PDF font scale</h2>
-<p>A slider for the <b>Overall size</b> of the PDF, from 80% to 140% (100% to start). Smaller fits more on a page; larger is easier to read. The on-screen preview always shows 100%; download a PDF to see the result.</p>
-</section>
-
-<section id="colours">
-<h2>PDF Style Editor: your own colours</h2>
-<p>To match your brand, tick <b>Use custom colours</b> and set six colours with the colour picker or a hex code such as <code>#1e40af</code>. The preview changes as you go. ${ui('Reset colours to defaults')} undoes them.</p>
-<div class="table-wrap"><table>
-  <tr><th>Colour</th><th>Used for</th></tr>
-  <tr><td>Primary text</td><td>Client name, item names, totals</td></tr>
-  <tr><td>Muted text</td><td>Labels, addresses, dates and numbers</td></tr>
-  <tr><td>Accent colour</td><td>Section titles and the table header</td></tr>
-  <tr><td>Accent text</td><td>Text on the accent colour, usually white</td></tr>
-  <tr><td>Header background</td><td>Behind the business name and invoice title</td></tr>
-  <tr><td>Divider lines</td><td>Lines between sections and table rows</td></tr>
-</table></div>
-<p>Keep text dark on a light background so it prints clearly.</p>
 </section>
 
 <section id="labels-language">
@@ -296,16 +327,6 @@ export default [
 <section id="tax-rates">
 <h2>Custom tax rate presets</h2>
 <p>The built-in GST rates are 0, 0.1, 0.25, 3, 5, 12, 18, 28 and 40%. Since 22 September 2025 most goods are at 5%, 18% or 40%; 12% and 28% stay for older invoices (see <a href="gst-basics.html#which-rate">GST basics: what rate do I charge?</a>). Add your own, such as 1.5% or 7.5%: type the numbers separated by commas, such as <code>1.5, 7.5</code>, and click ${ui('Add')}. Each must be between 0 and 100. They appear in the rate list on every invoice. The × next to a rate removes it.</p>
-</section>
-
-<section id="templates">
-<h2>My saved templates</h2>
-<p>Save your whole print setup under a name, so you can switch between setups (for example one for A4 and one for the receipt printer). ${ui('Reset defaults')} clears the saved templates too.</p>
-<ol class="steps">
-  <li><strong>Name it</strong>Type a name, such as <i>Retail v1</i>.</li>
-  <li><strong>Save it</strong>Click ${ui('Save current as template')}. It appears in the list.</li>
-</ol>
-<p>${ui('Load')} brings one back after asking. It replaces your current settings, so save the current setup first if you want to keep it. The bin deletes a template.</p>
 </section>
 
 <section id="preview">
