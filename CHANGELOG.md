@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   busiest days, sales by state and purchases by supplier. Click a card, a month
   or a row to open its list. **Print / PDF** prints the page. Every figure
   uses the same rules as the other reports and GSTR-3B.
+- **Month-wise item sales in Excel (#223).** In Reports → Product
+  Performance, pick a month and download every item sold that month: date,
+  invoice, customer, mobile, GSTIN, item, HSN, quantity, taxable value and GST,
+  with a total. Its totals match GSTR-1 for the month.
 - **Accessibility switches:** High contrast, Bigger buttons and spacing,
   Reduce motion, and Always show keyboard focus. Find them in the new gear menu
   at the top right, or in Settings → Appearance. Invoices, PDFs and prints do

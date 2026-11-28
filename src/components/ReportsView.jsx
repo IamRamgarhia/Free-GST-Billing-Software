@@ -17,6 +17,7 @@ import TdsTcsReport from './TdsTcsReport';
 import { productSales, categoryOptions, brandOptions, serialTrail } from '../utils/stock';
 import { agingRows } from '../utils/overview';
 import ReportsOverview from './ReportsOverview';
+import MonthItemExport from './MonthItemExport';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -721,6 +722,8 @@ export default function ReportsView({ onOpenView } = {}) {
               )}
               <input type="text" className="form-input" style={{ width: 210 }} aria-label="Serial number" placeholder="Serial no. / IMEI..." value={prodFilter.serial} onChange={(e) => setPF('serial', e.target.value)} />
               <HelpButton title="Filtering the product report" doc="reports#product-filters" size={16} />
+              {/* v1.10.88 (#223) - every item sold in a chosen month, as Excel (all invoices of that month, not the period above). */}
+              <span style={{ marginLeft: 'auto' }}><MonthItemExport bills={bills} businessName={businessName} /></span>
             </div>
             {prodFilter.serial.trim().length >= 3 && (
               <div className="glass-panel" style={{ padding: '1rem 1.25rem', gridColumn: '1 / -1' }} aria-label="Serial number trail">

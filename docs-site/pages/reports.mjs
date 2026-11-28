@@ -301,6 +301,12 @@ export default [
 <p><b>Serial no. / IMEI</b>: type 3 characters or more. A card shows the purchase bill it was bought on (date, supplier, bill number), from the serial numbers written on <a href="purchases.html">purchase bill</a> lines, and any invoice whose line names it (in the item name or description).</p>
 </section>
 
+<section id="month-item-sales">
+<h3>Month-wise item sales in Excel</h3>
+<p>At the right of the same row, pick a month and click ${ui('Month-wise item sales (Excel)')}. You get an Excel file with one row for every item on every invoice of that month: date, invoice number, customer, mobile, GSTIN, item, HSN/SAC, quantity, rate, taxable value, GST % and the CGST, SGST, IGST and cess amounts, with a <b>Total</b> row at the end.</p>
+<p>It takes every invoice of that month, whatever period is chosen above. Credit notes come in with minus amounts. Quotes, delivery challans and cancelled invoices are left out. The tax is worked out the same way as GSTR-1, so the month's totals match it. The mobile number comes from the invoice, or from the saved client when the invoice has none.</p>
+</section>
+
 <section id="top-products">
 <h3>Top revenue producers</h3>
 <p>The ten items that brought in the most money, with <b>Revenue</b> and <b>Qty sold</b>. Rest the mouse on a name to see its HSN code. "No product data for this period." means no sales in that period.</p>
