@@ -7,6 +7,10 @@ import SidebarMenu, { NavDot } from './components/SidebarMenu';
 import MenuCustomise, { onOpenCustomiseMenu } from './components/MenuCustomise';
 import { hiddenItems } from './utils/menuGroups';
 import { findAttention, menuDots, rollupDot, readFiledMarks, readNewSeen, markNewSeen, NEW_IN } from './utils/attention';
+// v1.10.88 (#229) - expiry reminders, only with Settings -> Features -> Batch and expiry on.
+import { getAllPurchases, getAllDebitNotes } from './store';
+import { batchesOn } from './components/useBatchStock';
+import { ExpiryNotices } from './components/BatchFields';
 import { getPrintSettings } from './utils/printSettings';
 import { THEME_KEY, THEME_EVENT } from './utils/appLook';
 import { spotlight } from './utils/spotlight';
@@ -198,7 +202,7 @@ function App() {
   // Computed from server data on app boot + every 10 minutes; tucked under a
   // bell icon next to dark-mode toggle in the sidebar. Each section is one
   // click away from the relevant page.
-  const [notifications, setNotifications] = useState({ overdue: [], dueSoon: [], lowStock: [], filings: [], autoFire: null, recurringDue: [] });
+  const [notifications, setNotifications] = useState({ overdue: [], dueSoon: [], lowStock: [], filings: [], autoFire: null, recurringDue: [], expiring: [], expired: [], expiryDays: 90 });
   const [showNotifs, setShowNotifs] = useState(false);
   // v1.10.86 - "New" dots on screens with new features (utils/attention.js
   // NEW_IN), until each is opened once. A new install (no What's new seen,
@@ -242,6 +246,8 @@ function App() {
     filings: notifications.filings.map(f => f.label || f.id || String(f)).sort().join('|'),
     autoFire: notifications.autoFire?.count > 0 ? `autofire:${notifications.autoFire.count}` : '',
     recurringDue: notifications.recurringDue.map(t => `${t.id}:${t.nextDate}`).sort().join('|'),
+    expiring: notifications.expiring.map(r => `${r.productId}:${r.batch}:${r.qty}`).sort().join('|'),
+    expired: notifications.expired.map(r => `${r.productId}:${r.batch}:${r.qty}`).sort().join('|'),
   }), [notifications]);
 
   // A section counts toward the badge only when it has content AND that
@@ -253,10 +259,12 @@ function App() {
     + (isLive('lowStock') ? notifications.lowStock.length : 0)
     + (isLive('filings') ? notifications.filings.length : 0)
     + (isLive('autoFire') ? 1 : 0)
-    + (isLive('recurringDue') ? notifications.recurringDue.length : 0);
+    + (isLive('recurringDue') ? notifications.recurringDue.length : 0)
+    + (isLive('expiring') ? notifications.expiring.length : 0)
+    + (isLive('expired') ? notifications.expired.length : 0);
 
   // How many sections are currently showing something that could be cleared.
-  const dismissableCount = ['overdue', 'dueSoon', 'lowStock', 'filings', 'autoFire', 'recurringDue']
+  const dismissableCount = ['overdue', 'dueSoon', 'lowStock', 'filings', 'autoFire', 'recurringDue', 'expiring', 'expired']
     .filter(isLive).length;
 
   const markAllNotifsRead = () => {
@@ -282,13 +290,15 @@ function App() {
           getStockAlertSettings().catch(() => ({ enabled: true, threshold: 5 })),
           getAllRecurring().catch(() => []),
         ]);
+        const batches = batchesOn()
+          ? { purchases: await getAllPurchases().catch(() => []), debitNotes: await getAllDebitNotes().catch(() => []) } : null;
         if (cancelled) return;
         // Local dates: toISOString() is UTC (yesterday in India until 05:30),
         // while the server stamps lastRecurringAutoFire with its local date.
         const today = localToday();
         const prof = profileRef.current;
-        const { overdue, dueSoon, lowStock, filings, recurringDue } = findAttention({
-          bills, products, stockCfg: stockAlertCfg, templates, profile: prof, filed: readFiledMarks(prof),
+        const { overdue, dueSoon, lowStock, filings, recurringDue, expiring, expired } = findAttention({
+          bills, products, stockCfg: stockAlertCfg, templates, profile: prof, filed: readFiledMarks(prof), batches,
         });
         // Recurring auto-fire breadcrumb — set by server.js processDueRecurring().
         // Only "fresh" (today's) auto-fires count as a notification; older ones
@@ -301,7 +311,7 @@ function App() {
             if (j.value && j.value.date === today && j.value.count > 0) autoFire = j.value;
           }
         } catch { /* fine */ }
-        setNotifications({ overdue, dueSoon, lowStock, filings, autoFire, recurringDue });
+        setNotifications({ overdue, dueSoon, lowStock, filings, autoFire, recurringDue, expiring, expired, expiryDays: Number(stockAlertCfg?.expiryDays ?? 90) });
       } catch { /* offline / server down — leave previous counts */ }
     };
     compute();
@@ -1281,6 +1291,9 @@ function App() {
                     </div>
                   </button>
                 )}
+                <ExpiryNotices expiring={notifications.expiring} expired={notifications.expired} days={notifications.expiryDays}
+                  showExpiring={isLive('expiring')} showExpired={isLive('expired')}
+                  onOpen={() => { setShowNotifs(false); setCurrentView('inventory'); }} />
               </div>
             )}
           </div>

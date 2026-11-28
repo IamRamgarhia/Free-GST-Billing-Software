@@ -10,6 +10,7 @@ import { exportDeclaration } from '../utils/lut';
 import { purposeCodeText } from '../utils/purposeCodes';
 import { sizeLabel, sizePieces, lineSqft, sizeHasDims, rftLabel } from '../utils/glass';
 import { fitItemTable } from '../utils/invoiceFit';
+import { batchNote, expiryText, BATCH_MODULE } from '../utils/batches';
 
 // v1.10.36 — Optional `previewOnly` prop suppresses the internal
 // `id="invoice-preview"`. The parent's on-screen preview keeps the id
@@ -96,6 +97,9 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   // the rate, tax and totals never use it.
   const showMRP = opt('showMRP', false);
   const mrpText = (item) => (Number(item.mrp) > 0 ? fmt(Number(item.mrp)) : '-');
+  // v1.10.88 (#229) - Batch and Exp. columns: only with Batch and expiry on
+  // (Settings -> Features) and a line that has a batch; Customise can hide them.
+  const showBatch = opt('showBatch') && isModuleEnabled(BATCH_MODULE, getEnabledModules()) && (items || []).some((i) => i.batch || i.expiry);
   const showDiscount = opt('showDiscount');
   const showBankDetails = opt('showBankDetails');
   // v1.10.83 - Settings → Features → UPI QR code off hides it on every invoice.
@@ -763,7 +767,8 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                 const tax = showTaxCols && item.taxPercent > 0 && !totals?.lutZeroRated ? ` +${item.taxPercent}%` : '';
                 const hsnBit = showHSN && item.hsn && !isVeryNarrow ? '  |  HSN ' + item.hsn : '';
                 // v1.10.86 - (#189) on a receipt the MRP goes on the item's own line.
-                const mrpBit = showMRP && Number(item.mrp) > 0 ? `  |  MRP ${currencySymbol}${Number(item.mrp).toFixed(2)}` : '';
+                const mrpBit = (showMRP && Number(item.mrp) > 0 ? `  |  MRP ${currencySymbol}${Number(item.mrp).toFixed(2)}` : '')
+                  + (showBatch && batchNote(item) ? `  |  ${batchNote(item)}` : ''); // v1.10.88 (#229)
                 // v1.10.83 - the receipt follows Customize → Unit too.
                 const unitBit = opt('showItemUnit') && item.unit ? ' ' + item.unit : '';
                 // #143 - unit NA has no quantity; the receipt shows the rate only.
@@ -1158,6 +1163,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
       clientAddress: showClientAddress, clientPhone: showClientPhone, clientEmail: showClientEmail,
       placeOfSupply: showPlaceOfSupply, invoiceNumber: showInvoiceNumber, invoiceDate: showInvoiceDate, dueDate: showDueDate,
       hsn: showHSN, itemQty: showItemQty, itemUnit: showItemUnit, rate: showRateColumn, mrp: showMRP,
+      batch: showBatch, // v1.10.88 (#229) - Batch and Exp. columns
     },
   } : null;
 
@@ -1244,6 +1250,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                   <th className="inv-th" rowSpan="2">#</th>
                   <th className="inv-th" rowSpan="2">Description</th>
                   {showHSN && <th className="inv-th inv-th-center" rowSpan="2">{hsnHeader}</th>}
+                  {showBatch && <><th className="inv-th inv-th-center" rowSpan="2">Batch</th><th className="inv-th inv-th-center" rowSpan="2">Exp.</th></>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">Size</th>}
                   {showItemQty && <th className="inv-th inv-th-center" rowSpan="2">Qty</th>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">SQFT</th>}
@@ -1264,6 +1271,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                   <th className="inv-th" rowSpan="2">#</th>
                   <th className="inv-th" rowSpan="2">Description</th>
                   {showHSN && <th className="inv-th inv-th-center" rowSpan="2">{hsnHeader}</th>}
+                  {showBatch && <><th className="inv-th inv-th-center" rowSpan="2">Batch</th><th className="inv-th inv-th-center" rowSpan="2">Exp.</th></>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">Size</th>}
                   {showItemQty && <th className="inv-th inv-th-center" rowSpan="2">Qty</th>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">SQFT</th>}
@@ -1288,6 +1296,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                   <th className="inv-th" rowSpan="2">#</th>
                   <th className="inv-th" rowSpan="2">Description</th>
                   {showHSN && <th className="inv-th inv-th-center" rowSpan="2">{hsnHeader}</th>}
+                  {showBatch && <><th className="inv-th inv-th-center" rowSpan="2">Batch</th><th className="inv-th inv-th-center" rowSpan="2">Exp.</th></>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">Size</th>}
                   {showItemQty && <th className="inv-th inv-th-center" rowSpan="2">Qty</th>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">SQFT</th>}
@@ -1308,6 +1317,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
               <th className="inv-th">#</th>
               <th className="inv-th">Description</th>
               {showHSN && <th className="inv-th inv-th-center">{hsnHeader}</th>}
+              {showBatch && <><th className="inv-th inv-th-center">Batch</th><th className="inv-th inv-th-center">Exp.</th></>}
               {hasSize && <th className="inv-th inv-th-center">Size</th>}
               {showItemQty && <th className="inv-th inv-th-center">Qty</th>}
               {hasSize && <th className="inv-th inv-th-center">SQFT</th>}
@@ -1340,6 +1350,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                   )}
                 </td>
                 {showHSN && <td className="inv-td inv-td-center inv-td-muted">{item.hsn || '-'}</td>}
+                {showBatch && <><td className="inv-td inv-td-center">{item.batch || '-'}</td><td className="inv-td inv-td-center">{expiryText(item.expiry) || '-'}</td></>}
                 {hasSize && <td className="inv-td inv-td-center">{sizeLabel(item.size)}</td>}
                 {showItemQty && <td className="inv-td inv-td-center">{printedQty(item)}</td>}
                 {hasSize && <td className="inv-td inv-td-center">{item.size ? lineSqft(item).toFixed(2) : ''}</td>}

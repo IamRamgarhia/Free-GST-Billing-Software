@@ -69,6 +69,8 @@ export function purchaseStockPlan(products, lines, priorLines = [], newId) {
         purchasePrice: purchaseUnitCost(it), sellingPrice: it.rate, rate: it.rate,
         taxPercent: it.taxPercent || 0, cessPercent: it.cessPercent || 0, unit: it.unit || 'Nos',
         stock: roundQty(qty), description: '',
+        // v1.10.88 (#229) - a new item bought with a batch no. tracks batches.
+        ...(String(it.batch ?? '').trim() ? { trackBatches: true } : {}),
       };
     created.set(key, made);
     return { ...it, productId: made.id };

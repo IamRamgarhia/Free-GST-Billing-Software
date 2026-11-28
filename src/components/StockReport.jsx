@@ -12,6 +12,9 @@ import TableExport from './TableExport';
 import HelpButton from './HelpButton';
 import { confirmAction } from './ConfirmModal';
 import { categoryOptions, brandOptions, productMatches, reasonLabel } from '../utils/stock';
+// v1.10.88 (#229) - batch-wise rows under a product that tracks batches (Batch and expiry on).
+import { batchesOn } from './useBatchStock';
+import { batchMoves, productBatches, tracksBatches, expiryText } from '../utils/batches';
 
 const amt = (n) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 // Last day of a YYYY-MM month, or today while that month is still running.
@@ -55,9 +58,14 @@ export default function StockReport({ businessName }) {
     .map((p) => ({ p, q: qty.get(p.id) ?? 0, ...stockValueOf(p, qty.get(p.id)) }))
     .sort((a, b) => String(a.p.name || '').localeCompare(String(b.p.name || '')));
   const total = rows.reduce((s, r) => s + (r.q > 0 ? r.value : 0), 0);
+  // The batches of each product as on that day; they add up to its closing qty.
+  const moves = batchesOn() ? batchMoves({ ...data, asOf }) : null;
+  const batchesOfRow = (r) => (moves && tracksBatches(r.p) ? productBatches(r.p, moves, r.q) : []);
+  const batchLabel = (b) => (b.unbatched ? b.batch : `Batch ${b.batch}${b.expiry ? ` (Exp ${expiryText(b.expiry)})` : ''}`);
   const asOfLabel = new Date(`${asOf}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   const exportRows = [
-    ...rows.map((r) => [r.p.name, r.p.hsn || '', r.p.unit || 'Nos', r.q, r.price, r.q > 0 ? r.value : 0]),
+    ...rows.flatMap((r) => [[r.p.name, r.p.hsn || '', r.p.unit || 'Nos', r.q, r.price, r.q > 0 ? r.value : 0],
+      ...batchesOfRow(r).map((b) => [`  ${batchLabel(b)}`, '', r.p.unit || 'Nos', b.qty, '', ''])]),
     ['Total', '', '', '', '', Math.round(total * 100) / 100],
   ];
   const num = { textAlign: 'right', whiteSpace: 'nowrap' };
@@ -116,7 +124,7 @@ export default function StockReport({ businessName }) {
               <tr><th>Product</th><th>HSN/SAC</th><th>Unit</th><th style={num}>Closing qty</th><th style={num}>Rate</th><th style={num}>Value</th></tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {rows.map((r) => [
                 <tr key={r.p.id}>
                   <td className="font-medium">{r.p.name}</td>
                   <td>{r.p.hsn || '-'}</td>
@@ -124,8 +132,16 @@ export default function StockReport({ businessName }) {
                   <td style={{ ...num, color: r.q < 0 ? 'var(--danger)' : undefined }}>{r.q}</td>
                   <td style={num} title={r.atCost ? 'Purchase price' : 'No purchase price, so selling price'}>{amt(r.price)}{r.atCost ? '' : ' *'}</td>
                   <td style={num}>{r.q > 0 ? amt(r.value) : '-'}</td>
-                </tr>
-              ))}
+                </tr>,
+                ...batchesOfRow(r).map((b) => (
+                  <tr key={`${r.p.id}-${b.key || '_unbatched'}`} className="stock-batch-row" style={{ fontSize: '0.8rem' }}>
+                    <td className="text-muted" style={{ paddingLeft: '1.5rem' }}>{batchLabel(b)}</td>
+                    <td /><td className="text-muted">{r.p.unit || 'Nos'}</td>
+                    <td style={{ ...num, color: b.qty < 0 ? 'var(--danger)' : 'var(--text-muted)' }}>{b.qty}</td>
+                    <td /><td />
+                  </tr>
+                )),
+              ])}
               <tr style={{ fontWeight: 700, background: 'var(--bg-secondary)' }}>
                 <td colSpan={5}>Total stock value</td>
                 <td style={num}>{amt(total)}</td>

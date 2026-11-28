@@ -61,6 +61,10 @@ import { getAllSuppliers } from '../store';
 import { getStateCode } from '../utils';
 import { nextVoucherNumber, findDuplicateBill, mergeSuppliers } from '../utils/purchaseNumbers';
 import SuppliersTab from './SuppliersTab';
+// v1.10.88 (#229) - Batch and expiry (Settings -> Features); nothing shows while it is off.
+import { batchesOn } from './useBatchStock';
+import { ExpiryInput } from './BatchFields';
+import { batchLineFields, batchNote, tracksBatches } from '../utils/batches';
 
 // v1.10.31 — UI-C3: Same accent-color helper as ClientsView so the
 // Purchase Bill PDF header rule + totals line pick up the user's brand.
@@ -160,6 +164,7 @@ const billDiscLabel = (p) => `Less: discount on bill${p?.billDiscountType === 'p
 const lineNote = (it) => [
   (Number(it?.discount) || 0) > 0 ? `Discount ${it.discountType === 'percent' ? `${it.discount}%` : formatCurrency(it.discount)}` : '',
   String(it?.serialNo || '').trim() ? `S/N: ${String(it.serialNo).trim()}` : '',
+  batchesOn() ? batchNote(it) : '', // v1.10.88 (#229) - "Batch B12 · Exp 03/2027", while the switch is on
 ].filter(Boolean).join(' · ');
 // v1.10.85 - the Discount and Serial No. columns of the form: shown when
 // switched on (remembered in this browser) or when a line already has one.
@@ -806,6 +811,10 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
     // v1.10.85 (#168) - goods already sent back on a debit note: their line
     // cannot drop below what went back, nor be renamed or removed.
     // v1.10.86 - nor can the bill discount change.
+    // v1.10.88 (#229) - an expiry belongs to a batch.
+    const batchKept = (i) => { const linked = findLineProduct(products, i); return linked ? tracksBatches(linked) : true; };
+    const noBatch = form.items.findIndex(i => batchKept(i) && i.expiry && !String(i.batch || '').trim());
+    if (noBatch >= 0) { toast(`Line ${noBatch + 1}: enter the batch no. for its expiry`, 'warning'); return; }
     const returnsProblem = editingId ? editProblem(purchases.find(p => p.id === editingId), form.items, debitNotes, { value: billDisc, type: billDiscType }) : '';
     if (returnsProblem) { toast(returnsProblem, 'warning', 10000); return; }
     // v1.10.87 (#194) - our purchase number: the next free one when the box is
@@ -845,6 +854,10 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
         // v1.10.85 (#171, #160) - a discount and serial numbers only when given.
         ...lineDiscountFields(i),
         ...(String(i.serialNo || '').trim() ? { serialNo: String(i.serialNo).trim() } : {}),
+        // v1.10.88 (#229) - batch no., expiry (YYYY-MM) and the batch's MRP, only when given.
+        // A line moved to a product that keeps no batches drops them.
+        ...(batchKept(i) ? batchLineFields(i) : {}),
+        ...(batchKept(i) && String(i.batch || '').trim() && Number(i.mrp) > 0 ? { mrp: Number(i.mrp) } : {}),
         // v1.10.85 (#148) - bought in the product's second unit (Box = 12).
         ...altLineFields(i),
       })), billDisc, billDiscType);
@@ -1276,6 +1289,7 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
   })();
 
   const isPo = form.kind === 'po';
+  const batchOn = batchesOn(); // v1.10.88 (#229)
   const editingBill = !isPo && editingId ? purchases.find(p => p.id === editingId) : null;
   const fromPoNumber = form.fromPo ? orders.find(o => o.id === form.fromPo)?.poNumber : '';
   const formTotals = calcPurchaseTotal(withBillDiscount(form.items, isPo ? 0 : form.billDiscountValue, form.billDiscountType), !isPo && form.applyRoundOff);
@@ -1859,6 +1873,30 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                       onChange={e => updateItem(idx, 'serialNo', e.target.value)} />
                   </div>
                 )}
+                {/* v1.10.88 (#229) - batch no., expiry and MRP for a product that tracks batches (or a new one). */}
+                {batchOn && !isPo && (() => {
+                  const linked = findLineProduct(products, item);
+                  if (linked ? !tracksBatches(linked) : !String(item.name || '').trim()) return null;
+                  return (
+                    <div className="purchase-batch-row" style={{ flex: '1 1 100%', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <div className="form-group" style={{ flex: 1, minWidth: 120, margin: 0 }}>
+                        <label className="form-label" htmlFor={`batch-${idx}`}>Batch no.</label>
+                        <input id={`batch-${idx}`} type="text" className="form-input" value={item.batch || ''} maxLength={40} placeholder="As on the pack"
+                          onChange={e => updateItem(idx, 'batch', e.target.value)} />
+                      </div>
+                      <div className="form-group" style={{ flex: 0.8, minWidth: 100, margin: 0 }}>
+                        <label className="form-label" htmlFor={`expiry-${idx}`}>Expiry</label>
+                        <ExpiryInput id={`expiry-${idx}`} value={item.expiry} onChange={v => updateItem(idx, 'expiry', v)} />
+                      </div>
+                      <div className="form-group" style={{ flex: 0.8, minWidth: 100, margin: 0 }}>
+                        <label className="form-label" htmlFor={`batch-mrp-${idx}`}>MRP (optional)</label>
+                        <input id={`batch-mrp-${idx}`} type="number" className="form-input" value={item.mrp ?? ''} min="0" step="any" placeholder="0.00"
+                          title="The MRP printed on this batch. Invoices that take this batch use it."
+                          onFocus={e => e.target.select()} onChange={e => updateItem(idx, 'mrp', e.target.value)} />
+                      </div>
+                    </div>
+                  );
+                })()}
                 <div style={{ flex: '0 0 auto', marginBottom: idx === 0 ? 0 : 0 }}>
                   {form.items.length > 1 && (
                     <button className="icon-btn icon-btn-red" onClick={() => removeItem(idx)} title="Remove"><Trash2 size={15} /></button>

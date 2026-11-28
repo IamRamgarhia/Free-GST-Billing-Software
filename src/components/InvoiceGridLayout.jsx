@@ -18,6 +18,7 @@ import { filledOrderDetails, getStateCode, printedSubtotal, roundQty, sectionPri
 import SignatureImages from './SignatureImages';
 import { purposeCodeText } from '../utils/purposeCodes';
 import { sizeLabel, sizePieces, lineSqft, sizeHasDims } from '../utils/glass';
+import { expiryText } from '../utils/batches'; // v1.10.88 (#229)
 
 // #140 - the size of a glass / mirror line, under its name in the grid designs.
 const sizeLine = (item) => `Size ${sizeLabel(item.size)} in, ${sizePieces(item)} pcs = ${lineSqft(item).toFixed(2)} sq.ft`;
@@ -251,7 +252,8 @@ function TallyLayout({ ctx }) {
   // v1.10.83 - the "per" (unit) column goes with the unit option.
   const perCol = t.rate && t.itemUnit;
   // v1.10.86 - (#189, #192) MRP column (Customize), off unless chosen.
-  const colCount = 3 + (t.hsn ? 1 : 0) + (t.itemQty ? 1 : 0) + (t.mrp ? 1 : 0) + (t.rate ? 1 : 0) + (perCol ? 1 : 0) + (ctx.hasAnyDiscount ? 1 : 0);
+  // v1.10.88 (#229) - Batch and Exp. (two columns) when a line has a batch.
+  const colCount = 3 + (t.hsn ? 1 : 0) + (t.batch ? 2 : 0) + (t.itemQty ? 1 : 0) + (t.mrp ? 1 : 0) + (t.rate ? 1 : 0) + (perCol ? 1 : 0) + (ctx.hasAnyDiscount ? 1 : 0);
   const spacer = Math.max(0, 260 - items.length * 26 - rows.length * 20);
 
   return (
@@ -299,6 +301,7 @@ function TallyLayout({ ctx }) {
             <th style={{ ...th, width: 28 }}>Sl No.</th>
             <th style={th}>Description of {ctx.isServices ? 'Services' : 'Goods'}</th>
             {t.hsn && <th style={th}>{ctx.isServices ? 'SAC' : 'HSN/SAC'}</th>}
+            {t.batch && <><th style={th}>Batch</th><th style={th}>Exp.</th></>}
             {t.itemQty && <th style={th}>Quantity</th>}
             {t.mrp && <th style={th}>MRP</th>}
             {t.rate && <th style={th}>Rate</th>}
@@ -319,6 +322,7 @@ function TallyLayout({ ctx }) {
                   {item.size && sizeHasDims(item.size) && <div style={small}>{sizeLine(item)}</div>}
                 </td>
                 {t.hsn && <td style={{ ...vc, ...center }}>{item.hsn || ''}</td>}
+                {t.batch && <><td style={{ ...vc, ...center }}>{item.batch || ''}</td><td style={{ ...vc, ...center }}>{expiryText(item.expiry)}</td></>}
                 {t.itemQty && <td style={{ ...vc, ...right }}><strong>{item.unit === 'NA' ? '-' : `${item.quantity}${t.itemUnit && item.unit ? ` ${item.unit}` : ''}`}</strong></td>}
                 {t.mrp && <td style={{ ...vc, ...right }}>{Number(item.mrp) > 0 ? num(Number(item.mrp)) : ''}</td>}
                 {t.rate && <td style={{ ...vc, ...right }}>{num(l.shownRate)}</td>}
@@ -350,6 +354,7 @@ function TallyLayout({ ctx }) {
             <td style={cell} />
             <td style={{ ...cell, ...right }}>Total</td>
             {t.hsn && <td style={cell} />}
+            {t.batch && <><td style={cell} /><td style={cell} /></>}
             {t.itemQty && <td style={{ ...cell, ...right }}>{showQtyTotal ? `${totalQty}${t.itemUnit && units[0] ? ` ${units[0]}` : ''}` : ''}</td>}
             {t.mrp && <td style={cell} />}
             {t.rate && <td style={cell} />}
@@ -428,7 +433,7 @@ function BoxedLayout({ ctx }) {
   const filler = Math.max(0, BOXED_MIN_ROWS - items.length);
   // v1.10.83 - the UNIT column goes with the unit option.
   const unitCol = t.itemQty && t.itemUnit;
-  const colCount = 3 + (t.hsn ? 1 : 0) + (t.itemQty ? 1 : 0) + (unitCol ? 1 : 0) + (t.mrp ? 1 : 0) + (t.rate ? 1 : 0) + (ctx.hasAnyDiscount ? 1 : 0);
+  const colCount = 3 + (t.hsn ? 1 : 0) + (t.batch ? 2 : 0) + (t.itemQty ? 1 : 0) + (unitCol ? 1 : 0) + (t.mrp ? 1 : 0) + (t.rate ? 1 : 0) + (ctx.hasAnyDiscount ? 1 : 0);
   const shipTo = ctx.shipTo;
 
   return (
@@ -476,6 +481,7 @@ function BoxedLayout({ ctx }) {
               <th style={{ ...th, borderLeft: 'none', width: 30 }}>SI</th>
               <th style={th}>Description</th>
               {t.hsn && <th style={th}>{ctx.isServices ? 'SAC' : 'HSN/SAC'}</th>}
+              {t.batch && <><th style={th}>Batch</th><th style={th}>Exp.</th></>}
               {unitCol && <th style={th}>UNIT</th>}
               {t.itemQty && <th style={th}>QTY</th>}
               {t.mrp && <th style={th}>MRP</th>}
@@ -496,6 +502,7 @@ function BoxedLayout({ ctx }) {
                   {item.size && sizeHasDims(item.size) && <div style={small}>{sizeLine(item)}</div>}
                   </td>
                   {t.hsn && <td style={{ ...cell, ...center }}>{item.hsn || ''}</td>}
+                  {t.batch && <><td style={{ ...cell, ...center }}>{item.batch || ''}</td><td style={{ ...cell, ...center }}>{expiryText(item.expiry)}</td></>}
                   {unitCol && <td style={{ ...cell, ...center }}>{item.unit || ''}</td>}
                   {t.itemQty && <td style={{ ...cell, ...center }}>{item.unit === 'NA' ? '-' : item.quantity}</td>}
                   {t.mrp && <td style={{ ...cell, ...right }}>{Number(item.mrp) > 0 ? num(Number(item.mrp)) : ''}</td>}

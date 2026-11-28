@@ -180,7 +180,22 @@ export default [
 </ol>
 <p>Each adjustment is kept with its date and reason, listed under the <a href="reports.html#stock">stock report</a> for its month, and counted when that report works out stock on an earlier date. The bin there deletes one and puts the stock back. With the books <a href="backup.html#close-books">closed</a> up to a date, an adjustment on or before it cannot be added or deleted.</p>
 <p>To set many counts at once after counting the shelves, ${ui('Bulk edit')} still works: type the counts in the <b>Stock</b> column. Stock typed in by hand has no date, so the stock report counts it as if it changed today.</p>
-<div class="note info"><p>Stock is one count per product. There are no batches, expiry dates or godowns. Serial numbers can be written on <a href="purchases.html">purchase bill</a> lines. See <a href="limitations.html#stock-limits">Limitations</a>.</p></div>
+<div class="note info"><p>Stock is one count per product, with no godowns. Medicine businesses can keep it by batch too: see <a href="#batches">Batch numbers and expiry dates</a>. Serial numbers can be written on <a href="purchases.html">purchase bill</a> lines. See <a href="limitations.html#stock-limits">Limitations</a>.</p></div>
+</section>
+
+<section id="batches">
+<h2>Batch numbers and expiry dates</h2>
+<p>For medicine shops and distributors: keep stock by batch, see the expiry of each, and sell the batch that expires first. It is off to start. Turn it on in <a href="settings.html#features">Settings → Features</a> (${ui('Batch and expiry')}, under the Products screen) and save. Turned off, nothing about batches shows anywhere, on screen or in print; what you entered stays saved.</p>
+<ol class="steps">
+  <li><strong>Mark the product</strong>Open the product and tick ${ui('Track batches')}. Only products you tick keep batches. A new item bought on a purchase bill with a batch no. is ticked for you.</li>
+  <li><strong>Buy</strong>On a <a href="purchases.html#purchase-items">purchase bill</a>, the line of that product gets <b>Batch no.</b>, <b>Expiry</b> (the month and year on the pack, such as 03/2027) and, if you like, the batch's <b>MRP</b>. Saving adds the quantity to that batch.</li>
+  <li><strong>Sell</strong>On the invoice, the line gets a ${ui('Batch')} list with each batch, its expiry and the stock left. The batch that expires first is picked for you. An expired batch is marked EXPIRED and asks before it is sold. A batch with its own MRP puts it on the line.</li>
+</ol>
+<p><b>Returns and changes.</b> A credit note puts the goods back into the batch on its line (any batch can be chosen). A <a href="purchases.html#purchase-returns">return to the supplier</a> takes them out of the batch they were bought in. Editing, cancelling or deleting an invoice or a purchase bill moves the batch stock exactly as it moves the product's stock.</p>
+<p><b>Stock by batch.</b> In the product list, ${ui('Batches')} under the stock opens the product's batches with their expiry and stock. They always add up to the product's stock. Stock you had before turning this on, or typed in by hand, or adjusted, is listed as <b>Unbatched</b>: it can be sold like any batch. The <a href="reports.html#stock">stock report</a> lists the batches under each product too, on any date.</p>
+<p><b>Expiry reminders.</b> The notification bell lists batches that expire within 90 days, and batches that have expired with stock left. Change the 90 days next to the low-stock threshold in <a href="settings.html#stock">Settings</a>.</p>
+<p><b>Printing.</b> An invoice with a batch line prints <b>Batch</b> and <b>Exp.</b> columns. To hide them, untick ${ui('Batch and Exp. columns')} in the invoice's ${ui('Customise')} options.</p>
+<p>A purchase CSV import reads optional <code>Batch</code>, <code>Expiry</code> and <code>MRP</code> columns.</p>
 </section>
 
 <section id="low-stock">

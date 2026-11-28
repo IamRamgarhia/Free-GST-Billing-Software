@@ -32,6 +32,7 @@ import { PURPOSE_CODE_OPTIONS } from '../utils/purposeCodes';
 import DailyBackups from './DailyBackups';
 import { AppAndUpdates, BackupFiles, useAppStatus } from './AppSettings';
 import { QUICK_TERMS } from '../utils/termsDefaults';
+import { batchesOn } from './useBatchStock'; // v1.10.88 (#229)
 import ComboInput from './ComboInput';
 import { TaxRatesSetting, RoundOffSetting } from './InvoiceDefaults';
 import { SETTINGS_TABS, ALL_SECTIONS, tabOf, tabName, sectionsOf, searchSettings } from '../utils/settingsIndex';
@@ -1037,6 +1038,17 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                 value={stockAlerts.threshold}
                 onChange={e => setStockAlerts(prev => ({ ...prev, threshold: Math.max(0, parseInt(e.target.value, 10) || 0) }))} />
             </div>
+          </div>
+        )}
+
+        {/* v1.10.88 (#229) - expiry reminders, only with Batch and expiry on (Features). */}
+        {batchesOn() && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.85rem', fontSize: '0.85rem' }}>
+            <label htmlFor="expiry-days" style={{ fontWeight: 600 }}>Expiry reminder</label>
+            <input id="expiry-days" type="number" min="1" max="999" step="1" className="form-input" style={{ width: 90 }}
+              value={stockAlerts.expiryDays ?? 90}
+              onChange={e => setStockAlerts(prev => ({ ...prev, expiryDays: Math.max(1, parseInt(e.target.value, 10) || 1) }))} />
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>days before a batch expires (and when it has expired with stock left)</span>
           </div>
         )}
 

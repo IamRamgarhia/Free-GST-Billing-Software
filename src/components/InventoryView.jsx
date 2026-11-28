@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Package, Search, Plus, Edit3, Trash2, X, Save, Upload, FileUp, Table2, Factory, Barcode, SlidersHorizontal, ClipboardList } from 'lucide-react';
 import { getAllProducts, saveProduct, deleteProduct, getProfile, getStockAlertSettings, getEnabledModules, activePriceLevels } from '../store';
 import { cleanLevelPrices, levelCsvHeaders, levelCsvCells, productDiscountFields, productDiscountProblem, discountCell } from '../utils/priceLevels';
@@ -31,6 +31,10 @@ const SORT_GETTERS = {
   stock: (p) => trackedStock(p),
 };
 import { CategoryBrandFields, AltUnitFields, ProductFilters, StockAdjustModal } from './StockFields';
+// v1.10.88 (#229) - Batch and expiry (Settings -> Features); nothing shows while it is off.
+import { useBatchDocs } from './useBatchStock';
+import { BatchListModal } from './BatchFields';
+import { batchMoves, productBatches, tracksBatches } from '../utils/batches';
 
 // v1.10.29 — reported: "here purchase price and selling price need".
 // Product now carries BOTH: `purchasePrice` (what we paid the supplier) and
@@ -51,6 +55,7 @@ const emptyForm = {
   levelPrices: {}, // v1.10.85 - price per level, { '1': 90 } (Price levels on)
   // v1.10.85 (#142, #148) - category path, brand, and a second unit (Box = 12 Pcs).
   category: '', brand: '', altUnit: '', altFactor: '', altPrice: '',
+  trackBatches: false, // v1.10.88 (#229) - only shown with Batch and expiry on
 };
 
 export default function InventoryView({ onOpenPurchases }) {
@@ -88,6 +93,10 @@ export default function InventoryView({ onOpenPurchases }) {
   const [filters, setFilters] = useState({ category: '', brand: '', lowStock: false });
   const [adjusting, setAdjusting] = useState(null);
   const poOn = isModuleEnabled('purchaseOrders', getEnabledModules());
+  // v1.10.88 (#229) - stock by batch, worked out from the bills (utils/batches.js).
+  const { on: batchOn, docs: batchDocs } = useBatchDocs();
+  const [batchesOf, setBatchesOf] = useState(null);
+  const moves = useMemo(() => (batchOn && batchDocs ? batchMoves({ ...batchDocs, products }) : null), [batchOn, batchDocs, products]);
 
   const loadProducts = async () => {
     try {
@@ -159,6 +168,7 @@ export default function InventoryView({ onOpenPurchases }) {
       altUnit: product.altUnit || '',
       altFactor: product.altFactor ?? '',
       altPrice: product.altPrice ?? '',
+      trackBatches: !!product.trackBatches,
     });
     setEditingId(product.id);
     setShowForm(true);
@@ -245,6 +255,8 @@ export default function InventoryView({ onOpenPurchases }) {
         altUnit: alt || undefined,
         altFactor: alt ? Number(form.altFactor) : undefined,
         altPrice: alt && String(form.altPrice ?? '').trim() !== '' ? Number(form.altPrice) : undefined,
+        // v1.10.88 (#229) - written only while Batch and expiry is on.
+        ...(batchOn ? { trackBatches: !service && form.trackBatches ? true : undefined } : {}),
       };
       await saveProduct(product);
       toast(editingId ? 'Product updated' : 'Product added', 'success');
@@ -460,6 +472,20 @@ export default function InventoryView({ onOpenPurchases }) {
                     onChange={e => updateField('stock', e.target.value)} placeholder="Blank = not counted" min="0" />
                 </div>
               )}
+              {batchOn && form.kind !== 'service' && (
+                <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                  <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.85rem', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={!!form.trackBatches} onChange={e => updateField('trackBatches', e.target.checked)}
+                      style={{ width: 16, height: 16, accentColor: 'var(--primary)', marginTop: 2 }} />
+                    <span>
+                      <strong>Track batches</strong> <HelpButton title="Batch and expiry" doc="products#batches" size={14} />
+                      <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                        Purchase bills take the batch no. and expiry of this product, and invoices pick the batch that expires first. Stock you have now counts as Unbatched.
+                      </span>
+                    </span>
+                  </label>
+                </div>
+              )}
               {barcodesOn && (
                 <div className="form-group" style={{ gridColumn: 'span 2' }}>
                   <label className="form-label" htmlFor="product-barcode">Barcode (optional) <HelpButton title="Barcodes" doc="products#barcodes" size={14} /></label>
@@ -599,6 +625,12 @@ export default function InventoryView({ onOpenPurchases }) {
                       ) : (
                         product.stock
                       )}
+                      {moves && tracksBatches(product) && (
+                        <div>
+                          <button type="button" className="link-btn" style={{ fontSize: '0.72rem' }} title="See this product's stock by batch, with the expiry of each"
+                            onClick={() => setBatchesOf(product)}>Batches</button>
+                        </div>
+                      )}
                     </td>
                     <td>
                       <div className="table-actions">
@@ -622,6 +654,7 @@ export default function InventoryView({ onOpenPurchases }) {
           </div>
         )}
       </div>
+      {batchesOf && <BatchListModal product={batchesOf} rows={productBatches(batchesOf, moves)} onClose={() => setBatchesOf(null)} />}
       {mfgOn && <ProductionList products={products} currency={profileCurrency} reloadKey={mfgReload} onChanged={afterProduction} />}
     </div>
   );
