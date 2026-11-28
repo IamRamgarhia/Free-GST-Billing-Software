@@ -741,7 +741,8 @@ export default [
 <p><b>What it does.</b> Replaces the data in the app with the data from a backup ZIP you choose.</p>
 <p><b>When to use it.</b> After moving to a new computer, or to go back to how things were on an earlier day. It works with ZIPs made by ${ui('Create Backup')} or ${ui('Export for Move')}.</p>
 <ol>
-  <li><b>Windows.</b> Click ${ui('Choose Backup ZIP')}. A file window opens in your <code>FreeGSTBill Backups</code> folder. Pick the ZIP and click <b>Open</b>. (Close the window to cancel; nothing changes.)</li>
+  <li><b>Windows.</b> Click ${ui('Choose Backup ZIP')}. A file window opens in your <code>FreeGSTBill Backups</code> folder. Pick the ZIP and click <b>Open</b>. (Close the window to cancel; nothing changes.) The window opens in front of the app; if you cannot see it, look on the taskbar for <b>Select a Free GST Billing backup ZIP</b>.</li>
+  <li>The app checks the ZIP first. If it is not a backup, or it holds another ZIP (Google Drive packs a <i>folder</i> download that way), it says so and nothing changes: unzip the download and choose the <code>backup-<i>date</i>.zip</code> that was inside.</li>
   <li>The app first saves what you have now as <code>pre-restore-<i>date</i>.zip</code> in the same folder. This is your way back if you chose the wrong file.</li>
   <li>It then replaces the data with the backup's contents and shows <b>[OK] Restore complete!</b> Press <b>Enter</b> to close the black window.</li>
   <li>Restart the app (<a href="settings.html#restart">Restart the App</a>) to see the restored data.</li>

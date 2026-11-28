@@ -126,6 +126,12 @@ export function BackupFiles({ status }) {
               body="Documents/FreeGSTBill Backups, where every backup ZIP is kept."
               buttonLabel="Open" disabled={!!busy} onClick={() => runAction('open-backups-folder')} />
           </div>
+          {/* v1.10.87 (user report) - the restore waits for the file picker; say so. */}
+          {busy === 'restore' && (
+            <p className="notice notice-info" style={{ marginTop: '1rem' }}>
+              A window has opened to choose the backup ZIP. Can't see it? Look for <b>Select a Free GST Billing backup ZIP</b> on the taskbar.
+            </p>
+          )}
           <ResultPanel result={act.lastResult} />
         </>
       )}

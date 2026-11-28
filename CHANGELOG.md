@@ -108,6 +108,13 @@ The next update is planned for **Saturday 5 December 2026**.
   release, backs up, restarts).
 
 ### Fixed
+- **Restore Backup no longer stays on "Restoring…"** (Windows): the window to
+  choose the backup ZIP could open behind the app, so nobody saw it. It now
+  opens in front, and the page says what it is waiting for. The ZIP is also
+  checked before your data is touched: a ZIP that holds another ZIP (Google
+  Drive packs a folder download that way) or is not a backup is refused with a
+  clear message and nothing changes; a backup with the files inside one folder
+  restores.
 - **The Payment button shows the invoice's own currency sign**: on a dollar
   invoice the row's Payment button showed ₹. It now shows $, €, £ or ¥ to
   match the invoice (a plain note icon for other currencies).

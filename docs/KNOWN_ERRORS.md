@@ -730,6 +730,18 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-102 - Restore from a Google Drive backup "gets stuck on Restoring backup"
+
+**Version:** every version with Restore Backup on Windows · fixed in v1.10.87
+**Reported by:** a user by email (28 Nov 2026), after reinstalling
+
+**Symptom** - "Whenever I try to restore the backup, the process gets stuck on 'Restoring backup.'" The button stayed on "Restoring…"; Import Backup did not help (it takes the JSON export, not a ZIP).
+**Cause** - restore-windows.ps1 is started by the server, a background process, and opened its file picker with no owner window, so Windows put the picker behind the app window. The request waits for the script, and the script waited for a picker nobody could see. Also, a ZIP that was not a backup (a Google Drive folder download is a ZIP holding the backup ZIP) was extracted only after the books were wiped.
+**Rule** - a window a background script opens needs a top-most owner, and the page says what it is waiting for. Check what a ZIP holds before replacing anything with it.
+**Guard** - `scripts/restore-script-test.mjs` (in test:unit, Windows) runs the real script via FGSB_RESTORE_ZIP on a backup, a backup inside a folder, a ZIP holding a ZIP and a junk ZIP, and checks the books after each. The picker's position needs a desktop: check by hand from the installed app.
+
+---
+
 ## ERR-101 - "Authorized signatory block is not showing in invoice"
 
 **Version:** every version with the Classic / Modern / Minimal styles · fixed in v1.10.87

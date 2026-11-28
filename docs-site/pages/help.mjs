@@ -557,11 +557,13 @@ export default [
 
 <section id="restore-failed">
 <h3>A backup or restore failed</h3>
-<p>You may see: <strong>"This file doesn't look like a Free GST Billing backup."</strong>, <strong>"Could not read the file"</strong>, <strong>"Import failed: ..."</strong>, <strong>"Restore failed: ..."</strong>, <strong>"Backup failed: ..."</strong> or <strong>"No data folder found - nothing to back up."</strong></p>
+<p>You may see: <strong>"This file doesn't look like a Free GST Billing backup."</strong>, <strong>"Could not read the file"</strong>, <strong>"Import failed: ..."</strong>, <strong>"Restore failed: ..."</strong>, <strong>"Backup failed: ..."</strong> or <strong>"No data folder found - nothing to back up."</strong>, <strong>"This ZIP has another ZIP inside it, not the books."</strong> or <strong>"This ZIP does not look like a Free GST Billing backup."</strong></p>
 <p>A restore saves what you have now first, so a failed one changes nothing.</p>
 <ol>
   <li>Read the end of the message: <a href="#cannot-connect">Failed to fetch</a>, <a href="#payload-too-large">Request body too large</a>, <a href="#disk-full">disk full</a> and <a href="#no-permission">permission</a> each have their own entry.</li>
   <li>For <b>Import Backup</b>, choose the <code>freegstbill-backup-<i>date</i>.json</code> file saved by Export Backup. A ZIP from the launcher or ${ui('Create Backup')} is restored with ${ui('Choose Backup ZIP')} under <a href="backup.html#backup-zip">Backup files (ZIP)</a> instead.</li>
+  <li><b>Backup from Google Drive?</b> Download the backup file itself, not the folder: Drive puts a folder download into a new ZIP. If you already have that ZIP, unzip it and choose the <code>backup-<i>date</i>.zip</code> inside it.</li>
+  <li><b>The button stays on "Restoring…"?</b> The window to choose the ZIP is open behind the app. Find <b>Select a Free GST Billing backup ZIP</b> on the taskbar.</li>
   <li>Try another day from <b>Settings, Backup Management</b>.</li>
 </ol>
 <p>See <a href="backup.html">Backups and updates</a>.</p>
