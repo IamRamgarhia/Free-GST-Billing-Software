@@ -208,6 +208,12 @@ export default function PrintSettings() {
   const [previewMode, setPreviewMode] = useState('pdf'); // 'pdf' | 'thermal' | 'both'
 
   useEffect(() => { getProfile().then(setProfile).catch(() => {}); }, []);
+  // v1.10.88 - the signature moved to Branding: the preview and the note follow.
+  useEffect(() => {
+    const take = (e) => { if (e.detail?.signature) setProfile((p) => (p ? { ...p, signature: p.signature || e.detail.signature } : p)); };
+    window.addEventListener('fgsb:signature-moved', take);
+    return () => window.removeEventListener('fgsb:signature-moved', take);
+  }, []);
   // v1.10.86 - Settings → Company → Business type sets the print style too.
   useEffect(() => {
     const reload = () => setSettings(getPrintSettings());
@@ -1468,7 +1474,7 @@ function SignatureNote({ settings, set, profile }) {
   const moveToBranding = async () => {
     if (!await confirmAction({
       title: 'Move this signature to Branding?',
-      message: `It becomes this business's signature in Settings → Business → Branding${settings.signatureShow === false ? ' and prints on its new invoices (here it is switched off)' : ''}. A copy stays here for invoices you saved before. The app reloads to show it, so save any changes you have not saved in Settings first.`,
+      message: `It becomes this business's signature in Settings → Business → Branding${settings.signatureShow === false ? ' and prints on its new invoices (here it is switched off)' : ''}. A copy stays here for invoices you saved before.`,
       confirmLabel: 'Move it',
       tone: 'warning',
     })) return;
@@ -1481,8 +1487,11 @@ function SignatureNote({ settings, set, profile }) {
       const key = businessKeyOf(fresh);
       const list = visibleProfiles(await getAllProfilesWithHidden().catch(() => []));
       for (const p of list) if (key && businessKeyOf(p) === key && !p.signature) await saveBusinessProfile({ ...p, signature: old });
-      try { sessionStorage.setItem('gst_settingsTab', 'section-company'); } catch { /* storage blocked */ }
-      window.location.reload();
+      // v1.10.88 (maintainer: no reload) - Settings and the app take the new
+      // signature from this event, keeping anything not saved yet.
+      window.dispatchEvent(new CustomEvent('fgsb:signature-moved', { detail: { signature: old } }));
+      toast('Signature moved to Branding', 'success');
+      openBranding();
     } catch { toast('Could not move the signature. It is still saved here.', 'error'); }
   };
   const remove = async () => {

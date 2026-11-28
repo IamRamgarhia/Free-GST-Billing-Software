@@ -210,6 +210,25 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
     toast(`Region preference: ${mode === 'india' ? 'India only' : mode === 'international' ? 'International only' : 'Both'}`, 'success');
   };
 
+  // v1.10.88 - Print & PDF moved an older signature into Branding (its
+  // "Move it to Branding"): take it in without reloading the page, so edits
+  // not saved yet stay. The saved copy (the unsaved-changes baseline) and the
+  // app's profile get it too.
+  useEffect(() => {
+    const take = (e) => {
+      const sig = e.detail?.signature;
+      if (!sig) return;
+      setProfile((prev) => ({ ...prev, signature: prev.signature || sig }));
+      if (savedProfileRef.current) {
+        const base = { ...JSON.parse(savedProfileRef.current), signature: sig };
+        savedProfileRef.current = JSON.stringify(base);
+        onSaved?.(base);
+      }
+    };
+    window.addEventListener('fgsb:signature-moved', take);
+    return () => window.removeEventListener('fgsb:signature-moved', take);
+  }, [onSaved]);
+
   useEffect(() => {
     getProfile().then((p) => {
       setProfile(p);

@@ -235,7 +235,7 @@ export default [
 <p>This card used to have its own signature upload. If you used it, the picture is kept and prints exactly as before: on invoices of a business with no signature in Branding, and on invoices you saved before you added one there. The card shows the picture with:</p>
 <ul>
   <li><b>Print the older signature</b>: on to start. Turned off, the older picture does not print.</li>
-  <li>${ui('Move it to Branding')}, shown while Branding has no signature: makes it this company's signature in Branding. A copy stays here for invoices you saved before. The app reloads to show it, so save any changes you have not saved in Settings first.</li>
+  <li>${ui('Move it to Branding')}, shown while Branding has no signature: makes it this business's signature in Branding. A copy stays here for invoices you saved before. Settings opens at Branding with it, and anything you had not saved yet stays.</li>
   <li>${ui('Remove it')}: deletes the older picture after asking. Invoices you saved before, and any company with no signature in Branding, then print without one.</li>
 </ul>
 </section>
