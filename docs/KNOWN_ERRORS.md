@@ -730,6 +730,18 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-101 - "Authorized signatory block is not showing in invoice"
+
+**Version:** every version with the Classic / Modern / Minimal styles · fixed in v1.10.87
+**Reported by:** #231
+
+**Symptom** - no "Authorized Signatory" block on the invoice (Classic, Modern, Minimal), while Boxed and Tally showed it.
+**Cause** - InvoicePreview returned nothing for the signature block when neither a signature nor a stamp image was uploaded, though the Signature switch was on.
+**Rule** - a print switch decides whether a block prints; missing optional content (an image) changes what is inside it, never whether it exists.
+**Guard** - the design check (New Invoice preview, demo business has no signature image); by hand: Signature on, no image, every style.
+
+---
+
 ## ERR-100 - Totals card: a large amount ran past the card edge (Expenses)
 
 **Version:** v1.10.86 · fixed in v1.10.87

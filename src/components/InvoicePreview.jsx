@@ -1683,12 +1683,18 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
           const stampImg = profile?.stamp || null;
           const sigMaxHeight = Number(profile?.signatureHeight) || 60;
           const stampMaxHeight = Number(profile?.stampHeight) || 70;
-          if (!showSignature || (!sigImg && !stampImg)) return null;
+          // v1.10.87 (#231) - the block used to vanish when no signature or
+          // stamp image was uploaded (most businesses), so "Authorized
+          // Signatory" never printed in Classic / Modern / Minimal. With no
+          // image it now leaves a space to sign by hand, as Boxed and Tally do.
+          if (!showSignature) return null;
           return (
             <div className="inv-signature">
               {showSignatoryText && <p className="inv-sig-label">{getLabel(_ps_labels, 'authorizedSignatory')}</p>}
-              <SignatureImages sigImg={sigImg} stampImg={stampImg} sigHeight={sigMaxHeight} stampHeight={stampMaxHeight}
-                layout={profile?.signLayout} gap={8} />
+              {(sigImg || stampImg)
+                ? <SignatureImages sigImg={sigImg} stampImg={stampImg} sigHeight={sigMaxHeight} stampHeight={stampMaxHeight}
+                    layout={profile?.signLayout} gap={8} />
+                : <div className="inv-sig-space" aria-hidden="true" style={{ height: 44 }} />}
               <p className="inv-sig-name">{sigName}</p>
             </div>
           );

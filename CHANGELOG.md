@@ -108,6 +108,11 @@ The next update is planned for **Saturday 5 December 2026**.
   release, backs up, restarts).
 
 ### Fixed
+- **"Authorized Signatory" prints again without a signature image** (#231): in
+  the Classic, Modern and Minimal styles the whole signatory block disappeared
+  unless a signature or stamp image was uploaded. It now prints with a space to
+  sign by hand, as the Boxed and Tally styles always did. The invoice screen's
+  WhatsApp total due also counts the client's opening balance.
 - **Reports tables stay inside their cards**: on Client Analytics and Product
   Performance a long product or client name made the table run past its card
   (the Revenue column was cut off) and the page wider than the window. Names now
