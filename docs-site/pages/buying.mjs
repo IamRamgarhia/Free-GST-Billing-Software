@@ -159,6 +159,7 @@ export default [
   <tr><td><b>Cess %</b></td><td>Compensation cess, only for goods that carry it (tobacco, pan masala, aerated drinks, coal, some vehicles). 0 for everything else.</td></tr>
   <tr><td><b>Discount</b></td><td>Only when shown (see below). A discount the supplier gave on this line: type the number, then pick <b>%</b> (a percent of the line) or <b>₹</b> (an amount off the whole line). It comes off before GST and cess, as on the supplier's bill.</td></tr>
   <tr><td><b>Serial No. / IMEI</b></td><td>Only when shown (see below). The serial number or IMEI of each piece, separated by commas. Not on purchase orders.</td></tr>
+  <tr><td><b>Batch no.</b>, <b>Expiry</b>, <b>MRP</b></td><td>Only with <a href="products.html#batches">Batch and expiry</a> turned on, under a line of a product that tracks batches (or a new item). The batch no. and the expiry month on the pack (03/2027 or 03/27); the MRP of that batch is optional. Saving adds the quantity to that batch.</td></tr>
   <tr><td>Bin</td><td>Removes the row. The last row cannot be removed.</td></tr>
 </table></div>
 <p><b>Extra columns:</b> two tick boxes next to <b>Items</b>, <b>Discount column</b> and <b>Serial No. column</b>, show those columns. Your choice is remembered in this browser. A bill that already has a discount or a serial number on a line always shows that column (its tick box is then greyed out).</p>

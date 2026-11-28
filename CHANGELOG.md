@@ -14,6 +14,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Reduce motion, and Always show keyboard focus. Find them in the new gear menu
   at the top right, or in Settings → Appearance. Invoices, PDFs and prints do
   not change.
+- **Batch number and expiry, for medicine businesses** (#229, #192). An
+  optional switch: Settings → Features → Batch and expiry. Tick Track batches
+  on a product, and its purchase bill lines take the batch no., the expiry
+  month (03/2027) and the batch's MRP. On an invoice the line picks the batch
+  that expires first; an expired batch asks before it is sold. Credit notes,
+  returns to the supplier, edits and deletes move batch stock the same way as
+  product stock. Products shows the stock of each batch (stock from before is
+  "Unbatched" and can be sold), the stock report lists the batches, and the
+  bell reminds you of batches expiring within 90 days (change it next to the
+  low-stock setting) or expired with stock left. Printed invoices show Batch
+  and Exp. columns when a line has a batch. With the switch off, nothing
+  changes.
 
 ### Changed
 - **A cleaner top bar.** Every screen now shows only Search, Lock (when you
