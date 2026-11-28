@@ -5,7 +5,8 @@
 
 import { zipSync, strToU8 } from 'fflate';
 import { readXlsx, excelSerialToIso } from '../src/utils/xlsxRead.js';
-import { buildXlsx } from '../src/utils/xlsx.js';
+import { buildXlsx, buildXlsxMulti, sheetNames } from '../src/utils/xlsx.js';
+import { gstr1Workbook } from '../src/utils/gstr1Json.js';
 import { bestSheet, fileToSheets } from '../src/utils/importFile.js';
 
 let passed = 0, failed = 0;
@@ -18,6 +19,36 @@ console.log('Our own .xlsx export reads back');
 const own = readXlsx(buildXlsx([['Name', 'Rate', 'Note'], ['Pen & Ink <A>', 12.5, ''], ['Mouse', 250, 'x']], 'Products'));
 eq(own.map((s) => s.name), ['Products'], 'sheet name');
 eq(own[0].rows, [['Name', 'Rate', 'Note'], ['Pen & Ink <A>', '12.5'], ['Mouse', '250', 'x']], 'cells, numbers as text, & and < decoded (Excel leaves trailing empty cells out)');
+
+console.log('Several sheets in one file (#227)');
+const multi = readXlsx(buildXlsxMulti([
+  { name: 'B2B', rows: [['GSTIN/UIN', 'Taxable Value'], ['07AAACD1234F1Z5', 1000]] },
+  { name: 'HSN: B2B / B2C [12]', rows: [['HSN', 'Rate'], ['8471', 18]] },
+  { name: 'b2b', rows: [['Note'], ['x & y']] },
+]));
+eq(multi.map((s) => s.name), ['B2B', 'HSN  B2B   B2C  12', 'b2b (2)'], 'sheet names: no : / [ ], a same name (any case) gets (2)');
+eq(multi.map((s) => s.rows), [
+  [['GSTIN/UIN', 'Taxable Value'], ['07AAACD1234F1Z5', '1000']],
+  [['HSN', 'Rate'], ['8471', '18']],
+  [['Note'], ['x & y']],
+], 'every sheet reads back with its own cells');
+eq(sheetNames(['A'.repeat(40), 'A'.repeat(40), '', "'Q'"]), ['A'.repeat(31), `${'A'.repeat(27)} (2)`, 'Sheet3', 'Q'], 'names cut to 31, blank gets SheetN, no quote at the ends');
+eq(readXlsx(buildXlsx([['One']], 'Only')).map((s) => s.name), ['Only'], 'buildXlsx still makes one sheet');
+
+console.log('GSTR-1 in one Excel: Summary + a sheet per table (#227)');
+const wb = gstr1Workbook([
+  { sheet: 'B2B', headers: ['GSTIN/UIN', 'Invoice Number', 'Invoice Value', 'Place of Supply', 'Taxable Value', 'CGST Amount', 'SGST Amount', 'IGST Amount'],
+    rows: [['07AAACD1234F1Z5', '001', '1180.00', '07', '1000.00', '90.00', '90.00', 0], ['29AAACD1234F1Z5', '002', '590.00', '29', '500.00', 0, 0, '90.00']] },
+  { sheet: 'DOCS', headers: ['Document Type', 'Sr. No. From', 'Sr. No. To', 'Total Number', 'Cancelled'], rows: [['Invoices for outward supply', '001', '002', 2, 0]] },
+], { gstin: '07AAACD1234F1Z5', fp: '042026', business: 'DiceCodes' });
+const back = readXlsx(buildXlsxMulti(wb));
+eq(back.map((s) => s.name), ['Summary', 'B2B', 'DOCS'], 'Summary first, then the tables');
+eq(back[0].rows.slice(1, 4), [['GSTIN', '07AAACD1234F1Z5'], ['Business', 'DiceCodes'], ['Return period (MMYYYY)', '042026']], 'GSTIN, business, period (leading zero kept)');
+eq(back[0].rows[5], ['Table', 'Rows', 'Invoice / Note Value', 'Taxable Value', 'IGST', 'CGST', 'SGST / UTGST', 'Cess'], 'summary header');
+eq(back[0].rows[6], ['B2B', '2', '1770', '1500', '90', '90', '90'], 'B2B: rows and column totals (no cess column, so blank)');
+eq(back[0].rows[7], ['DOCS', '1'], 'DOCS: a count, no money columns');
+eq(back[1].rows[1], ['07AAACD1234F1Z5', '001', '1180', '07', '1000', '90', '90', '0'], 'B2B cells: invoice no and place of supply stay text');
+eq(wb[1].rows[1].map((v) => typeof v), ['string', 'string', 'number', 'string', 'number', 'number', 'number', 'number'], 'money columns are numbers so Excel can total them');
 
 console.log('A file as Excel writes it: shared strings, gaps, two sheets');
 const xml = (s) => strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>${s}`);

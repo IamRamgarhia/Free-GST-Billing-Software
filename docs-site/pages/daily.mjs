@@ -344,7 +344,7 @@ export default [
   <tr><td>${ui('⋯')} Duplicate</td><td>A new invoice with the same client and items, a new number and today's date. It starts Unpaid, with no payments. Handy for a client you bill the same things every month.</td></tr>
   <tr><td>${ui('⋯')} Print</td><td>Prints the invoice straight away: it opens for a moment, the print window appears, the print count goes up by one, and you are back on the Dashboard.</td></tr>
   <tr><td>${ui('⋯')} WhatsApp</td><td>Sends the invoice to the client. See <a href="#share">Sending an invoice by WhatsApp or email</a>.</td></tr>
-  <tr><td>${ui('⋯')} Send reminder</td><td>Shown only on tax invoices, bills of supply and composition bills while money is still owed (never on quotations, proformas, challans or credit notes). Opens WhatsApp with a payment reminder suited to the situation, as in <a href="#remind-all">Send Payment Reminders</a>. On a part-paid invoice it is called <b>Reminder (partial pending)</b> and asks for the balance.</td></tr>
+  <tr><td>${ui('⋯')} Send reminder</td><td>Shown only on tax invoices, bills of supply and composition bills while money is still owed (never on quotations, proformas, challans or credit notes). Opens WhatsApp with a payment reminder suited to the situation, as in <a href="#remind-all">Send Payment Reminders</a>. On a part-paid invoice it is called <b>Reminder (partial pending)</b> and asks for the balance. If the client owes on other invoices too, the reminder also gives the total due.</td></tr>
   <tr><td>${ui('⋯')} Email</td><td>Opens your email program with the invoice details. See <a href="#share">Sending an invoice by WhatsApp or email</a>.</td></tr>
   <tr><td>${ui('⋯')} Cancel invoice</td><td>See <a href="#cancel">Cancelling an invoice</a>.</td></tr>
 </table>
@@ -376,7 +376,7 @@ export default [
 
 <section id="share">
 <h2>Sending an invoice by WhatsApp or email</h2>
-<p><b>WhatsApp</b> (in the ${ui('⋯')} menu) sends a message with the invoice number, date and due date, client, total, what is paid or still due (or "FULLY PAID"), the status, and your business name.</p>
+<p><b>WhatsApp</b> (in the ${ui('⋯')} menu) sends a message with the invoice number, date and due date, client, total, what is paid or still due (or "FULLY PAID"), the status, and your business name. If the client still owes you on other invoices too (or an opening balance), one more line gives the total due, such as <b>Total due from you: ₹15,800 (this invoice ₹11,800 + earlier ₹4,000)</b>. Only their unpaid invoices with this business in the same currency count.</p>
 <ul>
   <li><b>On a phone or tablet</b> (Chrome or Safari): the app makes the PDF and opens your phone's share menu with it attached. Pick WhatsApp and the client.</li>
   <li><b>On a computer</b>: the app copies the PDF to the clipboard and opens the client's chat in a new tab with the message, using the phone number saved for them. Press <b>Ctrl+V</b> (Mac: <b>Cmd+V</b>) in the chat to attach the PDF, then Send. If no number is saved, choose the contact in WhatsApp yourself first. If the PDF could not be copied, it is downloaded instead: drag it into the chat.</li>

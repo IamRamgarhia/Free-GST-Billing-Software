@@ -8,7 +8,7 @@ import {
   clientPaymentHistory, latestPaymentDate, statementItems, itemLabel, clientOutstanding,
   creditLimitCheck, findSavedClient, statementShareMessage, agingShareMessage,
   clientAccount, thisInvoiceDue, paidTowards, missingRateNote, balanceReminderMessage,
-  clientKey, onAccountReceipts, openingOf, openingDue, openingFields, fyStartDate,
+  clientKey, onAccountReceipts, openingOf, openingDue, openingFields, fyStartDate, clientTotalDue,
 } from '../src/utils/clientLedger.js';
 import { withNextReceiptNo, paymentReceiptNo, receiptForPayment, withReceiptPayment } from '../src/utils/bankMatch.js';
 import { clientsCsvToList } from '../src/utils/listCsv.js';
@@ -204,6 +204,28 @@ const csvOb = clientsCsvToList('Name,Opening Balance\nNew One,"1,200"\nAdvance C
 ok(csvOb.clients[0].openingBalance === 1200 && csvOb.clients[0].openingBalanceDate === '2026-04-01' && csvOb.clients[0].openingBalanceType === 'receivable', 'CSV: Opening Balance column', csvOb.clients[0]);
 ok(csvOb.clients[1].openingBalanceType === 'advance' && csvOb.clients[1].openingBalance === 300, 'CSV: a minus amount is their advance', csvOb.clients[1]);
 ok(!('openingBalance' in csvOb.clients[2]) && csvOb.errors.length === 1, 'CSV: blank adds nothing; not a number is an error', csvOb);
+
+// ---- v1.10.87 (#226) total due with the client's other unpaid invoices ----
+const cur = bill('INV-9', { totalAmount: 500 });
+const dueList = [
+  cur,
+  bill('INV-1', { payments: [{ amount: 300 }] }), // 700 left
+  bill('INV-2', { clientName: '  demo   TRADERS ' }), // same client, other spelling: 1000
+  bill('INV-3', { status: 'cancelled' }), // cancelled: 0
+  bill('INV-4', { status: 'paid', payments: [{ amount: 1000 }] }), // paid: 0
+  bill('INV-5', { clientName: 'Other Client' }), // another client
+  bill('INV-6', { data: { ...theirs } }), // another business
+  bill('INV-7', { currency: 'USD' }), // another currency
+  bill('QT-1', { invoiceType: 'quotation' }), // a quotation owes nothing
+];
+const td = clientTotalDue(cur, dueList, dice);
+ok(td.thisDue === 500 && td.earlier === 1700 && td.total === 2200, 'total due: this invoice + other unpaid ones (part paid, other spelling); cancelled, paid, other client / business / currency, quotation left out', td);
+ok(clientTotalDue(cur, dueList, dice, 250).earlier === 1950, 'total due: the opening balance still owed adds in', clientTotalDue(cur, dueList, dice, 250));
+ok(clientTotalDue(cur, [...dueList, bill('CN-1', { invoiceType: 'credit-note', totalAmount: 200 })], dice).earlier === 1500, 'total due: a credit note not refunded comes off', null);
+ok(clientTotalDue({ ...cur, id: undefined }, dueList, dice).earlier === 1700, 'total due: the invoice screen copy (no id) is matched by number, not counted twice', null);
+ok(clientTotalDue(bill('INV-8', { currency: 'USD', totalAmount: 50 }), dueList, dice, 250).earlier === 1000, 'total due: a USD invoice counts only other USD invoices, no rupee opening balance', null);
+ok(clientTotalDue(cur, [cur], dice).earlier === 0, 'total due: nothing else owed gives 0', null);
+ok(clientTotalDue(bill('QT-2', { invoiceType: 'quotation' }), dueList, dice).total === 0, 'total due: a quotation gets no total', null);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

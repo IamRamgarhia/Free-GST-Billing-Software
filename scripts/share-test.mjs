@@ -42,5 +42,12 @@ ok(acct.includes('Pay by UPI: shop2@upi'), "the invoice's own bank account UPI w
 const noStatus = invoiceShareMessage({ ...bill, status: '' }, { businessName: '' });
 ok(noStatus.includes('Status: UNPAID') && !noStatus.startsWith('**'), 'unsaved invoice: status worked out, no empty business line', noStatus);
 
+// v1.10.87 (#226) - other invoices still unpaid: the total due.
+const withEarlier = invoiceShareMessage(bill, profile, 2500);
+ok(/\*Total due from you: .*3,680\.00\*  \(this invoice .*1,180\.00 \+ earlier .*2,500\.00\)/.test(withEarlier), 'total due = this invoice + earlier', withEarlier);
+ok(!invoiceShareMessage(bill, profile).includes('Total due'), 'no earlier dues: no total line', unpaid);
+const paidEarlier = invoiceShareMessage({ ...bill, status: 'paid', payments: [{ amount: 1180 }] }, profile, 400);
+ok(/Total due from you: .*400\.00/.test(paidEarlier) && paidEarlier.includes('Pay by UPI'), 'this one paid, earlier ones not: total and UPI still shown', paidEarlier);
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

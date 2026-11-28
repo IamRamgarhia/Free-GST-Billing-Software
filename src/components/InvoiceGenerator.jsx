@@ -39,7 +39,7 @@ import { changeSize, itemWithUnit, sizeSqft, sizeHasDims, SIZE_STEPS, withRftLin
 import { orderSummary, salesOrderOf, SO_STATUS_LABELS } from '../utils/salesOrders';
 // v1.10.85 - price levels and the credit-limit warning.
 import { priceForLevel } from '../utils/priceLevels';
-import { findSavedClient, paidTowards, clientKey } from '../utils/clientLedger';
+import { findSavedClient, paidTowards, clientKey, clientTotalDue } from '../utils/clientLedger';
 import { START_KEY, lastInvoiceType, rememberInvoiceType, startTypeFor, startDueDate, startTaxRate, startPaidMode, startOptionsPatch, htmlLineCount, htmlFirstWords } from '../utils/invoiceStart';
 import CreditLimitWarning from './CreditLimitWarning';
 import { useInvoiceCards, InvoiceCard } from './InvoiceCards';
@@ -4131,7 +4131,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
         const savedNumber = await saveForOutput();
         if (!savedNumber) return null;
         const bill = {
-          invoiceNumber: savedNumber, invoiceDate: details.invoiceDate, clientName: client?.name,
+          invoiceNumber: savedNumber, invoiceDate: details.invoiceDate, clientName: client?.name, invoiceType,
           totalAmount: totals.total, currency: invoiceOptions.currency || 'INR',
           payments: editingBill?._isDuplicate ? [] : editingBill?.payments,
           paidAmount: editingBill?._isDuplicate ? 0 : editingBill?.paidAmount,
@@ -4139,7 +4139,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
           data: { details, invoiceOptions, totals },
         };
         const pdf = await buildPDF();
-        return { blob: pdf.output('blob'), fileName: `${typeConfig.prefix}_${savedNumber.replace(/\//g, '-')}.pdf`, message: invoiceShareMessage(bill, profile) };
+        return { blob: pdf.output('blob'), fileName: `${typeConfig.prefix}_${savedNumber.replace(/\//g, '-')}.pdf`, message: invoiceShareMessage(bill, profile, clientTotalDue(bill, allBillsForCredit, profile).earlier) }; // v1.10.87 (#226) - total due with their other unpaid invoices
       } finally { setSaving(false); }
     } });
   };

@@ -263,6 +263,7 @@ export default [
   <tr><td>${ui('HSN')}</td><td>Two files, <code>GSTR1_HSN_B2B.csv</code> and <code>GSTR1_HSN_B2C.csv</code>, one for each part of Table 12 (a part with no rows is not downloaded), in the column order of the portal's Table 12 template, with the unit code (UQC). For a period before May 2025, one file, <code>GSTR1_HSN_Summary.csv</code>.</td></tr>
   <tr><td>${ui('CDNR')}</td><td><code>GSTR1_CDNR.csv</code> for credit notes to registered clients, <code>GSTR1_CDNUR.csv</code> for unregistered</td></tr>
   <tr><td>${ui('Docs')}</td><td><code>GSTR1_Doc_Summary.csv</code>: the Table 13 rows</td></tr>
+  <tr><td>${ui('All tables in one Excel')}</td><td><code>GSTR1_<i>GSTIN</i>_<i>MMYYYY</i>.xlsx</code>: one Excel file with a sheet for each table that has rows (B2B, B2CL, B2CS, HSN, CDNR, CDNUR, EXP, DOCS), the same rows as the CSV files, after a Summary sheet with the GSTIN, the period and the rows and totals of each table. Handy to send to your CA.</td></tr>
   <tr><td>${ui('Mark Filed')}</td><td>Marks GSTR-1 filed for this period. The button goes away once it is marked; use the <a href="#filed-status">R1 pill</a> to undo.</td></tr>
 </table></div>
 <p>The CSV files are for checking and for your CA. The JSON is what the portal takes. If there is nothing of that kind in the period you see a message such as "No B2B data to export" or "No Credit Notes", and no file is saved.</p>

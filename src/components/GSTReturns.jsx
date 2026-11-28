@@ -3,9 +3,10 @@ import { FileText, Download, Upload, ExternalLink, CheckCircle, ChevronDown, Che
 import { getAllBills, getAllExpenses, getAllPurchases, getProfile, getEnabledModules, getAllDebitNotes } from '../store';
 import { purchaseReturnsTax, netItc, rcmInward, splitRcmItc } from '../utils/debitNotes';
 import { purchaseLineTax } from '../utils/purchaseOrders';
-import { hsnTable, stripEmpty, lineTreatment, nilTable, expTable, exportNote, b2bInvType, docIssueSummary, docIssueDetails, cleanGstin, gstinFormatOk, hsnSplitFrom, hsnSummary, mergeHsnRows, hsnRowValue, hsnCsvRow, HSN_CSV_HEADERS, billIsInterstate, billSplit, isExportBill, hsnSign, ecoSummary } from '../utils/gstr1Json';
+import { hsnTable, stripEmpty, lineTreatment, nilTable, expTable, exportNote, b2bInvType, docIssueSummary, docIssueDetails, cleanGstin, gstinFormatOk, hsnSplitFrom, hsnSummary, mergeHsnRows, hsnRowValue, hsnCsvRow, HSN_CSV_HEADERS, gstr1Workbook, billIsInterstate, billSplit, isExportBill, hsnSign, ecoSummary } from '../utils/gstr1Json';
 import { formatCurrency, INVOICE_TYPES, getStateCode, formatDateGST, getFilingPeriod, getFYOptions, belongsToProfile, toCsvLine, isCancelledBill, b2clThreshold, GST_PORTAL_RATES, setOffITC, placeOfSupplyLabel, countsAsSales, parseLocalDate, isModuleEnabled, gstinChecksumOk } from '../utils';
 import { toast } from './Toast';
+import { buildXlsxMulti } from '../utils/xlsx';
 import HelpButton from './HelpButton';
 import PageHeader, { BarButton } from './PageHeader';
 import { billInInr } from '../utils/fx';
@@ -1046,21 +1047,25 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
   const isNilReturn = filteredBills.length === 0 && filteredExpenses.length === 0 && filteredPurchases.length === 0 && !hasReturns;
 
   // ========== CSV Exports ==========
+  // v1.10.87 (#227) - each GSTR-1 table's rows come from one builder
+  // ({ sheet, file, headers, rows }), used by its CSV button and by
+  // "All tables in one Excel", so both carry the same figures.
+  const b2bTable = () => ({ sheet: 'B2B', file: 'GSTR1_B2B_Invoices.csv',
+    headers: ['GSTIN/UIN', 'Receiver Name', 'Invoice Number', 'Invoice Date', 'Invoice Value', 'Place of Supply', 'Reverse Charge', 'Invoice Type', 'Supply Type', 'Taxable Value', 'CGST Amount', 'SGST Amount', 'IGST Amount'],
+    rows: b2bRegular.map(bill => {
+      const { client, totals, details } = bill.data;
+      const isInter = billIsInterstate(bill);
+      const pos = getStateCode(details?.placeOfSupply || client?.state || '');
+      return [client.gstin, client.name || bill.clientName || '', bill.invoiceNumber || '', formatDateGST(bill.invoiceDate), (totals?.total || 0).toFixed(2), placeOfSupplyLabel(pos), 'N', 'Regular', isInter ? 'Inter State' : 'Intra State', getTaxableAmount(totals).toFixed(2), isInter ? 0 : (totals?.cgst || 0).toFixed(2), isInter ? 0 : ((totals?.sgst || 0) + (totals?.utgst || 0)).toFixed(2), isInter ? (totals?.igst || 0).toFixed(2) : 0];
+    }) });
   const exportB2B = () => {
     if (b2bRows.length === 0) { toast('No B2B data to export', 'warning'); return; }
-    downloadCSV('GSTR1_B2B_Invoices.csv',
-      ['GSTIN/UIN', 'Receiver Name', 'Invoice Number', 'Invoice Date', 'Invoice Value', 'Place of Supply', 'Reverse Charge', 'Invoice Type', 'Supply Type', 'Taxable Value', 'CGST Amount', 'SGST Amount', 'IGST Amount'],
-      b2bRegular.map(bill => {
-        const { client, totals, details } = bill.data;
-        const isInter = billIsInterstate(bill);
-        const pos = getStateCode(details?.placeOfSupply || client?.state || '');
-        return [client.gstin, client.name || bill.clientName || '', bill.invoiceNumber || '', formatDateGST(bill.invoiceDate), (totals?.total || 0).toFixed(2), placeOfSupplyLabel(pos), 'N', 'Regular', isInter ? 'Inter State' : 'Intra State', getTaxableAmount(totals).toFixed(2), isInter ? 0 : (totals?.cgst || 0).toFixed(2), isInter ? 0 : ((totals?.sgst || 0) + (totals?.utgst || 0)).toFixed(2), isInter ? (totals?.igst || 0).toFixed(2) : 0];
-      }));
+    const t = b2bTable();
+    downloadCSV(t.file, t.headers, t.rows);
     toast('B2B CSV downloaded — matches GSTR-1 Table 4A format', 'success');
   };
 
-  const exportB2C = () => {
-    if (b2cRates.length === 0 && b2cLarge.length === 0) { toast('No B2C data to export', 'warning'); return; }
+  const b2csTable = () => {
     const b2csData = {};
     b2cSmall.forEach(bill => {
       const { profile: prof, client, items, details } = bill.data;
@@ -1076,58 +1081,80 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
         b2csData[key].cess = (b2csData[key].cess || 0) + split.cess;
       });
     });
-    downloadCSV('GSTR1_B2C_Small.csv', ['Type', 'Place of Supply', 'Rate', 'Taxable Value', 'CGST Amount', 'SGST Amount', 'IGST Amount', 'Cess Amount'],
-      Object.values(b2csData).map(d => [d.splyType === 'INTER' ? 'Inter State' : 'Intra State', placeOfSupplyLabel(d.pos), d.rate + '%', d.taxable.toFixed(2), d.cgst.toFixed(2), d.sgst.toFixed(2), d.igst.toFixed(2), (d.cess || 0).toFixed(2)]));
-    if (b2cLarge.length > 0) {
-      downloadCSV('GSTR1_B2C_Large.csv', ['Invoice Number', 'Invoice Date', 'Invoice Value', 'Place of Supply', 'Taxable Value', 'IGST Amount', 'Cess Amount'],
-        b2cLarge.map(bill => { const { client, totals, details } = bill.data; const pos = getStateCode(details?.placeOfSupply || client?.state || ''); return [bill.invoiceNumber, formatDateGST(bill.invoiceDate), (totals?.total || 0).toFixed(2), placeOfSupplyLabel(pos), getTaxableAmount(totals).toFixed(2), (totals?.igst || 0).toFixed(2), (totals?.cess || 0).toFixed(2)]; }));
-    }
+    return { sheet: 'B2CS', file: 'GSTR1_B2C_Small.csv',
+      headers: ['Type', 'Place of Supply', 'Rate', 'Taxable Value', 'CGST Amount', 'SGST Amount', 'IGST Amount', 'Cess Amount'],
+      rows: Object.values(b2csData).map(d => [d.splyType === 'INTER' ? 'Inter State' : 'Intra State', placeOfSupplyLabel(d.pos), d.rate + '%', d.taxable.toFixed(2), d.cgst.toFixed(2), d.sgst.toFixed(2), d.igst.toFixed(2), (d.cess || 0).toFixed(2)]) };
+  };
+  const b2clTable = () => ({ sheet: 'B2CL', file: 'GSTR1_B2C_Large.csv',
+    headers: ['Invoice Number', 'Invoice Date', 'Invoice Value', 'Place of Supply', 'Taxable Value', 'IGST Amount', 'Cess Amount'],
+    rows: b2cLarge.map(bill => { const { client, totals, details } = bill.data; const pos = getStateCode(details?.placeOfSupply || client?.state || ''); return [bill.invoiceNumber, formatDateGST(bill.invoiceDate), (totals?.total || 0).toFixed(2), placeOfSupplyLabel(pos), getTaxableAmount(totals).toFixed(2), (totals?.igst || 0).toFixed(2), (totals?.cess || 0).toFixed(2)]; }) });
+  const exportB2C = () => {
+    if (b2cRates.length === 0 && b2cLarge.length === 0) { toast('No B2C data to export', 'warning'); return; }
+    const small = b2csTable();
+    downloadCSV(small.file, small.headers, small.rows);
+    if (b2cLarge.length > 0) { const t = b2clTable(); downloadCSV(t.file, t.headers, t.rows); }
     toast('B2C CSV downloaded', 'success');
   };
 
+  // v1.10.84 (#166) - from the May 2025 return the portal takes Table 12 as
+  // two lists, so the CSV comes as two files (a list with no rows is left
+  // out). Earlier periods keep the one combined file.
+  const hsnTables = () => (!hsnSplit
+    ? [{ sheet: 'HSN', file: 'GSTR1_HSN_Summary.csv', headers: HSN_CSV_HEADERS, rows: mergeHsnRows(hsnRows).map(hsnCsvRow) }]
+    : [['B2B', hsnB2B], ['B2C', hsnB2C]].map(([part, rows]) => ({ sheet: `HSN ${part}`, file: `GSTR1_HSN_${part}.csv`, headers: HSN_CSV_HEADERS, rows: rows.map(hsnCsvRow) })));
   const exportHSN = () => {
     if (hsnRows.length === 0) { toast('No HSN data', 'warning'); return; }
-    // v1.10.84 (#166) - from the May 2025 return the portal takes Table 12 as
-    // two lists, so the CSV comes as two files (a list with no rows is left
-    // out). Earlier periods keep the one combined file.
-    if (!hsnSplit) {
-      downloadCSV('GSTR1_HSN_Summary.csv', HSN_CSV_HEADERS, mergeHsnRows(hsnRows).map(hsnCsvRow));
-    } else {
-      [['B2B', hsnB2B], ['B2C', hsnB2C]].forEach(([part, rows]) => {
-        if (rows.length) downloadCSV(`GSTR1_HSN_${part}.csv`, HSN_CSV_HEADERS, rows.map(hsnCsvRow));
-      });
-    }
+    hsnTables().forEach(t => { if (t.rows.length) downloadCSV(t.file, t.headers, t.rows); });
     toast(hsnSplit ? 'HSN CSV downloaded - B2B and B2C files, GSTR-1 Table 12 format' : 'HSN CSV downloaded - GSTR-1 Table 12 format', 'success');
   };
 
+  const cdnrTable = () => ({ sheet: 'CDNR', file: 'GSTR1_CDNR.csv',
+    headers: ['GSTIN/UIN', 'Receiver Name', 'Note Number', 'Note Date', 'Note Type', 'Place of Supply', 'Reverse Charge', 'Note Value', 'Taxable Value', 'IGST Amount', 'CGST Amount', 'SGST Amount'],
+    rows: creditNotes.filter(b => b.data?.client?.gstin).map(bill => { const { client, totals } = bill.data; const isInter = billIsInterstate(bill); const pos = getStateCode(bill.data.details?.placeOfSupply || client?.state || ''); return [client.gstin, client.name || bill.clientName, bill.invoiceNumber, formatDateGST(bill.invoiceDate), 'C', pos, 'N', (totals?.total || 0).toFixed(2), getTaxableAmount(totals).toFixed(2), isInter ? (totals?.igst || 0).toFixed(2) : '0.00', isInter ? '0.00' : (totals?.cgst || 0).toFixed(2), isInter ? '0.00' : ((totals?.sgst || 0) + (totals?.utgst || 0)).toFixed(2)]; }) });
+  const cdnurTable = () => ({ sheet: 'CDNUR', file: 'GSTR1_CDNUR.csv',
+    headers: ['Note Number', 'Note Date', 'Note Type', 'Place of Supply', 'Note Value', 'Taxable Value', 'IGST Amount', 'Cess Amount'],
+    rows: creditNotes.filter(b => !b.data?.client?.gstin).map(bill => { const { client, totals } = bill.data; const pos = getStateCode(bill.data.details?.placeOfSupply || client?.state || ''); return [bill.invoiceNumber, formatDateGST(bill.invoiceDate), 'C', pos, (totals?.total || 0).toFixed(2), getTaxableAmount(totals).toFixed(2), (totals?.igst || 0).toFixed(2), (totals?.cess || 0).toFixed(2)]; }) });
   const exportCDNR = () => {
-    const cdnrBills = creditNotes.filter(b => b.data?.client?.gstin);
-    const cdnurBills = creditNotes.filter(b => !b.data?.client?.gstin);
-    if (cdnrBills.length === 0 && cdnurBills.length === 0) { toast('No Credit Notes', 'warning'); return; }
-    if (cdnrBills.length > 0) {
-      downloadCSV('GSTR1_CDNR.csv', ['GSTIN/UIN', 'Receiver Name', 'Note Number', 'Note Date', 'Note Type', 'Place of Supply', 'Reverse Charge', 'Note Value', 'Taxable Value', 'IGST Amount', 'CGST Amount', 'SGST Amount'],
-        cdnrBills.map(bill => { const { client, totals } = bill.data; const isInter = billIsInterstate(bill); const pos = getStateCode(bill.data.details?.placeOfSupply || client?.state || ''); return [client.gstin, client.name || bill.clientName, bill.invoiceNumber, formatDateGST(bill.invoiceDate), 'C', pos, 'N', (totals?.total || 0).toFixed(2), getTaxableAmount(totals).toFixed(2), isInter ? (totals?.igst || 0).toFixed(2) : '0.00', isInter ? '0.00' : (totals?.cgst || 0).toFixed(2), isInter ? '0.00' : ((totals?.sgst || 0) + (totals?.utgst || 0)).toFixed(2)]; }));
-    }
-    if (cdnurBills.length > 0) {
-      downloadCSV('GSTR1_CDNUR.csv', ['Note Number', 'Note Date', 'Note Type', 'Place of Supply', 'Note Value', 'Taxable Value', 'IGST Amount', 'Cess Amount'],
-        cdnurBills.map(bill => { const { client, totals } = bill.data; const pos = getStateCode(bill.data.details?.placeOfSupply || client?.state || ''); return [bill.invoiceNumber, formatDateGST(bill.invoiceDate), 'C', pos, (totals?.total || 0).toFixed(2), getTaxableAmount(totals).toFixed(2), (totals?.igst || 0).toFixed(2), (totals?.cess || 0).toFixed(2)]; }));
-    }
+    const tables = [cdnrTable(), cdnurTable()].filter(t => t.rows.length);
+    if (tables.length === 0) { toast('No Credit Notes', 'warning'); return; }
+    tables.forEach(t => downloadCSV(t.file, t.headers, t.rows));
     toast('Credit Notes exported', 'success');
   };
 
+  const exportsTable = () => ({ sheet: 'EXP', file: 'GSTR1_Exports_6A.csv',
+    headers: ['Export Type', 'Invoice Number', 'Invoice Date', 'Invoice Value (INR)', 'Rate', 'Taxable Value (INR)', 'IGST (INR)', 'Cess (INR)', 'Client', 'Country', 'Currency', 'Exchange Rate'],
+    // An invoice with no rate has no rupee figures yet: left out (it is listed as an error).
+    rows: exportRows.filter(r => !r.missing).map(r => [r.type, r.invoiceNo, formatDateGST(r.date), r.value.toFixed(2), r.rates, r.taxable.toFixed(2), r.igst.toFixed(2), r.cess.toFixed(2), r.client, r.country, r.currency, r.missing ? 'MISSING' : r.fxRate]) });
   const exportExports = () => {
     if (exportRows.length === 0) { toast('No export invoices', 'warning'); return; }
-    downloadCSV('GSTR1_Exports_6A.csv', ['Export Type', 'Invoice Number', 'Invoice Date', 'Invoice Value (INR)', 'Rate', 'Taxable Value (INR)', 'IGST (INR)', 'Cess (INR)', 'Client', 'Country', 'Currency', 'Exchange Rate'],
-      // An invoice with no rate has no rupee figures yet: left out (it is listed as an error).
-      exportRows.filter(r => !r.missing).map(r => [r.type, r.invoiceNo, formatDateGST(r.date), r.value.toFixed(2), r.rates, r.taxable.toFixed(2), r.igst.toFixed(2), r.cess.toFixed(2), r.client, r.country, r.currency, r.missing ? 'MISSING' : r.fxRate]));
+    const t = exportsTable();
+    downloadCSV(t.file, t.headers, t.rows);
     toast('Exports (Table 6A) CSV downloaded', 'success');
   };
 
+  const docsTable = () => ({ sheet: 'DOCS', file: 'GSTR1_Doc_Summary.csv',
+    headers: ['Document Type', 'Sr. No. From', 'Sr. No. To', 'Total Number', 'Cancelled'],
+    rows: Object.entries(docSummary).map(([, d]) => [d.type, d.from, d.to, d.total, d.cancelled]) });
   const exportDocSummary = () => {
     if (Object.keys(docSummary).length === 0) { toast('No documents', 'warning'); return; }
-    downloadCSV('GSTR1_Doc_Summary.csv', ['Document Type', 'Sr. No. From', 'Sr. No. To', 'Total Number', 'Cancelled'],
-      Object.entries(docSummary).map(([, d]) => [d.type, d.from, d.to, d.total, d.cancelled]));
+    const t = docsTable();
+    downloadCSV(t.file, t.headers, t.rows);
     toast('Document Summary CSV downloaded', 'success');
+  };
+
+  // v1.10.87 (#227) - every GSTR-1 table in one Excel file, one sheet each
+  // (a table with no rows is left out), after a Summary sheet.
+  const exportGSTR1Excel = () => {
+    const tables = [b2bTable(), b2clTable(), b2csTable(), ...hsnTables(), cdnrTable(), cdnurTable(), exportsTable(), docsTable()].filter(t => t.rows.length);
+    if (tables.length === 0) { toast('No GSTR-1 data for this period', 'warning'); return; }
+    const gstin = profile.gstin || '';
+    const fp = getReturnPeriod();
+    const sheets = gstr1Workbook(tables, { gstin, fp, business: profile.businessName || '' });
+    const blob = new Blob([buildXlsxMulti(sheets)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `GSTR1_${gstin || 'export'}_${fp}.xlsx`; a.click();
+    URL.revokeObjectURL(url);
+    toast(`GSTR-1 Excel downloaded - ${tables.length} sheet${tables.length === 1 ? '' : 's'} and a Summary`, 'success');
   };
 
   const exportGSTR3B = () => {
@@ -1673,6 +1700,7 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
             <button className="btn btn-secondary" onClick={exportCDNR} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> CDNR</button>
             <button className="btn btn-secondary" onClick={exportDocSummary} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> Docs</button>
             {exportRows.length > 0 && <button className="btn btn-secondary" onClick={exportExports} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> Exports</button>}
+            <button className="btn btn-secondary" onClick={exportGSTR1Excel} title="One Excel file, one sheet per table" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> All tables in one Excel</button>
             <HelpButton title="GSTR-1 downloads" doc="gst-returns#gstr-1-files" size={16} />
             {!periodFiling.gstr1 && (
               <button className="btn btn-secondary" onClick={() => markFiled('gstr1')} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem', marginLeft: 'auto', color: '#059669', borderColor: '#bbf7d0' }}>

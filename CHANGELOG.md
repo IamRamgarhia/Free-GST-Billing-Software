@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased] - planned for Saturday 28 November 2026 (v1.10.87)
 
+### Added
+- **GSTR-1 in one Excel file** (thanks @bhaveshncompany, #227): GST Returns →
+  GSTR-1 → **All tables in one Excel** saves `GSTR1_<GSTIN>_<MMYYYY>.xlsx`
+  with a sheet for each table that has rows (B2B, B2CL, B2CS, HSN, CDNR, CDNUR,
+  EXP, DOCS), the same rows as the CSV buttons, after a Summary sheet with the
+  GSTIN, the period and the rows and totals of each table. No more five
+  separate files for your CA.
+- **The WhatsApp message gives the total due** (thanks @ahmadajaz, #226): when
+  the client still owes on other invoices (or an opening balance), the message
+  adds "Total due from you: ₹X (this invoice ₹A + earlier ₹B)". The payment
+  reminder on the Invoices list says the same. Only unpaid invoices with this
+  business in the same currency count; cancelled ones do not.
+
 ### Changed
 - **The menu button collapses the menu to icons and leaves it so**: it no
   longer pops open over the page when the mouse passes over it. Click the same

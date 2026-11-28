@@ -581,7 +581,7 @@ export default [
 
 <section id="whatsapp">
 <h2>Sending on WhatsApp</h2>
-<p>${ui('WhatsApp')} opens WhatsApp with this message typed in: your business name, the client, the invoice number and date (and due date), the total, what is paid and still due, the status, and your UPI ID while money is due on a rupee invoice. The Invoices list and the Clients page send the same message. If the client is saved with a phone number, the chat opens with them; otherwise you choose the contact. Like ${ui('Save PDF')}, it saves the invoice first, so the PDF carries the number it is saved under.</p>
+<p>${ui('WhatsApp')} opens WhatsApp with this message typed in: your business name, the client, the invoice number and date (and due date), the total, what is paid and still due, the status, and your UPI ID while money is due on a rupee invoice. If the client still owes on other invoices, a line gives the total due: this invoice plus the earlier balance. The Invoices list and the Clients page send the same message. If the client is saved with a phone number, the chat opens with them; otherwise you choose the contact. Like ${ui('Save PDF')}, it saves the invoice first, so the PDF carries the number it is saved under.</p>
 <ul>
   <li><b>On a PC</b>: the app copies the PDF to the clipboard and opens the chat. Press <b>Ctrl+V</b> (Mac: <b>Cmd+V</b>) in the WhatsApp message box: the PDF is attached, with the message as its caption. Then press Send. Works in WhatsApp Web and in the WhatsApp app for Windows or Mac.</li>
   <li><b>On a phone or tablet</b>: your phone's share menu opens with the PDF attached. Pick WhatsApp and the client.</li>

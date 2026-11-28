@@ -116,6 +116,33 @@ export function clientAccount(clientName, bills, profile, excludeId = null, open
 // What a client owes the active business (clientAccount().owed).
 export const clientOutstanding = (clientName, bills, profile, excludeId = null, opening = 0) => clientAccount(clientName, bills, profile, excludeId, opening).owed;
 
+// v1.10.87 (#226) - what the client owes in all when this invoice is sent:
+// this invoice's balance, plus what is still due on their other invoices with
+// this business in the same currency (less credit notes not refunded, as on
+// their account; paid and cancelled ones count 0; another currency is left
+// out, no rate is guessed), plus `opening` - their opening balance still owed
+// (openingDue().due), counted on base-currency invoices only.
+// The invoice itself is matched by id or number (the invoice screen's copy
+// has no id). { thisDue, earlier, total }.
+export function clientTotalDue(bill, bills, profile, opening = 0) {
+  // Only a sale is owed: a quotation, challan, credit note or cancelled one gives 0.
+  if (salesSign(bill) <= 0) return { thisDue: 0, earlier: 0, total: 0 };
+  const cur = billCurrency(bill);
+  const thisDue = r2(Math.max(0, amountDue(bill) - paidOn(bill)));
+  let earlier = cur === baseCurrencyOf(profile) ? Math.max(0, Number(opening) || 0) : 0;
+  for (const b of bills || []) {
+    if ((bill.id && b.id === bill.id) || (bill.invoiceNumber && b.invoiceNumber === bill.invoiceNumber)) continue;
+    if (!sameName(b.clientName, bill.clientName) || !belongsToProfile(b, profile) || billCurrency(b) !== cur) continue;
+    const sign = salesSign(b);
+    if (!sign) continue;
+    const paid = paidOn(b);
+    if (paymentStatusFor(b, paid) === 'paid') continue;
+    earlier += sign * Math.max(0, amountDue(b) - paid);
+  }
+  earlier = r2(earlier);
+  return { thisDue, earlier, total: r2(thisDue + earlier) };
+}
+
 // ---- v1.10.86 (#214) opening balance ----
 // What a client owed you (or had paid in advance) when you started with this
 // app, on the "as on" date: saved on the client as openingBalance (amount),

@@ -21,8 +21,11 @@ const shortDate = (d) => (d
  * dates, total, paid and balance, status, and the UPI ID while money is due
  * on a rupee invoice. `bill` is a saved bill (or the same shape built from
  * the invoice form); *bold* is WhatsApp markup.
+ * v1.10.87 (#226) - `earlierDue`: what the client still owes on their other
+ * invoices (clientLedger clientTotalDue().earlier). Above 0, a line gives the
+ * total due: this invoice's balance + that.
  */
-export function invoiceShareMessage(bill, profile) {
+export function invoiceShareMessage(bill, profile, earlierDue = 0) {
   const currency = bill.currency || bill.data?.invoiceOptions?.currency || 'INR';
   const fmt = (n) => formatCurrency(Number(n) || 0, currency);
   const total = Number(bill.totalAmount) || 0;
@@ -31,7 +34,9 @@ export function invoiceShareMessage(bill, profile) {
   const balance = amountDue(bill) - paid;
   const opts = bill.data?.invoiceOptions || {};
   const account = opts.paymentAccountSnapshot || getAccountById(profile || {}, opts.selectedAccountId);
-  const upiId = currency === 'INR' && balance > 0.005 ? (account?.upiId || profile?.upiId || '') : '';
+  const earlier = Math.round((Number(earlierDue) || 0) * 100) / 100;
+  const thisDue = Math.max(0, balance);
+  const upiId = currency === 'INR' && (balance > 0.005 || earlier > 0.005) ? (account?.upiId || profile?.upiId || '') : '';
   const dueDate = shortDate(bill.data?.details?.dueDate);
 
   let paymentLine;
@@ -47,6 +52,7 @@ export function invoiceShareMessage(bill, profile) {
     `Date: ${shortDate(bill.invoiceDate)}${dueDate ? `   ·   Due: ${dueDate}` : ''}`,
     `Total: ${fmt(total)}`,
     paymentLine,
+    earlier > 0.005 && `*Total due from you: ${fmt(thisDue + earlier)}*  (this invoice ${fmt(thisDue)} + earlier ${fmt(earlier)})`,
     `Status: ${(bill.status || paymentStatusFor(bill, paid)).toUpperCase()}`,
     upiId && `Pay by UPI: ${upiId}`,
   ].filter(Boolean).join('\n');
