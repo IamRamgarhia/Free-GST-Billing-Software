@@ -1375,6 +1375,13 @@ th[aria-sort="descending"] .th-sort::after { content: "\25BC"; opacity: 1; font-
   margin: 0;
 }
 
+/* v1.10.87 (#235) - a large amount (₹2,33,940.00) ran past the card's edge on
+   narrower cards: it now scales with the card's width (container units), the
+   text box may shrink, and a very long number wraps inside the card. */
+.stat-card { container-type: inline-size; }
+.stat-card > div:not(.stat-icon) { min-width: 0; }
+.stat-value { font-size: clamp(1.05rem, 6.2cqi, 1.5rem); overflow-wrap: anywhere; }
+
 .stat-value-green { color: var(--success); }
 .stat-value-purple { color: var(--purple); }
 

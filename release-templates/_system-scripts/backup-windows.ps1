@@ -24,8 +24,27 @@ if (-not (Test-Path $dataDir)) {
   exit 0
 }
 
-$backupsHome = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'FreeGSTBill Backups'
-if (-not (Test-Path $backupsHome)) { New-Item -ItemType Directory -Path $backupsHome | Out-Null }
+# v1.10.87 (#225) - Documents can be missing or moved (OneDrive), and then
+# Windows gives an empty path: try Documents, the user's own Documents folder,
+# then a backups folder beside the books.
+$backupsHome = $null
+$candidates = @()
+$docs = [Environment]::GetFolderPath('MyDocuments')
+if ($docs) { $candidates += (Join-Path $docs 'FreeGSTBill Backups') }
+if ($env:USERPROFILE) { $candidates += (Join-Path (Join-Path $env:USERPROFILE 'Documents') 'FreeGSTBill Backups') }
+$candidates += (Join-Path $HomeDir 'backups')
+foreach ($c in $candidates) {
+  try {
+    if (-not (Test-Path -LiteralPath $c)) { New-Item -ItemType Directory -Path $c -Force -ErrorAction Stop | Out-Null }
+    $backupsHome = $c
+    break
+  } catch { }
+}
+if (-not $backupsHome) {
+  Write-Host '  No folder could be made for the backup. Check that the disk is not full.' -ForegroundColor Red
+  Read-Host '  Press Enter to close'
+  exit 1
+}
 
 $stamp = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'
 $out = Join-Path $backupsHome "backup-$stamp.zip"

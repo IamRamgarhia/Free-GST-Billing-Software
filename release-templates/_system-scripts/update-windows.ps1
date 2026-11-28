@@ -45,8 +45,29 @@ Write-Host ''
 # --- Step 1: Belt-and-braces backup of data folder BEFORE anything ---
 $dataDir = Join-Path $SystemDir 'data'
 if (Test-Path $dataDir) {
-  $backupsHome = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'FreeGSTBill Backups'
-  if (-not (Test-Path $backupsHome)) { New-Item -ItemType Directory -Path $backupsHome | Out-Null }
+  # v1.10.87 (#225) - Documents can be missing or moved (OneDrive): Windows
+  # then gives an empty path and New-Item failed with "Could not find file
+  # 'FreeGSTBill Backups'", stopping the update. Try Documents, then the
+  # user's own Documents folder, then a backups folder beside the app.
+  $backupsHome = $null
+  $candidates = @()
+  $docs = [Environment]::GetFolderPath('MyDocuments')
+  if ($docs) { $candidates += (Join-Path $docs 'FreeGSTBill Backups') }
+  if ($env:USERPROFILE) { $candidates += (Join-Path (Join-Path $env:USERPROFILE 'Documents') 'FreeGSTBill Backups') }
+  $candidates += (Join-Path $RootDir 'backups')
+  foreach ($c in $candidates) {
+    try {
+      if (-not (Test-Path -LiteralPath $c)) { New-Item -ItemType Directory -Path $c -Force -ErrorAction Stop | Out-Null }
+      $backupsHome = $c
+      break
+    } catch { }
+  }
+  if (-not $backupsHome) {
+    Write-Host '  ERROR: no folder could be made for the backup before updating.' -ForegroundColor Red
+    Write-Host '  Nothing was changed. Check that the disk is not full, then try again.'
+    Read-Host '  Press Enter to close'
+    exit 1
+  }
   $stamp = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'
   $preUpdateBackup = Join-Path $backupsHome "pre-update-$stamp.zip"
   Write-Host "  Backing up your data to $preUpdateBackup ..."

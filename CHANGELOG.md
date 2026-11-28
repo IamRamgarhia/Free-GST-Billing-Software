@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   release, backs up, restarts).
 
 ### Fixed
+- **Update and Create Backup no longer fail when Documents is missing or moved**
+  (#225, "Could not find file 'FreeGSTBill Backups'"): the backup goes to
+  Documents, then your own Documents folder, then a backups folder beside the app.
+- **Large amounts stay inside their card** (#235): on Expenses and the other
+  screens with totals cards, an amount like ₹2,33,940.00 scales to fit the card.
 - **Test print in Settings → Print & PDF printed every line on top of the
   previous one** (#228): the half-size preview was photographed as it is shown;
   it is now captured at full size, and an A4 layout prints on A4 pages (it was

@@ -730,6 +730,42 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-100 - Totals card: a large amount ran past the card edge (Expenses)
+
+**Version:** v1.10.86 · fixed in v1.10.87
+**Reported by:** #235
+
+**Symptom** - the Expenses totals cards showed ₹2,33,940.00 running past the card on a 1450 px window.
+**Cause** - only .stats-grid-4 cards (Dashboard, Purchases) scaled their amount; other screens kept a fixed 1.5rem and a text box that could not shrink.
+**Rule** - every totals card amount scales with its card (container units) and may wrap inside it; never a fixed size on a value of unknown length.
+**Guard** - the design check (Expenses screen); by hand: an expense of ₹2,00,000 at 1366 px.
+
+---
+
+## ERR-099 - Settings > Print & PDF > Test print: every line printed on top of the previous one
+
+**Version:** v1.10.86 and earlier · fixed in v1.10.87
+**Reported by:** #228
+
+**Symptom** - "The preview and the test print comes in distorted letters" (lines overlapping).
+**Cause** - the A4 preview is shown at half size with CSS zoom, and html2canvas (which made the test print) does not understand zoom; the page was also always an 80 mm strip.
+**Rule** - never photograph an element inside a CSS zoom / transform; capture it at full size (or render from data), and print A4 layouts on A4 pages.
+**Guard** - none automated (needs a printer dialog); by hand: Settings > Print & PDF > Test print with an A4 layout.
+
+---
+
+## ERR-098 - Update / Create Backup: "Could not find file 'FreeGSTBill Backups'"
+
+**Version:** every Windows version before v1.10.87 · fixed in v1.10.87
+**Reported by:** #225 (Windows 11, Setup copy on 1.10.84)
+
+**Symptom** - "Update failed - New-Item : Could not find file 'FreeGSTBill Backups'. At ...\_system\update-windows.ps1:49".
+**Cause** - [Environment]::GetFolderPath('MyDocuments') is empty when Documents is missing or redirected (OneDrive), so the backup folder became a bare relative name.
+**Rule** - never build a user folder from one known-folder call: try known folder, USERPROFILE\Documents, then a folder beside the app; stop with a plain message only if none works.
+**Guard** - PowerShell parse check in release:check; by hand: run the candidate block with an empty MyDocuments.
+
+---
+
 ## ERR-097 - Node.js 26 does not start on minimal Linux (libatomic.so.1 missing)
 
 **Version:** caught while building v1.10.86 (moving Linux to Node.js 26), never released
