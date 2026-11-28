@@ -13,7 +13,7 @@ import { excelSerialToIso } from './xlsxRead.js';
 import { purchaseTotals } from './purchaseOrders.js';
 import { parseExpiry } from './batches.js';
 import {
-  computeInvoiceTotals, stockEffect, toCsvLine, INVOICE_TYPES, getStateCode,
+  computeInvoiceTotals, GST_SPLIT_EXACT, stockEffect, toCsvLine, INVOICE_TYPES, getStateCode,
   stateNameForCode, resolveLineDiscount, spreadBillDiscount, clientKey,
 } from '../utils.js';
 
@@ -338,7 +338,7 @@ export function salesCsvToBills(text, { profile = {}, products = [], adjustStock
     const billDiscount = toNum(head.billDiscount, 0);
     if (!Number.isFinite(billDiscount) || billDiscount < 0) { fail('Bill Discount must be a number, 0 or more.'); continue; }
     const invoiceOptions = {
-      showGST, showPlaceOfSupply: showGST, currency: 'INR', showRoundOff: yes(head.roundOff),
+      showGST, showPlaceOfSupply: showGST, currency: 'INR', showRoundOff: yes(head.roundOff), gstSplit: GST_SPLIT_EXACT,
       ...(billDiscount > 0 ? { invoiceDiscountType: 'fixed', invoiceDiscountValue: billDiscount } : {}),
       ...(billDiscount > 0 && yes(head.billDiscountBeforeGst) ? { invoiceDiscountBeforeGst: true } : {}),
     };

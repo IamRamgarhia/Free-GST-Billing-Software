@@ -12,6 +12,7 @@ import PageHeader, { BarButton } from './PageHeader';
 import { billInInr } from '../utils/fx';
 import { zeroRatedTotals, withoutZeroRated } from '../utils/lut';
 import { buildGstr1Json, gstr1Groups, nilRowsOf, exportWopay, billIsIntraUT, shortValueDocs } from '../utils/gstr1Build';
+import { cessNote, CESS_NIL_NOTE } from '../utils/gstRateRules';
 // v1.10.86 - (#175) a "2B only" row opens a purchase bill filled in from 2B.
 import { purchaseFromTwoB, putTwoBDraft, keepTwoBFile, keptTwoBFile, wantsBackToTwoB, clearBackToTwoB, twoBNoteCount } from '../utils/gstr2bBill';
 
@@ -920,6 +921,10 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
         warnings.push({ type: 'warning', msg: `Invoice ${bill.invoiceNumber}: Item "${item.name || 'Unnamed'}" has no HSN/SAC code` });
       }
     });
+    // v1.10.88 - cess on a document dated 1 Feb 2026 or later.
+    if ((items || []).some(item => cessNote({ cessPercent: item.cessPercent, date: bill.invoiceDate }))) {
+      warnings.push({ type: 'warning', msg: `Invoice ${bill.invoiceNumber}: charges cess. ${CESS_NIL_NOTE}` });
+    }
     if (client?.gstin && !client?.state) {
       warnings.push({ type: 'warning', msg: `Invoice ${bill.invoiceNumber}: Client ${client.name} has GSTIN but no State — Place of Supply may be wrong` });
     }
@@ -1214,7 +1219,8 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = `GSTR3B_${gstin || 'export'}_${ret_period}.json`; a.click();
     URL.revokeObjectURL(url);
-    toast('GSTR-3B JSON exported — upload to GST portal offline tool', 'success');
+    // v1.10.88 - Table 3 is filled and locked by the portal from GSTR-1.
+    toast('GSTR-3B JSON exported. The portal fills Table 3 (and 3.2) from your GSTR-1 and locks it: check the app’s Table 3 figures against the portal.', 'success', 9000);
   };
 
   // v1.10.43 — GSTR portal validation pre-flight. Reported: users
@@ -1311,6 +1317,11 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
     }
     if (shortHsnItemCount > 0) {
       warnings.push(`${shortHsnItemCount} item(s) have HSN shorter than ${minHsnDigits} digits (required for ${aatoAbove5Cr ? '>' : '≤'}₹5 Cr AATO). Portal may reject.`);
+    }
+    // v1.10.88 - cess on a document dated 1 Feb 2026 or later (not blocking).
+    const cessBills = bills.filter(b => (b.data?.items || []).some(item => cessNote({ cessPercent: item.cessPercent, date: b.invoiceDate })));
+    if (cessBills.length > 0) {
+      warnings.push(`${cessBills.length} invoice(s) charge cess (${cessBills.slice(0, 3).map(b => b.invoiceNumber).join(', ')}). ${CESS_NIL_NOTE}`);
     }
 
     return { blocked, warnings };
@@ -1799,6 +1810,14 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
                 <CheckCircle size={13} /> Mark Filed
               </button>
             )}
+          </div>
+
+          {/* v1.10.88 - the portal fills Table 3 from GSTR-1 (gst.gov.in news 606 and 640). */}
+          <div className="notice notice-info mb-4" role="note" data-testid="gstr3b-table3-note"
+            title="The JSON download still has these figures, as before. The portal keeps its own figures for Table 3."
+            style={{ fontSize: '0.8rem' }}>
+            Since July 2025 the GST portal fills Table 3 of GSTR-3B from your GSTR-1 and locks it (Table 3.2 since November 2025). The figures below for those tables are for checking against the portal.
+            <HelpButton title="GSTR-3B Table 3 is filled by the portal" doc="gst-returns#gstr-3b-locked" size={16} />
           </div>
 
           {/* Table 3.1 — Output Tax */}

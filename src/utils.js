@@ -261,6 +261,10 @@ export const TDS_TCS_THRESHOLD = 5_000_000;
 const sum = (arr) => arr.reduce((s, n) => s + (Number(n) || 0), 0);
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
+// v1.10.88 - invoiceOptions.gstSplit on invoices made from this version: CGST
+// gets the half rounded up and SGST / UTGST the rest (see below).
+export const GST_SPLIT_EXACT = 2;
+
 export function computeInvoiceTotals(opts) {
   // v1.10.33 — Destructure defaults only fire on `undefined`, not `null`.
   // Callers that pass `profile: null` (e.g. InvoiceGenerator mounted
@@ -370,10 +374,17 @@ export function computeInvoiceTotals(opts) {
     businessCode === posCode &&
     isUnionTerritoryWithoutLegislature(businessCode);
 
-  const half = r2(taxTotal / 2);
+  // v1.10.88 - CGST and SGST (or UTGST) each rounded on their own could add up
+  // to a paisa more than the tax in the total. Invoices made from now on
+  // (invoiceOptions.gstSplit 2) give CGST the half rounded up and SGST / UTGST
+  // the rest, so the two always add up to the tax exactly. Invoices saved
+  // before keep their old split, so reopening one never changes its figures.
+  const exactSplit = Number(invoiceOptions.gstSplit) >= GST_SPLIT_EXACT;
+  const half = exactSplit ? Math.ceil(Math.round(taxTotal * 100) / 2) / 100 : r2(taxTotal / 2);
+  const otherHalf = exactSplit ? r2(taxTotal - half) : half;
   const cgst = isIndia && !isInterstate ? half : 0;
-  const sgst = isIndia && !isInterstate && !isIntraUT ? half : 0;
-  const utgst = isIndia && isIntraUT ? half : 0;
+  const sgst = isIndia && !isInterstate && !isIntraUT ? otherHalf : 0;
+  const utgst = isIndia && isIntraUT ? otherHalf : 0;
   const igst = isIndia ? (isInterstate ? taxTotal : 0) : taxTotal;
 
   // RCM handling. Under Section 9(3)/9(4), the SUPPLIER doesn't collect
@@ -753,9 +764,13 @@ export const splitLineTax = (item, isInterState, taxInclusive = false, isIntraUT
   // x.xx5 lands a hair either side, so screen, CSV and JSON rounded the same
   // half paisa differently. A 0.0000001 nudge makes every total of these
   // halves round it UP, everywhere, without moving anything else.
-  const half = paise / 200 + (paise % 2 ? 1e-7 : 0);
+  // v1.10.88 - and SGST's half a hair DOWN, so CGST + SGST of any group of
+  // lines is exactly their tax, as the invoice prints it (computeInvoiceTotals).
+  const nudge = paise % 2 ? 1e-7 : 0;
+  const half = paise / 200 + nudge;
+  const rest = paise / 200 - nudge;
   // 5 UTs without a legislature: CGST + UTGST; the SGST bucket stays zero.
-  return { taxable: afterDiscount, cgst: half, sgst: isIntraUT ? 0 : half, utgst: isIntraUT ? half : 0, igst: 0, cess };
+  return { taxable: afterDiscount, cgst: half, sgst: isIntraUT ? 0 : rest, utgst: isIntraUT ? rest : 0, igst: 0, cess };
 };
 
 // v1.10.76 (#81) - GSTR-3B Table 6: input tax credit set off against output
@@ -1028,7 +1043,7 @@ export const getStatesForCountry = (countryName) => {
 // taxRates: common rates for that country's tax dropdown (always allow custom entry)
 // taxIdRegex: optional pattern for soft validation (warning only, never blocks save)
 export const COUNTRIES = [
-  { name: 'India', code: 'IN', currency: 'INR', currencySymbol: '₹', taxLabel: 'GST', taxIdLabel: 'GSTIN', taxIdPlaceholder: '22AAAAA0000A1Z5', bankLabel: 'IFSC Code', postalLabel: 'PIN Code', stateLabel: 'State', hasStates: true, taxRates: [0, 0.1, 0.25, 3, 5, 12, 18, 28, 40], taxIdRegex: /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d][A-Z][A-Z\d]$/ },
+  { name: 'India', code: 'IN', currency: 'INR', currencySymbol: '₹', taxLabel: 'GST', taxIdLabel: 'GSTIN', taxIdPlaceholder: '22AAAAA0000A1Z5', bankLabel: 'IFSC Code', postalLabel: 'PIN Code', stateLabel: 'State', hasStates: true, taxRates: [0, 0.1, 0.25, 1.5, 3, 5, 12, 18, 28, 40], taxIdRegex: /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d][A-Z][A-Z\d]$/ },
   { name: 'United Arab Emirates', code: 'AE', currency: 'AED', currencySymbol: 'AED', taxLabel: 'VAT', taxIdLabel: 'TRN', taxIdPlaceholder: '100123456700003', bankLabel: 'IBAN', postalLabel: 'Postal Code', stateLabel: 'Emirate', hasStates: false, taxRates: [0, 5], taxIdRegex: /^\d{15}$/ },
   { name: 'United States', code: 'US', currency: 'USD', currencySymbol: '$', taxLabel: 'Sales Tax', taxIdLabel: 'EIN / TIN', taxIdPlaceholder: '12-3456789', bankLabel: 'Routing Number', postalLabel: 'ZIP Code', stateLabel: 'State', hasStates: false, taxRates: [0, 4, 6, 7, 8, 9, 10], taxIdRegex: /^\d{2}-?\d{7}$/ },
   { name: 'United Kingdom', code: 'GB', currency: 'GBP', currencySymbol: '£', taxLabel: 'VAT', taxIdLabel: 'VAT Number', taxIdPlaceholder: 'GB123456789', bankLabel: 'Sort Code', postalLabel: 'Postcode', stateLabel: 'County', hasStates: false, taxRates: [0, 5, 20], taxIdRegex: /^GB\d{9}(\d{3})?$/i },

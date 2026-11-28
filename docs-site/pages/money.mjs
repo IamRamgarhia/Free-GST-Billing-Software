@@ -288,9 +288,10 @@ export default [
   <li>HSN codes that are not 4, 6 or 8 digits (for example 5 digits, or letters). No such code is in the portal's HSN list, so the portal refuses that row. Spaces and dots in a code are taken out for you (<code>4802 90</code> is sent as <code>480290</code>).</li>
   <li>An invoice or credit note worth less than its taxable value plus GST. The portal refuses it ("the sum of taxable value and tax amount cannot be greater than the total invoice value"). This happens with a whole-bill discount taken <b>after GST</b>: open the invoice, set the discount to <b>Before GST (trade discount)</b> and save.</li>
   <li>Custom units, which are sent as OTH (others).</li>
+  <li>An invoice dated 1 February 2026 or later with cess on a line: "Compensation cess is nil on all goods from 1 Feb 2026 (Notification 03/2025)." The GSTR-1 tab lists each such invoice in its checks too.</li>
 </ul>
 <p><strong>What the JSON holds:</strong> B2B invoices, B2C totals, B2C Large invoices, exports (Table 6A, WPAY or WOPAY), nil-rated, exempt and non-GST sales (Table 8), deemed exports, credit notes to registered clients, credit notes to buyers without a GSTIN (a large inter-state one in Table 9B, and credit notes on exports; the rest reduce the B2C totals), the HSN summary and the document summary. It is laid out the way the portal takes it today: from the May 2025 return, the HSN summary (Table 12) comes in two lists, <b>B2B</b> (buyers with a GSTIN, SEZ units too) and <b>B2C</b> (buyers without a GSTIN, and exports), each description at most 30 characters, and services with unit <b>NA</b> and quantity 0. Empty tables and blank values are left out, because the portal rejects them, and so is an HSN row that adds up to nothing (sold and fully returned in the month).</p>
-<p><strong>Invoice value in the file.</strong> The portal checks that taxable value plus tax is never more than the invoice value. So the file sends each invoice and note at its value before round-off (a total rounded down is less than what it was rounded from), a reverse-charge invoice or note with the tax the buyer pays, and with the paisa the CGST and SGST halves add when the tax is an odd number of paise.</p>
+<p><strong>Invoice value in the file.</strong> The portal checks that taxable value plus tax is never more than the invoice value. So the file sends each invoice and note at its value before round-off (a total rounded down is less than what it was rounded from), and a reverse-charge invoice or note with the tax the buyer pays. When the tax is an odd number of paise, CGST takes the half paisa up and SGST (or UTGST) down, so the two add up to the tax exactly, as on invoices made from version 1.10.88.</p>
 <p><strong>What you add on the portal by hand:</strong> the shipping bill number, date and port code of an export of goods (after uploading, in Table 6A), debit notes, advances received (Table 11) and amendments to earlier periods (Table 9A). Items at 0% are sent at a 0% rate in B2B and B2C.</p>
 <div class="note tip"><strong>Something wrong?</strong>
 <p>Blocked? Open each invoice the message names, correct the number or the rate, save, and export again. See <a href="troubleshooting.html#gstr1-blocked">"GSTR-1 export blocked"</a>. "No invoices to export" means the period has no tax invoices or credit notes: check the <a href="#period">period</a>.</p></div>
@@ -320,11 +321,16 @@ export default [
   <tr><td><a href="#table-6-payment">Table 6 — Tax Payment Summary</a></td><td>Tax, credit used, <b>Net Tax Payable</b>, and credit carried forward</td></tr>
   <tr><td><a href="#net-payable">Net GST Payable</a></td><td>The one figure to pay</td></tr>
 </table></div>
-<p>The portal now fills most of GSTR-3B from your GSTR-1. Use the app's figures to check what it shows before you pay and file.</p>
+<p>The portal now fills Table 3 of GSTR-3B from your GSTR-1: see <a href="#gstr-3b-locked">Table 3 is filled by the portal</a>.</p>
 <div class="note warn"><strong>Check the credit against GSTR-2B</strong>
 <p>The credit here is everything you entered. Usually only what appears in your GSTR-2B can be claimed. Use the <a href="#gstr-2b">GSTR-2B Reconciliation</a> tab to check.</p></div>
 <figure><img src="assets/img/app-gstr3b.png" alt="The GSTR-3B tab." loading="lazy"><figcaption>The GSTR-3B tab.</figcaption></figure>
 <p id="zero-rated">Table <b>3.1(b) Zero-rated supplies</b> holds exports and supplies to SEZ units or developers, with or without IGST, in rupees. Supplies to an SEZ used to be counted in 3.1(a) with the other B2B sales; CBIC Circular 147/03/2021-GST (paragraph 3) treats that as a mistake that blocks the IGST refund, so they are now in 3.1(b). The IGST on them still counts in the tax you pay. Their credit notes reduce 3.1(b).</p>
+</section>
+
+<section id="gstr-3b-locked">
+<h3>Table 3 is filled by the portal</h3>
+<p>Since the July 2025 return the portal fills <b>Table 3</b> of GSTR-3B from your GSTR-1 and locks it, so it cannot be typed over; <b>Table 3.2</b> (inter-state sales to unregistered buyers) is locked too since the November 2025 return. A blue note at the top of the tab says so. The app still shows its own Table 3 figures and still puts them in the ${ui('3B JSON')}: use them to check what the portal shows. If they differ, correct the GSTR-1 (or the next one), not GSTR-3B.</p>
 </section>
 
 <section id="table-3-1">
@@ -535,7 +541,16 @@ export default [
 </ul>
 <div class="note warn"><strong>Changing an invoice after its IRN</strong>
 <p>The portal does not take changes to a registered invoice. Cancel it on the portal within 24 hours and make a new one, or issue a credit note. The app warns you when you open an invoice that has an IRN.</p></div>
-<p>Businesses with turnover of ₹10 crore or more must report an invoice within 30 days of its date, or the portal refuses it.</p>
+<p>Some things are only worth checking and do not stop the file: see <a href="#e-invoice-checks">E-invoice: worth checking</a>.</p>
+</section>
+
+<section id="e-invoice-checks">
+<h3>E-invoice: worth checking</h3>
+<p>These do not stop the file. The E-invoice window lists them under <b>Check these</b>, and the Dashboard lists them after the download.</p>
+<ul>
+  <li><b>An old invoice</b>, when <a href="settings.html#gstr-details">Turnover last year ₹10 crore or more</a> is ticked in Settings: an invoice dated more than 30 days ago. "The IRP refuses invoices older than 30 days for businesses with turnover of Rs 10 crore or more." (From 1 April 2025.)</li>
+  <li><b>A PIN code that does not fit the state</b>, yours or the client's, by the portal's own PIN code list: for example "Client: PIN code 110001 is in Delhi, but the state is Punjab." The portal refuses such an invoice, so correct the PIN code or the state.</li>
+</ul>
 </section>
 
 <section id="e-invoice-dialog">
@@ -547,6 +562,7 @@ export default [
   <tr><td>"Save the invoice first, so its number is final."</td><td>The invoice is new or unsaved. Save it, then open this window again. The download and ${ui('Save IRN')} stay greyed out until then.</td></tr>
   <tr><td>"<b>Fix these first:</b>" and a list</td><td>Problems the portal would reject, such as a missing PIN code or HSN code. Fix each one on the invoice or in Settings, save, and reopen. ${ui('Download e-invoice JSON')} is greyed out until the list is empty.</td></tr>
   <tr><td>"This invoice has its IRN…"</td><td>The IRN is saved and prints on the invoice.</td></tr>
+  <tr><td>"<b>Check these:</b>" and a list (yellow)</td><td>Things the portal may refuse, such as a PIN code that does not fit the state, or an invoice older than 30 days for a ₹10 crore business (see <a href="#e-invoice-checks">Worth checking</a>). The download still works.</td></tr>
 </table></div>
 <div class="table-wrap"><table>
   <tr><th>Field or button</th><th>What to know</th></tr>
@@ -570,6 +586,7 @@ export default [
   <tr><th>Title</th><th>Meaning</th></tr>
   <tr><td>"N invoices were left out"</td><td>The file was made, but without these. Fix each one, then export them again.</td></tr>
   <tr><td>"Nothing was exported"</td><td>None of the ticked invoices could go in the file. The reasons are listed.</td></tr>
+  <tr><td>"Check these before you upload"</td><td>All ticked invoices are in the file, but some have something the portal may refuse (<a href="#e-invoice-checks">Worth checking</a>)</td></tr>
   <tr><td>"IRN saved on N invoices; M not saved"</td><td>Some IRNs from the portal's file were saved, the rest were not</td></tr>
   <tr><td>"No IRN was saved"</td><td>None of the IRNs in the file matched an invoice</td></tr>
 </table></div>

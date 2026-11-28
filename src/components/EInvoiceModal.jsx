@@ -40,7 +40,7 @@ export function EInvoiceEditorModal({ bill, profile, bills, saved, onSaveIrn, on
   const [form, setForm] = useState({ irn: current.irn || '', ackNo: current.ackNo || '', ackDate: current.ackDate || '', signedQr: current.signedQr || '' });
   const [formErrors, setFormErrors] = useState([]);
   const [busy, setBusy] = useState(false);
-  const { doc, errors } = buildEInvoice(bill, { profile, bills });
+  const { doc, errors, warnings = [] } = buildEInvoice(bill, { profile, bills });
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const save = async (value) => {
@@ -76,6 +76,13 @@ export function EInvoiceEditorModal({ bill, profile, bills, saved, onSaveIrn, on
             <ul style={{ paddingLeft: '1.1rem', margin: '0.3rem 0 0' }}>{errors.map((e) => <li key={e}>{e}</li>)}</ul>
           </div>
         ) : null}
+        {/* v1.10.88 - things the portal may refuse; the file is still made. */}
+        {saved && !current.irn && warnings.length > 0 && (
+          <div className="notice notice-warn" role="note" title="These do not stop the download. Fix them if the portal refuses the invoice." style={{ fontSize: '0.84rem', display: 'block', marginTop: '0.5rem' }}>
+            <strong>Check these:</strong>
+            <ul style={{ paddingLeft: '1.1rem', margin: '0.3rem 0 0' }}>{warnings.map((e) => <li key={e}>{e}</li>)}</ul>
+          </div>
+        )}
         <button title={!saved ? 'Save the invoice first to get its e-invoice file' : !doc ? 'Fix the problems above first' : 'Download the file to upload on the e-invoice portal'} type="button" className="btn btn-secondary" disabled={!saved || !doc}
           onClick={() => downloadJson(einvoiceFileName(bill.invoiceNumber), [doc])}
           style={{ margin: '0.75rem 0 1rem' }}>

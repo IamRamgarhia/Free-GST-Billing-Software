@@ -48,7 +48,9 @@ const taxableLine = (bill) => (item) => treatmentOf(bill, item) === 'taxable';
 //   - under reverse charge, the taxable value + the tax the buyer pays (the
 //     printed total leaves that tax out);
 //   - with the paise the CGST and SGST halves of an odd-paisa tax add when
-//     each is rounded on its own (at most 1 paisa per rate row).
+//     each is rounded on its own (at most 1 paisa per rate row). Since the
+//     later v1.10.88 change (splitLineTax: SGST takes the half paisa down)
+//     they add up exactly, so this is only a safety net.
 // rows: the document's rows ({ txval, iamt, camt, samt, csamt }, any present).
 // A document worth less than its tax for another reason (a discount after
 // GST) keeps its real value; shortValueDocs lists it.

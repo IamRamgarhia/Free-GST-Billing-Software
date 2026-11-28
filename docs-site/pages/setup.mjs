@@ -116,9 +116,10 @@ export default [
 
 <section id="gstr-details">
 <h2>GSTR filing details</h2>
-<p>A grey box inside Business details, shown only when the country is India. It is used for one thing: the <a href="gst-returns.html#json-checks">GSTR-1 and GSTR-3B JSON files</a> you upload to the GST portal.</p>
+<p>A grey box inside Business details, shown only when the country is India. It is used for the <a href="gst-returns.html#json-checks">GSTR-1 and GSTR-3B JSON files</a> you upload to the GST portal, and for the <a href="gst-returns.html#e-invoice-checks">e-invoice checks</a>.</p>
 <div class="table-wrap"><table>
   <tr><th>Field</th><th>What it does</th></tr>
+  <tr><td>Turnover last year ₹10 crore or more</td><td>For e-invoicing. Tick it if last year's total sales (all GSTINs on one PAN) were ₹10 crore or more. The e-invoice portal then refuses an invoice reported more than 30 days after its date, so the <a href="gst-returns.html#e-invoice-checks">e-invoice checks</a> warn about such an invoice. It changes nothing else.</td></tr>
   <tr><td>Aggregate turnover (AATO) is above ₹5 crore</td><td>Tick it if your total sales last year, for all your GSTINs together on one PAN, were more than ₹5 crore. The line below then says <b>6-digit HSN</b>: every item needs an HSN code of at least 6 digits. Unticked, 4 digits are enough. The GST portal refuses a GSTR-1 where an HSN is too short.</td></tr>
 </table></div>
 <p>Save with ${ui('Save business details')} or ${ui('Save all changes')}. (Older versions also asked for last year's and this year's turnover. The GSTR-1 file no longer carries them: those fields were only for 2017-18 returns.)</p>
@@ -381,7 +382,7 @@ export default [
 
 <section id="tax-rates">
 <h2>Your own tax rates</h2>
-<p>On the ${ui('Invoices')} tab (it was on Print &amp; PDF, as <i>Custom tax rate presets</i>, before version 1.10.88). The built-in GST rates are 0, 0.1, 0.25, 3, 5, 12, 18, 28 and 40%. Since 22 September 2025 most goods are at 5%, 18% or 40%; 12% and 28% stay for older invoices (see <a href="gst-basics.html#which-rate">GST basics: what rate do I charge?</a>). Add your own, such as 1.5% or 7.5%: type the numbers separated by commas, such as <code>1.5, 7.5</code>, and click ${ui('Add')}. Each must be between 0 and 100. They appear in the rate list on every invoice and in <a href="#new-invoice">GST % on a new line</a>. The × next to a rate removes it. It saves as you change it.</p>
+<p>On the ${ui('Invoices')} tab (it was on Print &amp; PDF, as <i>Custom tax rate presets</i>, before version 1.10.88). The built-in GST rates are 0, 0.1, 0.25, 1.5, 3, 5, 18 and 40%, then 12% and 28% marked <b>(old)</b> at the end of the list. 12% went for goods on 22 September 2025 and 28% on 1 February 2026; they stay for older invoices (see <a href="gst-basics.html#which-rate">GST basics: what rate do I charge?</a>). Add your own, such as 7.5%: type the numbers separated by commas, such as <code>6, 7.5</code>, and click ${ui('Add')}. Each must be between 0 and 100. They appear in the rate list on every invoice and in <a href="#new-invoice">GST % on a new line</a>. The × next to a rate removes it. It saves as you change it.</p>
 </section>
 
 <section id="round-off">
