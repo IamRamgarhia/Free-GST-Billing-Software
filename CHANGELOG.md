@@ -75,8 +75,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   low-stock setting) or expired with stock left. Printed invoices show Batch
   and Exp. columns when a line has a batch. With the switch off, nothing
   changes.
+- **E-invoice checks before the file is made (they never stop it).** Tick the
+  new **Turnover last year ₹10 crore or more** in Settings → Business details
+  (GSTR filing details), and an invoice dated more than 30 days ago gets a
+  note: the e-invoice portal refuses it. And a PIN code that is not in the
+  state (for example 110001 with Punjab) is pointed out, for you and for the
+  client, using the portal's own PIN code list.
+- **Gentle GST rate reminders on the invoice.** A yellow note under a line
+  dated on or after the change: 28% was removed from 1 Feb 2026, 12% for goods
+  from 22 Sep 2025, and compensation cess is nil on all goods from 1 Feb 2026.
+  The GSTR-1 checks list invoices with cess from 1 Feb 2026 too. Nothing is
+  blocked, and no saved rate is changed.
 
 ### Changed
+- **GST rate lists:** 1.5% is in the list now. 12% and 28% move to the end,
+  marked "(old)" (rest the mouse on them to see the date they went). On
+  invoices, New invoice starts with, and purchase bills.
+- **GSTR-3B tab:** a short note says the portal fills Table 3 from your
+  GSTR-1 and locks it (since July 2025; Table 3.2 since November 2025), so the
+  app's figures for those tables are for checking against the portal. The
+  JSON is as before.
 - **Settings says "business" now.** The Company tab is called Business,
   Company Details is Business details, and Business Profiles is Your
   businesses. The buttons say what they do: Save business details, Save as
@@ -143,6 +161,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and fully returned in the month) is left out.
 - **E-invoice file: a deemed export goes in as DEXP**, as the e-invoice portal
   wants. It was sent as an ordinary B2B sale.
+- **CGST + SGST now add up to the GST in the total, to the paisa.** With an odd
+  paisa of tax, each half was rounded up, so the printed CGST and SGST came to
+  a paisa more than the total held (₹5.01 + ₹5.01 for ₹10.01 of tax). New
+  invoices print CGST ₹5.01 and SGST ₹5.00. Invoices saved before keep their
+  figures, also when opened and saved again. GSTR-1, GSTR-3B and the
+  e-invoice file give the same split.
 
 ---
 

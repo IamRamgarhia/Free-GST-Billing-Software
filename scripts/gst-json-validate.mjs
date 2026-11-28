@@ -26,7 +26,7 @@
 // (einvoice1.gst.gov.in/Others/MasterCodes).
 
 import { createRequire } from 'node:module';
-import { computeInvoiceTotals, gstinChecksumOk } from '../src/utils.js';
+import { computeInvoiceTotals, gstinChecksumOk, GST_SPLIT_EXACT } from '../src/utils.js';
 import { buildGstr1Json, shortValueDocs } from '../src/utils/gstr1Build.js';
 import { buildEInvoice } from '../src/utils/einvoice.js';
 
@@ -289,7 +289,8 @@ const ECO = gstin('29AABCF1234X1C');
 let seq = 0;
 const bill = ({ no, type = 'tax-invoice', client, items, opts = {}, taxInclusive = false, details = {}, status = 'unpaid', date = '2026-10-15' }) => {
   const showGST = type !== 'bill-of-supply' && type !== 'delivery-challan';
-  const invoiceOptions = { showGST, ...opts };
+  // v1.10.88 - made as a new invoice is: CGST + SGST add up to the tax exactly.
+  const invoiceOptions = { showGST, gstSplit: GST_SPLIT_EXACT, ...opts };
   const det = { placeOfSupply: client.state || '', ...details };
   const totals = computeInvoiceTotals({ items, profile: SELLER, client, details: det, showGST, taxInclusive, invoiceOptions });
   seq += 1;
@@ -351,6 +352,23 @@ report('GSTR-1 JSON against the portal format', [
 ]);
 all.filter(isWarned).forEach((e) => console.log(`  ! told to the user when the file is written: ${e}`));
 if (process.argv.includes('--print')) console.log(JSON.stringify(file, null, 1));
+
+// v1.10.88 - each B2B invoice's CGST, SGST and IGST in the file are the ones it
+// prints, to the paisa (INV/001 has an odd-paisa tax).
+{
+  const printed = new Map(sales.map((b) => [b.invoiceNumber, b.data.totals]));
+  const p = (n) => Math.round((Number(n) || 0) * 100);
+  const errs = [];
+  for (const r of file.b2b || []) for (const v of r.inv) {
+    const t = printed.get(v.inum);
+    if (!t) continue;
+    const got = (k) => p(v.itms.reduce((s, i) => s + (i.itm_det[k] || 0), 0));
+    const rc = v.rchrg === 'Y';
+    const want = { camt: rc ? t.rcmTaxCgst : t.cgst, samt: (rc ? (t.rcmTaxSgst || 0) + (t.rcmTaxUtgst || 0) : (t.sgst || 0) + (t.utgst || 0)), iamt: rc ? t.rcmTaxIgst : t.igst };
+    for (const k of ['camt', 'samt', 'iamt']) if (got(k) !== p(want[k])) errs.push(`${v.inum} ${k}: ${got(k) / 100} in the file, ${want[k]} printed`);
+  }
+  report('GSTR-1 B2B tax heads = the printed invoice', errs);
+}
 
 // The checker itself must catch a broken file: a wrong rate, a retired state
 // code, a date in the wrong format, a 5-digit HSN, a blank value.

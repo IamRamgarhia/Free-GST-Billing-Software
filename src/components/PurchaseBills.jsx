@@ -58,13 +58,16 @@ import { productKey, findLineProduct, purchaseStockPlan, purchaseStockReversal, 
 // supplier's bill number, the duplicate bill warning, and saved suppliers.
 import { Users } from 'lucide-react';
 import { getAllSuppliers } from '../store';
-import { getStateCode } from '../utils';
+import { getStateCode, COUNTRIES } from '../utils';
+import { orderRates, rateLabel, rateTitle } from '../utils/gstRateRules';
 import { nextVoucherNumber, findDuplicateBill, mergeSuppliers } from '../utils/purchaseNumbers';
 import SuppliersTab from './SuppliersTab';
 // v1.10.88 (#229) - Batch and expiry (Settings -> Features); nothing shows while it is off.
 import { batchesOn } from './useBatchStock';
 import { ExpiryInput } from './BatchFields';
 import { batchLineFields, batchNote, tracksBatches } from '../utils/batches';
+// v1.10.88 - the India quick-pick rates, the old 12% and 28% last.
+const PURCHASE_RATES = orderRates(COUNTRIES[0].taxRates);
 
 // v1.10.31 — UI-C3: Same accent-color helper as ClientsView so the
 // Purchase Bill PDF header rule + totals line pick up the user's brand.
@@ -1828,8 +1831,8 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                   {idx === 0 && <label className="form-label">Tax %</label>}
                   {/* v1.6.8 (P2 #29): "Other…" for jeweller 3% / diamond 0.25% /
                        agriculture 0.1% and any bespoke rate. */}
-                  <select className="form-input" value={
-                    ['0','0.1','0.25','3','5','12','18','28','40'].includes(String(item.taxPercent)) ? String(item.taxPercent) : '__custom__'
+                  <select className="form-input" title="GST rate on this line. 12% and 28% are old rates, kept for older bills." value={
+                    PURCHASE_RATES.includes(Number(item.taxPercent)) && String(item.taxPercent) !== '' ? String(Number(item.taxPercent)) : '__custom__'
                   } onChange={async e => {
                     if (e.target.value === '__custom__') {
                       const v = await promptAction({
@@ -1846,16 +1849,8 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                       updateItem(idx, 'taxPercent', e.target.value);
                     }
                   }}>
-                    <option value="0">0%</option>
-                    <option value="0.1">0.1%</option>
-                    <option value="0.25">0.25%</option>
-                    <option value="3">3%</option>
-                    <option value="5">5%</option>
-                    <option value="12">12%</option>
-                    <option value="18">18%</option>
-                    <option value="28">28%</option>
-                    <option value="40">40%</option>
-                    <option value="__custom__">Other…{['0','0.1','0.25','3','5','12','18','28','40'].includes(String(item.taxPercent)) ? '' : ` (${item.taxPercent}%)`}</option>
+                    {PURCHASE_RATES.map((r) => <option key={r} value={String(r)} title={rateTitle(r)}>{rateLabel(r)}</option>)}
+                    <option value="__custom__">Other…{PURCHASE_RATES.includes(Number(item.taxPercent)) && String(item.taxPercent) !== '' ? '' : ` (${item.taxPercent}%)`}</option>
                   </select>
                 </div>
                 <div className="form-group" style={{ flex: 0.7, margin: 0 }}>

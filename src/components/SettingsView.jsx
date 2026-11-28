@@ -1260,6 +1260,16 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                   <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', margin: '0 0 0.6rem' }}>
                     Drives HSN reporting rule — <strong>{profile.aatoAbove5Cr ? '6-digit HSN' : '4-digit HSN'}</strong> minimum on every item. Since Jan 2025 the portal blocks GSTR-1 if any HSN falls short.
                   </p>
+                  {/* v1.10.88 - the IRP's 30-day limit for Rs 10 crore and above (from 1 Apr 2025). */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: 8 }}
+                    title="For e-invoicing: the e-invoice portal refuses an invoice more than 30 days old when last year's turnover was Rs 10 crore or more. The app then warns you before making the file.">
+                    <input type="checkbox" id="aato-10cr" name="aatoAbove10Cr"
+                      checked={!!profile.aatoAbove10Cr}
+                      onChange={(e) => setProfile(p => ({ ...p, aatoAbove10Cr: e.target.checked }))} />
+                    <label htmlFor="aato-10cr" style={{ fontSize: '0.82rem', margin: 0 }}>
+                      Turnover last year <strong>₹10 crore or more</strong> (e-invoice 30-day limit)
+                    </label>
+                  </div>
                   {/* v1.10.83 (#133) - the turnover boxes (JSON gt / cur_gt) are
                       gone: those fields were only for 2017-18 returns. */}
                   {/* v1.10.86 (#209) - the Flipkart import puts this on each

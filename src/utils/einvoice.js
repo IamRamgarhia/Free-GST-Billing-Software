@@ -14,6 +14,7 @@ import {
   computeInvoiceTotals, INVOICE_TYPES, getStateCode, getUnitUQC, gstinChecksumOk,
   GST_PORTAL_RATES, parseLocalDate, localToday, isCancelledBill,
 } from '../utils.js';
+import { pinStateNote } from './pinStates.js';
 
 // Only these two document types go to the IRP from this app.
 export const EINVOICE_DOC_TYPES = { 'tax-invoice': 'INV', 'credit-note': 'CRN' };
@@ -96,18 +97,39 @@ const splitHalves = (taxPaise, targetPaise) => {
   });
 };
 
+// v1.10.88 - the IRP refuses an invoice reported more than 30 days after its
+// date when last year's turnover was Rs 10 crore or more (from 1 Apr 2025,
+// gst.gov.in news 543). Days are counted on calendar dates.
+export const IRP_DAYS_LIMIT = 30;
+export const daysOld = (iso, today = localToday()) => {
+  const d = parseLocalDate(toIso(iso));
+  const t = parseLocalDate(toIso(today));
+  return isNaN(d.getTime()) || isNaN(t.getTime()) ? 0 : Math.round((t - d) / 86400000);
+};
+export const TOO_OLD_NOTE = 'The IRP refuses invoices older than 30 days for businesses with turnover of Rs 10 crore or more.';
+
+// Things the IRP may refuse that do not stop the file (shown as "Check these").
+// pins: { sPin, sStcd, bPin, bStcd }; tenCrore: the Settings tick.
+export const einvoiceWarnings = ({ isoDate, tenCrore, today, sPin, sStcd, bPin, bStcd }) => [
+  tenCrore && isoDate && daysOld(isoDate, today) > IRP_DAYS_LIMIT
+    ? `${TOO_OLD_NOTE} This one is dated ${daysOld(isoDate, today)} days ago.` : '',
+  pinStateNote(sPin, sStcd, 'Your business'),
+  pinStateNote(bPin, bStcd, 'Client'),
+].filter(Boolean);
+
 // Build one invoice's e-invoice document and the list of problems that stop
 // it. `opts.profile` is the live business profile: it fills seller fields the
 // invoice's saved copy is missing (a PIN code added in Settings later).
 // `opts.bills` lets a credit note name its original invoice and date.
-// Returns { doc, errors }; doc is null when there are errors.
+// Returns { doc, errors, warnings }; doc is null when there are errors.
+// warnings (v1.10.88) never stop the file: see einvoiceWarnings.
 export const buildEInvoice = (bill, opts = {}) => {
   const errors = [];
   const data = bill?.data || {};
   const type = billType(bill);
   const typ = EINVOICE_DOC_TYPES[type];
   if (!typ) {
-    return { doc: null, errors: [`Only tax invoices and credit notes need an e-invoice. This is a ${(INVOICE_TYPES[type]?.label || type).toLowerCase()}.`] };
+    return { doc: null, errors: [`Only tax invoices and credit notes need an e-invoice. This is a ${(INVOICE_TYPES[type]?.label || type).toLowerCase()}.`], warnings: [] };
   }
   if (isCancelledBill(bill)) errors.push('This invoice is cancelled.');
   if (bill.einvoice?.irn) errors.push('It already has an IRN, so it is not sent again.');
@@ -124,7 +146,7 @@ export const buildEInvoice = (bill, opts = {}) => {
   // A sale to a consumer needs no e-invoice at all, so its other gaps
   // (no PIN code, no address) are not worth listing.
   if (!exporting && !upper(client.gstin)) {
-    return { doc: null, errors: ['The client has no GSTIN. E-invoices are only for sales to GST-registered businesses and exports; a sale to a consumer (B2C) needs none.'] };
+    return { doc: null, errors: ['The client has no GSTIN. E-invoices are only for sales to GST-registered businesses and exports; a sale to a consumer (B2C) needs none.'], warnings: [] };
   }
 
   // ---- document ----
@@ -270,7 +292,11 @@ export const buildEInvoice = (bill, opts = {}) => {
     errors.push('The totals saved with this invoice do not match its items. Open it, click Save, and export again.');
   }
 
-  if (errors.length) return { doc: null, errors };
+  const warnings = einvoiceWarnings({
+    isoDate, today: opts.today, tenCrore: !!(live.aatoAbove10Cr ?? snap.aatoAbove10Cr),
+    sPin, sStcd, bPin: exporting ? '' : bPin, bStcd: exporting ? '' : bStcd,
+  });
+  if (errors.length) return { doc: null, errors, warnings };
 
   const doc = {
     Version: '1.1',
@@ -304,7 +330,7 @@ export const buildEInvoice = (bill, opts = {}) => {
   if (orig && irpDate(orig.invoiceDate)) {
     doc.RefDtls = { PrecDocDtls: [{ InvNo: clean(orig.invoiceNumber), InvDt: irpDate(orig.invoiceDate) }] };
   }
-  return { doc, errors: [] };
+  return { doc, errors: [], warnings };
 };
 
 // The portal's bulk upload takes an array of invoices, even for one.
@@ -325,12 +351,16 @@ export const downloadJson = (filename, data) => {
 export const prepareEInvoices = (bills, opts = {}) => {
   const docs = [];
   const problems = [];
+  const warned = []; // v1.10.88 - in the file, with something worth checking
   for (const bill of bills || []) {
-    const { doc, errors } = buildEInvoice(bill, opts);
-    if (doc) docs.push(doc);
-    else problems.push({ invoiceNumber: bill.invoiceNumber || bill.id, errors });
+    const { doc, errors, warnings = [] } = buildEInvoice(bill, opts);
+    const invoiceNumber = bill.invoiceNumber || bill.id;
+    if (doc) {
+      docs.push(doc);
+      if (warnings.length) warned.push({ invoiceNumber, errors: warnings });
+    } else problems.push({ invoiceNumber, errors: [...errors, ...warnings] });
   }
-  return { docs, problems };
+  return { docs, problems, warned };
 };
 
 // ------------------------------------------------------------ IRN back in --

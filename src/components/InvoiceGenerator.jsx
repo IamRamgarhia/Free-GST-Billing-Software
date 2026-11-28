@@ -3,7 +3,7 @@ import { Maximize2, ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Setting
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import { saveBill, saveProduct, deleteBill, applyStockChanges, getNextInvoiceNumber, typedNumberInSeries, raiseInvoiceCounter, getTermsTemplates, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, patchInvoiceDefaults, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType, activePriceLevels, saveReceipt, deleteReceipt, reserveReceiptNo, getAllReceipts } from '../store';
-import { trackedStock, clientPaperPrefs, clientPaperOptions, INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TDS_SECTIONS_2025, TCS_SECTIONS_2025, tdsSectionsFor, tcsSectionsFor, movedSection, sectionOptionLabel, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, customFieldsOf, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, SALES_INVOICE_TYPES, spreadBillDiscount, amountDue, withReceivedNow, receivedNowPayment } from '../utils';
+import { trackedStock, clientPaperPrefs, clientPaperOptions, INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TDS_SECTIONS_2025, TCS_SECTIONS_2025, tdsSectionsFor, tcsSectionsFor, movedSection, sectionOptionLabel, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, GST_SPLIT_EXACT, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, customFieldsOf, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, SALES_INVOICE_TYPES, spreadBillDiscount, amountDue, withReceivedNow, receivedNowPayment } from '../utils';
 import { receiptForPayment, withNextReceiptNo } from '../utils/bankMatch';
 import { PAID_MODES, lastPaidMode, rememberPaidMode } from './askPaidMode';
 import { getPrintSettings, savePrintSettings } from '../utils/printSettings';
@@ -45,6 +45,7 @@ import { orderSummary, salesOrderOf, SO_STATUS_LABELS } from '../utils/salesOrde
 import { priceForLevel, lineDiscountFromProduct } from '../utils/priceLevels';
 import { findSavedClient, paidTowards, clientKey, clientTotalDue, openingDue } from '../utils/clientLedger';
 import { START_KEY, lastInvoiceType, rememberInvoiceType, startTypeFor, startDueDate, startTaxRate, startPaidMode, startOptionsPatch, htmlLineCount, htmlFirstWords, displayOptionsOf } from '../utils/invoiceStart';
+import { orderRates, rateLabel, rateTitle, lineRateNote } from '../utils/gstRateRules';
 import CreditLimitWarning from './CreditLimitWarning';
 import { useInvoiceCards, InvoiceCard } from './InvoiceCards';
 
@@ -558,7 +559,7 @@ const LineItem = memo(function LineItem({
   onFieldChange, onSelectProduct, onSetProductSearch,
   onAddCustomUnit, onRemoveCustomUnit, onRemove, clampNonNeg,
   isLastRow, onAddRow, isOnlyRow, onSizeChange, sizeLines, onRftChange, notInProducts, onSaveAsProduct,
-  lineAmount, lineTax, batchRows, batchAll, onBatchPick,
+  lineAmount, lineTax, batchRows, batchAll, onBatchPick, rateNote,
 }) {
   // v1.10.37 — Keyboard shortcut: Enter on any input inside the LAST
   // row adds a new row. Muscle-memory for POS users — reported: "if
@@ -787,7 +788,7 @@ const LineItem = memo(function LineItem({
               }
             }}>
             {countryTaxRates.map(r => (
-              <option key={r} value={String(r)}>{r}%</option>
+              <option key={r} value={String(r)} title={rateTitle(r, (profileCountry || 'India') === 'India')}>{rateLabel(r, (profileCountry || 'India') === 'India')}</option>
             ))}
             <option value="__custom__">{countryTaxRates.includes(Number(item.taxPercent)) ? 'Custom…' : `${item.taxPercent}% (custom)`}</option>
           </select>
@@ -799,6 +800,14 @@ const LineItem = memo(function LineItem({
           <input type="number" min="0" max="500" step="any" className="form-input"
             value={item.cessPercent || 0}
             onChange={(e) => onFieldChange(item.id, 'cessPercent', clampNonNeg(e.target.value))} />
+        </div>
+      )}
+      {/* v1.10.88 - an old GST rate or a cess for the invoice's date (never blocks). */}
+      {rateNote && (
+        <div className="notice notice-warn" role="note" data-testid="line-rate-note"
+          title="A reminder only: the invoice saves as it is. Change the rate or cess if this item's rate has changed."
+          style={{ flexBasis: '100%', fontSize: '0.75rem', padding: '0.3rem 0.6rem', margin: '0.2rem 0 0' }}>
+          {rateNote}
         </div>
       )}
       {/* v1.10.86 - the row's foot: + Add description on the left; the line's
@@ -1260,11 +1269,13 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     : [];
   const baseCountryRates = sellerCountryConfig.taxRates && sellerCountryConfig.taxRates.length
     ? sellerCountryConfig.taxRates
-    : [0, 5, 12, 18, 28, 40];
+    : COUNTRIES[0].taxRates;
+  // v1.10.88 - India: the old 12% and 28% come last, marked "(old)".
+  const sellerInIndia = (profile?.country || 'India') === 'India';
   const countryTaxRates = useMemo(
-    () => [...new Set([...baseCountryRates, ...customRates])].sort((a, b) => a - b),
+    () => orderRates([...new Set([...baseCountryRates, ...customRates])].sort((a, b) => a - b), sellerInIndia),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [baseCountryRates.join(','), customRates.join(',')]
+    [baseCountryRates.join(','), customRates.join(','), sellerInIndia]
   );
   // Rate for a new row: 18% where it exists (India's standard rate), else the
   // second-highest rate. Was always second-highest, which turns into 28% once
@@ -1837,6 +1848,9 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
   }, [editingBill, allProfiles, activeProfile]);
 
   const isIssuedInvoice = !!editingBill && !editingBill._isDuplicate && !editingBill._convertToType;
+  // v1.10.88 - how CGST and SGST are split (GST_SPLIT_EXACT for new documents);
+  // a saved invoice keeps the split it was made with, so its figures never move.
+  const gstSplit = isIssuedInvoice ? editingBill.data?.invoiceOptions?.gstSplit : GST_SPLIT_EXACT;
 
   // v1.10.68 (#68, idea from @deppen12) — the GSTIN already names the state and
   // carries a checksum, so fill the state and catch a typo without any API key
@@ -1960,8 +1974,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
   const totals = useMemo(() => computeInvoiceTotals({
     items, profile, client, details, showGST, taxInclusive,
     // v1.10.83 - TDS recorded with a payment belongs to that issued invoice only.
-    invoiceOptions: { ...invoiceOptions, tcsCumulativeThisYear: clientYtd, tdsCumulativeThisYear: clientYtd, tdsRecorded: isIssuedInvoice ? invoiceOptions.tdsRecorded : undefined },
-  }), [isIssuedInvoice, invoiceOptions.tdsRecorded, clientYtd, invoiceOptions.tcsSection, invoiceOptions.tdsSection, items, client.state, client?.country, client?.gstin, client?.isSEZ, profile?.state, profile?.country, profile?.gstin, showGST, taxInclusive, invoiceOptions.showRoundOff, invoiceOptions.showTDS, invoiceOptions.tdsRate, invoiceOptions.tdsCumulativeThisYear, invoiceOptions.showTCS, invoiceOptions.tcsRate, invoiceOptions.tcsCumulativeThisYear, invoiceOptions.reverseCharge, invoiceOptions.invoiceDiscountValue, invoiceOptions.invoiceDiscountType, invoiceOptions.invoiceDiscountBeforeGst, invoiceOptions.isLUT, details?.placeOfSupply]);
+    invoiceOptions: { ...invoiceOptions, gstSplit, tcsCumulativeThisYear: clientYtd, tdsCumulativeThisYear: clientYtd, tdsRecorded: isIssuedInvoice ? invoiceOptions.tdsRecorded : undefined },
+  }), [gstSplit, isIssuedInvoice, invoiceOptions.tdsRecorded, clientYtd, invoiceOptions.tcsSection, invoiceOptions.tdsSection, items, client.state, client?.country, client?.gstin, client?.isSEZ, profile?.state, profile?.country, profile?.gstin, showGST, taxInclusive, invoiceOptions.showRoundOff, invoiceOptions.showTDS, invoiceOptions.tdsRate, invoiceOptions.tdsCumulativeThisYear, invoiceOptions.showTCS, invoiceOptions.tcsRate, invoiceOptions.tcsCumulativeThisYear, invoiceOptions.reverseCharge, invoiceOptions.invoiceDiscountValue, invoiceOptions.invoiceDiscountType, invoiceOptions.invoiceDiscountBeforeGst, invoiceOptions.isLUT, details?.placeOfSupply]);
   // v1.10.85 (#190) - the lines as they are saved and printed: each with its
   // part of a whole-bill discount taken before GST (none after GST).
   const { invoiceDiscountBeforeGst: discBeforeGst, invoiceDiscountValue: discValue, invoiceDiscountType: discType } = invoiceOptions;
@@ -2537,7 +2551,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     // v1.10.88 - no design of its own (Print & PDF "Stop using it" cleared the
     // invoice-screen one): it keeps the Print & PDF design it was made with, so
     // changing that later never changes how this invoice prints.
-    const invoiceOptionsWithSnapshot = { ...optionsOwn, pdfStyle: optionsOwn.pdfStyle || getPrintSettings().pdfTemplate || 'classic', ...(isIssuedInvoice && tdsRecorded ? { tdsRecorded } : {}), paymentAccountSnapshot: snapAccount || null };
+    const invoiceOptionsWithSnapshot = { ...optionsOwn, gstSplit, pdfStyle: optionsOwn.pdfStyle || getPrintSettings().pdfTemplate || 'classic', ...(isIssuedInvoice && tdsRecorded ? { tdsRecorded } : {}), paymentAccountSnapshot: snapAccount || null };
 
     // v1.10.24 — Plan client-credit application. If the user chose to
     // apply any credit on this invoice (via the banner in the Billed To
@@ -5472,6 +5486,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 onSaveAsProduct={saveLineAsProduct}
                 lineAmount={lineAmountOf(idx)}
                 lineTax={lineTaxOf(idx)}
+                rateNote={showGST && sellerInIndia && !readOnlyDoc ? lineRateNote(item, details.invoiceDate) : ''}
                 batchRows={batchRows && item.productId ? batchRows.get(item.productId) || null : null}
                 batchAll={invoiceType === 'credit-note'}
                 onBatchPick={pickLineBatch}

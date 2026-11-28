@@ -95,9 +95,9 @@ export function TaxRatesSetting() {
       </h3>
       <p className="save-note">Saves as you change it.</p>
       <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 0.6rem' }}>
-        Built-in rates: 0% · 0.1% · 0.25% · 3% · 5% · 12% · 18% · 28% · 40%. Since 22 Sep 2025 most goods are 5%, 18% or 40%; 12% and 28% stay for older bills. Add your own (e.g. 1.5%, 7.5%): they show in the rate list on every invoice.
+        Built-in rates: 0% · 0.1% · 0.25% · 1.5% · 3% · 5% · 18% · 40%, then 12% and 28% marked “(old)”. 12% went for goods on 22 Sep 2025 and 28% on 1 Feb 2026; they stay for older bills. Add your own (e.g. 7.5%): they show in the rate list on every invoice.
       </p>
-      <CustomListEditor values={ps.customTaxRates || []} onChange={(v) => patch({ customTaxRates: v })} placeholder="e.g. 3, 0.25, 7.5" />
+      <CustomListEditor values={ps.customTaxRates || []} onChange={(v) => patch({ customTaxRates: v })} placeholder="e.g. 7.5, 6" />
     </div>
   );
 }

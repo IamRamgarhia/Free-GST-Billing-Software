@@ -1226,7 +1226,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // v1.10.83 (#111) - one e-invoice JSON for the ticked invoices. Only the
   // valid ones go in the file; the rest are listed with what to fix.
   const bulkExportEInvoice = () => {
-    const { docs, problems } = prepareEInvoices(getSelectedBills(), { profile, bills: allBills });
+    const { docs, problems, warned } = prepareEInvoices(getSelectedBills(), { profile, bills: allBills });
     if (docs.length) {
       downloadJson(einvoiceFileName(docs.length === 1 ? docs[0].DocDtls.No : `${docs.length}-invoices-${localToday()}`), docs);
       toast(`E-invoice JSON downloaded with ${docs.length} invoice${docs.length === 1 ? '' : 's'}. Upload it on einvoice1.gst.gov.in.`, 'success', 6000);
@@ -1234,9 +1234,12 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     if (problems.length) {
       setEinvReport({
         title: docs.length ? `${problems.length} invoice${problems.length === 1 ? ' was' : 's were'} left out` : 'Nothing was exported',
-        intro: 'Fix these, then export them again.',
-        rows: problems,
+        intro: warned.length ? 'Fix these, then export them again. The invoices at the end are in the file, but check them before you upload.' : 'Fix these, then export them again.',
+        rows: [...problems, ...warned],
       });
+    } else if (warned.length) {
+      // v1.10.88 - in the file, but the portal may refuse them (PIN code, 30 days).
+      setEinvReport({ title: 'Check these before you upload', intro: 'These invoices are in the file. The portal may refuse them for the reasons below.', rows: warned });
     }
   };
 
