@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
-import { Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Menu, Heart, Banknote } from 'lucide-react';
+import { PanelLeftOpen, PanelLeftClose, Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Menu, Heart, Banknote } from 'lucide-react';
 import { getAllProfilesWithHidden, saveProfile, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, hideCompaniesAgain, isOpenedHidden, DATA_SAVED_EVENT } from './store';
 import { isModuleEnabled, localToday, DOCS_URL, trackedStock } from './utils';
 import { orderedMenu } from './utils/businessTypes';
@@ -743,6 +743,14 @@ function App() {
       } else if ((e.key === 'n' || e.key === 'N') && !editable) {
         e.preventDefault();
         handleNewInvoice();
+      } else if ((e.key === 'b' || e.key === 'B') && !e.shiftKey && !editable) {
+        // v1.10.87 - collapse the menu to icons / open it (not while typing:
+        // Ctrl+B is bold in the terms editor).
+        e.preventDefault();
+        setSidebarAutoHide((v) => {
+          try { localStorage.setItem('freegstbill_sidebarAutoHide', v ? '0' : '1'); } catch { /* private mode */ }
+          return !v;
+        });
       }
     };
     window.addEventListener('keydown', onKey);
@@ -907,17 +915,18 @@ function App() {
             <h2 className={`sidebar-title${ownBrand ? ' sidebar-title-own' : ''}`} title={ownBrand ? `${brand.businessName} - Free GST Billing` : undefined}>{ownBrand ? brand.businessName : 'GST Billing'}</h2>
             <p className="sidebar-subtitle">by DiceCodes</p>
           </div>
-          {/* Auto-hide as a ☰ button (was a text checkbox): pressed = the menu
-              shrinks to icons and opens when pointed at. */}
+          {/* v1.10.87 (maintainer) - collapse the menu to icons, or open it
+              again (it no longer pops open on hover). Ctrl+B does the same. */}
           <button type="button" className={`sidebar-autohide-toggle${sidebarAutoHide ? ' on' : ''}`}
-            aria-pressed={sidebarAutoHide} aria-label="Auto-hide menu"
-            title={sidebarAutoHide ? 'Keep this menu open' : 'Auto-hide this menu: icons only, it opens when you point at it'}
+            aria-expanded={!sidebarAutoHide} aria-label={sidebarAutoHide ? 'Open the menu' : 'Collapse the menu to icons'}
+            title={sidebarAutoHide ? 'Open the menu (Ctrl+B)' : 'Collapse the menu to icons (Ctrl+B)'}
             onClick={(e) => { e.stopPropagation(); toggleSidebarAutoHide(!sidebarAutoHide); }}>
-            <Menu size={18} />
+            {sidebarAutoHide ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
           </button>
         </div>
         {/* v1.10.86 (maintainer) - the promise sits under the app name in the
-            menu, on every screen size (it was in the top bar). */}
+            menu. v1.10.87 (maintainer) - on a PC it is in the top bar again,
+            before Search; the menu keeps it on a phone (index.css). */}
         <div className="sidebar-free-row">
           <span className="topbar-free" title="Free forever: no paid version, no locked features, no ads, no tracking. Works on this computer, even offline.">Free forever</span>
         </div>
@@ -979,7 +988,7 @@ function App() {
 
         <nav className="sidebar-nav">
           {/* v1.10.86 - in groups that open and close; arranged in Customise menu (the pencil). */}
-          <SidebarMenu items={navItems.filter(i => !menuHidden.includes(i.id))} currentView={currentView} dots={dots}
+          <SidebarMenu items={navItems.filter(i => !menuHidden.includes(i.id))} currentView={currentView} dots={dots} rail={sidebarAutoHide}
             onPick={(item) => (item.onClick ? item.onClick() : setCurrentView(item.id))} />
           <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
             {/* Update-available banner — only shows when GitHub has a newer version
@@ -1025,7 +1034,7 @@ function App() {
                 <button key={id}
                   className={`nav-btn ${currentView === 'settings' ? 'nav-btn-active' : ''}`}
                   onClick={() => setCurrentView('settings')}
-                  title={dots.settings?.text}
+                  title={dots.settings?.text ? `Settings: ${dots.settings.text}` : 'Settings'}
                 >
                   <Settings size={18} /> Settings
                   {/* v1.10.86 - the menu's red dot (was an amber one, for updates only). */}
@@ -1045,6 +1054,8 @@ function App() {
       <div className="main-content">
         <div className="app-topbar" ref={barRef}>
           <div className="page-bar-title" ref={setBarTitleEl} />
+          {/* v1.10.87 (maintainer) - the promise, just before Search. */}
+          <span className="topbar-free topbar-free-bar" title="Free forever: no paid version, no locked features, no ads, no tracking. Works on this computer, even offline.">Free forever</span>
           {searchBox}
           <div className="page-bar-actions" ref={setBarActionsEl} />
           <div className="topbar-global">{topActions}</div>
@@ -1252,6 +1263,7 @@ function App() {
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Enter</kbd></td><td>Add an item row (on New Invoice)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Shift</kbd>&nbsp;+&nbsp;<kbd>D</kbd></td><td>Copy the last item row (on New Invoice)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Shift</kbd>&nbsp;+&nbsp;<kbd>F</kbd></td><td>Hide or show the preview (on New Invoice)</td></tr>
+                <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>B</kbd></td><td>Collapse the menu to icons, or open it again</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Shift</kbd>&nbsp;+&nbsp;<kbd>L</kbd></td><td>Lock the app (when a PIN is set)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>/</kbd></td><td>Show or hide this list</td></tr>
                 <tr><td><kbd>Esc</kbd></td><td>Close any open modal</td></tr>

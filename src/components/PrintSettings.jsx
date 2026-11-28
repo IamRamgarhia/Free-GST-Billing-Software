@@ -6,6 +6,7 @@ import InvoicePreview from './InvoicePreview';
 import { getProfile, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getBusinessType } from '../store';
 import { DEFAULT_PRINT_SETTINGS, getPrintSettings, savePrintSettings, buildSampleInvoice, BUSINESS_PRESETS, applyBusinessPreset, LABEL_PRESETS, PRINT_SETTINGS_EVENT } from '../utils/printSettings';
 import HelpButton from './HelpButton';
+import { addCanvasAsA4Pages } from '../utils/billPdf';
 
 // v1.9.9 — Visual design presets. Each is a starting point that flips
 // the pdfTemplate + color palette + thermal typography + a couple of
@@ -276,10 +277,21 @@ export default function PrintSettings() {
         const capScale = bufSafe
           ? 2
           : Math.min(6, Math.max(2, Math.round((window.devicePixelRatio || 1) * 1.5)));
-        const canvas = await html2canvas(previewRef.current, {
-          scale: capScale,
-          backgroundColor: '#ffffff', useCORS: false, logging: false,
-        });
+        // v1.10.87 (#228) - the A4 preview is shown at half size with CSS
+        // zoom, which html2canvas does not understand: every line landed on
+        // top of the one before. Captured at full size, then put back.
+        const zoomHost = previewMode === 'pdf' ? previewRef.current.parentElement : null;
+        const prevZoom = zoomHost ? zoomHost.style.zoom : '';
+        if (zoomHost) zoomHost.style.zoom = '1';
+        let canvas;
+        try {
+          canvas = await html2canvas(previewRef.current, {
+            scale: capScale,
+            backgroundColor: '#ffffff', useCORS: false, logging: false,
+          });
+        } finally {
+          if (zoomHost) zoomHost.style.zoom = prevZoom;
+        }
         // Grayscale the canvas in-place when buffer-safe is on. This
         // simplifies the raster the printer driver needs to process.
         if (bufSafe) {
@@ -296,11 +308,19 @@ export default function PrintSettings() {
             ctx.putImageData(img, 0, 0);
           } catch { /* CORS-tainted canvas can't be read; fall back to raw */ }
         }
-        const width = 80;
-        const height = (canvas.height * width) / canvas.width;
-        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [width, Math.max(150, height)] });
-        const jpegQ = bufSafe ? 0.72 : 0.95;
-        pdf.addImage(canvas.toDataURL('image/jpeg', jpegQ), 'JPEG', 0, 0, width, height, undefined, 'FAST');
+        // v1.10.87 (#228) - an A4 layout prints on A4 pages (it was always an
+        // 80 mm strip, the thermal size); thermal stays 80 mm wide.
+        let pdf;
+        if (previewMode === 'pdf') {
+          pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+          addCanvasAsA4Pages(pdf, canvas, false);
+        } else {
+          const width = 80;
+          const height = (canvas.height * width) / canvas.width;
+          pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [width, Math.max(150, height)] });
+          const jpegQ = bufSafe ? 0.72 : 0.95;
+          pdf.addImage(canvas.toDataURL('image/jpeg', jpegQ), 'JPEG', 0, 0, width, height, undefined, 'FAST');
+        }
 
         // v1.10.3 — blob URL revoked in `finally`-equivalent (timer +
         // load handler both trigger cleanup once). Prior code only

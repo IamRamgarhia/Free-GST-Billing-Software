@@ -375,8 +375,10 @@ body {
 }
 
 /* v1.10.77 (#84) - sidebar auto-hide (desktop only; phones already slide it
-   away). A 64px strip of icons, opening over the page on hover or keyboard
-   focus. */
+   away). v1.10.87 (maintainer) - a click collapses it to a 64px strip of icons
+   and it STAYS so (it used to pop open over the page whenever the mouse passed
+   over it); the same button, or Ctrl+B, opens it again. Each icon names itself
+   when pointed at (title). */
 .sidebar-autohide-toggle {
   margin-left: auto; flex-shrink: 0; width: 34px; height: 34px; border-radius: 8px;
   display: flex; align-items: center; justify-content: center; cursor: pointer;
@@ -401,11 +403,6 @@ body {
     width: 64px; padding-left: 0.5rem; padding-right: 0.5rem;
     transition: width 0.18s ease, box-shadow 0.18s ease;
   }
-  .app-layout.sidebar-autohide > .sidebar:hover { width: 260px; box-shadow: 8px 0 30px rgba(15, 23, 42, 0.25); }
-  /* Keyboard focus opens it too. Not :focus-within: a clicked menu item keeps
-     focus, so the menu stayed open over the page after every click. Own rule,
-     so a browser without :has() still gets the hover rule above. */
-  .app-layout.sidebar-autohide > .sidebar:has(:focus-visible) { width: 260px; box-shadow: 8px 0 30px rgba(15, 23, 42, 0.25); }
   .app-layout.sidebar-autohide > .sidebar .nav-btn { white-space: nowrap; overflow: hidden; }
   .app-layout.sidebar-autohide > .main-content { margin-left: 64px; }
   .app-layout.sidebar-autohide .settings-savebar { left: 64px; }
@@ -413,38 +410,39 @@ body {
   /* v1.10.78 (#92) - the closed rail is slim and clean: the logo and centred
      icons only, nothing cut in half. The name, the Auto-hide checkbox and the
      business switcher come back when it opens. */
-  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) {
+  .app-layout.sidebar-autohide > .sidebar {
     scrollbar-width: none;
   }
-  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible))::-webkit-scrollbar { width: 0; }
-  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .sidebar-brand { justify-content: center; gap: 0; }
-  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .sidebar-brand > :not(.sidebar-logo),
-  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .sidebar-autohide-toggle,
-  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .sidebar-free-row,
-  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .profile-switcher { display: none; }
-  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .nav-btn {
+  .app-layout.sidebar-autohide > .sidebar::-webkit-scrollbar { width: 0; }
+  .app-layout.sidebar-autohide > .sidebar .sidebar-brand { justify-content: center; gap: 0; }
+  .app-layout.sidebar-autohide > .sidebar .sidebar-autohide-toggle { margin: 0 auto; }
+  /* The strip keeps the button (to open it again), not the logo or the name. */
+  .app-layout.sidebar-autohide > .sidebar .sidebar-brand > :not(.sidebar-autohide-toggle),
+  .app-layout.sidebar-autohide > .sidebar .sidebar-free-row,
+  .app-layout.sidebar-autohide > .sidebar .profile-switcher { display: none; }
+  .app-layout.sidebar-autohide > .sidebar .nav-btn {
     justify-content: center; gap: 0; padding-left: 0; padding-right: 0; font-size: 0;
   }
-  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .nav-btn > svg { flex-shrink: 0; }
-  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .nav-btn > span:not(.nav-badge):not(.nav-dot) { display: none; }
+  .app-layout.sidebar-autohide > .sidebar .nav-btn > svg { flex-shrink: 0; }
+  .app-layout.sidebar-autohide > .sidebar .nav-btn > span:not(.nav-badge):not(.nav-dot) { display: none; }
   /* v1.10.86 - the red dots sit on the icon's corner (no count), and on the
      thin line of a group that has one inside. */
-  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .nav-dot {
+  .app-layout.sidebar-autohide > .sidebar .nav-dot {
     position: absolute; top: 5px; right: 9px; margin: 0; width: 9px; min-width: 0; height: 9px; padding: 0; font-size: 0;
   }
-  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .nav-group-btn { position: relative; overflow: visible; }
-  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .nav-group-btn .nav-dot { top: -4px; right: auto; left: calc(50% - 4px); }
+  .app-layout.sidebar-autohide > .sidebar .nav-group-btn { position: relative; overflow: visible; }
+  .app-layout.sidebar-autohide > .sidebar .nav-group-btn .nav-dot { top: -4px; right: auto; left: calc(50% - 4px); }
   /* v1.10.84 - in the closed rail the badges and dots sit in the icon's corner. */
-  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .nav-btn { position: relative; }
-  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .nav-badge {
+  .app-layout.sidebar-autohide > .sidebar .nav-btn { position: relative; }
+  .app-layout.sidebar-autohide > .sidebar .nav-badge {
     top: 6px !important; right: 10px !important; min-width: 0 !important; width: 8px; height: 8px !important; padding: 0 !important; font-size: 0 !important;
   }
   /* v1.10.86 - in the closed rail a group header is a thin line between the
      groups; the names, grips and "Arrange menu" come back when it opens. */
-  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) .nav-group-btn {
+  .app-layout.sidebar-autohide > .sidebar .nav-group-btn {
     font-size: 0; padding: 0; height: 1px; margin: 0.4rem 0.6rem; border-radius: 0; background: rgba(148, 163, 184, 0.3); pointer-events: none;
   }
-  .app-layout.sidebar-autohide > .sidebar:not(:hover):not(:has(:focus-visible)) :is(.nav-group-chevron, .nav-group-shut:not(.nav-group-has-dot)) { display: none !important; }
+  .app-layout.sidebar-autohide > .sidebar :is(.nav-group-chevron, .nav-group-shut:not(.nav-group-has-dot)) { display: none !important; }
 }
 @media (max-width: 768px) { .sidebar-autohide-toggle { display: none; } }
 
@@ -499,6 +497,12 @@ body {
 /* v1.10.86 - "Free forever" under the app name in the menu (was the top bar). */
 .sidebar-free-row { display: flex; justify-content: center; margin: -1.4rem 0 1rem; }
 .sidebar-free-row .topbar-free { display: inline-block; margin-right: 0; font-size: 0.68rem; padding: 0.22rem 0.65rem; }
+/* v1.10.87 (maintainer) - on a PC it sits in the top bar before Search (and
+   leaves the menu); a narrow window drops it so the bar stays one line. */
+.topbar-free-bar { flex-shrink: 0; font-size: 0.68rem; padding: 0.22rem 0.65rem; }
+.fit-search-icon .topbar-free-bar { display: none; }
+@media (min-width: 769px) { .sidebar-free-row { display: none; } }
+@media (max-width: 1180px) { .topbar-free-bar { display: none; } }
 .topbar-btn {
   position: relative;
   width: 36px;

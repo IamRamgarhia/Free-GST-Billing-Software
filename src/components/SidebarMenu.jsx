@@ -31,7 +31,10 @@ export function NavDot({ dot }) {
   );
 }
 
-export default function SidebarMenu({ items, currentView, onPick, dots = {} }) {
+// v1.10.87 - `rail`: the menu is collapsed to icons; every item is shown then
+// (a closed group would otherwise be out of reach), groups as the user left them
+// when it opens again.
+export default function SidebarMenu({ items, currentView, onPick, dots = {}, rail = false }) {
   const byId = Object.fromEntries(items.map(i => [i.id, i]));
   const closed = closedGroups(getMenuClosed());
   // Switched-off and hidden items are left out; a group with none to show is hidden.
@@ -42,7 +45,7 @@ export default function SidebarMenu({ items, currentView, onPick, dots = {} }) {
   return (
     <div className="nav-groups">
       {groups.map(g => {
-        const isClosed = closed.includes(g.id);
+        const isClosed = !rail && closed.includes(g.id);
         const rows = isClosed ? g.visible.filter(id => id === currentView) : g.visible;
         const headDot = rollupDot(g.items.filter(id => !rows.includes(id)), dots);
         return (
@@ -64,7 +67,7 @@ export default function SidebarMenu({ items, currentView, onPick, dots = {} }) {
                 return (
                   <div key={id} data-nav-item={id} className="nav-row">
                     <button type="button" className={`nav-btn ${currentView === id ? 'nav-btn-active' : ''}`}
-                      aria-current={currentView === id ? 'page' : undefined} title={dots[id]?.text} onClick={() => onPick(item)}>
+                      aria-current={currentView === id ? 'page' : undefined} title={dots[id]?.text ? `${item.label}: ${dots[id].text}` : item.label} onClick={() => onPick(item)}>
                       <Icon size={18} /> <span>{item.label}</span>
                       <NavDot dot={dots[id]} />
                     </button>

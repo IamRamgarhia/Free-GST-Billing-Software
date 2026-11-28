@@ -10,10 +10,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] - planned for Saturday 28 November 2026 (v1.10.87)
 
 ### Changed
+- **The menu button collapses the menu to icons and leaves it so**: it no
+  longer pops open over the page when the mouse passes over it. Click the same
+  button (or press **Ctrl+B**) to open it again; pointing at an icon shows its
+  name, and every item is reachable in the strip.
+- **Free forever** sits in the top bar again, just before Search (on a PC).
 - **The Update window shows the main points only**: a short list of what is new,
   with **Read the full notes on GitHub**, instead of the whole release page with
   its ## and ** marks. It also says what the updater really does (downloads the
   release, backs up, restarts).
+
+### Fixed
+- **Test print in Settings → Print & PDF printed every line on top of the
+  previous one** (#228): the half-size preview was photographed as it is shown;
+  it is now captured at full size, and an A4 layout prints on A4 pages (it was
+  always an 80 mm strip).
 
 ---
 
