@@ -178,7 +178,7 @@
 [data-theme="dark"] .inv-footer-details p { color: #64748b !important; }
 [data-theme="dark"] .inv-detail-label { color: #94a3b8 !important; }
 [data-theme="dark"] .inv-terms { color: #94a3b8 !important; }
-[data-theme="dark"] .inv-sig-label { color: #94a3b8 !important; }
+[data-theme="dark"] .inv-sig-label { color: #475569 !important; }
 [data-theme="dark"] .inv-sig-line { border-color: #1e293b !important; }
 [data-theme="dark"] .inv-sig-name { color: #0f172a !important; }
 [data-theme="dark"] .inv-tax-badge { background: rgba(37,99,235,0.08) !important; color: #2563eb !important; }
@@ -3170,7 +3170,9 @@ kbd {
 
 .inv-sig-label {
   font-size: 0.75rem;
-  color: #94a3b8;
+  /* v1.10.87 - #475569 (was #94a3b8, 2.6:1): it prints on every invoice now
+     (#231) and must read in black-and-white print (4.5:1, smoke #64). */
+  color: #475569;
   margin-bottom: 2.5rem;
 }
 

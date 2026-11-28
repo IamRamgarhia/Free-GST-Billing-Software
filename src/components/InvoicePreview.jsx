@@ -1694,7 +1694,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
               {(sigImg || stampImg)
                 ? <SignatureImages sigImg={sigImg} stampImg={stampImg} sigHeight={sigMaxHeight} stampHeight={stampMaxHeight}
                     layout={profile?.signLayout} gap={8} />
-                : <div className="inv-sig-space" aria-hidden="true" style={{ height: 44 }} />}
+                : null /* the label leaves the space to sign by hand */}
               <p className="inv-sig-name">{sigName}</p>
             </div>
           );
