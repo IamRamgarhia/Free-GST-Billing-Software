@@ -33,7 +33,7 @@ import { findScannedInvoice, creditNoteDraft } from '../utils/scanReturn';
 import ScanReturnCard from './ScanReturnCard';
 import { putReorderDraft } from '../utils/reorderDraft';
 // v1.10.86 - sort by column, Customise Dashboard, remembered and saved filters.
-import { useListSort, sortRows, readJson, writeJson, BLOCKS_KEY, normaliseLayout, takeStartScroll } from '../utils/listPrefs';
+import { useListSort, sortRows, readJson, writeJson, BLOCKS_KEY, normaliseLayout, takeStartScroll, DASHBOARD_FILTERS_KEY } from '../utils/listPrefs';
 import { SlidersHorizontal, Bookmark, Columns3 } from 'lucide-react';
 import FilterPopover from './FilterPopover';
 import SortTh from './SortTh';
@@ -83,7 +83,7 @@ const readPref = (key, fallback) => { try { return localStorage.getItem(key) || 
 const writePref = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode */ } };
 // v1.10.86 - the list's filters (remembered) and named filter sets; the
 // columns a header click sorts by.
-const FILTERS_KEY = 'gst_dashboardFilters';
+const FILTERS_KEY = DASHBOARD_FILTERS_KEY; // v1.10.88 - shared with showInvoicesList
 const SAVED_FILTERS_KEY = 'gst_savedFilters';
 const SORT_GETTERS = {
   date: (b) => b.invoiceDate,

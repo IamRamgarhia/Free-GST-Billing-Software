@@ -10,6 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.10.88] - 2026-12-05
 
 ### Added
+- **Reports → Overview**, a new first tab: the business on one page. Pick This
+  month, This quarter, Financial year or your own dates, and switch on
+  **Compare with last year** to see ▲ / ▼ % on the cards. Eight cards (Sales,
+  Received, Purchases, Expenses, Profit, GST to pay, To receive, To pay
+  suppliers) and charts: money in vs money out by month, sales against the
+  same months last year, what clients owe by age (with how many days clients
+  take to pay and who owes most), top 10 clients, top products with profit
+  and margin, products not selling for 90 days, low stock, GST by month after
+  input credit, how you were paid (UPI, bank, cash...), expenses by category,
+  busiest days, sales by state and purchases by supplier. Click a card, a month
+  or a row to open its list. **Print / PDF** prints the page. Every figure
+  uses the same rules as the other reports and GSTR-3B.
 - **Accessibility switches:** High contrast, Bigger buttons and spacing,
   Reduce motion, and Always show keyboard focus. Find them in the new gear menu
   at the top right, or in Settings → Appearance. Invoices, PDFs and prints do

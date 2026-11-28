@@ -14,6 +14,7 @@ export default [
 <p>Open ${ui('Reports')} from the sidebar. A row of buttons at the top picks the report; the one you are on is filled in blue. The small ${ui('?')} at the end of that row opens the part of this guide for the report you are looking at.</p>
 <div class="table-wrap"><table>
   <tr><th>Tab</th><th>What it answers</th><th>Period</th></tr>
+  <tr><td>${ui('Overview')}</td><td>How is the business doing? Sales, money in and out, profit, GST, who owes you and what sells, on one page with charts.</td><td>The period you choose on the tab</td></tr>
   <tr><td>${ui('Profit & Loss')}</td><td>Did I make money? Sales minus expenses, without GST, and month by month.</td><td>The period you choose</td></tr>
   <tr><td>${ui('Outstanding & Aging')}</td><td>Who owes me money today, on which invoice, and how late is it?</td><td>Every unpaid invoice, any date</td></tr>
   <tr><td>${ui('Party Outstanding')}</td><td>The same money owed, one row per party and one column per month, the way Tally shows it.</td><td>A financial or calendar year</td></tr>
@@ -23,7 +24,7 @@ export default [
   <tr><td>${ui('TDS & TCS')}</td><td>Which clients deducted TDS from my sales, have their certificates come, what TCS did I collect, and what TDS did I deduct from suppliers?</td><td>A financial year, a quarter or your own dates</td></tr>
   <tr><td>${ui('By cost centre')}</td><td>What did each branch, site or project sell, spend and earn? Shows only when cost centres are turned on.</td><td>The period you choose</td></tr>
 </table></div>
-<p>Reports always open on Profit &amp; Loss. Which tab you were on is not remembered after you leave the screen.</p>
+<p>Reports always open on Overview. Which tab you were on is not remembered after you leave the screen.</p>
 </section>
 
 <section id="included">
@@ -34,7 +35,7 @@ export default [
   <li><b>Subtracted:</b> credit notes (goods returned or a discount given after the sale) reduce the sales of the period they are dated in.</li>
   <li><b>Left out:</b> proforma invoices and estimates (a quote is not a sale), delivery challans (goods moved, not sold) and cancelled invoices.</li>
 </ul>
-<p>Purchase bills are not part of these reports, except <a href="#cost-centres">By cost centre</a>; they are in <a href="income-tax.html#itr-summary">Income Tax, ITR Summary</a> and the <a href="purchases.html#export">purchase register</a>. Expenses are counted in Profit &amp; Loss and By cost centre.</p>
+<p>Purchase bills are not part of these reports, except <a href="#overview">Overview</a> and <a href="#cost-centres">By cost centre</a>; they are in <a href="income-tax.html#itr-summary">Income Tax, ITR Summary</a> and the <a href="purchases.html#export">purchase register</a>. Expenses are counted in Profit &amp; Loss and By cost centre.</p>
 <p>Two exceptions to "this business only":</p>
 <ul>
   <li><b>Stock</b> covers every business, because products and stock are shared by all your businesses.</li>
@@ -70,6 +71,85 @@ export default [
 <p>They export what the screen shows: the period, currency and filters you chose, with a <b>Total</b> row where the screen has one. Files go to your browser's Downloads folder, named after the report and period, such as <code>Profit-and-loss-FY_2026-27.xlsx</code>.</p>
 <p>The Expense statement and Purchase register have the same three buttons on their own screens.</p>
 <div class="note tip"><strong>Something wrong?</strong><p><b>"Nothing to export"</b>: the table is empty for that period; choose another period. <b>"Allow pop-ups for this page to print the report"</b>: the browser blocked the print window; allow pop-ups for the app and click again (see <a href="troubleshooting.html#print-blocked">Print does nothing</a>). Excel shows odd characters in a CSV: use the ${ui('Excel')} button instead.</p></div>
+</section>
+
+<section id="overview">
+<h2>Overview</h2>
+<p>The whole business on one page: eight cards and a set of charts. It covers the business selected at the top of the sidebar and follows the same rules as the other tabs: credit notes take off sales; quotations, proformas, challans and cancelled invoices never count; an invoice in another currency is counted in rupees at the exchange rate saved on it (one with no rate is left out, and a warning says how many).</p>
+<div class="table-wrap"><table>
+  <tr><th>At the top</th><th>What it does</th></tr>
+  <tr><td><b>This month</b>, <b>This quarter</b>, <b>Financial year</b>, <b>Custom</b></td><td>The period. It starts on the current financial year. A quarter is April-June, July-September, October-December or January-March. Custom shows two dates.</td></tr>
+  <tr><td><b>Compare with last year (same months)</b></td><td>Adds ▲ or ▼ and the % change to the cards, against the same dates a year earlier. Green is good news (sales up, expenses down), red is not.</td></tr>
+  <tr><td>${ui('Print / PDF')}</td><td>Prints the Overview alone. Choose <b>Save as PDF</b> as the printer to keep a PDF.</td></tr>
+</table></div>
+<p>The cards (click one to open its list):</p>
+<div class="table-wrap"><table>
+  <tr><th>Card</th><th>What it is</th></tr>
+  <tr><td><b>Sales (before tax)</b></td><td>Sales without GST and TCS, as in Profit &amp; Loss. Opens the invoices of the period.</td></tr>
+  <tr><td><b>Received</b></td><td>Payments recorded on invoices in the period, plus receipts against no invoice (an advance). A refund on a credit note takes off.</td></tr>
+  <tr><td><b>Purchases (before GST)</b></td><td>Purchase bills dated in the period, without GST.</td></tr>
+  <tr><td><b>Expenses (before GST)</b></td><td>Expenses dated in the period, without GST.</td></tr>
+  <tr><td><b>Profit</b></td><td>The same figure as Net Profit in Profit &amp; Loss: sales less the cost of the goods sold, less expenses.</td></tr>
+  <tr><td><b>GST to pay</b></td><td>GST on sales less input tax credit for the latest month of the period, worked out as GSTR-3B does. Check the exact figure in GST returns before you pay.</td></tr>
+  <tr><td><b>To receive</b></td><td>What clients owe today, the number of invoices and how many are past their due date. Not tied to the period.</td></tr>
+  <tr><td><b>To pay suppliers</b></td><td>What is still to pay on purchase bills today, less goods sent back, and the number of bills.</td></tr>
+</table></div>
+</section>
+
+<section id="overview-money">
+<h3>Money in vs money out</h3>
+<p>For each month of the period (12 at most), a green bar for money received and a red bar for money paid out: payments to suppliers and expenses paid. The line under each month says what was <b>left</b>. Click a month to see its invoices on the Dashboard.</p>
+</section>
+
+<section id="overview-trend">
+<h3>Sales trend</h3>
+<p>Sales before tax for each month (blue line) against the same months last year (dashed grey line). Click a month name to see its invoices.</p>
+</section>
+
+<section id="overview-owed">
+<h3>What clients owe, by age</h3>
+<p>Unpaid invoices grouped as on <a href="#outstanding">Outstanding &amp; Aging</a>: 0-30, 31-60, 61-90 and over 90 days past the due date, with the amount and number of invoices. Click a row to open that tab, or the overdue line to see the overdue invoices. <b>Clients pay in N days on average</b> counts from the invoice date to the last payment, over the invoices of the period that are fully paid. <b>Most owed</b> is the client who owes the most today.</p>
+</section>
+
+<section id="overview-clients">
+<h3>Top 10 clients by sales</h3>
+<p>Your ten biggest clients in the period by sales before tax, with the number of invoices.</p>
+</section>
+
+<section id="overview-products">
+<h3>Top products, not selling and low stock</h3>
+<p>The five best-selling products by sales before tax, with the profit (sales less quantity x Purchase price) and margin. "Profit unknown" means a product has no Purchase price on the Products page. <b>Not selling</b> lists products with stock that have not sold in 90 days, the longest first. <b>Low stock</b> uses the level set for the low-stock alert. Click a row to open Product Performance or Stock.</p>
+</section>
+
+<section id="overview-gst">
+<h3>GST by month</h3>
+<p>GST collected on sales (purple) and input tax credit from purchase bills and expenses (green) for each month, and the GST to <b>pay</b> after the credit under each month. A credit note takes its GST off; goods sent back to a supplier take their credit back. Click a month to see its invoices.</p>
+</section>
+
+<section id="overview-modes">
+<h3>How you were paid</h3>
+<p>The share of the money received in the period by mode: UPI, bank, cash, card, cheque and other.</p>
+</section>
+
+<section id="overview-expenses">
+<h3>Expenses by category</h3>
+<p>Expenses before GST for each category, the largest first.</p>
+</section>
+
+<section id="overview-days">
+<h3>Busiest days</h3>
+<p>The share of the period's invoices made on each day of the week.</p>
+</section>
+
+<section id="overview-states">
+<h3>Sales by state</h3>
+<p>Sales before tax by place of supply. A client abroad shows under their country.</p>
+</section>
+
+<section id="overview-suppliers">
+<h3>Purchases by supplier</h3>
+<p>Purchase bills before GST for each supplier, the largest first.</p>
+<div class="note tip"><strong>Something wrong?</strong><p>Everything is 0: check the period and the business at the top of the sidebar. A new business shows "Make your first invoice to see your business here" until it has an invoice. Received looks low: a payment counts on the date it was received, not the invoice date.</p></div>
 </section>
 
 <section id="profit-loss">

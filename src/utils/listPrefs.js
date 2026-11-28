@@ -112,6 +112,16 @@ export function startView() {
   return 'dashboard';
 }
 
+// v1.10.88 - the Dashboard's remembered list filters (type, status, fy, from,
+// to, centre). showInvoicesList opens the list with some of them set (Reports
+// -> Overview: a month bar shows that month's invoices): the Dashboard starts
+// on the filters last used and scrolls down to the list.
+export const DASHBOARD_FILTERS_KEY = 'gst_dashboardFilters';
+export function showInvoicesList(filters = {}) {
+  writeJson(DASHBOARD_FILTERS_KEY, { type: 'all', status: 'all', fy: 'all', from: '', to: '', centre: '', ...filters });
+  try { sessionStorage.setItem(SCROLL_KEY, '1'); } catch { /* storage blocked */ }
+}
+
 // The Dashboard asks once, on its first showing.
 export function takeStartScroll() {
   try {
