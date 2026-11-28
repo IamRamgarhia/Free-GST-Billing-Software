@@ -565,6 +565,14 @@ export const saveDebitNote = async (note) => {
   return res.id ? { ...note, id: res.id } : note;
 };
 export const deleteDebitNote = async (id) => apiFetch(`${API}/debit-notes/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+// ---- v1.10.87 (#194) Saved suppliers (Purchases -> Suppliers) ----
+export const getAllSuppliers = async () => apiFetch(`${API}/suppliers`);
+export const saveSupplier = async (supplier) => {
+  const res = await apiFetch(`${API}/suppliers`, { method: 'POST', body: JSON.stringify(supplier) });
+  return res.id ? { ...supplier, id: res.id } : supplier;
+};
+export const deleteSupplier = async (id) => apiFetch(`${API}/suppliers/${encodeURIComponent(id)}`, { method: 'DELETE' });
 // The next debit note number for a business, DN/26-27/0001 (peek: shown, not used up).
 export const getNextDnNumber = async ({ peek = false, businessKey = '', date = '' } = {}) => {
   const key = encodeURIComponent(dnCounterKey(businessKey));
@@ -925,6 +933,7 @@ export const exportAllData = async (selection) => {
   if (sel.purchases)      data.purchases = all.purchases;
   if (sel.purchases)      data.purchaseOrders = all.purchaseOrders; // v1.10.83 (#112) - travel with purchase bills
   if (sel.purchases)      data.debitNotes = all.debitNotes; // v1.10.85 (#168) - so do purchase returns
+  if (sel.purchases)      data.suppliers = all.suppliers; // v1.10.87 (#194) - and saved suppliers
   if (sel.meta)           data.meta = all.meta; // includes regionMode, enabledModules, etc. on server
   if (sel.localStorage)   data.localStorage = collectLocalStorage();
 
@@ -983,6 +992,7 @@ export const importData = async (jsonString, selection) => {
   if (sel.purchases && data.purchases)           payload.purchases = data.purchases;
   if (sel.purchases && data.purchaseOrders)      payload.purchaseOrders = data.purchaseOrders;
   if (sel.purchases && data.debitNotes)          payload.debitNotes = data.debitNotes;
+  if (sel.purchases && data.suppliers)           payload.suppliers = data.suppliers;
   if (sel.meta && data.meta)                     payload.meta = data.meta;
 
   const result = await apiFetch(`${API}/import`, { method: 'POST', body: JSON.stringify(payload) });

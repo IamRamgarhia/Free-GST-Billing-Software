@@ -189,7 +189,7 @@ app.use((req, res, next) => {
 });
 
 // Ensure data directory and sub-directories exist
-const DIRS = ['bills', 'clients', 'templates', 'products', 'expenses', 'recurring', 'receipts', 'profiles', 'purchases', 'productions', 'purchase-orders', 'cash-book', 'debit-notes', 'bank-statements', 'stock-adjustments'];
+const DIRS = ['bills', 'clients', 'templates', 'products', 'expenses', 'recurring', 'receipts', 'profiles', 'purchases', 'productions', 'purchase-orders', 'cash-book', 'debit-notes', 'bank-statements', 'stock-adjustments', 'suppliers'];
 // v1.10.83 - a data folder the app may not write to (inside Program Files, a
 // read-only drive, antivirus "controlled folder access") or a full disk used
 // to crash here with a raw stack trace the launcher never showed. Say it in
@@ -960,6 +960,36 @@ app.delete('/api/debit-notes/:id', (req, res) => {
   res.json({ success: true });
 });
 
+// v1.10.87 (#194) - saved suppliers (Purchases -> Suppliers), one file each,
+// kept per business (ownerGstin / ownerName, as purchases are). A bill keeps
+// its own copy of the supplier's details, so deleting one changes no bill.
+app.get('/api/suppliers', (req, res) => {
+  const list = readAllFromDir('suppliers');
+  list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base' }));
+  res.json(list);
+});
+
+app.post('/api/suppliers', (req, res) => {
+  const sup = req.body;
+  if (!sup || typeof sup !== 'object' || Array.isArray(sup)) return errRes(res, 400, 'bad-request');
+  if (sup.id !== undefined && (typeof sup.id !== 'string' || !sup.id.trim())) return errRes(res, 400, 'bad-request');
+  if (typeof sup.name !== 'string' || !sup.name.trim()) return res.status(400).json({ error: 'A supplier needs a name', code: 'bad-request' });
+  if (!sup.id) sup.id = 'sup_' + Date.now() + crypto.randomBytes(3).toString('hex');
+  const dir = path.join(DATA_DIR, 'suppliers');
+  const filePath = path.join(dir, safeFileName(sup.id) + '.json');
+  if (!isPathInside(filePath, dir)) return errRes(res, 400, 'invalid-path');
+  writeJSON(filePath, sup);
+  res.json({ success: true, id: sup.id });
+});
+
+app.delete('/api/suppliers/:id', (req, res) => {
+  const dir = path.join(DATA_DIR, 'suppliers');
+  const filePath = path.join(dir, safeFileName(req.params.id) + '.json');
+  if (!isPathInside(filePath, dir)) return errRes(res, 400, 'invalid-path');
+  deleteFile(filePath);
+  res.json({ success: true });
+});
+
 // v1.10.85 - stock adjustments: stock damaged, lost, found, used in the shop
 // or an opening correction, one file each (data/stock-adjustments). The page
 // moves the product's stock (and back on delete), as for a debit note; the
@@ -1701,6 +1731,7 @@ app.get('/api/export', (req, res) => {
     productions: readAllFromDir('productions'), // v1.10.83 (#115)
     purchaseOrders: readAllFromDir('purchase-orders'),
     debitNotes: readAllFromDir('debit-notes'), // v1.10.85 (#168)
+    suppliers: readAllFromDir('suppliers'), // v1.10.87 (#194)
     stockAdjustments: readAllFromDir('stock-adjustments'), // v1.10.85
     cashBook: readAllFromDir('cash-book'),
     bankStatements: readAllFromDir('bank-statements'), // v1.10.85 (#175)
@@ -1738,6 +1769,7 @@ app.post('/api/import', (req, res) => {
     productionCount: 0, productionSkipped: 0,
     purchaseOrderCount: 0, purchaseOrderSkipped: 0,
     debitNoteCount: 0, debitNoteSkipped: 0,
+    supplierCount: 0, supplierSkipped: 0,
     stockAdjustmentCount: 0, stockAdjustmentSkipped: 0,
     cashBookCount: 0, cashBookSkipped: 0,
     bankStatementCount: 0, bankStatementSkipped: 0,
@@ -1776,6 +1808,8 @@ app.post('/api/import', (req, res) => {
   // v1.10.85 (#168) - saved as they are: the products in the same backup
   // already hold the stock these returns moved.
   (data.debitNotes || []).forEach(p => upsertOne('debit-notes', p, 'debitNoteCount', 'debitNoteSkipped'));
+  // v1.10.87 (#194) - saved suppliers.
+  (data.suppliers || []).forEach(p => upsertOne('suppliers', p, 'supplierCount', 'supplierSkipped'));
   // v1.10.85 - stock adjustments, saved as they are (the products hold their stock).
   (data.stockAdjustments || []).forEach(a => upsertOne('stock-adjustments', a, 'stockAdjustmentCount', 'stockAdjustmentSkipped'));
   // v1.10.83 - a cash entry that fails the form's checks is skipped, not saved.

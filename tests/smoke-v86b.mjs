@@ -134,7 +134,7 @@ export async function runV86bChecks({ page, check, sleep }) {
     await sleep(1000);
     const form = page.locator('.modal-content').filter({ hasText: 'Add Purchase Bill' });
     await form.locator('.form-group').filter({ hasText: 'Supplier Name *' }).locator('input').fill('Smoke PP Supplier');
-    await form.locator('.form-group').filter({ hasText: 'Invoice Number *' }).locator('input').fill('SMK-PP-199');
+    await form.locator('.form-group').filter({ hasText: 'Supplier bill no. *' }).locator('input').fill('SMK-PP-199');
     const name = form.locator('input[data-list="fgsb-item-history"]').first();
     await name.click();
     await name.fill('Smoke PP Ma');

@@ -14,7 +14,7 @@ export default [
 
 <section id="purchase-list">
 <h2>The purchase list</h2>
-<p>Open <b>Purchases</b> from the menu. The screen is called <b>Purchases</b>, like the menu item. Then two buttons sit under the title: ${ui('Purchase bills')} (the list on this page) and ${ui('Purchase orders')}.</p>
+<p>Open <b>Purchases</b> from the menu. The screen is called <b>Purchases</b>, like the menu item. Then buttons sit under the title: ${ui('Purchase bills')} (the list on this page), ${ui('Purchase orders')} (when turned on), ${ui('Returns')} and ${ui('Suppliers')} (see <a href="#suppliers">Saved suppliers</a>).</p>
 <p>The buttons at the top right. Small buttons show only an icon: point at one to see its name. In a narrow window, and on a phone, they are in the ${ui('⋯')} button instead, with their names.</p>
 <div class="table-wrap"><table>
   <tr><th>Button</th><th>What it does</th></tr>
@@ -28,7 +28,7 @@ export default [
 
 <h3>Search and filters</h3>
 <ul>
-  <li><b>Search supplier, invoice...</b>: type part of a supplier's name, their invoice number, their GSTIN, or a serial number / IMEI on one of its lines (<a href="#purchase-items">Serial No. column</a>).</li>
+  <li><b>Search supplier, bill no., purchase no...</b>: type part of a supplier's name, their bill number, your <a href="#purchase-number">purchase number</a> (such as <code>PUR/26-27/0012</code>), their GSTIN, or a serial number / IMEI on one of its lines (<a href="#purchase-items">Serial No. column</a>).</li>
   <li><b>Year</b>: the current financial year (April to March) to start. Pick one of the last five years, or <b>All years</b>.</li>
   <li><b>All bills</b> / <b>Unpaid / Partly paid</b> / <b>Paid</b>: pick <b>Unpaid / Partly paid</b> to see only the bills you still have to pay.</li>
   <li><b>Cost centre</b>: only when <a href="reports.html#cost-centres">cost centres</a> are turned on. <b>All cost centres</b>, <b>No cost centre</b>, or one branch, site or project.</li>
@@ -36,8 +36,8 @@ export default [
 </ul>
 
 <h3>Purchase Records</h3>
-<p>The table lists <b>Date</b>, <b>Supplier</b>, <b>GSTIN</b>, <b>Invoice No</b>, <b>Taxable</b> (value before GST), <b>Tax</b> (GST), <b>Total</b>, <b>Balance due</b> (what is still to pay, in red; a dash when nothing is), <b>Status</b> and <b>Actions</b>, newest first, with a <b>Total</b> row at the bottom. The ${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')} buttons at the top of the table save the <a href="#export">purchase register</a>. ${ui('Supplier statement')} beside them opens one supplier's account: see <a href="#supplier-statement">Supplier statement</a>.</p>
-<p>Click a column header (Date, Supplier, Invoice No, Taxable, Tax, Total, Balance due or Status) to sort the list by it: the first click sorts A to Z (oldest or lowest first), the second Z to A (newest or highest first), the third puts the usual order back. A small arrow on the header shows the sort. Each list remembers its sort on this computer and browser.</p>
+<p>The table lists <b>Date</b>, <b>Supplier</b>, <b>GSTIN</b>, <b>Supplier bill no.</b> (with your <a href="#purchase-number">purchase number</a> in small grey letters under it; none on bills saved before 28 Nov 2026), <b>Taxable</b> (value before GST), <b>Tax</b> (GST), <b>Total</b>, <b>Balance due</b> (what is still to pay, in red; a dash when nothing is), <b>Status</b> and <b>Actions</b>, newest first, with a <b>Total</b> row at the bottom. The ${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')} buttons at the top of the table save the <a href="#export">purchase register</a>. ${ui('Supplier statement')} beside them opens one supplier's account: see <a href="#supplier-statement">Supplier statement</a>.</p>
+<p>Click a column header (Date, Supplier, Supplier bill no., Taxable, Tax, Total, Balance due or Status) to sort the list by it: the first click sorts A to Z (oldest or lowest first), the second Z to A (newest or highest first), the third puts the usual order back. A small arrow on the header shows the sort. Each list remembers its sort on this computer and browser.</p>
 <div class="table-wrap"><table>
   <tr><th>On each row</th><th>What it does</th></tr>
   <tr><td><b>Status</b> dropdown</td><td>Unpaid, Partly paid or Paid. Picking Paid or Unpaid saves at once; Partly paid opens the payment window for the amount. See <a href="#mark-paid">Marking a bill paid from the list</a>.</td></tr>
@@ -57,7 +57,7 @@ export default [
 <h3>Viewing a bill</h3>
 <p>Click the eye on a row. A window titled <b>Purchase Bill · </b><i>invoice number</i> shows:</p>
 <ul>
-  <li>the date, payment status, and <b>Intrastate (CGST+SGST)</b> or <b>Interstate (IGST)</b>;</li>
+  <li>your <b>Purchase no.</b> (when the bill has one), the date, payment status, and <b>Intrastate (CGST+SGST)</b> or <b>Interstate (IGST)</b>;</li>
   <li>the <b>Supplier</b> box: name, address and GSTIN;</li>
   <li>the items: <b>#</b>, <b>Description</b>, <b>HSN</b>, <b>Qty</b>, <b>Rate</b>, <b>GST%</b> and <b>Amount</b> (quantity × rate, plus GST);</li>
   <li>the totals: <b>Taxable</b>, then <b>CGST</b> and <b>SGST</b> (half each) or <b>IGST</b>, <b>Cess</b> and <b>Round-off</b> when there are any, and the <b>TOTAL</b>;</li>
@@ -70,7 +70,7 @@ export default [
   <tr><td>${ui('Close')}</td><td>Closes the window. Clicking outside it does the same.</td></tr>
   <tr><td>${ui('Payments')}</td><td>Opens the payment window to record, change or delete a payment. See <a href="#record-payment">Recording a payment to a supplier</a>.</td></tr>
   <tr><td>${ui('Edit')}</td><td>Opens the bill in the form.</td></tr>
-  <tr><td>${ui('Download PDF')}</td><td>Saves a one-page A4 <b>PURCHASE BILL</b> PDF named <code>Purchase-</code><i>invoice no</i><code>-</code><i>date</i><code>.pdf</code>, with the supplier, the items, the tax split and the total, then the payments made, <b>Paid</b> and <b>Balance due</b>. Long item names wrap onto more lines instead of being cut. The coloured lines follow your PDF accent colour in <a href="print-settings.html#colours">print settings</a>.</td></tr>
+  <tr><td>${ui('Download PDF')}</td><td>Saves a one-page A4 <b>PURCHASE BILL</b> PDF named <code>Purchase-</code><i>supplier bill no</i><code>-</code><i>date</i><code>.pdf</code>, with your <b>Purchase no.</b> and the <b>Supplier bill no.</b> at the top, the supplier, the items, the tax split and the total, then the payments made, <b>Paid</b> and <b>Balance due</b>. Long item names wrap onto more lines instead of being cut. The coloured lines follow your PDF accent colour in <a href="print-settings.html#colours">print settings</a>.</td></tr>
 </table></div>
 <p>This PDF is your own record of the bill. It is not a tax invoice: the supplier's bill is.</p>
 </section>
@@ -82,10 +82,11 @@ export default [
   <tr><th>Field</th><th>What to put in</th></tr>
   <tr><td><b>Date *</b></td><td>The date on the supplier's bill. Today to start. This decides which month's GSTR-3B the credit goes into.</td></tr>
   <tr><td><b>Payment Status</b></td><td>Unpaid (to start) or Paid. Paid records one payment for the whole amount. To record what you actually paid (a part payment, UPI, cash), save the bill and use the green ${ui('₹')} button in the list. Once a bill has payments, this box only shows its status. See <a href="#payment-status">Paying suppliers</a>.</td></tr>
-  <tr><td><b>Supplier Name *</b></td><td>Required. Suppliers from your earlier bills are suggested as you type. Picking one fills in their GSTIN, address and <b>Inter-state purchase</b> from their last bill.</td></tr>
+  <tr><td><b>Supplier Name *</b></td><td>Required. Your <a href="#suppliers">saved suppliers</a> are listed first (marked <b>Saved supplier</b>), then suppliers from your earlier bills. Picking one fills in their GSTIN, address and <b>Inter-state purchase</b> (a saved supplier's from their GSTIN or state, an earlier one's from their last bill). Only boxes you left empty, or that the app filled, are changed.</td></tr>
   <tr><td><b>Supplier GSTIN</b></td><td>The supplier's 15-character GST number, from the top of their bill. Typing the full GSTIN ticks or unticks <b>Inter-state purchase</b> for you (see <a href="#interstate">Suppliers in another state</a>). Leave it blank for an unregistered supplier.</td></tr>
   <tr><td><b>Supplier Address (optional)</b></td><td>Street, city, state. Printed on the purchase bill PDF.</td></tr>
-  <tr><td><b>Invoice Number *</b></td><td>Required. The <i>supplier's</i> invoice number exactly as printed, such as <code>GS/2026/0457</code>. GSTR-2B matching uses it, so do not shorten it.</td></tr>
+  <tr><td><b>Supplier bill no. *</b></td><td>Required. The <i>supplier's</i> bill (invoice) number exactly as printed, such as <code>GS/2026/0457</code>. GSTR-2B matching, the purchase register and the GST exports use it, so do not shorten it.</td></tr>
+  <tr><td><b>Purchase no.</b></td><td>Your own number for the bill, such as <code>PUR/26-27/0001</code>. Filled in for you; you can change it. See <a href="#purchase-number">Your purchase number</a>.</td></tr>
   <tr><td><b>Note (optional)</b></td><td>Anything for yourself, such as "paid by cheque 004512".</td></tr>
   <tr><td><b>Cost centre</b></td><td>Only when cost centres are on. The branch, site or project this bill belongs to, or <b>None</b>. See <a href="reports.html#cost-centres">Cost centres</a>.</td></tr>
   <tr><td><b>Inter-state purchase</b></td><td>Tick when the supplier charged IGST. See <a href="#interstate">Suppliers in another state</a>.</td></tr>
@@ -93,7 +94,7 @@ export default [
 <p>Under the fields come the <a href="#purchase-items">Items</a>, the <a href="#bill-discount">Discount on whole bill</a>, the running totals and <a href="#round-off">Apply round-off</a>.</p>
 <ol class="steps">
   <li><strong>Supplier</strong>Type the supplier's name. If you have bought from them before, pick them from the list: GSTIN and address fill in.</li>
-  <li><strong>Bill details</strong>Set the <b>Date</b> and type the <b>Invoice Number</b> from their bill. Leave <b>Payment Status</b> on Unpaid and record the payment after saving (<a href="#record-payment">see how</a>), or pick Paid if you paid it all and do not need the details.</li>
+  <li><strong>Bill details</strong>Set the <b>Date</b> and type the <b>Supplier bill no.</b> from their bill. Leave <b>Purchase no.</b> as it is. Leave <b>Payment Status</b> on Unpaid and record the payment after saving (<a href="#record-payment">see how</a>), or pick Paid if you paid it all and do not need the details.</li>
   <li><strong>Items</strong>Add one row for each line on their bill: name, HSN, quantity, rate before GST, and GST rate. See <a href="#purchase-items">Items on the bill</a>.</li>
   <li><strong>Check the total</strong>The strip under the items shows Taxable, CGST and SGST (or IGST), Cess and Total. Compare them with the supplier's bill. If only the paise differ, tick <b>Apply round-off</b>.</li>
   <li><strong>Save</strong>Click ${ui('Save')} (${ui('Update')} when editing). ${ui('Cancel')}, or clicking outside the form, closes it without saving.</li>
@@ -101,10 +102,36 @@ export default [
 <p>After saving, the message <b>Purchase added — items synced to Products</b> appears, the bill is at the top of the list, and the quantities are added to your <a href="#stock">product stock</a>.</p>
 <p>A bill made from a purchase order shows <b>From purchase order</b> <i>PO number</i> under the title. See <a href="#convert-po">Turning a purchase order into a bill</a>.</p>
 <div class="note tip"><strong>Something wrong?</strong>
-<p><b>"Supplier name is required"</b> or <b>"Invoice number is required"</b>: fill in that field. <b>"Add at least one item with a quantity and rate"</b>: a bill needs at least one item with a name, a quantity and a rate above zero.</p>
+<p><b>"Supplier name is required"</b> or <b>"Supplier bill no. is required"</b>: fill in that field. <b>"Add at least one item with a quantity and rate"</b>: a bill needs at least one item with a name, a quantity and a rate above zero.</p>
 <p><b>My total does not match the supplier's bill.</b> Check that <b>Rate</b> is the price <i>before</i> GST (the taxable rate), that each <b>Tax %</b> is right, and that cess is entered. Then check <b>Inter-state purchase</b>: it changes the split, not the total. Paise differences are what round-off is for.</p>
 <p><b>The wrong GSTIN came in when I picked a supplier.</b> The suggestion uses their last bill. Type the correct GSTIN over it; it is kept.</p>
 <p><b>"Failed to save purchase"</b>: the app could not reach its data. See <a href="troubleshooting.html#saving">Saving problems</a>.</p></div>
+</section>
+
+<section id="purchase-number">
+<h3>Your purchase number</h3>
+<p>Every new purchase bill gets a number of your own, <code>PUR/26-27/0001</code>, <code>PUR/26-27/0002</code> and so on, as soon as the form opens. <code>26-27</code> is the financial year (April to March) of the bill's <b>Date</b>, and the count starts again at <code>0001</code> each April. Each business has its own numbers. It is your voucher number for filing the paper bill and for your accountant; the <b>Supplier bill no.</b> stays the supplier's number, and GST returns use that one.</p>
+<ul>
+  <li>Change the <b>Date</b> to last year and the number follows (<code>PUR/25-26/...</code>), as long as you have not typed over it.</li>
+  <li>You can type your own number, for example to carry on from your old books mid-year: type <code>PUR/26-27/0150</code> and the next bill gets <code>PUR/26-27/0151</code>. A number in another style is kept as typed and does not change the count.</li>
+  <li>Empty the box and ${ui('Save')} gives the bill the next free number. Two bills cannot have the same purchase number: Save says <b>"Purchase no. … is already used by another purchase bill"</b>.</li>
+  <li>Bills saved before 28 Nov 2026 have no purchase number and work as before. Editing one leaves the box empty unless you type a number in.</li>
+</ul>
+<h3>The same supplier bill entered twice</h3>
+<p>When you save, the app checks your other bills for the same supplier (by GSTIN when both bills have one, otherwise by name, capital letters and spaces at the ends ignored) with the same <b>Supplier bill no.</b>. If it finds one, it asks first: <b>This supplier bill is already entered</b>, with the date and purchase number it was entered as. ${ui('Go back')} keeps the form open so you can check; ${ui('Save anyway')} saves it. Entering a bill twice counts the purchase, its GST credit and its stock twice.</p>
+</section>
+
+<section id="suppliers">
+<h2>Saved suppliers</h2>
+<p>The ${ui('Suppliers')} button under the Purchases title lists the suppliers you have saved for the business selected in the sidebar: <b>Name</b> (with the address under it), <b>GSTIN</b>, <b>State</b>, <b>Phone</b> and <b>Email</b>. Save the ones you buy from often: on a purchase bill they come first in the <b>Supplier Name</b> list, and picking one fills in the GSTIN, address and Inter-state purchase.</p>
+<ol class="steps">
+  <li><strong>Add</strong>Click ${ui('Add supplier')}. Only <b>Supplier name</b> is required.</li>
+  <li><strong>GSTIN</strong>Optional. A full GSTIN is checked (15 characters and its own check digit), and the <b>State</b> fills in from it. Without a GSTIN, pick the state from the list: it decides <b>Inter-state purchase</b> on the bill.</li>
+  <li><strong>The rest</strong><b>Address</b>, <b>Phone</b> and <b>Email</b>, all optional. Click ${ui('Save')}.</li>
+</ol>
+<p>The pencil on a row edits a supplier; the red bin deletes one, after asking. Bills already saved keep the supplier's name, GSTIN and address as they were: editing or deleting a saved supplier changes no bill. Saved suppliers are in your backups with your purchase bills.</p>
+<div class="note tip"><strong>Something wrong?</strong>
+<p><b>"This GSTIN does not look right"</b>: a character is mistyped or missing. Copy it again from the supplier's bill. <b>"… is already saved"</b>: a supplier with that name is in the list already; edit that one.</p></div>
 </section>
 
 <section id="purchase-tds">
@@ -495,7 +522,7 @@ export default [
 <ol class="steps">
   <li><strong>Click Convert</strong>Click the green ${ui('Convert to purchase bill')} on the row, or the same button in the view.</li>
   <li><strong>The bill form opens</strong>The <b>Add Purchase Bill</b> form shows <b>From purchase order</b> <i>PO number</i>, with the supplier, the items still to come, their rates, GST and cost centre filled in. The date is today.</li>
-  <li><strong>Type the supplier's bill number</strong>In <b>Invoice Number</b>, from the bill that came with the goods. Set the <b>Date</b> to the date on their bill.</li>
+  <li><strong>Type the supplier's bill number</strong>In <b>Supplier bill no.</b>, from the bill that came with the goods. Set the <b>Date</b> to the date on their bill.</li>
   <li><strong>Change quantities</strong>If fewer came, change <b>Qty</b> to what actually came. Change a rate if the bill differs.</li>
   <li><strong>Save</strong>The bill is saved, stock goes up, and the order becomes Partly received or Received.</li>
 </ol>

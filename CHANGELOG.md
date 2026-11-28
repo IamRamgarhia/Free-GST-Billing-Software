@@ -85,6 +85,23 @@ The next update is planned for **Saturday 5 December 2026**.
   invoice line fills in that discount, unless the line already has one; you can
   still change it. Bulk edit and the Products CSV carry it as **Default
   Discount** ("10%" or "50").
+- **Your own purchase number** (#194): every new purchase bill gets a number
+  of yours, **PUR/26-27/0001**, counting again from 0001 each April, as soon as
+  the form opens. You can type your own (carry on from your old books: type
+  PUR/26-27/0150 and the next one is 0151). The number box the supplier's bill
+  goes in is now called **Supplier bill no.**; GST returns and exports still use
+  that one. The purchase number shows in the list (under the supplier's
+  number), on the bill view and on its PDF, and search finds it. Bills saved
+  before have none and work as before.
+- **A warning when a supplier bill is entered twice** (#194): saving a bill
+  with the same supplier (GSTIN, else name) and the same supplier bill no. as
+  another bill asks first, with the date and purchase number it was entered
+  as.
+- **Suppliers tab in Purchases** (#194): save the suppliers you buy from (name,
+  GSTIN, address, phone, email, state; the state fills in from the GSTIN). On a
+  purchase bill they are listed first in the Supplier box, and picking one fills
+  in the GSTIN, address and inter-state tick. Each business has its own; they
+  are in backups with your purchases. Deleting a supplier changes no saved bill.
 
 ### Changed
 - **A clearer Profit & Loss statement** (Reports): the lines are grouped into
