@@ -2166,6 +2166,8 @@ export const FEATURE_GROUPS = [
       // has a barcode, except the box in the product form); a business type
       // turns it on only for retail, wholesale and manufacturing.
       { id: 'barcodes', label: 'Barcodes', help: 'A barcode on each product, a Scan barcode box on New Invoice for a USB scanner, and barcode labels to print from Products or a purchase bill.', defaultOn: true },
+      // v1.10.88 (#229, #192) - for medicine businesses; off until wanted (utils/batches.js).
+      { id: 'batches', label: 'Batch and expiry', help: 'For medicine businesses: a product can track batches. Purchase bills take the batch no. and expiry, invoices pick a batch (the one expiring first), Products shows stock by batch, and the bell reminds you before stock expires.', defaultOn: false },
     ],
   },
   {

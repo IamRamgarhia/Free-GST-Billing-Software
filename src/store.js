@@ -143,6 +143,7 @@ export const saveCostCentres = (list) => apiFetch(`${API}/meta/costCentres`, {
 const DEFAULT_STOCK_ALERT_SETTINGS = {
   enabled: true,
   threshold: 5,    // products with `stock <= threshold` are flagged
+  expiryDays: 90,  // v1.10.88 (#229) - batches expiring within this many days (Batch and expiry on)
 };
 
 export const getStockAlertSettings = async () => {

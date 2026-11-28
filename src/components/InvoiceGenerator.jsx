@@ -10,6 +10,10 @@ import { getPrintSettings, savePrintSettings } from '../utils/printSettings';
 import { fitItemTable, pdfScalePlan } from '../utils/invoiceFit';
 import { sendPdfOnWhatsApp, invoiceShareMessage } from '../utils/share';
 import { confirmAction, promptAction } from './ConfirmModal';
+// v1.10.88 (#229) - Batch and expiry (Settings -> Features); nothing shows while it is off.
+import { useBatchDocs, batchesOn } from './useBatchStock';
+import { BatchSelect } from './BatchFields';
+import { batchMoves, productBatches, pickBatch, lineWithBatch, tracksBatches, isExpired, expiryText } from '../utils/batches';
 import { useCostCentres } from './useCostCentres';
 import { CostCentreSelect } from './CostCentrePicker';
 import { centreFields } from '../utils/costCentres';
@@ -554,7 +558,7 @@ const LineItem = memo(function LineItem({
   onFieldChange, onSelectProduct, onSetProductSearch,
   onAddCustomUnit, onRemoveCustomUnit, onRemove, clampNonNeg,
   isLastRow, onAddRow, isOnlyRow, onSizeChange, sizeLines, onRftChange, notInProducts, onSaveAsProduct,
-  lineAmount, lineTax,
+  lineAmount, lineTax, batchRows, batchAll, onBatchPick,
 }) {
   // v1.10.37 — Keyboard shortcut: Enter on any input inside the LAST
   // row adds a new row. Muscle-memory for POS users — reported: "if
@@ -695,6 +699,14 @@ const LineItem = memo(function LineItem({
             title="Printed price on the pack. For information only: the rate and totals do not use it."
             onFocus={(e) => e.target.select()}
             onChange={(e) => onFieldChange(item.id, 'mrp', clampNonNeg(e.target.value))} />
+        </div>
+      )}
+      {/* v1.10.88 (#229) - the batch a batch-tracked product is taken from (or put back to, on a credit note). */}
+      {batchRows && (
+        <div className="line-item-field" style={{ flex: 1.4, minWidth: 150 }}>
+          <label className="form-label">Batch</label>
+          <BatchSelect rows={batchRows} value={item.batch} allBatches={batchAll}
+            onPick={(row) => onBatchPick(item.id, row)} ariaLabel={`Batch of ${item.name || 'this line'}`} />
         </div>
       )}
       <div className="line-item-field" style={{ flex: 1.2 }}>
@@ -1212,6 +1224,16 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
   // overwrite on - replacing any other invoice that had the typed number - and
   // the old one stayed, so the sale was counted twice.
   const savedId = useRef(editingBill && !editingBill._isDuplicate ? editingBill.id : null);
+  // v1.10.88 (#229) - each batch-tracked product's batches, as this invoice
+  // can take them: the stock this bill already took is counted back (the bill
+  // it was saved as, or the challan it takes over, as stockStart does).
+  const { on: batchOn, docs: batchDocs, reload: reloadBatches } = useBatchDocs();
+  const batchRows = useMemo(() => {
+    if (!batchOn || !batchDocs) return null;
+    const own = savedId.current || (editingBill?._convertToType ? editingBill.id : null);
+    const moves = batchMoves({ ...batchDocs, products, excludeBillId: own });
+    return new Map(products.filter(tracksBatches).map((p) => [p.id, productBatches(p, moves)]));
+  }, [batchOn, batchDocs, products, editingBill]);
   // The last number the editor filled in by itself (a peek), so it knows which
   // number it may replace when the business turns out to be another (#95).
   const peekedNumber = useRef(null);
@@ -2114,6 +2136,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     mrp: Number(product.mrp) > 0 ? Number(product.mrp) : '',
     // v1.10.87 (#219) - the product's default discount, if the line has none typed yet.
     ...lineDiscountFromProduct(item, product),
+    // v1.10.88 (#229) - the batch that expires first (FEFO); its MRP if it has one.
+    ...(batchRows ? (tracksBatches(product) ? lineWithBatch({}, pickBatch(batchRows.get(product.id))) : { batch: undefined, expiry: undefined }) : {}),
   });
   // v1.10.87 (#219) - a default discount must be seen: the Discount column comes on.
   const showDiscountFor = (product) => {
@@ -2123,7 +2147,17 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     setItems(prev => prev.map(item => item.id === itemId ? productLine(item, product) : item));
     setProductSearch({ itemId: null, query: '' });
     showDiscountFor(product);
-  }, [countryTaxRates, clientLevel]);
+  }, [countryTaxRates, clientLevel, batchRows]);
+  // v1.10.88 (#229) - a batch picked by hand; an expired one needs a yes
+  // (except on a credit note: expired goods can come back).
+  const pickLineBatch = useCallback(async (itemId, row) => {
+    if (row && !row.unbatched && isExpired(row.expiry) && invoiceType !== 'credit-note' && !await confirmAction({
+      title: 'This batch has expired',
+      message: `Batch ${row.batch} expired at the end of ${expiryText(row.expiry)}. Sell it anyway?`,
+      confirmLabel: 'Sell anyway', cancelLabel: 'Go back', tone: 'warning',
+    })) return;
+    setItems(prev => prev.map(item => item.id === itemId ? lineWithBatch(item, row) : item));
+  }, [invoiceType]);
 
   // v1.10.85 (#183) - a line whose name is none of the saved products (only
   // once there are products, and never the delivery-charges line). A hint, not
@@ -2962,6 +2996,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     const changes = stockDelta(stockFrom, bill.data.stockApplied);
     const moved = await applyStockChanges(changes);
     if (moved.length) {
+      if (batchOn) reloadBatches(); // v1.10.88 (#229) - batch stock follows the saved bill
       setProducts(await getAllProducts());
       if (!skipStockDeduction) {
         for (const product of moved) {
@@ -4845,6 +4880,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     ['showItemUnit', 'Unit (Hrs, Nos...) next to Qty'],
                     // v1.10.86 - (#189, #192) information only: never changes the rate or totals.
                     ['showMRP', 'MRP column (printed price; does not change the bill)'],
+                    // v1.10.88 (#229) - only with Batch and expiry on; printed only when a line has a batch.
+                    ...(batchesOn() ? [['showBatch', 'Batch and Exp. columns (lines with a batch)']] : []),
                     ['showRateColumn', 'Rate column'],
                     ['showDiscount', 'Discount column'],
                     ['showTaxColumns', 'Tax % columns (rate and tax on each line; GST is still charged)'],
@@ -5432,6 +5469,9 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 onSaveAsProduct={saveLineAsProduct}
                 lineAmount={lineAmountOf(idx)}
                 lineTax={lineTaxOf(idx)}
+                batchRows={batchRows && item.productId ? batchRows.get(item.productId) || null : null}
+                batchAll={invoiceType === 'credit-note'}
+                onBatchPick={pickLineBatch}
               />
             ))}
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>

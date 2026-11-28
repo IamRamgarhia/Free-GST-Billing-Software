@@ -11,6 +11,7 @@
 // Pure functions only (no fetch / React), so scripts/csv-test.mjs can test them.
 import { excelSerialToIso } from './xlsxRead.js';
 import { purchaseTotals } from './purchaseOrders.js';
+import { parseExpiry } from './batches.js';
 import {
   computeInvoiceTotals, stockEffect, toCsvLine, INVOICE_TYPES, getStateCode,
   stateNameForCode, resolveLineDiscount, spreadBillDiscount, clientKey,
@@ -448,6 +449,10 @@ const PURCHASE_FIELDS = {
   interstate: ['Inter-state', 'Interstate', 'IGST', 'Inter State'],
   paymentStatus: ['Payment Status', 'Status', 'Paid'],
   note: ['Note', 'Notes', 'Remarks'],
+  // v1.10.88 (#229) - optional; not in the template or the export, read when a file has them.
+  batch: ['Batch', 'Batch No', 'Batch No.', 'Batch Number'],
+  expiry: ['Expiry', 'Expiry Date', 'Exp', 'Exp.', 'Exp Date'],
+  mrp: ['MRP'],
 };
 const PAYMENT_STATUSES = ['Unpaid', 'Partial', 'Paid'];
 
@@ -505,7 +510,11 @@ export function purchaseCsvToRecords(text, { profile = {}, existing = [], inferI
       if (![quantity, rate, taxPercent, cessPercent].every((v) => Number.isFinite(v) && v >= 0) || taxPercent > 100) {
         fail(`row ${r._line}: quantity, rate, GST % and cess % must be numbers, 0 or more.`); bad = true; break;
       }
-      items.push({ name: r.itemName, hsn: r.hsn || '', quantity, rate, taxPercent, cessPercent });
+      const expiry = parseExpiry(r.expiry);
+      if (expiry === null) { fail(`row ${r._line}: expiry "${r.expiry}" is not a month and year (use MM/YYYY, for example 03/2027).`); bad = true; break; }
+      const mrp = toNum(r.mrp, 0);
+      items.push({ name: r.itemName, hsn: r.hsn || '', quantity, rate, taxPercent, cessPercent,
+        ...(r.batch ? { batch: r.batch } : {}), ...(r.batch && expiry ? { expiry } : {}), ...(r.batch && mrp > 0 ? { mrp } : {}) });
     }
     if (bad) continue;
     // Same arithmetic as the purchase form (v1.10.85: the shared purchaseTotals).

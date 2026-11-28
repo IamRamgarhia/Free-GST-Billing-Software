@@ -20,6 +20,7 @@
 import { formatDocNumber, getFinancialYearLabel, parseLocalDate, roundQty, splitPurchaseTax, baseQty, altLineFields } from '../utils.js';
 import { purchaseTotals, lineDiscountFields, lineWithQuantity } from './purchaseOrders.js';
 import { productKey, findLineProduct } from './purchaseStock.js';
+import { batchLineFields } from './batches.js';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const nameKey = (it) => productKey(it?.name); // v1.10.86 (#199) - inner spaces ignored too
@@ -49,6 +50,8 @@ export function returnableLines(bill, debitNotes) {
       ...(it.productId ? { productId: it.productId } : {}), ...lineDiscountFields(it),
       // #148 - a line bought in boxes goes back in boxes.
       ...altLineFields(it),
+      // v1.10.88 (#229) - and its goods leave the batch they came in.
+      ...batchLineFields(it),
       bought, returned: back[i], left: roundQty(Math.max(0, bought - back[i])) };
   });
 }
@@ -77,7 +80,7 @@ export function debitNoteFromBill(bill, debitNotes, qtyByLine, { date = '', reas
     .filter((l) => (Number(qtyByLine?.[l.line]) || 0) > 0)
     .map((l) => lineWithQuantity({ line: l.line, name: l.name, hsn: l.hsn, ...(l.unit ? { unit: l.unit } : {}), ...(l.productId ? { productId: l.productId } : {}),
       quantity: l.bought, rate: l.rate, taxPercent: l.taxPercent, cessPercent: l.cessPercent, ...lineDiscountFields(l),
-      ...altLineFields(l) },
+      ...altLineFields(l), ...batchLineFields(l) },
     roundQty(Number(qtyByLine[l.line]))));
   const hasOwner = !!(bill.ownerGstin || bill.ownerName);
   return {

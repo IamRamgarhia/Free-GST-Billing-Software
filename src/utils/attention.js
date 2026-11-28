@@ -6,6 +6,7 @@
 // (tested in scripts/attention-test.mjs), except the two small "seen" helpers
 // at the end.
 import { countsAsSales, belongsToProfile, findLowStock, getUpcomingFilings, toLocalIsoDate } from '../utils.js';
+import { batchMoves, expiryAlerts, DEFAULT_EXPIRY_DAYS } from './batches.js';
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -15,7 +16,10 @@ const isFiled = (f, filed) => !!(f.type && f.period && filed?.[f.period]?.[f.typ
 
 // The bell's sections. `profile` = the open business: invoices and recurring
 // templates of another business are left out, as on their screens.
-export function findAttention({ bills = [], products = [], stockCfg = null, templates = [], filed = {}, profile = null, now = new Date() } = {}) {
+// v1.10.88 (#229) - `batches` ({ purchases, debitNotes }, only while Batch and
+// expiry is on) adds the batches expiring within stockCfg.expiryDays (90) and
+// those expired with stock left.
+export function findAttention({ bills = [], products = [], stockCfg = null, templates = [], filed = {}, profile = null, now = new Date(), batches = null } = {}) {
   const today = toLocalIsoDate(now);
   const soon = new Date(now); soon.setDate(soon.getDate() + 3);
   const soonStr = toLocalIsoDate(soon);
@@ -24,7 +28,13 @@ export function findAttention({ bills = [], products = [], stockCfg = null, temp
   const open = (bills || []).filter(b => b?.status !== 'paid' && countsAsSales(b) && belongsToProfile(b, profile));
   const due = (b) => b.data?.details?.dueDate;
   const lowStock = stockCfg?.enabled === false ? [] : findLowStock(products, Number(stockCfg?.threshold ?? 5));
+  const expiry = batches
+    ? expiryAlerts(products, batchMoves({ products, bills, purchases: batches.purchases, debitNotes: batches.debitNotes }),
+      { days: Number(stockCfg?.expiryDays ?? DEFAULT_EXPIRY_DAYS), today })
+    : { expiring: [], expired: [] };
   return {
+    expiring: expiry.expiring,
+    expired: expiry.expired,
     overdue: open.filter(b => due(b) && due(b) < today),
     dueSoon: open.filter(b => due(b) && due(b) >= today && due(b) <= soonStr),
     lowStock, // services and uncounted left out (#121)
@@ -62,6 +72,8 @@ export function menuDots(att, { live = () => true, autoFire = null, update = nul
   if (live('recurringDue') && a.recurringDue?.length) add('recurring', `${plural(a.recurringDue.length, 'recurring invoice')} due to be made`, a.recurringDue.length);
   if (live('autoFire') && autoFire?.count > 0) add('recurring', `${plural(autoFire.count, 'recurring invoice')} made today`, autoFire.count);
   if (live('lowStock') && a.lowStock?.length) add('inventory', `${plural(a.lowStock.length, 'product')} low on stock`, a.lowStock.length);
+  if (live('expired') && a.expired?.length) add('inventory', `${plural(a.expired.length, 'batch', 'batches')} expired with stock left`, a.expired.length);
+  if (live('expiring') && a.expiring?.length) add('inventory', `${plural(a.expiring.length, 'batch', 'batches')} expiring soon`, a.expiring.length);
   if (live('filings') && a.filings?.length) {
     const f = a.filings[0];
     const more = a.filings.length > 1 ? ` (+${a.filings.length - 1} more)` : '';
