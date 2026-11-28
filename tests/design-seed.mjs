@@ -47,7 +47,9 @@ const [sharma, mehta, cafe, nordic] = CLIENTS;
 
 // [number, client, date, due, status, lines, paidPart]
 const INVOICES = [
-  [1, sharma, '2026-09-02', '2026-09-17', 'paid', [line(web, 1)], 1],
+  // v1.10.87 - one long line name, as real businesses type them: Reports tables
+  // with such names ran past their cards and nothing showed it.
+  [1, sharma, '2026-09-02', '2026-09-17', 'paid', [{ ...line(web, 1), name: 'dicecodes.example — website design, development and deployment (five pages, contact form)' }], 1],
   [2, mehta, '2026-09-05', '2026-09-20', 'paid', [line(stand, 10), line(cable, 10)], 1],
   [3, cafe, '2026-09-10', '2026-09-10', 'paid', [line(stand, 2)], 1],
   [4, nordic, '2026-09-14', '2026-10-14', 'overdue', [line(web, 1, 30000)], 0],

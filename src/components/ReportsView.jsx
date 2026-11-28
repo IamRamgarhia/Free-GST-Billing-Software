@@ -643,7 +643,7 @@ export default function ReportsView() {
         const topByRevenue = [...clientArr].sort((a, b) => b.revenue - a.revenue).slice(0, 10);
         const worstPayers = clientArr.filter(c => c.outstanding > 0).sort((a, b) => b.outstanding - a.outstanding).slice(0, 10);
         return (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '1rem' }}>
+          <div className="report-grid">
             <div className="glass-panel" style={{ padding: '1.25rem' }}>
               <h3 style={{ marginTop: 0, fontSize: '1rem' }}>🏆 Top clients by revenue<HelpButton title="Top clients by revenue" doc="reports#top-clients" size={16} /></h3>
               {topByRevenue.length === 0 ? <p className="text-muted">No client data for this period.</p> : (
@@ -734,7 +734,7 @@ export default function ReportsView() {
         const bestSellers = [...productArr].sort((a, b) => b.revenue - a.revenue).slice(0, 10);
         const mostSoldByUnits = [...productArr].sort((a, b) => b.qty - a.qty).slice(0, 10);
         return (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '1rem' }}>
+          <div className="report-grid">
             <div className="glass-panel" style={{ padding: '0.75rem 1rem', gridColumn: '1 / -1', display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
               <input type="text" className="form-input" style={{ width: 200 }} aria-label="Item" placeholder="Item name..." value={prodFilter.item} onChange={(e) => setPF('item', e.target.value)} />
               {cats.length > 0 && (

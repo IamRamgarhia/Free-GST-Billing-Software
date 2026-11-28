@@ -1471,7 +1471,8 @@ th[aria-sort="descending"] .th-sort::after { content: "\25BC"; opacity: 1; font-
 .data-table .col-sticky-actions {
   position: sticky; right: 0; z-index: 1;
   background-color: #fff;
-  box-shadow: -10px 0 10px -10px rgba(15, 23, 42, 0.25);
+  /* v1.10.87 (maintainer) - no shadow line at its left edge: it showed as a
+     grey stripe between Status and Actions even when nothing scrolled. */
 }
 .data-table th.col-sticky-actions { background-color: #f9fafb; }
 .data-table tr:hover td.col-sticky-actions { background-color: #f9fafb; }
@@ -4470,3 +4471,13 @@ html[data-compact] .client-card-header .client-avatar { width: 32px; height: 32p
 .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.8rem; }
 .btn-link, .link-btn { background: none; border: 0; padding: 0; color: var(--primary); cursor: pointer; font: inherit; text-decoration: underline; }
 .stat-icon-red { background: var(--danger-light); color: var(--danger); }
+
+/* v1.10.87 (maintainer) - Reports > Client Analytics / Product Performance:
+   long product or client names made the tables wider than their cards (the
+   Revenue column was cut, Qty sold / Txns stuck out) and pushed the page past
+   the window. Columns may shrink, names wrap, amounts stay on one line, and a
+   table still too wide scrolls inside its card. */
+.report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 1rem; }
+.report-grid > * { min-width: 0; overflow-x: auto; }
+.report-grid .data-table td:first-child { white-space: normal; overflow-wrap: anywhere; min-width: 9rem; }
+.report-grid .data-table th, .report-grid .data-table td:not(:first-child) { white-space: nowrap; }

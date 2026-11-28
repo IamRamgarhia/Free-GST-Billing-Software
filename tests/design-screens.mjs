@@ -87,6 +87,9 @@ export const SCREENS = [
   view('receipts', 'Receipts'),
   view('cashbook', 'Cash book'),
   view('reports', 'Reports'),
+  // v1.10.87 - the tabs with tables of names (a long name broke them).
+  { name: 'reports-clients', go: (page) => clickText(page, 'button.btn', /Client Analytics/) },
+  { name: 'reports-products', go: (page) => clickText(page, 'button.btn', /Product Performance/) },
   view('gst-gstr1', 'GST Returns'),
   { name: 'gst-gstr3b', go: (page) => clickText(page, 'button.btn', /^\s*GSTR-3B\s*$/) },
   { name: 'gst-gstr2b', go: (page) => clickText(page, 'button.btn', /GSTR-2B Reconciliation/) },
