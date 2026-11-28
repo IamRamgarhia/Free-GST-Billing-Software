@@ -305,6 +305,42 @@ export const hsnRowValue = (r) => r2(r.txval + r.iamt + r.camt + r.samt + r.csam
 export const HSN_CSV_HEADERS = ['HSN', 'Description', 'UQC', 'Total Quantity', 'Total Value', 'Rate', 'Taxable Value', 'Integrated Tax Amount', 'Central Tax Amount', 'State/UT Tax Amount', 'Cess Amount'];
 export const hsnCsvRow = (r) => [r.hsn_sc, r.desc, r.uqc, r.qty, hsnRowValue(r).toFixed(2), r.rt, r.txval.toFixed(2), r.iamt.toFixed(2), r.camt.toFixed(2), r.samt.toFixed(2), r.csamt.toFixed(2)];
 
+// v1.10.87 (#227) - the GSTR-1 tables as one Excel workbook: a Summary sheet
+// (GSTIN, period, rows and totals per table), then one sheet per table with
+// the same headers and cells as its CSV. tables: [{ sheet, headers, rows }].
+// Money and count columns go in as numbers so Excel can total them; the
+// Summary only adds up those cells, it does no tax maths of its own.
+const NUM_COL = /value|amount|igst|cgst|sgst|cess|quantity|total number|cancelled|exchange rate/i;
+const SUMMARY_COLS = [
+  ['Invoice / Note Value', /^(invoice|note|total) value/i],
+  ['Taxable Value', /^taxable value/i],
+  ['IGST', /igst|integrated tax/i],
+  ['CGST', /cgst|central tax/i],
+  ['SGST / UTGST', /sgst|state\/ut tax/i],
+  ['Cess', /cess/i],
+];
+export function gstr1Workbook(tables, { gstin = '', fp = '', business = '' } = {}) {
+  const cell = (h, v) => (NUM_COL.test(h) && v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : v);
+  const sheets = tables.map((t) => ({ name: t.sheet, rows: [t.headers, ...t.rows.map((r) => r.map((v, i) => cell(t.headers[i] || '', v)))] }));
+  const totals = sheets.map(({ name, rows }) => {
+    const [head, ...body] = rows;
+    return [name, body.length, ...SUMMARY_COLS.map(([, re]) => {
+      const c = head.findIndex((h) => re.test(h));
+      return c < 0 ? '' : Math.round(body.reduce((s, r) => s + (typeof r[c] === 'number' ? r[c] : 0), 0) * 100) / 100;
+    })];
+  });
+  const summary = [
+    ['GSTR-1 summary'],
+    ['GSTIN', gstin],
+    ['Business', business],
+    ['Return period (MMYYYY)', String(fp)],
+    [],
+    ['Table', 'Rows', ...SUMMARY_COLS.map(([label]) => label)],
+    ...totals,
+  ];
+  return [{ name: 'Summary', rows: summary }, ...sheets];
+}
+
 // v1.10.86 (#209) - Table 14(a): supplies made through an e-commerce operator
 // that collects TCS on them (section 52), one row per operator GSTIN
 // (details.ecoGstin on the invoice / credit note). Net of credit notes; taxable

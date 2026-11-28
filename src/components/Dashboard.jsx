@@ -25,7 +25,7 @@ import { CostCentreFilter } from './CostCentrePicker';
 import { matchesCentre, centreFields, centreLabel, UNTAGGED } from '../utils/costCentres';
 import { isSalesOrder, orderSummary, dispatchDraft, SO_STATUS_LABELS } from '../utils/salesOrders';
 import { periodRange, inPeriod } from '../utils/period';
-import { openingOf, openingDue } from '../utils/clientLedger';
+import { openingOf, openingDue, clientTotalDue } from '../utils/clientLedger';
 import { paymentReceiptNo, withNextReceiptNo } from '../utils/bankMatch';
 import { askPaidMode } from './askPaidMode';
 import { reorderLines } from '../utils/stock';
@@ -1406,7 +1406,13 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // alongside the PDF; on desktop (where PDF can't attach via Web Share)
   // this text is ALL the client sees, so we want it to stand alone.
   // v1.10.84 (#156) - the one message every screen sends (utils/share.js).
-  const buildShareMessage = (bill) => invoiceShareMessage(bill, profile);
+  // v1.10.87 (#226) - what the client still owes on their other invoices
+  // (and opening balance), so the message can give the total due.
+  const earlierDueFor = (bill) => {
+    const saved = clients.find(c => clientKey(c.name) === clientKey(bill.clientName));
+    return clientTotalDue(bill, bills, profile, saved ? openingDue(saved, bills, receiptsAll, profile).due : 0).earlier;
+  };
+  const buildShareMessage = (bill) => invoiceShareMessage(bill, profile, earlierDueFor(bill));
 
   // v1.10.86 - the PDF goes along: copied to the clipboard on the PC (Ctrl+V in
   // the chat), the Share sheet on a phone (utils/share.js sendPdfOnWhatsApp).
@@ -1466,12 +1472,15 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     // for partial invoices, which read oddly ("paid Rs. 5000 was due
     // on...") to clients. Now the wording matches the actual state.
     const isPartial = (bill.paidAmount || 0) > 0.01 && outstanding > 0.01;
+    // v1.10.87 (#226) - the total, when other invoices are unpaid too.
+    const earlier = earlierDueFor(bill);
+    const allDue = earlier > 0.005 ? ` Total due from you: ${formatCurrency(outstanding + earlier, bill.currency)} (this invoice ${outstandingStr} + earlier ${formatCurrency(earlier, bill.currency)}).` : '';
     const isOverdueDate = bill.data?.details?.dueDate && new Date(bill.data.details.dueDate) < new Date();
     const msg = isPartial
-      ? `Hi ${clientName}, this is a gentle reminder that a balance of ${outstandingStr} is pending on Invoice ${bill.invoiceNumber} (total ${totalStr}). Kindly clear the remaining amount at your earliest convenience. Thank you! - ${businessName}`
+      ? `Hi ${clientName}, this is a gentle reminder that a balance of ${outstandingStr} is pending on Invoice ${bill.invoiceNumber} (total ${totalStr}).${allDue} Kindly clear the remaining amount at your earliest convenience. Thank you! - ${businessName}`
       : isOverdueDate
-        ? `Hi ${clientName}, this is a gentle reminder that Invoice ${bill.invoiceNumber} for ${outstandingStr} was due on ${dueDate}. Kindly arrange the payment at your earliest convenience. Thank you! - ${businessName}`
-        : `Hi ${clientName}, this is a gentle reminder about the pending payment of ${outstandingStr} on Invoice ${bill.invoiceNumber}. Kindly arrange the payment at your earliest convenience. Thank you! - ${businessName}`;
+        ? `Hi ${clientName}, this is a gentle reminder that Invoice ${bill.invoiceNumber} for ${outstandingStr} was due on ${dueDate}.${allDue} Kindly arrange the payment at your earliest convenience. Thank you! - ${businessName}`
+        : `Hi ${clientName}, this is a gentle reminder about the pending payment of ${outstandingStr} on Invoice ${bill.invoiceNumber}.${allDue} Kindly arrange the payment at your earliest convenience. Thank you! - ${businessName}`;
     openWhatsAppShare(clientPhone, msg);
   };
 

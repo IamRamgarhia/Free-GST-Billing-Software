@@ -13,7 +13,7 @@ import { billInInr, baseCurrencyOf } from '../utils/fx';
 import { toast } from './Toast';
 import { clientVisits } from '../utils/phoneClients';
 // v1.10.85 (#157, #148) - PDF preview, payment history, items, credit limit.
-import { clientPaymentHistory, latestPaymentDate, statementItems, itemLabel, clientAccount, statementShareMessage, agingShareMessage, balanceReminderMessage, clientKey, openingDue } from '../utils/clientLedger';
+import { clientPaymentHistory, latestPaymentDate, statementItems, itemLabel, clientAccount, statementShareMessage, agingShareMessage, balanceReminderMessage, clientKey, openingDue, clientTotalDue } from '../utils/clientLedger';
 import PdfPreviewModal from './PdfPreviewModal';
 import ClientPaymentHistory from './ClientPaymentHistory';
 import ActionsMenu from './ActionsMenu';
@@ -798,12 +798,18 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
     }
   };
 
+  // v1.10.87 (#226) - what the client still owes on their other invoices and
+  // opening balance: the message gives the total due.
+  const earlierDue = (bill) => {
+    const saved = savedFor(bill.clientName);
+    return clientTotalDue(bill, bills, profileForStatement, saved ? openingDue(saved, bills, receipts, profileForStatement).due : 0).earlier;
+  };
   const shareWhatsApp = (bill) => {
     // v1.10.84 (#156) - the same full message as the Invoices list, sent to
     // the number on the invoice or, failing that, the client's saved number.
     const phone = bill.clientPhone || bill.data?.client?.phone || savedFor(bill.clientName)?.phone;
     // v1.10.86 - with the invoice PDF (copied for Ctrl+V on the PC, the Share sheet on a phone).
-    sendPdfOnWhatsApp({ phone, toast, prepare: async () => ({ blob: await billPdfBlob(bill), fileName: billPdfName(bill), message: invoiceShareMessage(bill, profileForStatement) }) });
+    sendPdfOnWhatsApp({ phone, toast, prepare: async () => ({ blob: await billPdfBlob(bill), fileName: billPdfName(bill), message: invoiceShareMessage(bill, profileForStatement, earlierDue(bill)) }) });
   };
 
   // v1.10.86 - "Send reminder" on a client's account: one WhatsApp message
