@@ -136,14 +136,29 @@ export default [
 
 <section id="purchase-tds">
 <h3>TDS on a purchase bill</h3>
-<p>If you must deduct income-tax TDS when you pay this supplier (a contractor under 393(1) Sl. 6(i), a professional under Sl. 6(iii), rent under Sl. 2(ii), the 2025 Act's places for 194C, 194J and 194I...), record it on the bill. Under the totals strip, tick <b>TDS deducted</b>:</p>
+<p>If you must deduct income-tax TDS when you pay this supplier, record it on the bill. Under the totals strip, tick ${ui('TDS deducted')}:</p>
 <ol class="steps">
-  <li><strong>Section</strong>Pick the section. Its usual rate fills in.</li>
-  <li><strong>Rate or amount</strong>Check the <b>Rate %</b>: the TDS is worked out on the taxable value (before GST), and the amount box shows it as a hint. To use an exact figure instead, type it in the amount box.</li>
-  <li><strong>Check</strong>The strip shows <b>Less TDS</b> and <b>Paid to supplier</b> (the bill total less the TDS): that is what you pay the supplier. The bill's total itself does not change, and nor does the GST credit.</li>
+  <li><strong>Payment for</strong>Pick what you pay for: ${ui('Contractor work')}, ${ui('Professional fees')}, ${ui('Technical services or call centre')}, ${ui('Rent of machinery or equipment')}, ${ui('Rent of land, building or furniture')}, ${ui('Commission or brokerage')}, ${ui('Purchase of goods')} or ${ui('Payment to a non-resident')}. The section and its rate fill in. A new bill from a supplier you paid before starts with the same choice.</li>
+  <li><strong>Who is paid</strong>The PAN is read from the supplier's GSTIN. No GSTIN? Type the PAN in ${ui("Supplier's PAN")}. For a contractor, the PAN also says the rate: 1% for an individual or HUF, 2% for a company, firm or anyone else. Change ${ui('Supplier is')} if needed.</li>
+  <li><strong>Check</strong>Under the boxes you see the section under the Income-tax Act, 2025 and its old number (for example <b>393(1) Sl. 6(i)</b>, was <b>194C</b>). The strip shows <b>Less TDS</b> and <b>Paid to supplier</b>: that is what you pay. The bill total and the GST credit do not change.</li>
+  <li><strong>Change it if you need to</strong>You can still pick another section, change the <b>Rate %</b> (for example for a lower-deduction certificate) or type an exact amount.</li>
 </ol>
+<p><b>The limits.</b> For bills dated from 1 April 2026 the app adds up this tax year's bills from the same supplier for the same kind of payment, and deducts only when the limit is crossed:</p>
+<table>
+  <tr><th>Payment for</th><th>Section (old)</th><th>Rate</th><th>No TDS until</th></tr>
+  <tr><td>Contractor work</td><td>393(1) Sl. 6(i) (194C)</td><td>1% individual / HUF, 2% others</td><td>₹30,000 on one bill, or ₹1,00,000 in the year</td></tr>
+  <tr><td>Professional fees</td><td>393(1) Sl. 6(iii) (194J)</td><td>10%</td><td>₹50,000 in the year</td></tr>
+  <tr><td>Technical services</td><td>393(1) Sl. 6(iii) (194J)</td><td>2%</td><td>₹50,000 in the year (shared with professional fees)</td></tr>
+  <tr><td>Rent of machinery</td><td>393(1) Sl. 2(ii) (194I)</td><td>2%</td><td>₹50,000 for a month</td></tr>
+  <tr><td>Rent of land or building</td><td>393(1) Sl. 2(ii) (194I)</td><td>10%</td><td>₹50,000 for a month</td></tr>
+  <tr><td>Commission or brokerage</td><td>393(1) Sl. 1(ii) (194H)</td><td>2%</td><td>₹20,000 in the year</td></tr>
+  <tr><td>Purchase of goods</td><td>393(1) Sl. 8(ii) (194Q)</td><td>0.1%</td><td>₹50 lakh in the year; TDS only on the part above it</td></tr>
+</table>
+<p>Below the limit the bill shows <b>No TDS yet</b> and how much you have paid so far. When a bill takes the year past the yearly limit, the law wants TDS on the whole amount, so that bill also takes the earlier bills that had no TDS, and a note says so. Rent is checked bill by bill, as one month's rent.</p>
+<p><b>No PAN.</b> If the supplier has not given a valid PAN, TDS is at the higher rate: 20%, or 5% for purchase of goods (section 397(2) of the 2025 Act, old 206AA). A note shows it. Type the PAN when they give it and the usual rate comes back.</p>
+<div class="note info"><strong>Who must deduct</strong><p>These rules are for a company, a firm or another body, and for an individual or HUF whose sales last year were above ₹1 crore (₹50 lakh for a profession). Purchase of goods applies only if your turnover last year was above ₹10 crore. A transporter with 10 or fewer goods carriages who gives you a declaration with a PAN needs no TDS. Bills dated before 1 April 2026 use the 1961 Act's sections and are worked out from the first rupee. If unsure, ask your CA.</p></div>
 <p>When you <a href="#record-payment">record payments</a> on this bill, they are measured against <b>Paid to supplier</b>, not the total: paying that amount makes the bill <b>Paid</b>, and its <b>Balance due</b> is what is left of it.</p>
-<p>The view and the PDF of the bill show the TDS and <b>Paid to supplier</b> under the total. Every bill with TDS is listed in <a href="reports.html#tds-on-purchases">Reports, TDS &amp; TCS</a>, totalled by section and quarter, for depositing the TDS and filing your Form 26Q. You need a TAN to deduct TDS; ask your CA whether a payment needs it.</p>
+<p>The view and the PDF of the bill show the TDS and <b>Paid to supplier</b> under the total. Every bill with TDS is listed in <a href="reports.html#tds-on-purchases">Reports, TDS &amp; TCS</a>, with a <a href="reports.html#tds-ca-summary">quarterly summary for your CA</a>. You need a TAN to deduct TDS.</p>
 </section>
 
 <section id="purchase-items">

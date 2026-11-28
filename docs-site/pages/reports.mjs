@@ -396,6 +396,13 @@ export default [
 <p>You need a TAN (Tax Deduction Account Number) to deduct TDS. Whether you must deduct at all depends on the section and its limits; ask your CA if unsure.</p>
 </section>
 
+<section id="tds-ca-summary">
+<h3>Quarterly TDS summary for your CA</h3>
+<p>The same purchase bills with TDS, laid out for whoever files your quarterly TDS return. Pick the financial year and a quarter at the top, then click ${ui('Excel')} or ${ui('CSV')}.</p>
+<p>Each row is one bill: <b>Quarter</b>, the <b>Section</b> under the Income-tax Act, 2025 and the <b>Old section</b> under the 1961 Act (CAs use both), <b>Payment for</b>, <b>Supplier</b>, <b>PAN</b> (and <b>No PAN</b> when there is none), <b>Bill date</b>, <b>Bill No</b>, the <b>Amount paid or credited</b> before GST, what the TDS was <b>worked out on</b> (more than the bill when it took earlier bills past a yearly limit), the <b>Rate</b> and the <b>TDS deducted</b>. Rows go by quarter, then section, then supplier. <b>By quarter and section</b> adds them up.</p>
+<p>It is a working list for your CA, not a return file to upload.</p>
+</section>
+
 <section id="cost-centres">
 <h2>By cost centre</h2>
 <p>A cost centre is a branch, a site or a project: "Branch: Jalandhar", "Site A - Ludhiana", "Project Mehta House". Tag your invoices, purchase bills and expenses with one, and this tab shows what each one sold, spent and earned. The feature is off to start.</p>

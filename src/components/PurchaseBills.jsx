@@ -3,8 +3,9 @@ import { ShoppingCart, Plus, Edit3, Trash2, Search, X, Save, Download, Wand2, Ey
 import HelpButton from './HelpButton';
 import PageHeader, { BarButton } from './PageHeader';
 import { getAllPurchases, savePurchase, deletePurchase, getAllProducts, saveProduct, getProfile, getEnabledModules, getAllPurchaseOrders, savePurchaseOrder, getNextPoNumber, getAllDebitNotes, saveDebitNote } from '../store';
-import { formatCurrency, getFYOptions, belongsToProfile, isUnassignedToBusiness, isInterstateSupply, localToday, roundQty, splitPurchaseTax, isModuleEnabled, businessKeyOf, getAllUnits, TDS_SECTIONS_2025, tdsSectionsFor, movedSection, sectionOptionLabel, sectionShort } from '../utils';
-import { purchaseTdsAmount } from '../utils/tdsTcs';
+import { formatCurrency, getFYOptions, belongsToProfile, isUnassignedToBusiness, isInterstateSupply, localToday, roundQty, splitPurchaseTax, isModuleEnabled, businessKeyOf, getAllUnits, TDS_SECTIONS_2025, tdsSectionsFor, movedSection, sectionShort } from '../utils';
+import { purchaseTdsFor } from '../utils/tdsRules';
+import PurchaseTdsFields from './PurchaseTdsFields';
 import { purchaseTotals as calcPurchaseTotal, billFormFromPo, purchaseLineTax, lineDiscountFields, purchaseHasSerial, withBillDiscount } from '../utils/purchaseOrders';
 import PurchaseOrders from './PurchaseOrders';
 import TableExport from './TableExport';
@@ -136,6 +137,11 @@ const emptyForm = {
   tdsSection: '194C',
   tdsRate: 1,
   tdsAmountManual: '',
+  // v1.10.88 (#180 part 2) - "Payment for" (utils/tdsRules.js TDS_KINDS), the
+  // supplier type for a contractor ('ind' / 'other') and a PAN typed in.
+  tdsKind: '',
+  tdsPayee: '',
+  supplierPan: '',
   // v1.10.86 - a discount on the whole bill, before GST (see withBillDiscount).
   billDiscountValue: '',
   billDiscountType: 'fixed',
@@ -161,14 +167,20 @@ const COLS_KEY = 'fgsb_purchaseLineCols';
 const savedCols = () => { try { return JSON.parse(localStorage.getItem(COLS_KEY) || '{}') || {}; } catch { return {}; } };
 
 // The TDS fields stored on a purchase bill (cleared when TDS is off).
-const purchaseTdsFields = (form, taxable) => {
+// v1.10.88 - with "Payment for" chosen, the yearly limits decide the amount
+// (purchaseTdsFor); tdsBase is what it was worked out on.
+const purchaseTdsFields = (form, taxable, purchases = [], editingId = null) => {
   if (!form.tdsOn) return { tdsAmount: 0, tdsSection: '', tdsRate: 0, tdsManual: false };
-  const manual = String(form.tdsAmountManual ?? '').trim();
+  const tds = purchaseTdsFor(form, taxable, purchases, editingId);
+  const pan = String(form.supplierPan || '').trim().toUpperCase();
   return {
     tdsSection: form.tdsSection || '194C',
     tdsRate: parseFloat(form.tdsRate) || 0,
-    tdsAmount: purchaseTdsAmount(taxable, form.tdsRate, manual),
-    tdsManual: manual !== '',
+    tdsAmount: tds.amount,
+    tdsManual: tds.manual,
+    ...(form.tdsKind ? { tdsKind: form.tdsKind, tdsBase: tds.base } : {}),
+    ...(form.tdsKind && form.tdsPayee ? { tdsPayee: form.tdsPayee } : {}),
+    ...(pan ? { supplierPan: pan } : {}),
   };
 };
 
@@ -416,10 +428,13 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
       fromPo: purchase.fromPo || '',
       costCentre: purchase.costCentre || '',
       costCentreName: purchase.costCentreName || '',
-      tdsOn: (Number(purchase.tdsAmount) || 0) > 0,
+      tdsOn: (Number(purchase.tdsAmount) || 0) > 0 || !!purchase.tdsKind, // v1.10.88 - below the limit: 0 TDS but still ticked
       tdsSection: purchase.tdsSection || '194C',
       tdsRate: purchase.tdsRate ?? 1,
       tdsAmountManual: purchase.tdsManual ? String(purchase.tdsAmount) : '',
+      tdsKind: purchase.tdsKind || '',
+      tdsPayee: purchase.tdsPayee || '',
+      supplierPan: purchase.supplierPan || '',
       billDiscountValue: purchase.billDiscountValue || '',
       billDiscountType: purchase.billDiscountType === 'percent' ? 'percent' : 'fixed',
     });
@@ -869,7 +884,7 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
         ...(form.reverseCharge ? { reverseCharge: true } : {}),
         note: form.note.trim(),
         ...centreFields(form.costCentre, form.costCentreName),
-        ...purchaseTdsFields(form, totals.taxable),
+        ...purchaseTdsFields(form, totals.taxable, purchases, editingId),
       };
       // v1.10.83 (#123) - payments to the supplier stay with the bill when it
       // is edited, and the status follows them (and a new total or TDS). With
@@ -1264,7 +1279,7 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
   const editingBill = !isPo && editingId ? purchases.find(p => p.id === editingId) : null;
   const fromPoNumber = form.fromPo ? orders.find(o => o.id === form.fromPo)?.poNumber : '';
   const formTotals = calcPurchaseTotal(withBillDiscount(form.items, isPo ? 0 : form.billDiscountValue, form.billDiscountType), !isPo && form.applyRoundOff);
-  const formTds = !isPo && form.tdsOn ? purchaseTdsFields(form, formTotals.taxable).tdsAmount : 0;
+  const formTds = !isPo && form.tdsOn ? purchaseTdsFields(form, formTotals.taxable, purchases, editingId).tdsAmount : 0;
 
   return (
     <div className="dashboard-container">
@@ -1918,23 +1933,7 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                     <HelpButton title="TDS on a purchase bill" doc="purchases#purchase-tds" size={14} />
                   </label>
                   {form.tdsOn && (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.5rem', marginTop: '0.4rem' }}>
-                      <select className="form-input" aria-label="TDS section" value={form.tdsSection}
-                        onChange={e => {
-                          const code = e.target.value;
-                          const sec = tdsSectionsFor(form.date).find(x => x.code === code);
-                          setForm(prev => ({ ...prev, tdsSection: code, tdsRate: code === 'custom' ? prev.tdsRate : (sec?.rate ?? prev.tdsRate), tdsAmountManual: '' }));
-                        }}>
-                        {form.tdsSection && !tdsSectionsFor(form.date).some(x => x.code === form.tdsSection) && (
-                          <option value={form.tdsSection} disabled>{sectionOptionLabel(form.tdsSection)}</option>
-                        )}
-                        {tdsSectionsFor(form.date).map(x => <option key={x.code} value={x.code}>{x.label}</option>)}
-                      </select>
-                      <input type="number" step="any" min="0" max="100" className="form-input" aria-label="TDS rate %" placeholder="Rate %"
-                        value={form.tdsRate} onChange={e => setForm(prev => ({ ...prev, tdsRate: e.target.value, tdsAmountManual: '' }))} />
-                      <input type="number" step="any" min="0" className="form-input" aria-label="TDS amount" placeholder={`Amount (${formatCurrency(purchaseTdsAmount(formTotals.taxable, form.tdsRate))})`}
-                        value={form.tdsAmountManual} onChange={e => updateField('tdsAmountManual', e.target.value)} />
-                    </div>
+                    <PurchaseTdsFields form={form} setForm={setForm} taxable={formTotals.taxable} purchases={purchases} editingId={editingId} />
                   )}
                 </div>
               )}

@@ -2462,30 +2462,44 @@ export const TCS_SECTIONS = [
 // `short` is what is printed ("TDS (393(1) Sl. 6(i) @ 2%)"); `old` is the
 // 1961 section it replaces.
 export const NEW_ACT_FROM = '2026-04-01';
+// v1.10.88 (#180 part 2) - every 2025 Act rate and limit below is checked
+// against the Act as amended by the Finance Act, 2026 (Act No. 4 of 2026) on
+// the CBDT site: s.393 https://wm.incometaxindia.gov.in/w/section-393-6 ,
+// s.394 .../w/section-394-6 , s.397 .../w/section-397-6 , definitions s.402
+// .../w/section-402-6 (checked 28 Nov 2026). `src` names the table row.
+// Limits (utils/tdsRules.js reads them): `single` one bill above it; `yearly`
+// the tax year's total to the payee above it ("amount or aggregate of amounts
+// exceeds the threshold", s.393(1)(a)); `monthly` rent for a month above it;
+// `above` TDS only on the part above it (Sl. 8(ii) Note 1(b)). `group` is the
+// serial whose limit two rows share (6(iii) professional + technical).
 export const TDS_SECTIONS_2025 = [
-  { code: '393-8ii', short: '393(1) Sl. 8(ii)', old: '194Q', rate: 0.1, label: '393(1) Table Sl. 8(ii) — Purchase of goods (buyer turnover > ₹10 cr; on the amount above ₹50 lakh)' },
-  { code: '393-6i-ind', short: '393(1) Sl. 6(i)', old: '194C', rate: 1, label: '393(1) Table Sl. 6(i) — Contractor, incl. manpower supply (individual / HUF)' },
-  { code: '393-6i-oth', short: '393(1) Sl. 6(i)', old: '194C-co', rate: 2, label: '393(1) Table Sl. 6(i) — Contractor, incl. manpower supply (others)' },
-  { code: '393-6iii-prof', short: '393(1) Sl. 6(iii)', old: '194J', rate: 10, label: '393(1) Table Sl. 6(iii) — Professional fees, director fees, royalty (10%)' },
-  { code: '393-6iii-tech', short: '393(1) Sl. 6(iii)', old: '194J-tech', rate: 2, label: '393(1) Table Sl. 6(iii) — Technical services, film royalty, call centre (2%)' },
-  { code: '393-2ii-lb', short: '393(1) Sl. 2(ii)', old: '194I', rate: 10, label: '393(1) Table Sl. 2(ii) — Rent: land, building, furniture (above ₹50,000 a month)' },
-  { code: '393-2ii-pm', short: '393(1) Sl. 2(ii)', old: '194I-pm', rate: 2, label: '393(1) Table Sl. 2(ii) — Rent: plant, machinery, equipment (above ₹50,000 a month)' },
-  { code: '393-1ii', short: '393(1) Sl. 1(ii)', old: '194H', rate: 2, label: '393(1) Table Sl. 1(ii) — Commission / brokerage (above ₹20,000 a year)' },
-  { code: '393-8v', short: '393(1) Sl. 8(v)', old: '194O', rate: 0.1, label: '393(1) Table Sl. 8(v) — E-commerce participant (deducted by the operator)' },
-  { code: '393-2-17', short: '393(2) Sl. 17', old: '195', rate: 0, label: '393(2) Table Sl. 17 — Payments to non-residents (rates in force or DTAA)' },
+  { code: '393-8ii', short: '393(1) Sl. 8(ii)', old: '194Q', rate: 0.1, above: 5000000, group: '8ii', src: 's.393(1) Table Sl. 8(ii) + Note 1; "buyer" s.402(6)', label: '393(1) Table Sl. 8(ii) — Purchase of goods (buyer turnover > ₹10 cr; on the amount above ₹50 lakh)' },
+  { code: '393-6i-ind', short: '393(1) Sl. 6(i)', old: '194C', rate: 1, single: 30000, yearly: 100000, group: '6i', src: 's.393(1) Table Sl. 6(i)(a); "work" incl. manpower supply s.402(47)(f), ins. by FA 2026', label: '393(1) Table Sl. 6(i) — Contractor, incl. manpower supply (individual / HUF)' },
+  { code: '393-6i-oth', short: '393(1) Sl. 6(i)', old: '194C-co', rate: 2, single: 30000, yearly: 100000, group: '6i', src: 's.393(1) Table Sl. 6(i)(b)', label: '393(1) Table Sl. 6(i) — Contractor, incl. manpower supply (others)' },
+  { code: '393-6iii-prof', short: '393(1) Sl. 6(iii)', old: '194J', rate: 10, yearly: 50000, group: '6iii', src: 's.393(1) Table Sl. 6(iii), rate (b); limit (i) (director fees: nil)', label: '393(1) Table Sl. 6(iii) — Professional fees, director fees, royalty (10%)' },
+  { code: '393-6iii-tech', short: '393(1) Sl. 6(iii)', old: '194J-tech', rate: 2, yearly: 50000, group: '6iii', src: 's.393(1) Table Sl. 6(iii), rate (a)', label: '393(1) Table Sl. 6(iii) — Technical services, film royalty, call centre (2%)' },
+  { code: '393-2ii-lb', short: '393(1) Sl. 2(ii)', old: '194I', rate: 10, monthly: 50000, src: 's.393(1) Table Sl. 2(ii)(b)', label: '393(1) Table Sl. 2(ii) — Rent: land, building, furniture (above ₹50,000 a month)' },
+  { code: '393-2ii-pm', short: '393(1) Sl. 2(ii)', old: '194I-pm', rate: 2, monthly: 50000, src: 's.393(1) Table Sl. 2(ii)(a)', label: '393(1) Table Sl. 2(ii) — Rent: plant, machinery, equipment (above ₹50,000 a month)' },
+  { code: '393-1ii', short: '393(1) Sl. 1(ii)', old: '194H', rate: 2, yearly: 20000, group: '1ii', src: 's.393(1) Table Sl. 1(ii)', label: '393(1) Table Sl. 1(ii) — Commission / brokerage (above ₹20,000 a year)' },
+  { code: '393-8v', short: '393(1) Sl. 8(v)', old: '194O', rate: 0.1, src: 's.393(1) Table Sl. 8(v) (limit nil; deducted by the operator)', label: '393(1) Table Sl. 8(v) — E-commerce participant (deducted by the operator)' },
+  { code: '393-2-17', short: '393(2) Sl. 17', old: '195', rate: 0, src: 's.393(2) Table Sl. 17 (rates in force)', label: '393(2) Table Sl. 17 — Payments to non-residents (rates in force or DTAA)' },
   { code: 'custom', short: '', label: 'Custom section / rate', rate: 0 },
 ];
 // TCS on sale of goods (old 206C(1H)) has no place in section 394: it stays
 // gone. GST's own TCS (CGST section 52) is not income tax and is unchanged.
+// v1.10.88 - rates as amended by FA 2026 (s.394(1) Table, footnotes 86-89).
 export const TCS_SECTIONS_2025 = [
   { code: '52', short: 'CGST 52', rate: 0.5, label: 'CGST 52 — E-commerce operator (GST)' },
-  { code: '394-1', short: '394(1) Sl. 1', old: '206C(1)', rate: 2, label: '394(1) Table Sl. 1 — Alcoholic liquor for human consumption' },
-  { code: '394-2', short: '394(1) Sl. 2', old: '206C(1)', rate: 2, label: '394(1) Table Sl. 2 — Tendu leaves' },
-  { code: '394-3', short: '394(1) Sl. 3', old: '206C(1)', rate: 2, label: '394(1) Table Sl. 3 — Timber, other forest produce' },
-  { code: '394-4', short: '394(1) Sl. 4', old: '206C(1)', rate: 2, label: '394(1) Table Sl. 4 — Scrap' },
-  { code: '394-5', short: '394(1) Sl. 5', old: '206C(1)', rate: 2, label: '394(1) Table Sl. 5 — Coal, lignite, iron ore' },
-  { code: '394-6', short: '394(1) Sl. 6', old: '206C(1F)', rate: 1, label: '394(1) Table Sl. 6 — Motor vehicle sold for more than ₹10 lakh' },
-  { code: '394-9', short: '394(1) Sl. 9', old: '206C(1C)', rate: 2, label: '394(1) Table Sl. 9 — Licence or lease of a parking lot, toll plaza, mine or quarry' },
+  { code: '394-1', short: '394(1) Sl. 1', old: '206C(1)', rate: 2, src: 's.394(1) Table Sl. 1 (1% -> 2%, FA 2026)', label: '394(1) Table Sl. 1 — Alcoholic liquor for human consumption' },
+  { code: '394-2', short: '394(1) Sl. 2', old: '206C(1)', rate: 2, src: 's.394(1) Table Sl. 2 (5% -> 2%, FA 2026)', label: '394(1) Table Sl. 2 — Tendu leaves' },
+  { code: '394-3', short: '394(1) Sl. 3', old: '206C(1)', rate: 2, src: 's.394(1) Table Sl. 3', label: '394(1) Table Sl. 3 — Timber, other forest produce' },
+  { code: '394-4', short: '394(1) Sl. 4', old: '206C(1)', rate: 2, src: 's.394(1) Table Sl. 4 (1% -> 2%, FA 2026)', label: '394(1) Table Sl. 4 — Scrap' },
+  { code: '394-5', short: '394(1) Sl. 5', old: '206C(1)', rate: 2, src: 's.394(1) Table Sl. 5 (1% -> 2%, FA 2026)', label: '394(1) Table Sl. 5 — Coal, lignite, iron ore' },
+  { code: '394-6', short: '394(1) Sl. 6', old: '206C(1F)', rate: 1, src: 's.394(1) Table Sl. 6', label: '394(1) Table Sl. 6 — Motor vehicle sold for more than ₹10 lakh' },
+  // v1.10.88 (#180, #198) - a travel agent's TCS; 2% from the first rupee (the
+  // 5% / 20% slabs went, FA 2026). LRS (Sl. 7) is collected by banks only.
+  { code: '394-8', short: '394(1) Sl. 8', old: '206C(1G)', rate: 2, src: 's.394(1) Table Sl. 8 (substituted by FA 2026)', label: '394(1) Table Sl. 8 — Overseas tour programme package' },
+  { code: '394-9', short: '394(1) Sl. 9', old: '206C(1C)', rate: 2, src: 's.394(1) Table Sl. 9', label: '394(1) Table Sl. 9 — Licence or lease of a parking lot, toll plaza, mine or quarry' },
   { code: 'custom', short: '', label: 'Custom rate', rate: 0 },
 ];
 // The lists for a date: the 2025 Act from 1 April 2026 (no date = today).
