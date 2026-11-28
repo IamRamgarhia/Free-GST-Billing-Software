@@ -397,17 +397,20 @@ try {
   const N_L = N.ledger, O_L = O.ledger;
   const abcBills = bills.filter((b) => N.utils.clientKey(b.clientName) === 'abc traders');
   check(abcBills.length === 3, 'clientKey: "ABC Traders", "abc traders " and "ABC  Traders" are one client', abcBills.map((b) => json(b.clientName)).join(', '));
-  const oldOwed = O_L.clientAccount('ABC Traders', bills, profile).owed + O_L.clientAccount('ABC  Traders', bills, profile).owed;
+  // Up to v1.10.85 the two spellings were two ledgers (add them up); from
+  // v1.10.86 (clientKey) the old version already counts them as one.
+  const oldNames = O.utils.clientKey ? ['ABC Traders'] : ['ABC Traders', 'ABC  Traders'];
+  const oldOwed = oldNames.reduce((s, n) => s + O_L.clientAccount(n, bills, profile).owed, 0);
   const opening = N_L.openingDue(lists.clients.find((c) => c.id === 'upg-c1'), bills, lists.receipts, profile);
   check(opening.due === 0 && opening.opening === 0, 'a client saved before opening balances has none', json(opening));
   const newAcc = N_L.clientAccount('ABC Traders', bills, profile, null, opening.due);
   check(r2(newAcc.owed) === r2(oldOwed) && r2(newAcc.owed) === r2(N_L.clientOutstanding('ABC Traders', bills, profile)),
-    'outstanding with no opening balance = what v1.10.85 showed (its two ledgers added up)', `new ${newAcc.owed}, old ${oldOwed}`);
+    'outstanding with no opening balance = what the old version showed', `new ${newAcc.owed}, old ${oldOwed}`);
   for (const c of ['Mehta Traders', 'Green Leaf Cafe']) {
     const a = O_L.clientAccount(c, bills, profile), b = N_L.clientAccount(c, bills, profile);
     check(json(a) === json(b), `${c}: account (owed, credit) unchanged`, `${json(a)} vs ${json(b)}`);
   }
-  const histOld = ['ABC Traders', 'ABC  Traders'].flatMap((n) => O_L.clientPaymentHistory(n, bills, lists.receipts));
+  const histOld = oldNames.flatMap((n) => O_L.clientPaymentHistory(n, bills, lists.receipts));
   const histNew = N_L.clientPaymentHistory('ABC Traders', bills, lists.receipts);
   const sumAmt = (rows) => r2(rows.reduce((s, r) => s + (Number(r.amount) || 0), 0));
   check(histNew.length === 3 && sumAmt(histNew) === sumAmt(histOld), 'ABC Traders payment history: 2 invoice payments + the advance, nothing twice',
