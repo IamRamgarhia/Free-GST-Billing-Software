@@ -45,6 +45,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The code's time limit, Show a new QR code and the address now sit under the
   code. The security code and pairing code are in their own boxes, and the
   safety note runs across the bottom.
+- **One "Invoice design" card in Settings → Print & PDF.** Print style, the
+  ready-made designs, your saved setups, the layout and your own colours and
+  fonts used to be five separate boxes. They are now one card: pick a design
+  from one list (your saved setups are in it too), and open "Colours and fonts"
+  only if you want to change them. If new invoices use a design you saved from
+  the invoice screen, the card now says so, with a Stop using it button. Every
+  setting you made before is kept, and your invoices look exactly as before.
+- **The signature lives in one place: Settings → Company → Branding.** The
+  second signature upload in Print & PDF is gone; the card there now has an
+  Open Branding button. If you saved a signature there before, it is kept and
+  still prints as before, and you can move it to Branding or remove it.
 
 ---
 

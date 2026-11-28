@@ -778,7 +778,7 @@ export default [
 
 <section id="style">
 <h2>PDF style and accent colour</h2>
-<p><b>PDF Style</b> picks the design. Hover over a chip for a one-line description. The preview changes straight away.</p>
+<p><b>PDF Style</b> picks the design. Hover over a chip for a one-line description. The preview changes straight away. New invoices start with the style picked here, not the one in <a href="print-settings.html#invoice-design">Print &amp; PDF → Invoice design</a>; ${ui('Stop using it')} there hands the choice back to Print &amp; PDF.</p>
 <table>
   <tr><th>Style</th><th>Look</th></tr>
   <tr><td>Classic</td><td>Clean, with a coloured bar across the top. The default.</td></tr>
