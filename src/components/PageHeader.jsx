@@ -13,12 +13,11 @@
 //   meta       a short count or note after the title ("26 invoices")
 //   extras     controls that belong to the title (Dashboard's "Totals for",
 //              a Year box, Cash / Bank tabs); they keep their words
-//   secondary  the screen's other buttons, as <BarButton>s (icons with a
-//              tooltip); in the "⋯" menu on a phone or a narrow window
+//   secondary  the screen's other buttons, as <BarButton>s (an icon and its
+//              words); v1.10.88 - the top rows of the gear menu (GearMenu.jsx)
 //   primary    the screen's main button, with its words ("New Invoice")
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext } from 'react';
 import { createPortal } from 'react-dom';
-import { MoreHorizontal } from 'lucide-react';
 import HelpButton from './HelpButton';
 import { PageBarSlots } from './pageBarSlots';
 
@@ -37,22 +36,6 @@ export function BarButton({ icon, label, title, ...rest }) {
 
 export default function PageHeader({ title, help, subtitle, meta, extras, secondary, primary }) {
   const slots = useContext(PageBarSlots);
-  const [open, setOpen] = useState(false);
-  const moreRef = useRef(null);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const close = (e) => {
-      if (e.type === 'keydown' ? e.key === 'Escape' : !moreRef.current?.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', close);
-    return () => {
-      document.removeEventListener('mousedown', close);
-      document.removeEventListener('keydown', close);
-    };
-  }, [open]);
-
   // The bar mounts in the same render as the first screen; the portals follow
   // straight after (before anything is painted).
   if (!slots?.title || !slots?.actions) return null;
@@ -69,23 +52,9 @@ export default function PageHeader({ title, help, subtitle, meta, extras, second
         </div>,
         slots.title,
       )}
-      {createPortal(
-        <>
-          {secondary && (
-            <div className="page-bar-more" ref={moreRef}>
-              <button type="button" className="topbar-btn page-bar-more-btn" onClick={() => setOpen((o) => !o)}
-                title="More buttons for this page" aria-label="More buttons" aria-haspopup="true" aria-expanded={open}>
-                <MoreHorizontal size={18} />
-              </button>
-              <div className={`page-bar-secondary${open ? ' is-open' : ''}`} onClick={() => setOpen(false)}>
-                {secondary}
-              </div>
-            </div>
-          )}
-          {primary}
-        </>,
-        slots.actions,
-      )}
+      {primary && createPortal(primary, slots.actions)}
+      {/* v1.10.88 - the screen's other buttons are the top rows of the gear menu. */}
+      {secondary && slots.menu && createPortal(secondary, slots.menu)}
     </>
   );
 }

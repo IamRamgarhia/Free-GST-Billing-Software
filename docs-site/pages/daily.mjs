@@ -11,23 +11,23 @@ export default [
 <section id="header">
 <h2>At the top</h2>
 <p>The Dashboard is the first screen you see. It lists every invoice of the business selected in the sidebar, with the totals above and the actions on each row. If you run more than one business, <a href="shortcuts.html#switch-business">switch business</a> in the sidebar and the Dashboard shows only that business's invoices straight away. An old invoice that cannot be matched to any business is shown under every business, so nothing is ever hidden.</p>
-<p>The count beside the title (for example <b>42 invoices</b>) is every document of that business: tax invoices, quotations, proformas, challans, credit notes and cancelled invoices too. The buttons on the right (the small ones are icons: point at one to see its name; in a narrow window or on a phone they are in the ${ui('⋯')} button):</p>
+<p>The count beside the title (for example <b>42 invoices</b>) is every document of that business: tax invoices, quotations, proformas, challans, credit notes and cancelled invoices too. The screen's buttons: ${ui('?')} sits beside the title, ${ui('Lock')} and ${ui('New Invoice')} at the top right, and the others at the top of the <a href="shortcuts.html#gear-menu">gear menu</a>, with their names:</p>
 <table>
   <tr><th>Button</th><th>What it does</th></tr>
   <tr><td>${ui('?')}</td><td>Opens this page in your browser. The small ${ui('?')} next to each card's title on the Dashboard opens the part of this page about that card.</td></tr>
-  <tr><td>${ui('Lock')}</td><td>Locks the app straight away. It shows only when a <a href="settings.html#lock">PIN</a> is set.</td></tr>
-  <tr><td>${ui('Customise')}</td><td>The sliders icon. Choose which parts of the Dashboard show, in what order, and the screen the app opens on. See <a href="#customise">Customise Dashboard</a>.</td></tr>
+  <tr><td>${ui('Lock')}</td><td>Locks the app straight away (or press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd>). It is at the top of every screen, and shows only when a <a href="settings.html#lock">PIN</a> is set.</td></tr>
+  <tr><td>${ui('Customise Dashboard')}</td><td>In the gear menu. Choose which parts of the Dashboard show, in what order, and the screen the app opens on. See <a href="#customise">Customise Dashboard</a>.</td></tr>
   <tr><td>${ui('Import / export CSV')}</td><td>Brings in many invoices from a spreadsheet, or saves all of them to one. See <a href="#csv">Importing and exporting invoices as CSV</a>.</td></tr>
   <tr><td>${ui('Import IRN')}</td><td>Only when <b>E-invoicing (IRN)</b> is on in <a href="settings.html#features">Settings, Features</a>. Reads the file the e-invoice portal gives back and saves each IRN on its invoice. See <a href="#einvoice">E-invoicing from the Dashboard</a>.</td></tr>
   <tr><td>${ui('New Invoice')}</td><td>Starts a blank invoice. See <a href="invoices.html">Making an invoice</a>.</td></tr>
 </table>
-<p>From top to bottom the screen then shows: the welcome note and the Getting started list (new users only), the support card, the red overdue banner (only when something is overdue), the four totals, the low-stock strip (only when a product is running low), and the invoice list with its filters. You can hide any of these and change their order with ${ui('Customise')}.</p>
-<figure><img src="assets/img/app-dashboard.png" alt="The Dashboard: Import / export CSV, Import IRN and New Invoice at the top right, a red banner for two overdue invoices, the Totals for period box, the four total cards in rupees and dollars, the low-stock strip with Make purchase order, and the invoice list with its Invoices, Sales orders, Cancelled and Trash tabs." loading="lazy"><figcaption>The Dashboard with two overdue invoices, the four totals, low stock and the buttons at the top right.</figcaption></figure>
+<p>From top to bottom the screen then shows: the welcome note and the Getting started list (new users only), the support card, the red overdue banner (only when something is overdue), the four totals, the low-stock strip (only when a product is running low), and the invoice list with its filters. You can hide any of these and change their order with ${ui('Customise Dashboard')}.</p>
+<figure><img src="assets/img/app-dashboard.png" alt="The Dashboard: a red banner for two overdue invoices, the Totals for period box, the four total cards in rupees and dollars, the low-stock strip with Make purchase order, and the invoice list with its Invoices, Sales orders, Cancelled and Trash tabs." loading="lazy"><figcaption>The Dashboard with two overdue invoices, the four totals and low stock.</figcaption></figure>
 </section>
 
 <section id="customise">
 <h2>Customise Dashboard</h2>
-<p>${ui('Customise')} (the sliders icon at the top right) opens <b>Customise Dashboard</b>, a list of the parts of this screen: <b>Welcome note and Getting started</b>, <b>Support card</b>, <b>Overdue invoices strip</b>, <b>Totals cards</b>, <b>Low stock strip</b> and <b>Invoice list</b>.</p>
+<p>${ui('Customise Dashboard')} in the <a href="shortcuts.html#gear-menu">gear menu</a> opens a list of the parts of this screen: <b>Welcome note and Getting started</b>, <b>Support card</b>, <b>Overdue invoices strip</b>, <b>Totals cards</b>, <b>Low stock strip</b> and <b>Invoice list</b>.</p>
 <ul>
   <li>Untick a part to hide it; tick it to show it again. A part that has nothing to show (no overdue invoice, nothing low in stock) stays out of the way either way.</li>
   <li>The up and down arrows move a part up or down the screen, for example the invoice list to the top.</li>

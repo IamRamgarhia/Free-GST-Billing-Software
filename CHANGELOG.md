@@ -9,10 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.10.88] - 2026-12-05
 
+### Added
+- **Accessibility switches:** High contrast, Bigger buttons and spacing,
+  Reduce motion, and Always show keyboard focus. Find them in the new gear menu
+  at the top right, or in Settings → Appearance. Invoices, PDFs and prints do
+  not change.
+
 ### Changed
+- **A cleaner top bar.** Every screen now shows only Search, Lock (when you
+  have a PIN), the screen's main button such as New Invoice, the bell and a
+  gear. The gear menu holds the screen's other buttons, the user guide,
+  keyboard shortcuts, phone pairing, Offline mode, Dark mode, All settings and
+  the Accessibility switches. Lock is on every screen now, not only the
+  Dashboard.
 - **Every button now has a tooltip that says what it does.** Rest the mouse on
   any button, or reach it with the Tab key, to see it. The tooltips have a new
   look that matches light and dark mode.
+- **Pair a phone or tablet window:** no more empty space under the QR code.
+  The code's time limit, Show a new QR code and the address now sit under the
+  code. The security code and pairing code are in their own boxes, and the
+  safety note runs across the bottom.
 
 ---
 

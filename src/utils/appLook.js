@@ -165,8 +165,42 @@ export function setCompact(on) {
   return !!on;
 }
 
+// v1.10.88 - Accessibility (Settings -> Appearance and the gear menu at the
+// top): four switches, each an attribute on <html> that index.css reads.
+// Invoices, PDFs and prints keep their own look.
+export const A11Y = [
+  { id: 'contrast', key: 'freegstbill_highContrast', attr: 'data-contrast', name: 'High contrast',
+    hint: 'Darker text and stronger borders, easier to read on a dim or bright screen.' },
+  { id: 'bigger', key: 'freegstbill_biggerTargets', attr: 'data-bigger', name: 'Bigger buttons and spacing',
+    hint: 'Larger buttons, boxes and list rows, easier to click or tap.' },
+  { id: 'motion', key: 'freegstbill_reduceMotion', attr: 'data-reduce-motion', name: 'Reduce motion',
+    hint: 'No sliding, fading or scrolling text.' },
+  { id: 'focus', key: 'freegstbill_showFocus', attr: 'data-show-focus', name: 'Always show keyboard focus',
+    hint: 'A thick outline on whatever the Tab key is on, and underlined links.' },
+];
+export const A11Y_EVENT = 'fgsb:a11y';
+const a11yItem = (id) => A11Y.find((a) => a.id === id);
+export const getA11y = (id) => read(a11yItem(id)?.key) === '1';
+export function applyA11y() {
+  if (typeof document === 'undefined') return;
+  for (const a of A11Y) {
+    if (getA11y(a.id)) document.documentElement.setAttribute(a.attr, '');
+    else document.documentElement.removeAttribute(a.attr);
+  }
+}
+// Remembered like the rest; the gear menu and Settings both listen for A11Y_EVENT.
+export function setA11y(id, on) {
+  const a = a11yItem(id);
+  if (!a) return false;
+  write(a.key, on ? '1' : '0');
+  applyA11y();
+  try { window.dispatchEvent(new CustomEvent(A11Y_EVENT)); } catch { /* no window */ }
+  return !!on;
+}
+
 export function applyAppLook() {
   applyAppColour();
   applyTextSize();
   applyCompact();
+  applyA11y();
 }

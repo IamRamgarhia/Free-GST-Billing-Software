@@ -541,7 +541,7 @@ body {
    button, then the app's own icons. The screen fills .page-bar-title and
    .page-bar-actions (components/PageHeader.jsx). When the line is too full
    the bar steps down (components/pageBarSlots.js): .fit-search-icon (the
-   search box becomes an icon), .fit-more (the page's icons go into a ⋯ menu),
+   search box becomes an icon), (v1.10.88: the page's icons are in the gear menu),
    .fit-wrap (the title's own controls take a second line), .fit-wrap-all
    (the whole bar wraps, the last resort). */
 .app-topbar > * { flex-shrink: 0; }
@@ -562,28 +562,10 @@ body {
 .topbar-search > svg, .topbar-search-kbd { flex-shrink: 0; }
 .fit-search-icon .topbar-search { width: 36px; padding: 0; justify-content: center; cursor: pointer; }
 .fit-search-icon .topbar-search-text, .fit-search-icon .topbar-search-kbd { display: none; }
-/* The page's icon buttons; the ⋯ button only when they are in its menu. */
-.page-bar-more { position: relative; display: flex; }
-.page-bar-more:has(> .page-bar-secondary:empty) { display: none; }
-.page-bar-secondary { display: flex; align-items: center; gap: 0.4rem; }
+/* The page's icon buttons (BarButton): words only inside the gear menu. */
 .page-bar-btn:disabled { opacity: 0.45; cursor: default; }
 a.page-bar-btn { text-decoration: none; }
-.page-bar-btn .pb-label, .page-bar-more-btn { display: none; }
-.fit-more .page-bar-more-btn { display: inline-flex; }
-.fit-more .page-bar-secondary {
-  display: none; position: absolute; top: calc(100% + 4px); right: 0; z-index: 950;
-  flex-direction: column; align-items: stretch; gap: 0; min-width: 210px; padding: 4px;
-  background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
-}
-[data-theme="dark"] .fit-more .page-bar-secondary { background: var(--bg-primary); }
-.fit-more .page-bar-secondary.is-open { display: flex; }
-.fit-more .page-bar-secondary .page-bar-btn {
-  width: 100%; height: auto; justify-content: flex-start; gap: 0.5rem; padding: 0.45rem 0.6rem;
-  border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-size: 0.84rem; text-align: left;
-}
-.fit-more .page-bar-secondary .page-bar-btn:hover:not(:disabled) { background: var(--bg-secondary); color: var(--text); }
-.fit-more .page-bar-secondary .pb-label { display: inline; }
+.page-bar-btn .pb-label { display: none; }
 .fit-wrap .page-bar-title { flex: 1 1 0; }
 .fit-wrap .page-bar-head, .fit-wrap .page-bar-field, .fit-wrap .card-period { flex-wrap: wrap; }
 .fit-wrap-all { flex-wrap: wrap; row-gap: 0.5rem; }
@@ -631,9 +613,9 @@ a.page-bar-btn { text-decoration: none; }
 .mobile-topbar .topbar-search-text,
 .mobile-topbar .topbar-search-kbd { display: none; }
 html:not([data-theme="dark"]) .mobile-topbar .topbar-search { background: rgba(15, 23, 42, 0.06); color: #0f172a; }
-.mobile-topbar .topbar-btn { flex-shrink: 0; border-color: transparent; background: rgba(255,255,255,0.08); color: inherit; }
+.mobile-topbar .topbar-btn:not(.page-bar-btn) { flex-shrink: 0; border-color: transparent; background: rgba(255,255,255,0.08); color: inherit; }
 /* v1.10.86 - a phone-wide bar has no room for the pairing button (Settings has it). */
-@media (max-width: 480px) { .mobile-topbar .topbar-phone { display: none; } }
+@media (max-width: 480px) { .mobile-topbar > .topbar-phone { display: none; } }
 
 .mobile-topbar,
 .sidebar-backdrop { display: none; }
@@ -643,7 +625,7 @@ html:not([data-theme="dark"]) .mobile-topbar .topbar-search { background: rgba(1
 @media (max-width: 768px) {
   .app-topbar { margin: 0 0 0.9rem; justify-content: flex-start; flex-wrap: wrap; row-gap: 0.5rem; column-gap: 0.6rem; }
   .app-topbar:not(:has(.page-title)) { display: none; }
-  .app-topbar > .topbar-search, .app-topbar > .topbar-global { display: none; }
+  .app-topbar > .topbar-search, .app-topbar > .topbar-global, .app-topbar > .page-bar-btn { display: none; }
   .app-topbar .page-bar-title, .app-topbar .page-bar-head { display: contents; }
   .app-topbar .page-title { order: 1; font-size: 1.2rem; white-space: normal; }
   .app-topbar .page-bar-actions { order: 2; margin-left: auto; }
@@ -4088,7 +4070,7 @@ html:not([data-theme="dark"]) .profile-switcher-item:hover { background: rgba(15
 html:not([data-theme="dark"]) .profile-switcher-manage { border-top-color: var(--border); color: #64748b; }
 html:not([data-theme="dark"]) .mobile-topbar { background: #ffffff; color: #0f172a; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12); }
 html:not([data-theme="dark"]) .mobile-topbar-btn,
-html:not([data-theme="dark"]) .mobile-topbar .topbar-btn { background: rgba(15, 23, 42, 0.06); color: #0f172a; }
+html:not([data-theme="dark"]) .mobile-topbar .topbar-btn:not(.page-bar-btn) { background: rgba(15, 23, 42, 0.06); color: #0f172a; }
 html:not([data-theme="dark"]) .mobile-topbar-btn .nav-dot { box-shadow: 0 0 0 2px #fff; } /* v1.10.86 */
 
 /* v1.10.77 (#84) - PIN lock screen (AppLock.jsx) */
@@ -4538,3 +4520,102 @@ html[data-compact] .client-card-header .client-avatar { width: 32px; height: 32p
 .app-tip[data-place="bottom"]::after { top: -5px; border-left: 1px solid var(--tip-border); border-top: 1px solid var(--tip-border); }
 @media (prefers-reduced-motion: reduce) { .app-tip, .app-tip.show { transition: none; transform: none; } }
 @media print { .app-tip { display: none !important; } }
+
+/* v1.10.88 - Accessibility switches (Settings -> Appearance, and the gear menu;
+   utils/appLook.js A11Y). Each is an attribute on <html>. The invoice sheet
+   keeps its own colours, so previews, PDFs and prints do not change. */
+/* High contrast: darker words, stronger lines (about 7:1 for body text). */
+html[data-contrast] {
+  --text: #000000; --text-primary: #000000; --text-secondary: #1f2937; --text-muted: #374151;
+  --border: #6b7280; --border-color: #6b7280; --card-bg: #ffffff; --bg: #e5e7eb; --bg-primary: #e5e7eb;
+}
+html[data-contrast][data-theme="dark"] {
+  --text: #ffffff; --text-primary: #ffffff; --text-secondary: #e2e8f0; --text-muted: #cbd5e1;
+  --border: #94a3b8; --border-color: #94a3b8; --card-bg: #0b1220; --bg: #000000; --bg-primary: #000000;
+}
+html[data-contrast] .invoice-preview-container { --text: #111827; --text-primary: #111827; --text-secondary: #6b7280; --text-muted: #9ca3af; --border: rgba(229,231,235,0.8); --border-color: #e2e8f0; }
+html[data-contrast] .form-input, html[data-contrast] .search-input, html[data-contrast] .filter-select,
+html[data-contrast] .filter-date, html[data-contrast] .btn-secondary { border-color: var(--border-color) !important; }
+html[data-contrast] .data-table th { color: var(--text) !important; }
+html[data-contrast] .data-table td { border-bottom-color: var(--border-color) !important; }
+html[data-contrast] .glass-panel, html[data-contrast] .card, html[data-contrast] .stat-card { border: 1px solid var(--border-color); }
+html[data-contrast] .btn-primary { background: var(--primary-darker); }
+html[data-contrast][data-theme="dark"] .btn-primary { background: var(--primary); color: #000; }
+html[data-contrast] .main-content a:not(.btn):not(.icon-btn):not(.topbar-btn) { text-decoration: underline; }
+
+/* Bigger buttons and spacing: 44px targets, roomier rows and boxes. */
+html[data-bigger] .btn { min-height: 44px; padding: 0.7rem 1.4rem; font-size: 0.95rem; }
+html[data-bigger] .topbar-btn { width: 44px; height: 44px; }
+html[data-bigger] .icon-btn { width: 38px; height: 38px; }
+html[data-bigger] .form-input, html[data-bigger] .search-input, html[data-bigger] .filter-select,
+html[data-bigger] .filter-date { min-height: 44px; font-size: 0.95rem; }
+html[data-bigger] .data-table td { padding-top: 0.8rem; padding-bottom: 0.8rem; }
+html[data-bigger] .nav-btn { min-height: 44px; }
+html[data-bigger] input[type="checkbox"], html[data-bigger] input[type="radio"] { width: 20px; height: 20px; }
+html[data-bigger] .app-tip { font-size: 0.9rem; }
+
+/* Reduce motion: no slides, fades or scrolling text, whatever Windows says. */
+html[data-reduce-motion] *, html[data-reduce-motion] *::before, html[data-reduce-motion] *::after {
+  animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important;
+}
+html[data-reduce-motion] .is-scrolling > .low-stock-ticker-track { animation: none !important; }
+html[data-reduce-motion] .low-stock-ticker-window { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+html[data-reduce-motion] .low-stock-ticker-track > [aria-hidden="true"] { display: none; }
+
+/* Always show keyboard focus: a thick ring the Tab key cannot lose, and
+   underlined links. */
+html[data-show-focus] :focus-visible { outline: 3px solid var(--primary) !important; outline-offset: 2px !important; box-shadow: 0 0 0 6px rgba(var(--primary-rgb), 0.25) !important; }
+html[data-show-focus] .form-input:focus, html[data-show-focus] select:focus, html[data-show-focus] textarea:focus { outline: 3px solid var(--primary) !important; outline-offset: 1px; }
+html[data-show-focus] .main-content a:not(.btn):not(.icon-btn):not(.topbar-btn) { text-decoration: underline; }
+
+/* v1.10.88 - the gear menu at the top right (components/GearMenu.jsx): the
+   screen's other buttons, the app's buttons, then Accessibility. */
+.gear-menu { position: relative; display: flex; }
+.gear-panel {
+  display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 950;
+  flex-direction: column; min-width: 250px; max-height: calc(100vh / var(--ui-zoom, 1) - 90px); overflow-y: auto;
+  padding: 4px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18); text-align: left;
+}
+[data-theme="dark"] .gear-panel { background: var(--bg-secondary); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); }
+.gear-panel.is-open { display: flex; }
+.gear-panel > div { display: flex; flex-direction: column; }
+.gear-panel > div:empty { display: none; }
+.gear-panel > div:not(:empty) ~ div { border-top: 1px solid var(--border-color); margin-top: 4px; padding-top: 4px; }
+.gear-panel .page-bar-btn {
+  width: 100%; height: auto; min-height: 34px; justify-content: flex-start; gap: 0.6rem; padding: 0.45rem 0.65rem;
+  border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-size: 0.86rem; text-align: left;
+}
+.gear-panel .page-bar-btn > svg { color: var(--text-secondary); flex-shrink: 0; }
+.gear-panel .page-bar-btn:hover:not(:disabled) { background: var(--bg-tertiary); color: var(--text); }
+.gear-panel .pb-label { display: inline; }
+.gear-head { font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); padding: 0.35rem 0.65rem 0.2rem; }
+.gear-tick {
+  width: 16px; height: 16px; margin: 1px; flex-shrink: 0; border: 1.5px solid var(--border-color); border-radius: 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.gear-tick.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+html[data-bigger] .gear-panel .page-bar-btn { width: 100%; height: auto; min-height: 44px; font-size: 0.95rem; }
+@media (max-width: 768px) { .gear-panel { position: fixed; top: 56px; right: 8px; max-height: calc(100vh / var(--ui-zoom, 1) - 70px); } }
+
+/* v1.10.88 - the pairing window (PhoneAccessSettings.jsx PairPanel): the QR
+   code with its expiry, refresh and address in one column, the steps and the
+   two codes beside it, the safety note across the foot. One column on a phone. */
+.phone-pair { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 1rem 1.5rem; align-items: start; font-size: 0.88rem; }
+.phone-pair-qr { display: flex; flex-direction: column; align-items: stretch; gap: 0.6rem; text-align: center; }
+.phone-pair-qrbox { background: #fff; padding: 8px; border-radius: 10px; line-height: 0; border: 1px solid var(--border-color); align-self: center; }
+.phone-pair-expiry { margin: 0; font-size: 0.8rem; color: var(--text-secondary); }
+.phone-pair-addr { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.78rem; color: var(--text-secondary); text-align: left; }
+.phone-pair-addr .form-input { padding-top: 0.4rem; padding-bottom: 0.4rem; font-size: 0.85rem; }
+.phone-pair-steps { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
+.phone-pair-steps ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.55rem; line-height: 1.5; }
+.phone-pair-alt { display: block; margin-top: 0.3rem; font-size: 0.8rem; color: var(--text-secondary); }
+.phone-pair-codes { margin: 0; display: grid; gap: 0.4rem; }
+.phone-pair-codes > div { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; padding: 0.45rem 0.7rem; border-radius: 8px; background: var(--bg-secondary); border: 1px solid var(--border-color); }
+.phone-pair-qr .btn { font-size: 0.82rem; padding: 0.4rem 0.8rem; }
+.phone-pair-codes dt { font-size: 0.78rem; color: var(--text-secondary); }
+.phone-pair-codes dd { margin: 0; font-size: 0.92rem; font-weight: 700; letter-spacing: 0.03em; white-space: nowrap; color: var(--text); }
+.phone-pair-note { grid-column: 1 / -1; margin: 0; padding: 0.6rem 0.8rem; border-radius: 8px; font-size: 0.8rem; line-height: 1.5;
+  background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text); }
+@media (max-width: 560px) { .phone-pair { grid-template-columns: 1fr; } .phone-pair-qr { max-width: 260px; justify-self: center; } }

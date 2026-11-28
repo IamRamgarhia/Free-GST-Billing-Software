@@ -53,7 +53,8 @@ import PhonePairButton from './components/PhonePairButton';
 import { isOfflineMode } from './utils/offlineMode';
 import { startView } from './utils/listPrefs';
 import HelpButton from './components/HelpButton';
-import ActionsMenu from './components/ActionsMenu';
+import GearMenu from './components/GearMenu';
+import LockButton from './components/LockButton';
 import { lockNow } from './utils/appLock';
 import { PageBarSlots, fitPageBar } from './components/pageBarSlots';
 
@@ -691,7 +692,8 @@ function App() {
   // (search icon, then a ⋯ menu, then a second line) only when it must.
   const [barTitleEl, setBarTitleEl] = useState(null);
   const [barActionsEl, setBarActionsEl] = useState(null);
-  const barSlots = useMemo(() => (barTitleEl && barActionsEl ? { title: barTitleEl, actions: barActionsEl } : null), [barTitleEl, barActionsEl]);
+  const [barMenuEl, setBarMenuEl] = useState(null);
+  const barSlots = useMemo(() => (barTitleEl && barActionsEl ? { title: barTitleEl, actions: barActionsEl, menu: barMenuEl } : null), [barTitleEl, barActionsEl, barMenuEl]);
   const barRef = useRef(null);
   useEffect(() => {
     const bar = barRef.current;
@@ -701,41 +703,63 @@ function App() {
     for (const el of bar.children) ro.observe(el); // the title and buttons change with the screen
     return () => ro.disconnect();
   }, [barTitleEl, barActionsEl]);
-  const topActions = topIds.map(id => ({
-    // v1.10.86 - Help (?) is a small menu: the user guide and the keyboard shortcuts.
-    guide: (
-      <ActionsMenu key={id} label="Help" icon={HelpCircle} iconSize={18} className="topbar-btn" items={[
-        { label: 'User guide (opens in your browser)', icon: BookOpen, onClick: openDocs },
-        { label: 'Keyboard shortcuts (Ctrl+/)', icon: Command, onClick: () => setShowShortcutsHelp(true) },
-      ]} />
-    ),
+  // v1.10.88 - the bar keeps Search, Lock, the screen's main button and the
+  // bell; the rest of these are rows in the gear menu (components/GearMenu.jsx).
+  const bellButton = topIds.includes('notifications') && (
     /* Opens the list of overdue / due-soon invoices, GST filing deadlines and
        low-stock items, each a click away from the page that fixes it. */
-    notifications: (
-      <button key={id} type="button" className="topbar-btn" onClick={() => setShowNotifs(s => !s)}
-        title="Notifications" aria-label={notifTotal > 0 ? `Notifications: ${notifTotal}` : 'Notifications'}>
-        <Bell size={18} />
-        {notifTotal > 0 && <span className="topbar-badge">{notifTotal > 99 ? '99+' : notifTotal}</span>}
-      </button>
-    ),
+    <button type="button" className="topbar-btn" onClick={() => setShowNotifs(s => !s)}
+      title={notifTotal > 0 ? `Notifications: ${notifTotal} things need you` : 'Notifications: nothing needs you now'}
+      aria-label={notifTotal > 0 ? `Notifications: ${notifTotal}` : 'Notifications'}>
+      <Bell size={18} />
+      {notifTotal > 0 && <span className="topbar-badge">{notifTotal > 99 ? '99+' : notifTotal}</span>}
+    </button>
+  );
+  const row = 'topbar-btn page-bar-btn';
+  const gearRows = topIds.map(id => ({
+    guide: [
+      <button key="guide" type="button" className={row} onClick={openDocs} title="Open the user guide in your browser">
+        <BookOpen size={18} aria-hidden="true" /><span className="pb-label">User guide</span>
+      </button>,
+      <button key="keys" type="button" className={row} onClick={() => setShowShortcutsHelp(true)} title="See all keyboard shortcuts (Ctrl+/)">
+        <Command size={18} aria-hidden="true" /><span className="pb-label">Keyboard shortcuts</span>
+      </button>,
+    ],
     /* v1.10.86 - the pairing QR code, or why it cannot be shown yet. */
-    phone: <PhonePairButton key={id} className="topbar-btn topbar-phone" onOpenSettings={() => {
+    phone: <PhonePairButton key={id} className={`${row} topbar-phone`} onOpenSettings={() => {
       try { sessionStorage.setItem('gst_settingsTab', 'section-phone'); } catch { /* storage blocked */ }
       setCurrentView('settings');
       setTimeout(() => window.dispatchEvent(new CustomEvent('fgsb:settings-open', { detail: 'section-phone' })), 80);
     }} />,
     /* v1.10.83 - Offline mode on / off, and what it changes. */
-    offline: <OfflineModeButton key={id} className="topbar-btn" onOpenSettings={() => {
+    offline: <OfflineModeButton key={id} className={row} onOpenSettings={() => {
       try { sessionStorage.setItem('gst_settingsTab', 'section-privacy'); } catch { /* storage blocked */ }
       setCurrentView('settings');
     }} />,
     darkMode: (
-      <button key={id} type="button" className="topbar-btn" onClick={() => setDarkMode(d => !d)}
+      <button key={id} type="button" className={row} onClick={() => setDarkMode(d => !d)}
         title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'} aria-label={darkMode ? 'Light mode' : 'Dark mode'}>
-        {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+        {darkMode ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+        <span className="pb-label">{darkMode ? 'Light mode' : 'Dark mode'}</span>
       </button>
     ),
-  })[id]);
+  })[id]).flat().filter(Boolean);
+  const [isPhone, setIsPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)');
+    const on = () => setIsPhone(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  // One gear: in the phone top bar on a phone, at the end of this bar on a PC.
+  const gear = (
+    <GearMenu slotRef={setBarMenuEl}>
+      {gearRows}
+      <button type="button" className={row} onClick={() => setCurrentView('settings')} title="Open all the settings">
+        <Settings size={18} aria-hidden="true" /><span className="pb-label">All settings</span>
+      </button>
+    </GearMenu>
+  );
 
   // Global keyboard shortcuts. Lives down here for the same TDZ reason —
   // the handler closes over `handleNewInvoice` which is declared above only.
@@ -915,7 +939,9 @@ function App() {
         <span className="mobile-topbar-title">GST Billing</span>
         <span className="mobile-topbar-business">{profile?.businessName || ''}</span>
         {searchBox}
-        {topActions}
+        <LockButton />
+        {bellButton}
+        {isPhone && gear}
       </div>
       {navOpen && <div className="sidebar-backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" />}
       <div className={`sidebar${navOpen ? ' sidebar-open' : ''}`} onClick={closeNavAfterPick}>
@@ -1072,8 +1098,9 @@ function App() {
           {/* v1.10.87 (maintainer) - the promise, just before Search. */}
           <span className="topbar-free topbar-free-bar" title="Free forever: no paid version, no locked features, no ads, no tracking. Works on this computer, even offline.">Free forever</span>
           {searchBox}
+          <LockButton />
           <div className="page-bar-actions" ref={setBarActionsEl} />
-          <div className="topbar-global">{topActions}</div>
+          <div className="topbar-global">{bellButton}{!isPhone && gear}</div>
         </div>
         <PageBarSlots.Provider value={barSlots}>
         {/* v1.10.83 - a screen that throws shows "ran into a problem" here

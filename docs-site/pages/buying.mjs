@@ -15,7 +15,7 @@ export default [
 <section id="purchase-list">
 <h2>The purchase list</h2>
 <p>Open <b>Purchases</b> from the menu. The screen is called <b>Purchases</b>, like the menu item. Then buttons sit under the title: ${ui('Purchase bills')} (the list on this page), ${ui('Purchase orders')} (when turned on), ${ui('Returns')} and ${ui('Suppliers')} (see <a href="#suppliers">Saved suppliers</a>).</p>
-<p>The buttons at the top right. Small buttons show only an icon: point at one to see its name. In a narrow window, and on a phone, they are in the ${ui('⋯')} button instead, with their names.</p>
+<p>The screen's buttons. ${ui('Add Purchase Bill')} is at the top right; the others are at the top of the <a href="shortcuts.html#gear-menu">gear menu</a>, with their names.</p>
 <div class="table-wrap"><table>
   <tr><th>Button</th><th>What it does</th></tr>
   <tr><td>${ui('Import from image (OCR)')}</td><td>Reads a photo of a supplier's bill and fills the form for you. See <a href="#ocr">Reading a bill from a photo</a>.</td></tr>

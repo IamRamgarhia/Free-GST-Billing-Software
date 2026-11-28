@@ -4,6 +4,7 @@
 // no PIN it says so, with a button to that card. On a paired phone the PC's
 // phone settings are refused (403), so there is no button there.
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Smartphone } from 'lucide-react';
 import HelpButton from './HelpButton';
 import { toast } from './Toast';
@@ -39,11 +40,12 @@ export default function PhonePairButton({ className, onOpenSettings }) {
     <>
       <button type="button" className={className} onClick={open}
         title="Pair a phone or tablet: show the QR code" aria-label="Use on a phone or tablet">
-        <Smartphone size={18} />
+        <Smartphone size={18} aria-hidden="true" /><span className="pb-label">Pair a phone or tablet</span>
       </button>
-      {shown && (
+      {/* v1.10.88 - on <body>: the button sits in the gear menu, which hides when it closes. */}
+      {shown && createPortal(
         <div className="modal-overlay" onClick={close}>
-          <div className="modal-content" role="dialog" aria-labelledby="phone-pair-title" style={{ maxWidth: shown.pair ? '640px' : '460px' }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-content" role="dialog" aria-labelledby="phone-pair-title" style={{ maxWidth: shown.pair ? '720px' : '460px' }} onClick={(e) => e.stopPropagation()}>
             <h3 id="phone-pair-title" className="section-title" style={{ margin: '0 0 0.75rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
               <Smartphone size={20} /> Pair a phone or tablet
               <HelpButton title="Use on a phone or tablet" doc="phone" size={16} />
@@ -56,7 +58,8 @@ export default function PhonePairButton({ className, onOpenSettings }) {
               <button type="button" className="btn btn-secondary" onClick={close} title="Close this window">Close</button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

@@ -3,6 +3,7 @@
 // Same switch as Settings → Privacy & internet; what it stops must match
 // src/utils/offlineMode.js and docs-site/pages/security.mjs#offline-mode.
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Wifi, WifiOff, Check } from 'lucide-react';
 import HelpButton from './HelpButton';
 import { useOfflineMode } from '../utils/offlineMode';
@@ -26,9 +27,11 @@ export default function OfflineModeButton({ className, onOpenSettings }) {
       <button type="button" className={className} onClick={() => setOpen(true)}
         title={`${label}: click to see or change it`} aria-label={label}
         style={on ? { color: '#d97706' } : undefined}>
-        {on ? <WifiOff size={18} /> : <Wifi size={18} />}
+        {on ? <WifiOff size={18} aria-hidden="true" /> : <Wifi size={18} aria-hidden="true" />}
+        <span className="pb-label">{on ? 'Offline mode: on' : 'Offline mode: off'}</span>
       </button>
-      {open && (
+      {/* v1.10.88 - on <body>: the button sits in the gear menu, which hides when it closes. */}
+      {open && createPortal(
         <div className="modal-overlay" onClick={() => setOpen(false)}>
           <div className="modal-content" role="dialog" aria-labelledby="offline-title" style={{ maxWidth: '480px' }} onClick={(e) => e.stopPropagation()}>
             <h3 id="offline-title" className="section-title" style={{ margin: '0 0 0.4rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
@@ -65,7 +68,8 @@ export default function OfflineModeButton({ className, onOpenSettings }) {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

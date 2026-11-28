@@ -22,9 +22,21 @@ export default [
 </ul>
 <p>At the end of the Dashboard, below the invoices, a small line shows the app's version, a link to DiceCodes and <a href="#support">Support</a>. It is never printed.</p>
 <p>The button beside the app name (an arrow pointing left) collapses the menu to a slim strip of icons and gives the page more room. It stays collapsed until you open it again: click the same button (now an arrow pointing right) or press <kbd>Ctrl</kbd> + <kbd>B</kbd>. Point at an icon to see its name. In the strip every item is shown, with a thin line between the groups. On a PC, <b>Free forever</b> sits in the top bar, just before Search.</p>
-<p><b>At the top of every screen</b> is one line. On the left is the screen's name with its ${ui('?')} (point at it for a line about the screen; click it for this guide), a count such as <b>12 invoices</b>, and the screen's own choices (the Dashboard's <b>Totals for</b>, the year on Income Tax). On the right are the <b>Search…</b> box, which opens <a href="#command-palette">Quick search</a>, then the screen's buttons: its main button keeps its words (${ui('New Invoice')}, ${ui('Add Product')}, ${ui('Add Purchase Bill')}), the others are small icons (point at one to see its name). In a narrower window the search box becomes a magnifying glass, and then the small icons move into a ${ui('⋯')} button, where they have their names. <b>At the far right</b> are the app's own small buttons: <b>?</b> has <b>User guide (opens in your browser)</b>, which opens this guide (it needs internet), and <b>Keyboard shortcuts (Ctrl+/)</b>; the 🔔 bell opens <a href="#notifications">Notifications</a>, the Wi-Fi button turns <a href="security.html#offline-mode">Offline mode</a> on or off and shows what it changes (it turns orange, with a line through it, while Offline mode is on), the moon or sun switches <a href="#dark-mode">dark mode</a>. To lock the app, use <b>Lock</b> on the Dashboard (when a <a href="settings.html#lock">PIN</a> is set). On a phone they sit in the bar at the top, beside the ☰ menu button, with a magnifying glass for the search; under that bar is the screen's name with its main button and ${ui('⋯')}. You can hide or reorder them in <a href="settings.html#features-menu">Settings → Features</a>.</p>
+<p><b>At the top of every screen</b> is one line. On the left is the screen's name with its ${ui('?')} (point at it for a line about the screen; click it for this guide), a count such as <b>12 invoices</b>, and the screen's own choices (the Dashboard's <b>Totals for</b>, the year on Income Tax). On the right are the <b>Search…</b> box, which opens <a href="#command-palette">Quick search</a> (<kbd>Ctrl</kbd> + <kbd>K</kbd>), then ${ui('Lock')}, which locks the app at once (only when a <a href="settings.html#lock">PIN</a> is set; or press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd>), the screen's main button (${ui('New Invoice')}, ${ui('Add Product')}, ${ui('Add Purchase Bill')}), the 🔔 bell, which opens <a href="#notifications">Notifications</a>, and the gear. In a narrower window the search box becomes a magnifying glass. On a phone the bar at the top has the ☰ menu button, the app name, your business, the search, Lock, the bell and the gear; under it is the screen's name with its main button.</p>
+<p>Every button shows what it does when you rest the mouse on it or move to it with the <kbd>Tab</kbd> key.</p>
 <p>On a narrow screen, the sidebar folds away behind the ☰ menu button.</p>
-<figure class="narrow"><img src="assets/img/dashboard-phone.png" alt="The Dashboard on a phone: the ☰ menu button, app name, business name and the ?, bell, Wi-Fi and moon buttons in the bar at the top, then the Dashboard buttons, the overdue banner, the Totals for box and the total cards one under another." loading="lazy"><figcaption>The Dashboard at phone width.</figcaption></figure>
+<figure class="narrow"><img src="assets/img/dashboard-phone.png" alt="The Dashboard on a phone: the ☰ menu button, app name and business name in the bar at the top, then the overdue banner, the Totals for box and the total cards one under another." loading="lazy"><figcaption>The Dashboard at phone width.</figcaption></figure>
+</section>
+
+<section id="gear-menu">
+<h3>The gear menu</h3>
+<p>Click the gear (it says <b>More</b> when you point at it) for the rest of the buttons, with their names. From top to bottom:</p>
+<ul>
+  <li><b>This screen's other buttons</b>, for example ${ui('Customise Dashboard')}, ${ui('Import / export CSV')} and ${ui('Import IRN')} on the Dashboard, ${ui('Import CSV')} and ${ui('Bulk edit')} on Products, ${ui('GST Portal')} on GST Returns.</li>
+  <li><b>The app's buttons</b>: ${ui('User guide')} (opens this guide in your browser; it needs internet), ${ui('Keyboard shortcuts')} (see <a href="#keyboard">Keyboard shortcuts</a>), ${ui('Pair a phone or tablet')} (see <a href="phone.html">Use on a phone or tablet</a>), ${ui('Offline mode: on')} or ${ui('Offline mode: off')} (see <a href="security.html#offline-mode">Offline mode</a>), ${ui('Dark mode')} or ${ui('Light mode')} (see <a href="#dark-mode">Dark mode</a>) and ${ui('All settings')}.</li>
+  <li><b>Accessibility</b>: four tick switches, ${ui('High contrast')}, ${ui('Bigger buttons and spacing')}, ${ui('Reduce motion')} and ${ui('Always show keyboard focus')}. Ticking one keeps the menu open, so you can tick several. They are also in <a href="settings.html#appearance">Settings → Appearance</a>. Invoices, PDFs and prints never change with them.</li>
+</ul>
+<p><kbd>Esc</kbd> or a click elsewhere closes the menu. You can hide the bell and the app's buttons, or change their order, in <a href="settings.html#features-menu">Settings → Features</a>.</p>
 </section>
 
 <section id="menu-dots">
@@ -124,7 +136,7 @@ export default [
 
 <section id="keyboard">
 <h2>Keyboard shortcuts</h2>
-<p>The list is also in the app: click the ${ui('?')} button at the top right and pick <b>Keyboard shortcuts (Ctrl+/)</b>. The same button's <b>User guide (opens in your browser)</b> opens this guide.</p>
+<p>The list is also in the app: click the gear at the top right of any screen and pick ${ui('Keyboard shortcuts')}, or press <kbd>Ctrl</kbd> + <kbd>/</kbd>. ${ui('User guide')} in the same menu opens this guide.</p>
 <table>
   <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>Quick search (the <b>Search…</b> box)</td></tr>
   <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd></td><td>New invoice (when you are not typing in a box)</td></tr>
@@ -144,8 +156,8 @@ export default [
 
 <section id="dark-mode">
 <h2>Dark mode</h2>
-<p>The moon button at the top right of every screen switches the app to dark colours, and the sun button switches back. Invoices and PDFs always print in their normal colours. The app's own colour, the text size and compact lists are in <a href="settings.html#appearance">Settings, Appearance</a>.</p>
-<figure><img src="assets/img/dashboard-dark.png" alt="The Dashboard in dark mode: dark sidebar and cards, with the sun button at the top right to switch back." loading="lazy"><figcaption>The Dashboard in dark mode. The sun button at the top right switches back.</figcaption></figure>
+<p>${ui('Dark mode')} in the <a href="#gear-menu">gear menu</a> at the top right of every screen switches the app to dark colours, and ${ui('Light mode')} in the same place switches back. Invoices and PDFs always print in their normal colours. The app's own colour, the text size, compact lists and the Accessibility switches are in <a href="settings.html#appearance">Settings, Appearance</a>.</p>
+<figure><img src="assets/img/dashboard-dark.png" alt="The Dashboard in dark mode: dark sidebar and cards." loading="lazy"><figcaption>The Dashboard in dark mode.</figcaption></figure>
 </section>
 
 <section id="install-as-app">

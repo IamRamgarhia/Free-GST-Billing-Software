@@ -2,12 +2,13 @@
 // (utils/appLook.js). They change only the app's screens on this computer;
 // invoices, PDFs and prints keep Print & PDF's own colour, font scale and
 // row density. Each choice applies and is remembered at once (no Save).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, RotateCcw, Moon } from 'lucide-react';
 import HelpButton from './HelpButton';
 import {
   APP_COLOURS, DEFAULT_COLOUR, getAppColour, setAppColour,
   TEXT_SIZES, getTextSize, setTextSize, getCompact, setCompact,
+  A11Y, A11Y_EVENT, getA11y, setA11y,
 } from '../utils/appLook';
 import { getMenuDots, setMenuDots } from '../store';
 
@@ -16,6 +17,14 @@ export default function AppearanceSettings() {
   const [size, setSize] = useState(getTextSize);
   const [compact, setCompactState] = useState(getCompact);
   const [dots, setDots] = useState(getMenuDots);
+  const readA11y = () => Object.fromEntries(A11Y.map((a) => [a.id, getA11y(a.id)]));
+  const [a11y, setA11yState] = useState(readA11y);
+  // The gear menu at the top switches these too.
+  useEffect(() => {
+    const sync = () => setA11yState(readA11y());
+    window.addEventListener(A11Y_EVENT, sync);
+    return () => window.removeEventListener(A11Y_EVENT, sync);
+  }, []);
   const preset = APP_COLOURS.some((c) => c.hex === colour);
   const changed = colour !== DEFAULT_COLOUR || size !== 'md' || compact;
 
@@ -94,10 +103,28 @@ export default function AppearanceSettings() {
         <div className="look-row-label">
           <b>Dark mode</b>
           <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-            The <Moon size={14} aria-label="moon" /> button at the top right of every screen switches it on and off.
+            In the gear menu at the top right of every screen (<Moon size={14} aria-label="moon" /> Dark mode).
           </span>
         </div>
       </div>
+
+      {/* v1.10.88 - Accessibility: also in the gear menu at the top of every screen. */}
+      <h3 className="section-title" id="look-a11y" style={{ marginTop: '1.5rem' }}>Accessibility</h3>
+      <p className="page-subtitle" style={{ margin: '0 0 0.5rem', maxWidth: '72ch' }}>
+        Also in the gear menu at the top right of every screen. Your invoices, PDFs and prints do not change.
+      </p>
+      {A11Y.map((a) => (
+        <div className="look-row" key={a.id}>
+          <label className="look-row-label" style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', cursor: 'pointer' }}>
+            <input type="checkbox" checked={a11y[a.id]} onChange={(e) => setA11y(a.id, e.target.checked)}
+              style={{ marginTop: 3, width: 18, height: 18, flexShrink: 0 }} />
+            <span style={{ margin: 0 }}>
+              <b style={{ color: 'var(--text)', fontSize: '0.92rem' }}>{a.name}</b>
+              <span>{a.hint}</span>
+            </span>
+          </label>
+        </div>
+      ))}
 
       {changed && (
         <div className="look-row">

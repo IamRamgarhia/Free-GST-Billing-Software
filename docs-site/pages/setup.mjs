@@ -22,7 +22,7 @@ export default [
 </table></div>
 <p>Click a tab to show it; the tab you are on is filled in blue. On a phone or a small screen the buttons wrap onto two lines; nothing is hidden. Searching with ${ui('Ctrl + K')} for a setting (for example "Google Drive") opens its tab at that card.</p>
 <p>The app remembers the tab you had open until you close the browser tab, so coming back to Settings opens the same tab.</p>
-<p><b>The ? buttons.</b> The ${ui('?')} at the top right of Settings opens the help for the tab you are on. Every card inside a tab also has its own small ${ui('?')} next to its title, which opens the help for just that card, here or on the <a href="print-settings.html">Print and PDF</a> and <a href="backup.html">Backups</a> pages. They open in your web browser and need internet.</p>
+<p><b>The ? buttons.</b> The ${ui('?')} beside the Settings title opens the help for the tab you are on. Every card inside a tab also has its own small ${ui('?')} next to its title, which opens the help for just that card, here or on the <a href="print-settings.html">Print and PDF</a> and <a href="backup.html">Backups</a> pages. They open in your web browser and need internet.</p>
 <h3>The Save all changes bar</h3>
 <p>One bar is fixed to the bottom of the screen on every tab. It shows one of two things:</p>
 <ul>
@@ -379,7 +379,7 @@ export default [
   <li><strong>Save</strong>Click ${ui('Save all changes')} at the bottom. Only then does the menu change. ${ui('Discard')} undoes your ticks.</li>
 </ol>
 <p>Unticked things disappear from the menu and the screens. <b>Nothing is deleted</b>: your data is kept, and ticking it again brings it all back. Each switch has a line saying what it does.</p>
-<figure><img src="assets/img/settings-features.png" alt="Settings, Features tab: tick boxes for the top of the menu, the bottom of the menu and the buttons at the top right, each with arrows to change the order." loading="lazy"><figcaption>The Features tab. Tick what you want in the menu, and use the arrows to change its order.</figcaption></figure>
+<figure><img src="assets/img/settings-features.png" alt="Settings, Features tab: tick boxes for the top of the menu, the bottom of the menu and the The bell and the gear menu (top right) (the bell and the gear menu), each with arrows to change the order." loading="lazy"><figcaption>The Features tab. Tick what you want in the menu, and use the arrows to change its order.</figcaption></figure>
 <p>${ui('Reset to my business type')}, at the top right, sets every switch back to what your <a href="#business-type">business type</a> gives; save to apply it. Before a business type is chosen, the button is ${ui('Reset to default')}.</p>
 <p><b>Start with "Cash Sale"</b> (off to start) makes every new invoice start with the customer <b>Cash Sale</b>, for walk-in counter sales; type or pick a name to bill someone else. It is not added to your Clients.</p>
 <p>When <b>Cost centres</b> is on, a <b>Cost centres</b> card appears under Features on this tab, to add your branches, sites or projects: see <a href="reports.html#cost-centres">Cost centres</a>.</p>
@@ -393,7 +393,7 @@ export default [
 
 <section id="features-menu">
 <h3>Menu: show, hide and reorder</h3>
-<p>The <b>Menu</b> part lists every item of the sidebar in two boxes, <b>Top of the menu</b> (in its groups: Sales, Stock &amp; buying, Money &amp; reports) and <b>Bottom of the menu</b>, in the order they appear, and a third box, <b>Buttons at the top right</b>, for the User Guide, Notifications, Pair a phone, Offline mode and Dark mode buttons.</p>
+<p>The <b>Menu</b> part lists every item of the sidebar in two boxes, <b>Top of the menu</b> (in its groups: Sales, Stock &amp; buying, Money &amp; reports) and <b>Bottom of the menu</b>, in the order they appear, and a third box, <b>The bell and the gear menu (top right)</b>: <b>Notifications</b> is the 🔔 bell, and <b>User guide</b> (User guide and Keyboard shortcuts), <b>Pair a phone</b>, <b>Offline mode</b> and <b>Dark mode</b> are rows in the <a href="shortcuts.html#gear-menu">gear menu</a>. The gear itself, with <b>All settings</b> and Accessibility, is always there.</p>
 <ul>
   <li>The tick box shows or hides the item.</li>
   <li>The ${ui('▲')} and ${ui('▼')} arrows on the left move the item up or down. In the top box an item at the top or bottom of a group moves on into the next group, and the arrows beside a group's name move the whole group. ${ui('Reset menu')}, shown once you have moved something, puts back the usual groups and order.</li>
@@ -549,7 +549,7 @@ export default [
 </section>
 
 <section id="appearance">
-<h2>Appearance: App colour, Text size, Compact lists</h2>
+<h2>Appearance: App colour, Text size, Compact lists, Accessibility</h2>
 <p>The ${ui('Appearance')} tab. How the app's screens look on this computer. Each choice changes the screen at once and is remembered; there is nothing to save. Your invoices, PDFs and prints never change: their colour, font size and row height are in <a href="print-settings.html">Print and PDF</a>.</p>
 <div class="table-wrap"><table>
   <tr><th>Setting</th><th>What it does</th></tr>
@@ -557,7 +557,15 @@ export default [
   <tr><td>${ui('Text size')}</td><td>${ui('Smaller')}, ${ui('Normal')}, ${ui('Larger')} or ${ui('Largest')}. Everything on the screens grows or shrinks together: the menu, lists, forms, buttons and windows. The invoice preview keeps the size the invoice will print at.</td></tr>
   <tr><td>${ui('Compact lists')}</td><td>Shorter rows in the Invoices, Purchases, Expenses and Products lists (and the reports), and smaller client cards, so more fit on the screen without scrolling.</td></tr>
   <tr><td>${ui('Red dots in the menu')}</td><td>On to start. A red dot on a menu item when something there needs you: overdue invoices, low stock, a GST return due, a recurring invoice, an update, or a screen with something new. See <a href="shortcuts.html#menu-dots">Red dots in the menu</a>. Untick it to hide the dots; the 🔔 bell keeps working.</td></tr>
-  <tr><td>Dark mode</td><td>The moon button at the top right of every screen. See <a href="shortcuts.html#dark-mode">Dark mode</a>.</td></tr>
+  <tr><td>Dark mode</td><td>${ui('Dark mode')} in the gear menu at the top right of every screen. See <a href="shortcuts.html#dark-mode">Dark mode</a>.</td></tr>
+</table></div>
+<p><b>Accessibility</b>: four tick switches. They are also in the <a href="shortcuts.html#gear-menu">gear menu</a> at the top right of every screen, and ticking one there or here changes both. Your invoices, PDFs and prints do not change.</p>
+<div class="table-wrap"><table>
+  <tr><th>Switch</th><th>What it does</th></tr>
+  <tr><td>${ui('High contrast')}</td><td>Darker text and stronger borders, easier to read on a dim or bright screen.</td></tr>
+  <tr><td>${ui('Bigger buttons and spacing')}</td><td>Larger buttons, boxes and list rows, easier to click or tap.</td></tr>
+  <tr><td>${ui('Reduce motion')}</td><td>No sliding, fading or scrolling text.</td></tr>
+  <tr><td>${ui('Always show keyboard focus')}</td><td>A thick outline on whatever the <kbd>Tab</kbd> key is on, and underlined links.</td></tr>
 </table></div>
 <p>${ui('Back to the default look')} (shown once something was changed) puts back blue, Normal and the usual row height.</p>
 <p>These are kept for this browser, and a copy goes in the app's data folder, so they come back if the browser clears its data or you move to the Windows Setup's window. A phone or tablet starts with the computer's choices and can change its own.</p>

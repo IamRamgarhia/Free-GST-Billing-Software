@@ -12,7 +12,6 @@ import { openWhatsAppShare, invoiceShareMessage, sendPdfOnWhatsApp } from '../ut
 // v1.10.86 - the single-invoice PDF moved to utils/billPdf.js (Clients uses it too).
 import { addCanvasAsA4Pages, safeBreaks, billPdfBlob, billPdfName } from '../utils/billPdf';
 import PageHeader, { BarButton } from './PageHeader';
-import LockButton from './LockButton';
 import ActionsMenu from './ActionsMenu';
 import BulkCsvImport from './BulkCsvImport';
 import PrintPreviewModal from './PrintPreviewModal';
@@ -1558,7 +1557,6 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           </span>
         )}
         secondary={<>
-          <LockButton />
           {/* v1.10.86 - which blocks show, in what order; the screen the app opens on. */}
           <BarButton icon={SlidersHorizontal} label="Customise Dashboard" onClick={() => setShowCustomise(true)}
             title="Customise Dashboard: show, hide and move the blocks of this page" />

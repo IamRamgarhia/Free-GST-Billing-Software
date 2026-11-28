@@ -2144,6 +2144,8 @@ try {
         const st = (await get77('/api/phone-access')).json;
         // v1.10.86 - the phone button at the top shows the same QR code; the
         // address it shows is the guide page (port + 1), HTTPS as the fallback.
+        // v1.10.88 - it is a row in the gear menu now.
+        await page.getByRole('button', { name: 'More options' }).click();
         await page.locator('.app-topbar .topbar-phone').click();
         await sleep(1500);
         const top = await page.evaluate(() => {
@@ -2262,6 +2264,8 @@ try {
     // #85 bulk product edit
     await post77('/api/products', { id: 'smoketest-bulk77', name: 'Smoke Bulk Item', hsn: '9608', sellingPrice: 10, rate: 10, taxPercent: 18, unit: 'Nos', stock: 7 });
     await toView77('inventory');
+    // v1.10.88 - the screen's other buttons are in the gear menu.
+    await page.getByRole('button', { name: 'More options' }).click();
     await page.getByRole('button', { name: 'Bulk edit' }).click();
     await sleep(800);
     await page.getByLabel('Selling price of Smoke Bulk Item').fill('12.5');
