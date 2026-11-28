@@ -164,9 +164,9 @@ export default function PurchasePaymentModal({ purchase, onClose, onChanged }) {
         )}
         <div className="flex gap-2 justify-end mt-4" style={{ flexWrap: 'wrap' }}>
           {editIdx !== null
-            ? <button className="btn btn-secondary" onClick={cancelEdit} disabled={saving}>Cancel edit</button>
-            : <button className="btn btn-secondary" onClick={onClose}>Close</button>}
-          <button className="btn btn-primary" onClick={save} disabled={saving}>{editIdx !== null ? 'Save payment' : 'Record Payment'}</button>
+            ? <button className="btn btn-secondary" onClick={cancelEdit} disabled={saving} title="Stop changing this payment without saving">Cancel edit</button>
+            : <button className="btn btn-secondary" onClick={onClose} title="Close the payments window">Close</button>}
+          <button className="btn btn-primary" onClick={save} disabled={saving} title={saving ? 'Saving…' : editIdx !== null ? 'Save the changes to this payment' : 'Record this payment made to the supplier'}>{editIdx !== null ? 'Save payment' : 'Record Payment'}</button>
         </div>
       </div>
     </div>

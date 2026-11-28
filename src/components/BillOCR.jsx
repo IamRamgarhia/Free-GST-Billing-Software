@@ -494,6 +494,7 @@ export default function BillOCR({ onClose, onExtracted }) {
               onDragOver={e => e.preventDefault()}
               onDrop={e => { e.preventDefault(); pickFile(e.dataTransfer.files?.[0]); }}
               onClick={() => fileInputRef.current?.click()}
+              title="Choose a photo or scan of the bill"
               style={{
                 border: '2px dashed var(--border-color)', borderRadius: 8,
                 padding: '1.25rem', textAlign: 'center', cursor: 'pointer',
@@ -511,7 +512,8 @@ export default function BillOCR({ onClose, onExtracted }) {
                 style={{ marginTop: 10, maxWidth: '100%', maxHeight: 300, border: '1px solid var(--border-color)', borderRadius: 4 }} />
             )}
             {file && status !== 'ocr' && (
-              <button className="btn btn-primary" onClick={runOCR} style={{ marginTop: 10, width: '100%' }}>
+              <button className="btn btn-primary" onClick={runOCR} style={{ marginTop: 10, width: '100%' }}
+                title="Read the text on the bill and fill in the fields">
                 <Wand2 size={16} /> Extract fields
               </button>
             )}
@@ -557,7 +559,7 @@ export default function BillOCR({ onClose, onExtracted }) {
                     <Package size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
                     Line items ({parsed.items?.length || 0})
                   </span>
-                  <button type="button" className="btn btn-secondary" onClick={addItem}
+                  <button type="button" className="btn btn-secondary" onClick={addItem} title="Add an empty line item row"
                     style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem' }}>
                     <Plus size={11} /> Add row
                   </button>
@@ -631,7 +633,8 @@ export default function BillOCR({ onClose, onExtracted }) {
                 <summary style={{ cursor: 'pointer' }}>Raw OCR text</summary>
                 <pre style={{ whiteSpace: 'pre-wrap', fontSize: '0.7rem', maxHeight: 140, overflow: 'auto', marginTop: 4 }}>{rawText}</pre>
               </details>
-              <button className="btn btn-primary" onClick={applyToForm} style={{ marginTop: 10, width: '100%' }}>
+              <button className="btn btn-primary" onClick={applyToForm} style={{ marginTop: 10, width: '100%' }}
+                title="Fill the purchase bill form with these values">
                 Use these values ({parsed.items?.length || 0} line item{parsed.items?.length === 1 ? '' : 's'})
               </button>
             </div>

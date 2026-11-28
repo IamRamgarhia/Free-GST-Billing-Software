@@ -310,7 +310,7 @@ export default function ExpenseTracker() {
         title="Expenses"
         help={{ title: 'Expenses — how to use', doc: 'expenses' }}
         subtitle="Track business expenses for P&L and ITC claims"
-        primary={<button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Add Expense</button>}
+        primary={<button className="btn btn-primary" onClick={openAdd} title="Record a new business expense"><Plus size={18} /> Add Expense</button>}
       />
 
       <UnassignedBanner
@@ -469,8 +469,8 @@ export default function ExpenseTracker() {
               </div>
             </div>
             <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={closeForm}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleSave}><Save size={16} /> {editingId ? 'Update' : 'Save'}</button>
+              <button className="btn btn-secondary" onClick={closeForm} title="Close without saving">Cancel</button>
+              <button className="btn btn-primary" onClick={handleSave} title={editingId ? 'Save the changes to this expense' : 'Save this expense'}><Save size={16} /> {editingId ? 'Update' : 'Save'}</button>
             </div>
           </div>
         </div>
@@ -489,7 +489,7 @@ export default function ExpenseTracker() {
           <div className="empty-state">
             <Wallet size={48} />
             <p>{expenses.length === 0 ? 'No expenses recorded yet.' : payFilter === 'due' ? 'Nothing outstanding: every expense shown is paid.' : 'No expenses match your filters.'}</p>
-            {expenses.length === 0 && <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Add Expense</button>}
+            {expenses.length === 0 && <button className="btn btn-primary" onClick={openAdd} title="Record your first business expense"><Plus size={18} /> Add Expense</button>}
           </div>
         ) : (
           <div className="table-scroll">

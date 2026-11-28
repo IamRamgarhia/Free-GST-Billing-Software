@@ -193,8 +193,8 @@ export default function BarcodeLabels({ productIds, bill, debitNotes = [], title
                 {' '}In the print window choose {layout.roll ? 'your label printer, ' : ''}scale 100% (Actual size) and margins None.
               </span>
               <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button type="button" className="btn btn-secondary" onClick={onClose}>Close</button>
-                <button type="button" className="btn btn-primary" onClick={print} disabled={!labels.length}><Printer size={16} /> Print</button>
+                <button type="button" className="btn btn-secondary" onClick={onClose} title="Close without printing">Close</button>
+                <button type="button" className="btn btn-primary" onClick={print} disabled={!labels.length} title={labels.length ? 'Print these barcode labels' : 'Set how many labels to print first'}><Printer size={16} /> Print</button>
               </div>
             </div>
           </>

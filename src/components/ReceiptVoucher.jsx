@@ -344,7 +344,7 @@ export default function ReceiptVoucher() {
         title="Receipts"
         help={{ title: 'Receipts — how to use', doc: 'receipts' }}
         subtitle="Generate payment receipts for clients"
-        primary={<button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> New Receipt</button>}
+        primary={<button title="Write a new receipt for money received" className="btn btn-primary" onClick={openAdd}><Plus size={18} /> New Receipt</button>}
       />
 
       <UnassignedBanner
@@ -378,7 +378,7 @@ export default function ReceiptVoucher() {
                 <div className="client-picker" style={{ maxHeight: '150px', overflowY: 'auto' }}>
                   {/* v1.10.74 - was 10; the box scrolls, so show more. */}
                   {unpaidBills.slice(0, 50).map(bill => (
-                    <button key={bill.id} className="client-picker-item" onClick={() => selectInvoice(bill)}>
+                    <button title={`Take this receipt against ${bill.clientName}'s invoice`} key={bill.id} className="client-picker-item" onClick={() => selectInvoice(bill)}>
                       <div>
                         <strong>{bill.clientName}</strong>
                         <span style={{ marginLeft: '0.5rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{bill.invoiceNumber}</span>
@@ -432,8 +432,8 @@ export default function ReceiptVoucher() {
               </div>
             </div>
             <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={closeForm}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleSave}>Save Receipt</button>
+              <button title="Close without saving the receipt" className="btn btn-secondary" onClick={closeForm}>Cancel</button>
+              <button title="Save this receipt to your books" className="btn btn-primary" onClick={handleSave}>Save Receipt</button>
             </div>
           </div>
         </div>
@@ -484,7 +484,7 @@ export default function ReceiptVoucher() {
           <div className="empty-state">
             <Receipt size={48} />
             <p>{receipts.length === 0 ? 'No receipts generated yet.' : 'No receipts match your search.'}</p>
-            {receipts.length === 0 && <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> New Receipt</button>}
+            {receipts.length === 0 && <button title="Write your first receipt" className="btn btn-primary" onClick={openAdd}><Plus size={18} /> New Receipt</button>}
           </div>
         ) : (
           <div className="table-scroll">

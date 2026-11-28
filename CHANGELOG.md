@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.10.88] - 2026-12-05
+
+### Changed
+- **Every button now has a tooltip that says what it does.** Rest the mouse on
+  any button, or reach it with the Tab key, to see it. The tooltips have a new
+  look that matches light and dark mode.
+
+---
+
 ## [1.10.87] - 2026-11-28
 
 ### How to update

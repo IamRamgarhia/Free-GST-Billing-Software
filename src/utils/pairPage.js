@@ -154,7 +154,7 @@ export function pairPageHtml({ fingerprint, nonce }) {
   <input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" />
   <label for="name">Name for this device (shown on the PC)</label>
   <input id="name" maxlength="60" />
-  <button id="go" type="submit">Pair this device</button>
+  <button id="go" type="submit" title="Connect this device to the app on your PC">Pair this device</button>
   <p class="err" id="err" role="alert"></p>
 </form>
 <p class="muted">Not your PC's app? Close this page. The PC can remove a paired device at any time: Settings, Privacy &amp; Security, Use on phone or tablet.</p>

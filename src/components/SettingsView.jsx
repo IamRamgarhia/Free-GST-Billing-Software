@@ -1026,7 +1026,7 @@ export default function SettingsView({ onSaved }) {
           <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
             Changes take effect after saving
           </span>
-          <button type="button" className="btn btn-primary"
+          <button title={stockAlertsSaving ? 'Saving…' : 'Save the low-stock alert settings'} type="button" className="btn btn-primary"
             disabled={stockAlertsSaving}
             onClick={saveStockAlerts}>
             <Save size={16} /> {stockAlertsSaving ? 'Saving…' : 'Save'}
@@ -1257,7 +1257,7 @@ export default function SettingsView({ onSaved }) {
                     The ⭐ default account is preselected on new invoices.
                   </p>
                 </div>
-                <button type="button" className="btn btn-primary" onClick={openAddAccount}>
+                <button title="Add a bank or UPI account to show on your invoices" type="button" className="btn btn-primary" onClick={openAddAccount}>
                   <Plus size={16} /> Add account
                 </button>
               </div>
@@ -1269,7 +1269,7 @@ export default function SettingsView({ onSaved }) {
                   <div style={{ flex: 1 }}>
                     <strong>Your existing bank details are still on this profile.</strong> Click below to import them as the first Payment Account, then add more.
                     <div style={{ marginTop: '0.5rem' }}>
-                      <button type="button" className="btn btn-secondary" onClick={importLegacyAsAccount} style={{ fontSize: '0.78rem', padding: '0.3rem 0.7rem' }}>
+                      <button title="Copy the old bank details into a payment account" type="button" className="btn btn-secondary" onClick={importLegacyAsAccount} style={{ fontSize: '0.78rem', padding: '0.3rem 0.7rem' }}>
                         Import &amp; continue →
                       </button>
                     </div>
@@ -1443,8 +1443,8 @@ export default function SettingsView({ onSaved }) {
                       </div>
                     </div>
                     <div className="flex gap-2 justify-end mt-4">
-                      <button type="button" className="btn btn-secondary" onClick={cancelAccount}>Cancel</button>
-                      <button type="button" className="btn btn-primary" onClick={saveAccountForm}>
+                      <button title="Close this form without saving the account" type="button" className="btn btn-secondary" onClick={cancelAccount}>Cancel</button>
+                      <button title="Save this payment account" type="button" className="btn btn-primary" onClick={saveAccountForm}>
                         <Save size={16} /> Save account
                       </button>
                     </div>
@@ -1472,7 +1472,7 @@ export default function SettingsView({ onSaved }) {
                 <div className="logo-upload-section">
                   <div className="logo-preview-box">
                     <img src={profile.logo} alt="Logo" style={{ height: `${profile.logoHeight || 48}px`, maxWidth: '180px', objectFit: 'contain', display: 'block' }} />
-                    <button type="button" className="icon-btn icon-btn-red upload-remove" onClick={() => removeImage('logo')}><Trash2 size={14} /></button>
+                    <button title="Remove the logo" type="button" className="icon-btn icon-btn-red upload-remove" onClick={() => removeImage('logo')}><Trash2 size={14} /></button>
                   </div>
                   <div className="logo-size-control">
                     <label className="form-label" style={{ fontSize: '0.75rem', marginBottom: '0.25rem' }}>Logo Size on Invoice</label>
@@ -1483,10 +1483,10 @@ export default function SettingsView({ onSaved }) {
                     </div>
                     <span style={{ fontSize: '0.65rem', color: '#94a3b8' }}>{profile.logoHeight || 48}px height</span>
                   </div>
-                  <button type="button" className="upload-change-btn" onClick={() => logoInputRef.current?.click()}>Change Logo</button>
+                  <button title="Pick a different logo image" type="button" className="upload-change-btn" onClick={() => logoInputRef.current?.click()}>Change Logo</button>
                 </div>
               ) : (
-                <button type="button" className="upload-btn" onClick={() => logoInputRef.current?.click()}>
+                <button title="Pick a logo image to print on your invoices" type="button" className="upload-btn" onClick={() => logoInputRef.current?.click()}>
                   <ImageIcon size={20} /><span>Upload Logo</span><span className="upload-hint">PNG or JPG, square or wide (up to 5 MB)</span>
                 </button>
               )}
@@ -1507,7 +1507,7 @@ export default function SettingsView({ onSaved }) {
                 <div className="logo-upload-section">
                   <div className="logo-preview-box">
                     <img src={profile.signature} alt="Signature" style={{ height: `${profile.signatureHeight || 60}px`, maxWidth: '180px', objectFit: 'contain', display: 'block' }} />
-                    <button type="button" className="icon-btn icon-btn-red upload-remove" onClick={() => removeImage('signature')}><Trash2 size={14} /></button>
+                    <button title="Remove the signature" type="button" className="icon-btn icon-btn-red upload-remove" onClick={() => removeImage('signature')}><Trash2 size={14} /></button>
                   </div>
                   <div className="logo-size-control">
                     <label className="form-label" style={{ fontSize: '0.75rem', marginBottom: '0.25rem' }}>Signature Size on Invoice</label>
@@ -1518,10 +1518,10 @@ export default function SettingsView({ onSaved }) {
                     </div>
                     <span style={{ fontSize: '0.65rem', color: '#94a3b8' }}>{profile.signatureHeight || 60}px height</span>
                   </div>
-                  <button type="button" className="upload-change-btn" onClick={() => sigInputRef.current?.click()}>Change Signature</button>
+                  <button title="Pick a different signature image" type="button" className="upload-change-btn" onClick={() => sigInputRef.current?.click()}>Change Signature</button>
                 </div>
               ) : (
-                <button type="button" className="upload-btn" onClick={() => sigInputRef.current?.click()}>
+                <button title="Pick a signature image to print on your invoices" type="button" className="upload-btn" onClick={() => sigInputRef.current?.click()}>
                   <PenTool size={20} /><span>Upload Signature</span><span className="upload-hint">PNG or JPG (up to 5 MB)</span>
                 </button>
               )}
@@ -1535,7 +1535,7 @@ export default function SettingsView({ onSaved }) {
                 <div className="logo-upload-section">
                   <div className="logo-preview-box">
                     <img src={profile.stamp} alt="Stamp" style={{ height: `${profile.stampHeight || 70}px`, maxWidth: '180px', objectFit: 'contain', display: 'block' }} />
-                    <button type="button" className="icon-btn icon-btn-red upload-remove" onClick={() => removeImage('stamp')}><Trash2 size={14} /></button>
+                    <button title="Remove the stamp" type="button" className="icon-btn icon-btn-red upload-remove" onClick={() => removeImage('stamp')}><Trash2 size={14} /></button>
                   </div>
                   <div className="logo-size-control">
                     <label className="form-label" style={{ fontSize: '0.75rem', marginBottom: '0.25rem' }}>Stamp Size on Invoice</label>
@@ -1546,10 +1546,10 @@ export default function SettingsView({ onSaved }) {
                     </div>
                     <span style={{ fontSize: '0.65rem', color: '#94a3b8' }}>{profile.stampHeight || 70}px height</span>
                   </div>
-                  <button type="button" className="upload-change-btn" onClick={() => stampInputRef.current?.click()}>Change Stamp</button>
+                  <button title="Pick a different stamp image" type="button" className="upload-change-btn" onClick={() => stampInputRef.current?.click()}>Change Stamp</button>
                 </div>
               ) : (
-                <button type="button" className="upload-btn" onClick={() => stampInputRef.current?.click()}>
+                <button title="Pick a stamp image to print on your invoices" type="button" className="upload-btn" onClick={() => stampInputRef.current?.click()}>
                   <ImageIcon size={20} /><span>Upload Stamp</span><span className="upload-hint">PNG with a transparent background looks best (up to 5 MB)</span>
                 </button>
               )}
@@ -1574,7 +1574,7 @@ export default function SettingsView({ onSaved }) {
         </div>
 
         <div className="mt-6 flex justify-end">
-          <button type="submit" className="btn btn-primary" disabled={saving}>
+          <button title={saving ? 'Saving…' : 'Save these business details'} type="submit" className="btn btn-primary" disabled={saving}>
             <Save size={18} /> {saving ? 'Saving...' : 'Save Profile'}
           </button>
         </div>
@@ -1591,10 +1591,10 @@ export default function SettingsView({ onSaved }) {
         <div className="flex justify-between items-center mb-4">
           <h3 className="section-title" style={{ margin: 0 }}>Business Profiles <HelpButton title="Business Profiles" doc="settings#business-profiles" size={16} style={{ marginLeft: 6 }} /></h3>
           <div className="flex gap-2">
-            <button type="button" className="btn btn-secondary" onClick={handleAddNewProfile}>
+            <button title="Start a new business profile with empty details" type="button" className="btn btn-secondary" onClick={handleAddNewProfile}>
               <Plus size={16} /> Add New Profile
             </button>
-            <button type="button" className="btn btn-primary" onClick={handleSaveAsProfile}>
+            <button title="Save these details as a business profile you can switch to" type="button" className="btn btn-primary" onClick={handleSaveAsProfile}>
               <Building2 size={16} /> Save as Profile
             </button>
           </div>
@@ -1621,7 +1621,7 @@ export default function SettingsView({ onSaved }) {
                     </span>
                   </div>
                   <div className="flex gap-2">
-                    <button className="btn btn-secondary" style={{ padding: '0.35rem 0.75rem', fontSize: '0.78rem' }}
+                    <button title={isActive ? 'This is the business you are using now' : `Switch to ${bp.businessName}`} className="btn btn-secondary" style={{ padding: '0.35rem 0.75rem', fontSize: '0.78rem' }}
                       onClick={() => handleLoadProfile(bp)} disabled={isActive}>
                       {isActive ? 'Current' : 'Switch'}
                     </button>
@@ -1701,13 +1701,13 @@ export default function SettingsView({ onSaved }) {
                       <span className="status-badge" style={{ background: 'var(--info-bg)', color: 'var(--info-text)' }}>
                         <Cloud size={14} /> Connected
                       </span>
-                      <button type="button" className="btn btn-secondary" style={{ padding: '0.4rem 0.75rem', fontSize: '0.8rem' }}
+                      <button title="Stop saving invoices and backups to Google Drive" type="button" className="btn btn-secondary" style={{ padding: '0.4rem 0.75rem', fontSize: '0.8rem' }}
                         onClick={handleDisconnectDrive}>
                         <CloudOff size={14} /> Disconnect
                       </button>
                     </>
                   ) : (
-                    <button type="button" className="btn btn-primary" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}
+                    <button title={connecting ? 'Connecting…' : 'Sign in to Google Drive to save copies there'} type="button" className="btn btn-primary" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}
                       onClick={handleConnectDrive} disabled={connecting}>
                       <Cloud size={16} /> {connecting ? 'Connecting...' : 'Connect Google Drive'}
                     </button>
@@ -1726,7 +1726,7 @@ export default function SettingsView({ onSaved }) {
       <div id="section-terms" className="glass-panel p-6 mb-6" style={{ order: 3 }}>
         <div className="flex justify-between items-center mb-4">
           <h3 className="section-title" style={{ margin: 0 }}>Terms & Conditions Templates <HelpButton title="Terms & Conditions Templates" doc="settings#terms" size={16} style={{ marginLeft: 6 }} /></h3>
-          <button type="button" className="btn btn-secondary" onClick={() => setEditingTemplate({ id: '', name: '', content: '' })}>
+          <button title="Write a new terms and conditions template" type="button" className="btn btn-secondary" onClick={() => setEditingTemplate({ id: '', name: '', content: '' })}>
             <Plus size={16} /> New Template
           </button>
         </div>
@@ -1767,8 +1767,8 @@ export default function SettingsView({ onSaved }) {
                 placeholder="Paste or type your terms & conditions..." />
             </div>
             <div className="flex gap-2 justify-end">
-              <button type="button" className="btn btn-secondary" onClick={() => setEditingTemplate(null)}>Cancel</button>
-              <button type="button" className="btn btn-primary" onClick={handleSaveTemplate}><Save size={16} /> Save Template</button>
+              <button title="Close the template without saving" type="button" className="btn btn-secondary" onClick={() => setEditingTemplate(null)}>Cancel</button>
+              <button title="Save this terms and conditions template" type="button" className="btn btn-primary" onClick={handleSaveTemplate}><Save size={16} /> Save Template</button>
             </div>
           </div>
         )}
@@ -1823,8 +1823,8 @@ export default function SettingsView({ onSaved }) {
           Backup files are plain JSON you can keep on a USB drive, OneDrive, or your own Google Drive.
         </p>
         <div className="flex gap-4" style={{ flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-primary" onClick={() => setShowExportModal(true)}><Download size={18} /> Export Backup…</button>
-          <button type="button" className="btn btn-secondary" onClick={() => fileInputRef.current?.click()}><Upload size={18} /> Import Backup…</button>
+          <button title="Choose what to save in a backup file" type="button" className="btn btn-primary" onClick={() => setShowExportModal(true)}><Download size={18} /> Export Backup…</button>
+          <button title="Pick a backup file to restore data from" type="button" className="btn btn-secondary" onClick={() => fileInputRef.current?.click()}><Upload size={18} /> Import Backup…</button>
           <input ref={fileInputRef} type="file" accept=".json" onChange={handleImportPick} style={{ display: 'none' }} />
         </div>
       </div>
@@ -1838,8 +1838,8 @@ export default function SettingsView({ onSaved }) {
               Choose what to include. Everything is on by default — uncheck anything you don't want.
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => exportToggleAll(true)} style={{ fontSize: '0.72rem', padding: '0.25rem 0.55rem' }}>Select all</button>
-              <button type="button" className="btn btn-secondary" onClick={() => exportToggleAll(false)} style={{ fontSize: '0.72rem', padding: '0.25rem 0.55rem' }}>Clear all</button>
+              <button title="Tick every item to export" type="button" className="btn btn-secondary" onClick={() => exportToggleAll(true)} style={{ fontSize: '0.72rem', padding: '0.25rem 0.55rem' }}>Select all</button>
+              <button title="Untick every item" type="button" className="btn btn-secondary" onClick={() => exportToggleAll(false)} style={{ fontSize: '0.72rem', padding: '0.25rem 0.55rem' }}>Clear all</button>
             </div>
             <div className="cbx-list">
               {ALL_BACKUP_PARTS.map(p => (
@@ -1865,8 +1865,8 @@ export default function SettingsView({ onSaved }) {
             </label>
 
             <div className="flex gap-2 justify-end mt-4">
-              <button type="button" className="btn btn-secondary" onClick={() => setShowExportModal(false)} disabled={drivePending}>Cancel</button>
-              <button type="button" className="btn btn-primary" onClick={runExport} disabled={drivePending || !Object.values(exportSel).some(Boolean)}>
+              <button title="Close without exporting" type="button" className="btn btn-secondary" onClick={() => setShowExportModal(false)} disabled={drivePending}>Cancel</button>
+              <button title={drivePending ? 'Uploading…' : !Object.values(exportSel).some(Boolean) ? 'Tick at least one item first' : 'Download a backup file of the ticked items'} type="button" className="btn btn-primary" onClick={runExport} disabled={drivePending || !Object.values(exportSel).some(Boolean)}>
                 {drivePending ? 'Uploading…' : <><Download size={16} /> Download Backup</>}
               </button>
             </div>
@@ -1897,8 +1897,8 @@ export default function SettingsView({ onSaved }) {
               ⚠ Restoring will <strong>overwrite matching records by ID</strong> in the categories you select. Records you didn't tick are untouched. We recommend exporting a fresh backup of your current data first.
             </div>
             <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => importToggleAll(true)} style={{ fontSize: '0.72rem', padding: '0.25rem 0.55rem' }}>Select all (with data)</button>
-              <button type="button" className="btn btn-secondary" onClick={() => importToggleAll(false)} style={{ fontSize: '0.72rem', padding: '0.25rem 0.55rem' }}>Clear all</button>
+              <button title="Tick every item that has data in this file" type="button" className="btn btn-secondary" onClick={() => importToggleAll(true)} style={{ fontSize: '0.72rem', padding: '0.25rem 0.55rem' }}>Select all (with data)</button>
+              <button title="Untick every item" type="button" className="btn btn-secondary" onClick={() => importToggleAll(false)} style={{ fontSize: '0.72rem', padding: '0.25rem 0.55rem' }}>Clear all</button>
             </div>
             <div className="cbx-list">
               {ALL_BACKUP_PARTS.map(p => {
@@ -1918,8 +1918,8 @@ export default function SettingsView({ onSaved }) {
               })}
             </div>
             <div className="flex gap-2 justify-end mt-4">
-              <button type="button" className="btn btn-secondary" onClick={() => setShowImportModal(false)}>Cancel</button>
-              <button type="button" className="btn btn-primary" onClick={runImport} disabled={!Object.values(importSel).some(Boolean)}>
+              <button title="Close without restoring anything" type="button" className="btn btn-secondary" onClick={() => setShowImportModal(false)}>Cancel</button>
+              <button title={!Object.values(importSel).some(Boolean) ? 'Tick at least one item first' : 'Restore the ticked items from this backup file'} type="button" className="btn btn-primary" onClick={runImport} disabled={!Object.values(importSel).some(Boolean)}>
                 <Upload size={16} /> Restore selected
               </button>
             </div>
@@ -1943,9 +1943,9 @@ export default function SettingsView({ onSaved }) {
           {unsaved.length ? <>● Unsaved changes in {unsaved.join(', ')}</> : '✓ All changes saved'}
         </span>
         {unsaved.length > 0 && (
-          <button type="button" className="btn" onClick={discardAll} style={{ fontSize: '0.85rem' }}>Discard</button>
+          <button title="Undo the changes you have not saved yet" type="button" className="btn" onClick={discardAll} style={{ fontSize: '0.85rem' }}>Discard</button>
         )}
-        <button type="button" className="btn btn-primary" disabled={saving || invNumSaving || stockAlertsSaving} onClick={saveAll} style={{ fontSize: '0.85rem' }}>
+        <button title={saving || invNumSaving || stockAlertsSaving ? 'Saving…' : 'Save every unsaved change on this page'} type="button" className="btn btn-primary" disabled={saving || invNumSaving || stockAlertsSaving} onClick={saveAll} style={{ fontSize: '0.85rem' }}>
           <Save size={16} /> {saving || invNumSaving || stockAlertsSaving ? 'Saving…' : 'Save all changes'}
         </button>
       </div>
@@ -2077,7 +2077,7 @@ function BackupAndTrashPanel() {
             Automatic daily snapshots kept for 30 days · Deleted invoices stay in the trash for 30 days.
           </p>
         </div>
-        <button className="btn btn-secondary" style={{ fontSize: '0.82rem' }}
+        <button title="Make a backup of all your data right now" className="btn btn-secondary" style={{ fontSize: '0.82rem' }}
           onClick={async () => {
             // v1.10.74 - show an error instead of failing silently
             try {
@@ -2099,10 +2099,10 @@ function BackupAndTrashPanel() {
           <input id="backup-folder" type="text" className="form-input" style={{ flex: 1, minWidth: 220 }}
             placeholder={'e.g. D:\\FreeGSTBill or E:\\ (a second drive or USB disk)'}
             value={folderInput} onChange={(e) => setFolderInput(e.target.value)} />
-          <button type="button" className="btn btn-primary" disabled={folderBusy || folderInput.trim() === (backupFolder.path || '')}
+          <button title="Copy every daily backup to this folder too" type="button" className="btn btn-primary" disabled={folderBusy || folderInput.trim() === (backupFolder.path || '')}
             onClick={() => saveBackupFolder(folderInput.trim())}>Save folder</button>
           {backupFolder.path && (
-            <button type="button" className="btn btn-secondary" disabled={folderBusy} onClick={() => saveBackupFolder('')}>Stop copying</button>
+            <button title="Stop copying backups to the other folder" type="button" className="btn btn-secondary" disabled={folderBusy} onClick={() => saveBackupFolder('')}>Stop copying</button>
           )}
         </div>
         <p className="field-hint" style={{ marginBottom: 0 }}>
@@ -2134,7 +2134,7 @@ function BackupAndTrashPanel() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '0.25rem' }}>
-                  <button className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem' }}
+                  <button title={`Replace your current data with the backup of ${b.date}`} className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem' }}
                     onClick={() => handleRestoreBackup(b.date)}>
                     Restore
                   </button>
@@ -2169,9 +2169,9 @@ function BackupAndTrashPanel() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '0.25rem' }}>
-                  <button className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.2rem 0.4rem' }}
+                  <button title="Put this bill back in your list" className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.2rem 0.4rem' }}
                     onClick={() => handleRestoreTrash(bill.id)}>Restore</button>
-                  <button className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.2rem 0.4rem', color: '#dc2626', borderColor: '#fca5a5' }}
+                  <button title="Delete this bill for good; it cannot be brought back" className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.2rem 0.4rem', color: '#dc2626', borderColor: '#fca5a5' }}
                     onClick={() => handlePurgeTrash(bill.id)}>Delete forever</button>
                 </div>
               </div>

@@ -87,7 +87,7 @@ export function PairPanel({ pair, onNew, devices, onPaired, showDevices = false 
             </select>
           </label>
         )}
-        <p style={{ ...muted, margin: '0.5rem 0' }}>This code works once, until {new Date(pair.expiresAt).toLocaleTimeString('en-IN', { timeStyle: 'short' })} (10 minutes). <button type="button" className="btn btn-secondary btn-sm" onClick={onNew}>Show a new QR code</button></p>
+        <p style={{ ...muted, margin: '0.5rem 0' }}>This code works once, until {new Date(pair.expiresAt).toLocaleTimeString('en-IN', { timeStyle: 'short' })} (10 minutes). <button title="Make a fresh QR code for pairing" type="button" className="btn btn-secondary btn-sm" onClick={onNew}>Show a new QR code</button></p>
         {showDevices && paired.length > 0 && <p className="phone-paired-now" style={{ margin: '0.5rem 0', fontSize: '0.85rem' }}><b>Paired devices:</b> {paired.map((d) => d.name).join(', ')}</p>}
         <p style={{ ...muted, margin: '0.5rem 0 0' }}>After pairing, check that <b>Paired devices</b> shows only your own devices. If the phone said the code was not valid any more after you typed the PIN, remove any device you do not know and change the PIN.</p>
       </div>
@@ -155,7 +155,7 @@ export default function PhoneAccessSettings() {
       {!status.pinSet && (
         <div className="notice notice-warn" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap', fontSize: '0.85rem' }}>
           <span>Set a PIN first: a phone must type the app&apos;s PIN to pair.</span>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={openPinCard}>Set a PIN</button>
+          <button title="Go to the app lock to set a PIN" type="button" className="btn btn-secondary btn-sm" onClick={openPinCard}>Set a PIN</button>
         </div>
       )}
       {on && status.error && <p className="notice notice-danger" style={{ fontSize: '0.85rem' }}>{status.error}</p>}
@@ -166,7 +166,7 @@ export default function PhoneAccessSettings() {
             <b>Windows may ask</b> whether to allow <i>Node.js JavaScript Runtime</i> on networks. Tick <b>Private networks</b> (your home or shop Wi-Fi), leave <b>Public networks</b> unticked, and click <b>Allow</b>. If you clicked Cancel, phones cannot connect: see the ? for how to fix it.
           </span></p>
           {pair ? <PairPanel key={pair.code} pair={pair} onNew={showCode} devices={status.devices} onPaired={setStatus} /> : (
-            <button type="button" className="btn btn-primary" onClick={showCode} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}><QrCode size={16} /> Pair a phone or tablet</button>
+            <button title="Show a QR code to scan with the phone or tablet" type="button" className="btn btn-primary" onClick={showCode} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}><QrCode size={16} /> Pair a phone or tablet</button>
           )}
           <p style={{ ...muted, margin: 0 }}>Security code of this PC: <b style={mono}>{status.shortFingerprint}</b></p>
         </>
@@ -178,7 +178,7 @@ export default function PhoneAccessSettings() {
             {status.devices.map((d) => (
               <li key={d.id} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap', padding: '0.5rem 0.7rem', borderRadius: 8, background: 'var(--bg-secondary)', fontSize: '0.85rem' }}>
                 <span style={{ flex: '1 1 200px' }}><b>{d.name}</b>{d.thisDevice ? ' (this device)' : ''}<br /><span style={muted}>Paired {when(d.pairedAt)} · last used {when(d.lastSeen)}</span></span>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => remove(d)} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Trash2 size={14} /> Remove</button>
+                <button title={`Cut off ${d.name} from the app`} type="button" className="btn btn-secondary btn-sm" onClick={() => remove(d)} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Trash2 size={14} /> Remove</button>
               </li>
             ))}
           </ul>

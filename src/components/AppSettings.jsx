@@ -108,21 +108,21 @@ export function BackupFiles({ status }) {
         <>
           <p className="page-subtitle mb-4">Your whole data folder as one ZIP, to keep on a pen drive or carry to a new computer.</p>
           <div className="app-actions-grid">
-            <ActionCard icon={<Download size={22} />} title="Backup Data" doc="backup#backup"
+            <ActionCard icon={<Download size={22} />} title="Backup Data" doc="backup#backup" tip="Save your whole data folder as one ZIP file"
               body="Zips your data folder into Documents/FreeGSTBill Backups, with the date and time. New computer? Copy that ZIP to it, install the app there, then Restore Backup."
               buttonLabel={label('backup', 'Create Backup', 'Backing up…')}
               disabled={!!busy || !can('backup')} onClick={() => runAction('backup')} />
-            <ActionCard icon={<Upload size={22} />} title="Restore Backup" doc="backup#restore"
+            <ActionCard icon={<Upload size={22} />} title="Restore Backup" doc="backup#restore" tip="Pick a backup ZIP to bring your data back from"
               body="Pick a backup ZIP. Your data as it is now is saved first, as a safety net."
               buttonLabel={label('restore', 'Choose Backup ZIP', 'Restoring…')}
               disabled={!!busy || !can('restore')} onClick={() => launchScript('restore')} />
             {/* v1.10.86 (maintainer, 19 Nov) - "Move to Another PC" folded into
                  Create Backup: the same ZIP moves the books (Backup, then Restore
                  on the new PC). The launcher keeps its own Move option. */}
-            <ActionCard icon={<FolderOpen size={22} />} title="Open Data Folder" doc="backup#where-data-lives"
+            <ActionCard icon={<FolderOpen size={22} />} title="Open Data Folder" doc="backup#where-data-lives" tip="Open the folder where your data is kept"
               body="The folder where your bills, clients, products and settings are kept."
               buttonLabel="Open" disabled={!!busy} onClick={() => runAction('open-data-folder')} />
-            <ActionCard icon={<FolderOpen size={22} />} title="Open Backups Folder" doc="backup#backup-zip"
+            <ActionCard icon={<FolderOpen size={22} />} title="Open Backups Folder" doc="backup#backup-zip" tip="Open the folder where your backup ZIPs are kept"
               body="Documents/FreeGSTBill Backups, where every backup ZIP is kept."
               buttonLabel="Open" disabled={!!busy} onClick={() => runAction('open-backups-folder')} />
           </div>
@@ -234,11 +234,11 @@ function UpdateRow({ act, status }) {
         </div>
       )}
       <div className="flex gap-4 items-center" style={{ flexWrap: 'wrap' }}>
-        <button type="button" className="btn btn-secondary" disabled={checking} onClick={check}>
+        <button title={checking ? 'Checking…' : 'See if a newer version is out'} type="button" className="btn btn-secondary" disabled={checking} onClick={check}>
           <RefreshCw size={18} className={checking ? 'spin' : ''} /> {checking ? 'Checking...' : 'Check for Updates'}
         </button>
         {!pcOnly && !info?.updateHint && (
-          <button type="button" className="btn btn-primary" disabled={!!busy || !can('update')} onClick={updateNow}>
+          <button title="Download and install the new version" type="button" className="btn btn-primary" disabled={!!busy || !can('update')} onClick={updateNow}>
             <Download size={18} /> {label('update', 'Update Now', 'Updating…')}
           </button>
         )}
@@ -296,25 +296,25 @@ function AppActions({ act, status }) {
   return (
     <>
       <div className="app-actions-grid">
-        <ActionCard icon={<RotateCcw size={22} />} title="Restart the App" doc="settings#restart"
+        <ActionCard icon={<RotateCcw size={22} />} title="Restart the App" doc="settings#restart" tip="Restart the app and reload this page"
           body="Something not working or stuck? Restarts the app in a few seconds and reloads this page. Save an open invoice first."
           buttonLabel={busy === 'restart' ? 'Restarting…' : 'Restart'} disabled={!!busy} onClick={restartApp} />
         {/* v1.10.84 (maintainer) - not in the Windows Setup's app: its window's
              tray icon has Quit (window AND server), and a server stopped from
              inside the window is started again by the window's self-repair. */}
         {!status?.installed && (
-          <ActionCard icon={<StopCircle size={22} />} title="Stop Server" doc="settings#stop"
+          <ActionCard icon={<StopCircle size={22} />} title="Stop Server" doc="settings#stop" tip="Turn the app off until you open it again"
             body="Turns the app off. It stops answering until you open it again from its icon or launcher."
             buttonLabel={label('stop', 'Stop Server', 'Stopping…')}
             disabled={!!busy || !can('stop')} onClick={() => launchScript('stop')} variant="danger" />
         )}
         {status?.installed ? (
           // The Setup's app is removed like other Windows programs.
-          <ActionCard icon={<Trash2 size={22} />} title="Remove the App" doc="settings#remove"
+          <ActionCard icon={<Trash2 size={22} />} title="Remove the App" doc="settings#remove" tip="Open Windows Apps to uninstall Free GST Billing"
             body="Remove it like other Windows programs: Settings → Apps → Installed apps → Free GST Billing → Uninstall. It asks before deleting your books; the answer is No unless you choose Yes."
             buttonLabel="Open Windows Apps" disabled={!!busy} onClick={() => runAction('open-apps-settings')} variant="danger" />
         ) : (
-          <ActionCard icon={<Trash2 size={22} />} title="Remove the App" doc="settings#remove"
+          <ActionCard icon={<Trash2 size={22} />} title="Remove the App" doc="settings#remove" tip="Uninstall the app from this computer"
             body="Uninstalls the app and its icons from this computer. You choose whether your data, PDFs and backups go too."
             buttonLabel={status && !status.canRemove ? 'How to remove it' : 'Remove…'}
             disabled={!!busy || !status || !!status.error} onClick={openRemove} variant="danger" />
@@ -403,11 +403,11 @@ function RemovePanel({ status, busy, setBusy, onCancel }) {
         <p style={{ fontSize: '0.82rem', margin: '0.8rem 0 0', color: '#ef4444' }}><b>Nothing will be left. This cannot be undone.</b> Export a backup first if you may want your books again.</p>
       )}
       <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginTop: '1rem' }}>
-        <button className="btn btn-secondary" disabled={!!busy} onClick={() => setOpts({ data: true, pdfs: true, backups: true })}>Select everything</button>
-        <button className="btn" style={{ background: '#dc2626', color: '#fff' }} disabled={!!busy} onClick={removeApp}>
+        <button title="Tick data, PDFs and backups to remove them all" className="btn btn-secondary" disabled={!!busy} onClick={() => setOpts({ data: true, pdfs: true, backups: true })}>Select everything</button>
+        <button title="Remove the app and the ticked items from this computer" className="btn" style={{ background: '#dc2626', color: '#fff' }} disabled={!!busy} onClick={removeApp}>
           {busy === 'remove' ? 'Removing…' : 'Remove the app'}
         </button>
-        <button className="btn btn-secondary" disabled={!!busy} onClick={onCancel}>Cancel</button>
+        <button title="Keep the app and close this" className="btn btn-secondary" disabled={!!busy} onClick={onCancel}>Cancel</button>
       </div>
       <p style={{ fontSize: '0.78rem', margin: '0.8rem 0 0', color: 'var(--text-muted)' }}>
         Copies in a second backup folder you chose in Settings are not touched. Delete them by hand if you want.
@@ -442,7 +442,7 @@ function ResultPanel({ result }) {
       {result.error && <p style={{ margin: '0.4rem 0 0', fontSize: '0.85rem', color: '#f87171' }}>{result.error}</p>}
       {result.downloadUrl && (
         <p style={{ margin: '0.6rem 0 0' }}>
-          <a href={result.downloadUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ textDecoration: 'none', display: 'inline-flex' }}>
+          <a title="Open the download for the new Mac app in your browser" href={result.downloadUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ textDecoration: 'none', display: 'inline-flex' }}>
             <Download size={16} /> Download the new Mac app
           </a>
         </p>
@@ -460,7 +460,7 @@ function StatCell({ label, value, small = false }) {
   );
 }
 
-function ActionCard({ icon, title, body, buttonLabel, disabled, onClick, variant, doc }) {
+function ActionCard({ icon, title, tip, body, buttonLabel, disabled, onClick, variant, doc }) {
   const danger = variant === 'danger' ? { background: '#dc2626', color: '#fff', borderColor: '#dc2626' } : {};
   return (
     <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
@@ -469,7 +469,7 @@ function ActionCard({ icon, title, body, buttonLabel, disabled, onClick, variant
         <h4 style={{ margin: 0, fontSize: '0.95rem' }}>{title} <HelpButton title={title} doc={doc} size={16} /></h4>
       </div>
       <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)', flex: 1 }}>{body}</p>
-      <button className="btn btn-secondary" disabled={disabled} onClick={onClick}
+      <button title={tip} className="btn btn-secondary" disabled={disabled} onClick={onClick}
         style={{ ...danger, alignSelf: 'flex-start', padding: '0.5rem 1rem', fontSize: '0.85rem', opacity: disabled ? 0.5 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}>
         {buttonLabel}
       </button>

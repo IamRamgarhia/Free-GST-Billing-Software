@@ -45,11 +45,11 @@ export default function EditDialog({ title, help, onClose, onSave, onDelete, del
         <div className="mc-body">{children}</div>
         <div className="mc-foot">
           {onDelete ? (
-            <button type="button" className="btn btn-secondary ed-delete" onClick={onDelete} disabled={saving}><Trash2 size={15} /> {deleteLabel}</button>
+            <button title="Delete this entry" type="button" className="btn btn-secondary ed-delete" onClick={onDelete} disabled={saving}><Trash2 size={15} /> {deleteLabel}</button>
           ) : <span />}
           <div className="ed-actions">
-            <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-            <button type="submit" className="btn btn-primary" disabled={saving}><Save size={15} /> Save</button>
+            <button title="Close without saving" type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+            <button title={saving ? 'Saving…' : 'Save your changes'} type="submit" className="btn btn-primary" disabled={saving}><Save size={15} /> Save</button>
           </div>
         </div>
       </form>

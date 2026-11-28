@@ -68,8 +68,8 @@ export default function ProductBulkEdit({ products, units, onDone }) {
           {changedIds.length ? `${changedIds.length} product${changedIds.length === 1 ? '' : 's'} changed` : 'Change any cells, then save once.'}
         </span>
         <span style={{ marginLeft: 'auto', display: 'flex', gap: '0.5rem' }}>
-          <button type="button" className="btn btn-secondary" onClick={() => onDone(false)} disabled={saving}><X size={15} /> Cancel</button>
-          <button type="button" className="btn btn-primary" onClick={saveAll} disabled={saving || !changedIds.length}>
+          <button type="button" className="btn btn-secondary" onClick={() => onDone(false)} disabled={saving} title="Leave bulk edit without saving the changes"><X size={15} /> Cancel</button>
+          <button type="button" className="btn btn-primary" onClick={saveAll} disabled={saving || !changedIds.length} title={changedIds.length ? 'Save all the changed products at once' : 'Change a cell first, then save'}>
             <Save size={15} /> {saving ? 'Saving…' : `Save changes${changedIds.length ? ` (${changedIds.length})` : ''}`}
           </button>
         </span>

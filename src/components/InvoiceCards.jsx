@@ -132,7 +132,7 @@ export function InvoiceCard({ id, title, help, summary, cards, children }) {
   const moveBy = (step) => { cards.move(id, step); requestAnimationFrame(() => box.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })); };
   return (
     <section ref={box} data-inv-card={id} className={cls}>
-      <div className="inv-card-head" onClick={onHeadClick}>
+      <div className="inv-card-head" title={open ? `Close ${title}` : `Open ${title}`} onClick={onHeadClick}>
         <h3 className="section-title inv-card-title">
           <button type="button" className="inv-card-toggle" aria-expanded={open} aria-controls={open ? bodyId : undefined}
             title={open ? `Close ${title}` : `Open ${title}`}>{title}</button>

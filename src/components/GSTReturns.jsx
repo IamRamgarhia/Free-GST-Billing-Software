@@ -496,8 +496,8 @@ function StepList({ steps, title, doc }) {
       <div style={{ padding: '0.5rem 0' }}>
         {steps.map((step, i) => (
           <div key={i} style={{ borderBottom: i < steps.length - 1 ? '1px solid var(--border)' : 'none' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 1.25rem', cursor: 'pointer' }} onClick={() => setExpanded(p => ({ ...p, [i]: !p[i] }))}>
-              <button className="icon-btn" onClick={e => { e.stopPropagation(); setChecked(p => ({ ...p, [i]: !p[i] })); }}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 1.25rem', cursor: 'pointer' }} onClick={() => setExpanded(p => ({ ...p, [i]: !p[i] }))} title={expanded[i] ? 'Hide the details of this step' : 'Show the details of this step'}>
+              <button className="icon-btn" title={checked[i] ? 'Mark this step as not done' : 'Tick this step as done'} onClick={e => { e.stopPropagation(); setChecked(p => ({ ...p, [i]: !p[i] })); }}
                 style={{ color: checked[i] ? '#059669' : 'var(--text-muted)', background: checked[i] ? '#ecfdf5' : 'transparent', width: 26, height: 26, borderRadius: 6, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <CheckCircle size={16} />
               </button>
@@ -1662,7 +1662,7 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
           { id: 'tds', label: 'TDS / TCS Report', icon: FileText },
           { id: 'guide', label: 'Filing Guide', icon: BookOpen },
         ].map(tab => (
-          <button key={tab.id} className={`btn ${activeTab === tab.id ? 'btn-primary' : 'btn-secondary'}`}
+          <button key={tab.id} title={`Show the ${tab.label} tab`} className={`btn ${activeTab === tab.id ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setActiveTab(tab.id)} style={{ fontSize: '0.82rem', padding: '0.4rem 0.75rem' }}>
             <tab.icon size={14} /> {tab.label}
           </button>
@@ -1693,17 +1693,17 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
         <>
           {/* Actions bar */}
           <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            <button className="btn btn-primary" onClick={exportGSTR1JSON} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Upload size={13} /> JSON Export</button>
-            <button className="btn btn-secondary" onClick={exportB2B} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> B2B</button>
-            <button className="btn btn-secondary" onClick={exportB2C} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> B2C</button>
-            <button className="btn btn-secondary" onClick={exportHSN} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> HSN</button>
-            <button className="btn btn-secondary" onClick={exportCDNR} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> CDNR</button>
-            <button className="btn btn-secondary" onClick={exportDocSummary} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> Docs</button>
-            {exportRows.length > 0 && <button className="btn btn-secondary" onClick={exportExports} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> Exports</button>}
+            <button className="btn btn-primary" onClick={exportGSTR1JSON} title="Download GSTR-1 as a JSON file to upload on the GST portal" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Upload size={13} /> JSON Export</button>
+            <button className="btn btn-secondary" onClick={exportB2B} title="Download B2B sales (Table 4A) as a CSV file" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> B2B</button>
+            <button className="btn btn-secondary" onClick={exportB2C} title="Download B2C sales (small and large) as CSV files" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> B2C</button>
+            <button className="btn btn-secondary" onClick={exportHSN} title="Download the HSN summary (Table 12) as a CSV file" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> HSN</button>
+            <button className="btn btn-secondary" onClick={exportCDNR} title="Download credit and debit notes (CDNR / CDNUR) as CSV files" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> CDNR</button>
+            <button className="btn btn-secondary" onClick={exportDocSummary} title="Download the document summary (Table 13) as a CSV file" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> Docs</button>
+            {exportRows.length > 0 && <button className="btn btn-secondary" onClick={exportExports} title="Download export sales (Table 6A) as a CSV file" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> Exports</button>}
             <button className="btn btn-secondary" onClick={exportGSTR1Excel} title="One Excel file, one sheet per table" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> All tables in one Excel</button>
             <HelpButton title="GSTR-1 downloads" doc="gst-returns#gstr-1-files" size={16} />
             {!periodFiling.gstr1 && (
-              <button className="btn btn-secondary" onClick={() => markFiled('gstr1')} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem', marginLeft: 'auto', color: '#059669', borderColor: '#bbf7d0' }}>
+              <button className="btn btn-secondary" onClick={() => markFiled('gstr1')} title="Mark GSTR-1 for this period as filed" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem', marginLeft: 'auto', color: '#059669', borderColor: '#bbf7d0' }}>
                 <CheckCircle size={13} /> Mark Filed
               </button>
             )}
@@ -1991,11 +1991,11 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
         <>
           {/* Actions */}
           <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.75rem', alignItems: 'center' }}>
-            <button className="btn btn-secondary" onClick={exportGSTR3B} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> 3B CSV</button>
-            <button className="btn btn-primary" onClick={exportGSTR3BJSON} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Upload size={13} /> 3B JSON</button>
+            <button className="btn btn-secondary" onClick={exportGSTR3B} title="Download the GSTR-3B summary as a CSV file" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Download size={13} /> 3B CSV</button>
+            <button className="btn btn-primary" onClick={exportGSTR3BJSON} title="Download GSTR-3B as a JSON file to upload on the GST portal" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}><Upload size={13} /> 3B JSON</button>
             <HelpButton title="GSTR-3B downloads" doc="gst-returns#gstr-3b-files" size={16} />
             {!periodFiling.gstr3b && (
-              <button className="btn btn-secondary" onClick={() => markFiled('gstr3b')} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem', marginLeft: 'auto', color: '#059669', borderColor: '#bbf7d0' }}>
+              <button className="btn btn-secondary" onClick={() => markFiled('gstr3b')} title="Mark GSTR-3B for this period as filed" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem', marginLeft: 'auto', color: '#059669', borderColor: '#bbf7d0' }}>
                 <CheckCircle size={13} /> Mark Filed
               </button>
             )}
@@ -2195,15 +2195,15 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
             {/* Actions */}
             <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
               <input ref={gstr2bInputRef} type="file" accept=".json,application/json" onChange={handleImport2B} style={{ display: 'none' }} />
-              <button className="btn btn-primary" onClick={() => gstr2bInputRef.current?.click()} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}>
+              <button className="btn btn-primary" onClick={() => gstr2bInputRef.current?.click()} title="Pick the GSTR-2B JSON file downloaded from the GST portal" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}>
                 <Upload size={13} /> Import 2B JSON
               </button>
               {gstr2bData && (
                 <>
-                  <button className="btn btn-secondary" onClick={exportReconCSV} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}>
+                  <button className="btn btn-secondary" onClick={exportReconCSV} title="Download the 2B matching result as a CSV file" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}>
                     <Download size={13} /> Export reconciliation CSV
                   </button>
-                  <button className="btn btn-secondary" onClick={() => { setGstr2bData(null); keepTwoBFile(null); setGstr2bFilter('all'); }} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}>
+                  <button className="btn btn-secondary" title="Remove the imported 2B file from this screen" onClick={() => { setGstr2bData(null); keepTwoBFile(null); setGstr2bFilter('all'); }} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}>
                     Clear
                   </button>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginLeft: 'auto' }}>
@@ -2232,14 +2232,14 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
                 <div className="glass-panel" style={{ padding: '0.85rem 1rem', marginBottom: '0.75rem' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
                     {[
-                      { k: 'all', label: 'Total entries', count: stats.total, color: 'var(--text-primary)' },
-                      { k: 'matched', label: '✓ Matched', count: stats.matched, color: '#059669' },
-                      { k: 'amount_mismatch', label: '⚠ Amount mismatch', count: stats.amount_mismatch, color: '#d97706' },
-                      { k: 'book_only', label: '⚠ Books only', count: stats.book_only, color: '#dc2626' },
-                      { k: 'twob_only', label: '⚠ 2B only', count: stats.twob_only, color: '#7c3aed' },
+                      { k: 'all', label: 'Total entries', tip: 'Show every entry', count: stats.total, color: 'var(--text-primary)' },
+                      { k: 'matched', label: '✓ Matched', tip: 'Show only bills that match 2B', count: stats.matched, color: '#059669' },
+                      { k: 'amount_mismatch', label: '⚠ Amount mismatch', tip: 'Show only bills whose amount differs from 2B', count: stats.amount_mismatch, color: '#d97706' },
+                      { k: 'book_only', label: '⚠ Books only', tip: 'Show only bills in your books but missing from 2B', count: stats.book_only, color: '#dc2626' },
+                      { k: 'twob_only', label: '⚠ 2B only', tip: 'Show only 2B entries with no purchase bill in your books', count: stats.twob_only, color: '#7c3aed' },
                     ].map(s => (
                       <button key={s.k}
-                        onClick={() => setGstr2bFilter(s.k)}
+                        onClick={() => setGstr2bFilter(s.k)} title={s.tip}
                         className={gstr2bFilter === s.k ? 'type-chip type-chip-active' : 'type-chip'}
                         style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.1rem', padding: '0.5rem 0.7rem', textAlign: 'left' }}>
                         <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{s.label}</span>
@@ -2412,7 +2412,7 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
                     Total TDS your clients should have deducted. You can claim this as credit against your own income tax.
                   </p>
                 </div>
-                <button className="btn btn-secondary" onClick={exportTDSCSV} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }} disabled={tdsRows.length === 0}>
+                <button className="btn btn-secondary" onClick={exportTDSCSV} title={tdsRows.length === 0 ? 'No TDS entries in this period' : 'Download TDS deducted by clients as a CSV file'} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }} disabled={tdsRows.length === 0}>
                   <Download size={13} /> Export TDS CSV
                 </button>
               </div>
@@ -2465,7 +2465,7 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
                     TCS you collected from buyers. Must be deposited to the Income Tax Department and reported in Form 27EQ quarterly.
                   </p>
                 </div>
-                <button className="btn btn-secondary" onClick={exportTCSCSV} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }} disabled={tcsRows.length === 0}>
+                <button className="btn btn-secondary" onClick={exportTCSCSV} title={tcsRows.length === 0 ? 'No TCS entries in this period' : 'Download TCS collected from buyers as a CSV file'} style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }} disabled={tcsRows.length === 0}>
                   <Download size={13} /> Export TCS CSV
                 </button>
               </div>
@@ -2530,7 +2530,7 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
                     { id: 'nil', label: 'NIL Return (No Sales)' },
                     { id: 'errors', label: 'Common Errors & Fixes' },
                   ].map(tab => (
-                    <button key={tab.id} className={`btn ${guideTab === tab.id ? 'btn-primary' : 'btn-secondary'}`}
+                    <button key={tab.id} title={`Show the ${tab.label} guide`} className={`btn ${guideTab === tab.id ? 'btn-primary' : 'btn-secondary'}`}
                       onClick={() => setGuideTab(tab.id)} style={{ fontSize: '0.82rem' }}>
                       {tab.label}
                     </button>

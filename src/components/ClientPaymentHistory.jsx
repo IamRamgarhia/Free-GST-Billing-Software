@@ -13,7 +13,7 @@ export default function ClientPaymentHistory({ rows }) {
   return (
     <div style={{ borderTop: '1px solid var(--border)' }}>
       <div style={{ padding: '0.5rem 1.5rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-        <button type="button" className="btn-link" onClick={() => setOpen(!open)} aria-expanded={open}
+        <button title={open ? 'Hide the payment history' : 'Show the payments received from this client'} type="button" className="btn-link" onClick={() => setOpen(!open)} aria-expanded={open}
           style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
           Payment history ({rows.length}) {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
         </button>

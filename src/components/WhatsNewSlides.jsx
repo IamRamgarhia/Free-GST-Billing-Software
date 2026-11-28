@@ -79,20 +79,20 @@ export default function WhatsNewSlides({ entry, onClose }) {
         </div>
         <div className="wns-dots" role="group" aria-label="Slides">
           {all.map((_, i) => (
-            <button key={i} type="button" className={`wns-dot${i === at ? ' on' : ''}`} onClick={() => go(i)}
+            <button key={i} type="button" className={`wns-dot${i === at ? ' on' : ''}`} onClick={() => go(i)} title={`Go to slide ${i + 1}`}
               aria-label={`Slide ${i + 1} of ${all.length}`} aria-current={i === at ? 'step' : undefined} />
           ))}
         </div>
         <div className="wns-actions">
           {at > 0
-            ? <button type="button" className="btn btn-secondary" onClick={() => go(at - 1)}>Back</button>
-            : <button type="button" className="btn btn-secondary" onClick={onClose}>Skip</button>}
+            ? <button type="button" className="btn btn-secondary" onClick={() => go(at - 1)} title="Go to the previous slide">Back</button>
+            : <button type="button" className="btn btn-secondary" onClick={onClose} title="Close what's new">Skip</button>}
           {last ? (
             <div className="wns-actions-end">
-              <a className="btn btn-secondary" href={notesUrl(entry.version)} target="_blank" rel="noopener noreferrer">Read the full notes</a>
-              <button type="button" className="btn btn-primary" onClick={onClose}>Done</button>
+              <a className="btn btn-secondary" href={notesUrl(entry.version)} target="_blank" rel="noopener noreferrer" title="Open every change in this update on GitHub">Read the full notes</a>
+              <button type="button" className="btn btn-primary" onClick={onClose} title="Close what's new">Done</button>
             </div>
-          ) : <button type="button" className="btn btn-primary" onClick={() => go(at + 1)}>Next</button>}
+          ) : <button type="button" className="btn btn-primary" onClick={() => go(at + 1)} title="Go to the next slide">Next</button>}
         </div>
       </div>
     </div>

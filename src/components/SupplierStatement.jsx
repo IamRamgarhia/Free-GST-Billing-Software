@@ -138,7 +138,7 @@ export default function SupplierStatement({ purchases, debitNotes, profile, init
             <label className="form-label" htmlFor="sst-to">To</label>
             <input id="sst-to" type="date" className="form-input" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
-          <button type="button" className="btn btn-primary" onClick={openPdf} disabled={!name}><Download size={15} /> Statement PDF</button>
+          <button type="button" className="btn btn-primary" onClick={openPdf} disabled={!name} title={name ? "Open this supplier's statement as a PDF" : 'Pick a supplier first'}><Download size={15} /> Statement PDF</button>
         </div>
         <p className="text-muted" style={{ fontSize: '0.85rem', margin: '0 0 0.6rem' }}>
           Bills {formatCurrency(st.totals.billed)} · Paid {formatCurrency(st.totals.paid)}

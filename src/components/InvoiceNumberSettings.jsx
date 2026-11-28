@@ -190,10 +190,10 @@ const InvoiceNumberSettings = forwardRef(function InvoiceNumberSettings(
         <div className="form-group" style={{ marginBottom: '0.75rem' }}>
           <label className="form-label">Numbering for {businessName || 'this business'} <HelpButton title="Shared or own numbering" doc="settings#own-numbering" size={16} style={{ marginLeft: 6 }} /></label>
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <button type="button" className={`type-chip ${scope === 'shared' ? 'type-chip-active' : ''}`} onClick={() => pickScope('shared')}>
+            <button title="Use one number series shared by all your businesses" type="button" className={`type-chip ${scope === 'shared' ? 'type-chip-active' : ''}`} onClick={() => pickScope('shared')}>
               Shared numbering
             </button>
-            <button type="button" className={`type-chip ${scope === 'own' ? 'type-chip-active' : ''}`} onClick={() => pickScope('own')}>
+            <button title="Give this business its own number series" type="button" className={`type-chip ${scope === 'own' ? 'type-chip-active' : ''}`} onClick={() => pickScope('own')}>
               Own numbering for this business
             </button>
           </div>
@@ -223,11 +223,11 @@ const InvoiceNumberSettings = forwardRef(function InvoiceNumberSettings(
           <label className="form-label">Format Style</label>
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             {[
-              { id: 'branded', label: 'Branded Sequential' },
-              { id: 'sequential', label: 'Simple Sequential' },
-              { id: 'random', label: 'Random' },
+              { id: 'branded', label: 'Branded Sequential', tip: 'Number invoices with your prefix, then a running number' },
+              { id: 'sequential', label: 'Simple Sequential', tip: 'Number invoices 1, 2, 3 with no prefix' },
+              { id: 'random', label: 'Random', tip: 'Give each invoice a random number' },
             ].map((f) => (
-              <button key={f.id} type="button"
+              <button title={f.tip} key={f.id} type="button"
                 className={`type-chip ${draft.format === f.id ? 'type-chip-active' : ''}`}
                 onClick={() => setDraft((prev) => ({
                   ...prev, format: f.id,
@@ -261,7 +261,7 @@ const InvoiceNumberSettings = forwardRef(function InvoiceNumberSettings(
 
       {/* v1.10.36 - progressive disclosure: most businesses keep the defaults. */}
       <details style={{ marginTop: '0.5rem', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--bg-secondary)' }}>
-        <summary style={{ padding: '0.65rem 0.85rem', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+        <summary title="Show or hide the separator and padding choices" style={{ padding: '0.65rem 0.85rem', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
           ⚙ Customize {scope === 'own' ? '' : 'prefix, '}separator &amp; padding
           <span style={{ fontSize: '0.7rem', fontWeight: 400, color: 'var(--text-muted)', marginLeft: '0.3rem' }}>
             (defaults are fine for most businesses)
@@ -282,7 +282,7 @@ const InvoiceNumberSettings = forwardRef(function InvoiceNumberSettings(
             <label className="form-label">Separator</label>
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               {['/', '-', '#'].map((sep) => (
-                <button key={sep} type="button"
+                <button title={`Use ${sep} between the parts of the number`} key={sep} type="button"
                   className={`type-chip ${draft.separator === sep ? 'type-chip-active' : ''}`}
                   style={{ minWidth: 44, fontFamily: 'monospace', fontWeight: 700 }}
                   onClick={() => change('separator', sep)}>
@@ -296,11 +296,11 @@ const InvoiceNumberSettings = forwardRef(function InvoiceNumberSettings(
               <div className="form-group">
                 <label className="form-label">Include Financial Year</label>
                 <div style={{ display: 'flex', gap: '0.5rem', marginTop: 4, flexWrap: 'wrap' }}>
-                  <button type="button" className={`type-chip ${draft.showFinYear && draft.fyStyle !== 'short' ? 'type-chip-active' : ''}`}
+                  <button title="Show the full financial year in the number" type="button" className={`type-chip ${draft.showFinYear && draft.fyStyle !== 'short' ? 'type-chip-active' : ''}`}
                     onClick={() => setDraft((prev) => ({ ...prev, showFinYear: true, fyStyle: 'full' }))}>Yes ({getFinancialYearLabel()})</button>
-                  <button type="button" className={`type-chip ${draft.showFinYear && draft.fyStyle === 'short' ? 'type-chip-active' : ''}`}
+                  <button title="Show the financial year in short form" type="button" className={`type-chip ${draft.showFinYear && draft.fyStyle === 'short' ? 'type-chip-active' : ''}`}
                     onClick={() => setDraft((prev) => ({ ...prev, showFinYear: true, fyStyle: 'short' }))}>Short ({getFinancialYearLabel().replace(/^\d\d(?=\d\d-)/, '')})</button>
-                  <button type="button" className={`type-chip ${!draft.showFinYear ? 'type-chip-active' : ''}`}
+                  <button title="Leave the financial year out of the number" type="button" className={`type-chip ${!draft.showFinYear ? 'type-chip-active' : ''}`}
                     onClick={() => change('showFinYear', false)}>No</button>
                 </div>
               </div>
@@ -318,7 +318,7 @@ const InvoiceNumberSettings = forwardRef(function InvoiceNumberSettings(
         </div>
       </details>
       <div className="mt-4 flex justify-end">
-        <button type="button" className="btn btn-primary" onClick={save} disabled={saving}>
+        <button title={saving ? 'Saving…' : 'Save this invoice number format'} type="button" className="btn btn-primary" onClick={save} disabled={saving}>
           <Save size={16} /> {saving ? 'Saving...' : 'Save Number Format'}
         </button>
       </div>

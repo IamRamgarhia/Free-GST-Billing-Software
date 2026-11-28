@@ -26,7 +26,7 @@ export default function UpdateOverlay() {
           {failed ? state.error : state.step}
         </p>
         {failed ? (
-          <button type="button" className="btn btn-primary" style={{ marginTop: '1.1rem' }} onClick={() => setState(null)}>Close</button>
+          <button type="button" className="btn btn-primary" style={{ marginTop: '1.1rem' }} onClick={() => setState(null)} title="Close this message">Close</button>
         ) : (
           <p style={{ margin: '0.9rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
             Please do not close this window. Your books are kept as they are.

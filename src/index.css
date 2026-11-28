@@ -4512,3 +4512,29 @@ html[data-compact] .client-card-header .client-avatar { width: 32px; height: 32p
   .purchase-head-grid { grid-template-columns: 1fr; }
   .purchase-head-grid > * { grid-column: auto !important; }
 }
+
+/* v1.10.88 - the app's own tooltip (src/utils/tooltips.js). Dark ink on the
+   light theme and a light slip on the dark theme, so it always stands off the
+   page; a thin bar in the app colour ties it to the chosen accent. */
+:root { --tip-bg: #1f2937; --tip-text: #f9fafb; --tip-border: rgba(255,255,255,0.08); --tip-shadow: 0 6px 20px rgba(15,23,42,0.22); }
+[data-theme="dark"] { --tip-bg: #e2e8f0; --tip-text: #0f172a; --tip-border: rgba(15,23,42,0.12); --tip-shadow: 0 6px 20px rgba(0,0,0,0.5); }
+.app-tip {
+  position: fixed; left: 0; top: 0; z-index: 20000; pointer-events: none;
+  max-width: min(300px, calc(100vw - 12px)); padding: 0.45rem 0.65rem 0.45rem 0.75rem;
+  background: var(--tip-bg); color: var(--tip-text); border: 1px solid var(--tip-border);
+  border-left: 3px solid var(--primary); border-radius: 8px; box-shadow: var(--tip-shadow);
+  font-family: inherit; font-size: 0.78rem; font-weight: 500; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; text-align: left;
+  opacity: 0; transform: translateY(3px); visibility: hidden;
+  transition: opacity 0.12s ease, transform 0.12s ease, visibility 0s linear 0.12s;
+}
+.app-tip.show { opacity: 1; transform: none; visibility: visible; transition: opacity 0.12s ease, transform 0.12s ease; }
+.app-tip[data-place="bottom"] { transform: translateY(-3px); }
+.app-tip[data-place="bottom"].show { transform: none; }
+.app-tip::after {
+  content: ''; position: absolute; left: var(--tip-arrow, 50%); width: 8px; height: 8px; margin-left: -4px;
+  background: var(--tip-bg); transform: rotate(45deg);
+}
+.app-tip[data-place="top"]::after { bottom: -5px; border-right: 1px solid var(--tip-border); border-bottom: 1px solid var(--tip-border); }
+.app-tip[data-place="bottom"]::after { top: -5px; border-left: 1px solid var(--tip-border); border-top: 1px solid var(--tip-border); }
+@media (prefers-reduced-motion: reduce) { .app-tip, .app-tip.show { transition: none; transform: none; } }
+@media print { .app-tip { display: none !important; } }

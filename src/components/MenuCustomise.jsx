@@ -153,7 +153,7 @@ export default function MenuCustomise({ extras, onClose, onOpenFeatures }) {
         <span className="mc-name">
           <span className="mc-label">{label}</span>
           {!featureOn && (
-            <span className="mc-note">Off in <button type="button" className="mc-link" onClick={onOpenFeatures}>Settings → Features</button></span>
+            <span className="mc-note">Off in <button title="Go to Settings to turn this feature on" type="button" className="mc-link" onClick={onOpenFeatures}>Settings → Features</button></span>
           )}
           {featureOn && isHidden && <span className="mc-note">Not in the menu</span>}
         </span>
@@ -206,7 +206,7 @@ export default function MenuCustomise({ extras, onClose, onOpenFeatures }) {
           <button type="button" className="btn btn-secondary" onClick={reset} title="The usual groups and order, every group open, everything shown">
             <RotateCcw size={15} /> Reset menu
           </button>
-          <button type="button" className="btn btn-primary" onClick={onClose}><Check size={15} /> Done</button>
+          <button title="Close this window" type="button" className="btn btn-primary" onClick={onClose}><Check size={15} /> Done</button>
         </div>
       </div>
     </div>

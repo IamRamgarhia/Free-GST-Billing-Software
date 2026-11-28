@@ -71,8 +71,8 @@ export default function PdfPreviewModal({ doc, fileName, title, message, phone, 
         <div style={{ padding: '0.85rem 1.25rem', borderTop: '1px solid var(--border)', background: 'var(--card-bg)', display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <button type="button" className="btn btn-secondary" style={btn} onClick={whatsApp} title="Send on WhatsApp"><MessageCircle size={15} /> WhatsApp</button>
           <button type="button" className="btn btn-secondary" style={btn} onClick={mail} title="Send by email"><Mail size={15} /> Email</button>
-          <button type="button" className="btn btn-secondary" style={btn} onClick={download}><Download size={15} /> Download</button>
-          <button type="button" className="btn btn-primary" style={btn} onClick={print}><Printer size={15} /> Print</button>
+          <button title="Save this PDF to your computer" type="button" className="btn btn-secondary" style={btn} onClick={download}><Download size={15} /> Download</button>
+          <button title="Print this PDF" type="button" className="btn btn-primary" style={btn} onClick={print}><Printer size={15} /> Print</button>
         </div>
       </div>
     </div>

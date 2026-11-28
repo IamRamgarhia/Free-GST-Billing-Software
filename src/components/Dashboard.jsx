@@ -210,8 +210,8 @@ function ReceiptModal({ target, onClose }) {
           </div>
         </div>
         <div className="fgsb-receipt-noprint" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.75rem' }}>
-          <button className="btn btn-secondary" onClick={onClose}>Close</button>
-          <button className="btn btn-primary" onClick={doPrint}><Printer size={16} /> Print Receipt</button>
+          <button title="Close this receipt" className="btn btn-secondary" onClick={onClose}>Close</button>
+          <button title="Print this payment receipt" className="btn btn-primary" onClick={doPrint}><Printer size={16} /> Print Receipt</button>
         </div>
       </div>
     </div>
@@ -1571,7 +1571,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             </>
           )}
         </>}
-        primary={<button className="btn btn-primary" onClick={onNew}><Plus size={18} /> New Invoice</button>}
+        primary={<button title="Start a new invoice" className="btn btn-primary" onClick={onNew}><Plus size={18} /> New Invoice</button>}
       />
 
       {/* v1.10.69 - a new user used to land here on "No invoices yet." and
@@ -1611,14 +1611,14 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 {!s.done && <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.1rem' }}>{s.hint}</div>}
               </div>
               {!s.done && (
-                <button type="button" className="btn btn-secondary" onClick={s.go}
+                <button title={s.title} type="button" className="btn btn-secondary" onClick={s.go}
                   style={{ flexShrink: 0, padding: '0.35rem 0.8rem', fontSize: '0.8rem' }}>{s.cta}</button>
               )}
             </div>
           ))}
           <div style={{ marginTop: '0.9rem', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
             New to this?{' '}
-            <button type="button" onClick={onOpenGuide}
+            <button title="Open the 5-minute guide to getting started" type="button" onClick={onOpenGuide}
               style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer' }}>
               Read the 5-minute guide
             </button>
@@ -1631,7 +1631,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       {blockOn('support') && !startedSteps && onOpenSupport && billsLoaded && <div style={blockOrder('support')}><SupportNudge invoiceCount={bills.length} onOpen={onOpenSupport} /></div>}
 
       {blockOn('overdue') && overdueBills.length > 0 && (
-        <div className="overdue-banner" onClick={() => { setStatusFilter('overdue'); }}
+        <div className="overdue-banner" title="Show only the overdue invoices" onClick={() => { setStatusFilter('overdue'); }}
           style={{ ...blockOrder('overdue'), background: 'var(--danger-light)', border: '1px solid var(--danger-light)', borderRadius: 10, padding: '0.85rem 1.25rem', marginBottom: '1.25rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <AlertTriangle size={20} style={{ color: '#dc2626', flexShrink: 0 }} />
           <div style={{ flex: 1 }}>
@@ -1646,7 +1646,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
               <HelpButton title="Overdue invoices" doc="dashboard#overdue" size={16} />
             </span>
           </div>
-          <button className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.3rem 0.75rem', whiteSpace: 'nowrap' }}
+          <button title="Send payment reminders to all clients who owe you" className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.3rem 0.75rem', whiteSpace: 'nowrap' }}
             onClick={(e) => { e.stopPropagation(); setShowRemindAll(true); }}>
             <Send size={13} /> Remind All
           </button>
@@ -1690,7 +1690,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                         })()}
                         {phone && <span className="text-muted" style={{ marginLeft: 8, fontSize: '0.75rem' }}>{phone}</span>}
                       </div>
-                      <button className="btn btn-primary" style={{ fontSize: '0.75rem', padding: '0.3rem 0.75rem' }}
+                      <button title="Send this client a payment reminder on WhatsApp" className="btn btn-primary" style={{ fontSize: '0.75rem', padding: '0.3rem 0.75rem' }}
                         onClick={() => sendReminder({ ...bill, clientPhone: phone })}>
                         <MessageCircle size={13} /> Remind
                       </button>
@@ -1700,7 +1700,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
               </div>
             )}
             <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={() => setShowRemindAll(false)}>Close</button>
+              <button title="Close the reminders list" className="btn btn-secondary" onClick={() => setShowRemindAll(false)}>Close</button>
             </div>
           </div>
         </div>
@@ -1783,7 +1783,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           ].map(([id, label, count, icon]) => {
             const active = folder === id;
             return (
-              <button key={id} type="button" role="tab" aria-selected={active} onClick={() => setFolder(id)}
+              <button title={`Show the ${label.toLowerCase()} folder`} key={id} type="button" role="tab" aria-selected={active} onClick={() => setFolder(id)}
                 className="btn btn-secondary"
                 style={{
                   fontSize: '0.8rem', padding: '0.35rem 0.8rem', fontWeight: active ? 700 : 600,
@@ -1863,7 +1863,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
               dateTo && `to ${parseLocalDate(dateTo).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`,
               centreFilter && 'one cost centre',
             ].filter(Boolean).join(' · ')}</strong> ({filtered.length})</span>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={clearFilters}>Show all</button>
+            <button title="Clear the filters and show every invoice" type="button" className="btn btn-secondary btn-sm" onClick={clearFilters}>Show all</button>
           </div>
         )}
         {/* v1.10.86 (#197) - a scanned return label names one invoice: show it with Return / credit note. */}
@@ -1888,7 +1888,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
               );
             })}
             {hasListFilters && !savedFilters.some((x) => sameFilters(x.filters)) && (
-              <button type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.25rem 0.6rem' }} onClick={saveCurrentFilters}>
+              <button title="Save these filters to use again in one click" type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.25rem 0.6rem' }} onClick={saveCurrentFilters}>
                 <Plus size={12} /> Save these filters
               </button>
             )}
@@ -1931,13 +1931,13 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             borderRadius: '8px', color: 'var(--info-text)',
           }}>
             <strong style={{ fontSize: '0.88rem' }}>{selectedIds.size} selected <HelpButton title="Ticking several invoices" doc="dashboard#bulk" size={14} /></strong>
-            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkMarkStatus('paid')}
+            <button title="Mark the ticked invoices as paid" type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkMarkStatus('paid')}
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><CheckCircle size={13} /> Mark paid</button>
-            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkMarkStatus('unpaid')}
+            <button title="Mark the ticked invoices as unpaid" type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkMarkStatus('unpaid')}
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><Clock size={13} /> Mark unpaid</button>
-            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkMarkStatus('overdue')}
+            <button title="Mark the ticked invoices as overdue" type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkMarkStatus('overdue')}
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><AlertTriangle size={13} /> Mark overdue</button>
-            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkExportJSON}
+            <button title="Download the ticked invoices as a JSON file" type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkExportJSON}
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><FileText size={13} /> Export JSON</button>
             <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkExportPDF()}
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }} title="Combine the ticked invoices into one multi-page PDF, for filing or your CA"><Download size={13} /> One merged PDF</button>
@@ -1967,7 +1967,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--warn-text)', borderColor: 'var(--warn-border)' }}
                 title="Stop the bulk export after the current invoice — partial results still get saved."><X size={13} /> Cancel</button>
             )}
-            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkCancel}
+            <button title="Cancel the ticked invoices" type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkCancel}
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--danger)', borderColor: 'var(--danger)' }}>
               <Ban size={13} /> Cancel invoices
             </button>
@@ -1991,7 +1991,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             <p>{folder === 'orders' && orderCount === 0
               ? 'No sales orders yet. Make one with New Invoice -> Sales Order, or from a quotation (its ... menu -> Make sales order).'
               : bills.length === 0 ? 'No invoices yet.' : folder === 'cancelled' ? 'No cancelled invoices.' : 'No invoices match your filters.'}</p>
-            {bills.length === 0 && <button className="btn btn-primary" onClick={onNew}><Plus size={18} /> Create Invoice</button>}
+            {bills.length === 0 && <button title="Start a new invoice" className="btn btn-primary" onClick={onNew}><Plus size={18} /> Create Invoice</button>}
           </div>
         ) : (
           <div className="table-scroll">
@@ -2328,8 +2328,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
               </div>
             )}
             <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={() => setPaymentModal(null)}>Cancel</button>
-              <button className="btn btn-primary" onClick={recordPayment}>Record Payment</button>
+              <button title="Close without recording the payment" className="btn btn-secondary" onClick={() => setPaymentModal(null)}>Cancel</button>
+              <button title="Record this payment against the invoice" className="btn btn-primary" onClick={recordPayment}>Record Payment</button>
             </div>
           </div>
         </div>
@@ -2381,8 +2381,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
               </div>
             </div>
             <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={() => setEditPaymentModal(null)}>Cancel</button>
-              <button className="btn btn-primary" onClick={saveEditedPayment}>Save changes</button>
+              <button title="Close without changing the payment" className="btn btn-secondary" onClick={() => setEditPaymentModal(null)}>Cancel</button>
+              <button title="Save the changes to this payment" className="btn btn-primary" onClick={saveEditedPayment}>Save changes</button>
             </div>
           </div>
         </div>

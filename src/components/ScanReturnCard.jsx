@@ -26,10 +26,10 @@ export default function ScanReturnCard({ found, onOpen, onReturn }) {
         {cn && <div className="scan-return-done">Credit note {cn.invoiceNumber} already made{creditNotes.length > 1 ? ` (and ${creditNotes.length - 1} more)` : ''}.</div>}
       </div>
       <div className="scan-return-actions">
-        <button type="button" className="btn btn-secondary" onClick={() => onOpen(bill)}><Eye size={14} /> Open</button>
+        <button type="button" className="btn btn-secondary" onClick={() => onOpen(bill)} title={`Open invoice ${bill.invoiceNumber}`}><Eye size={14} /> Open</button>
         {cn
-          ? <button type="button" className="btn btn-secondary" onClick={() => onOpen(cn)}><Eye size={14} /> Open {cn.invoiceNumber}</button>
-          : <button type="button" className="btn btn-primary" onClick={() => onReturn(bill)}><Undo2 size={14} /> Return / credit note</button>}
+          ? <button type="button" className="btn btn-secondary" onClick={() => onOpen(cn)} title={`Open credit note ${cn.invoiceNumber}`}><Eye size={14} /> Open {cn.invoiceNumber}</button>
+          : <button type="button" className="btn btn-primary" onClick={() => onReturn(bill)} title="Make a credit note for this returned invoice"><Undo2 size={14} /> Return / credit note</button>}
       </div>
     </div>
   );

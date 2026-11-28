@@ -23,7 +23,7 @@ export default function WelcomeCard({ invoiceCount, onOpenSupport }) {
   };
   return (
     <section className="welcome-card" aria-labelledby="welcome-card-title">
-      <button type="button" className="welcome-card-close" onClick={close} aria-label="Close the welcome note">
+      <button type="button" className="welcome-card-close" onClick={close} aria-label="Close the welcome note" title="Close the welcome note">
         <X size={18} />
       </button>
       <h2 id="welcome-card-title">Thank you for choosing Free GST Billing <HelpButton title="The welcome note" doc="dashboard#welcome-card" size={16} /></h2>
@@ -38,13 +38,13 @@ export default function WelcomeCard({ invoiceCount, onOpenSupport }) {
         <li><strong>Support is welcome, never needed.</strong> If the app saves you time, any amount by UPI keeps it going.</li>
       </ul>
       <div className="welcome-card-actions">
-        <button type="button" className="welcome-card-btn welcome-card-btn-primary" onClick={onOpenSupport}>
+        <button type="button" className="welcome-card-btn welcome-card-btn-primary" onClick={onOpenSupport} title="Open the page to support the app by UPI">
           <Heart size={16} /> Support with any amount
         </button>
-        <a className="welcome-card-btn" href={`https://wa.me/?text=${encodeURIComponent(SHARE_TEXT)}`} target="_blank" rel="noopener noreferrer">
+        <a className="welcome-card-btn" href={`https://wa.me/?text=${encodeURIComponent(SHARE_TEXT)}`} target="_blank" rel="noopener noreferrer" title="Tell others about the app on WhatsApp">
           <Share2 size={16} /> Share on WhatsApp
         </a>
-        <button type="button" className="welcome-card-btn welcome-card-btn-quiet" onClick={close}>Start billing</button>
+        <button type="button" className="welcome-card-btn welcome-card-btn-quiet" onClick={close} title="Close this note and start billing">Start billing</button>
       </div>
     </section>
   );

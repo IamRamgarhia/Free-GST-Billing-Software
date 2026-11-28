@@ -51,12 +51,14 @@ export default function OfflineModeButton({ className, onOpenSettings }) {
             </ul>
 
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-              <button type="button" className={`btn ${on ? 'btn-secondary' : 'btn-primary'}`} onClick={() => setOn(!on)}>
+              <button type="button" className={`btn ${on ? 'btn-secondary' : 'btn-primary'}`} onClick={() => setOn(!on)}
+                title={on ? 'Let the app go online again' : 'Stop the app going online by itself'}>
                 {on ? <><Wifi size={16} /> Turn Offline mode off</> : <><WifiOff size={16} /> Turn Offline mode on</>}
               </button>
-              <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>Close</button>
+              <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)} title="Close this window">Close</button>
               {onOpenSettings && (
                 <button type="button" onClick={() => { setOpen(false); onOpenSettings(); }}
+                  title="Open Settings to see everything that uses the internet"
                   style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.82rem', fontWeight: 600, color: 'var(--primary)', textDecoration: 'underline' }}>
                   Everything that uses the internet
                 </button>

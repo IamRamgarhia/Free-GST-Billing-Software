@@ -54,7 +54,7 @@ export function BomEditor({ productId, madeHere, bom, products, currency, onChan
           ))}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}
-              onClick={() => onChange({ madeHere, bom: [...bom, { productId: '', qty: '' }] })}>
+              onClick={() => onChange({ madeHere, bom: [...bom, { productId: '', qty: '' }] })} title="Add a raw material this product is made from">
               <Plus size={14} /> Add material
             </button>
             <span style={{ fontSize: '0.82rem' }} title="Raw materials' purchase prices x quantity per unit">
@@ -170,9 +170,9 @@ export function MakeModal({ products, currency, onClose, onSaved }) {
           </>
         )}
         <div className="flex gap-2 justify-end mt-4">
-          <button className="btn btn-secondary" onClick={onClose}>Cancel</button>
+          <button className="btn btn-secondary" onClick={onClose} title="Close without saving">Cancel</button>
           {madeHere.length > 0 && (
-            <button className="btn btn-primary" onClick={save} disabled={saving}><Save size={16} /> Save production</button>
+            <button className="btn btn-primary" onClick={save} disabled={saving} title={saving ? 'Saving…' : 'Save: use up the raw materials and add the made goods to stock'}><Save size={16} /> Save production</button>
           )}
         </div>
       </div>
@@ -285,8 +285,8 @@ export function ProductionList({ products, currency, reloadKey, onChanged }) {
             </div>
             <p style={muted}>Rates are the purchase prices on the day it was saved. To change this entry, delete it and enter it again.</p>
             <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={() => remove(viewing)}><Trash2 size={15} /> Delete</button>
-              <button className="btn btn-primary" onClick={() => setViewing(null)}>Close</button>
+              <button className="btn btn-secondary" onClick={() => remove(viewing)} title="Delete this production entry and put the stock back"><Trash2 size={15} /> Delete</button>
+              <button className="btn btn-primary" onClick={() => setViewing(null)} title="Close this production entry">Close</button>
             </div>
           </div>
         </div>

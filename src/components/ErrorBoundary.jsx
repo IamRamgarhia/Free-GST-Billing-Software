@@ -72,10 +72,10 @@ export default class ErrorBoundary extends Component {
         )}
         {entry && <code>{String(entry.message)}</code>}
         <div className="problem-panel-actions">
-          <button type="button" className="btn btn-primary" onClick={this.reset}>Try again</button>
-          <button type="button" className="btn btn-secondary" onClick={this.goHome}>Go to Dashboard</button>
-          {entry && <button type="button" className="btn btn-secondary" onClick={this.copy}>{copied || 'Copy details'}</button>}
-          {entry && <button type="button" className="btn btn-secondary" onClick={() => openReport(entry)}>Report this problem</button>}
+          <button type="button" className="btn btn-primary" onClick={this.reset} title="Try loading this screen again">Try again</button>
+          <button type="button" className="btn btn-secondary" onClick={this.goHome} title="Go back to the Dashboard">Go to Dashboard</button>
+          {entry && <button type="button" className="btn btn-secondary" onClick={this.copy} title="Copy the problem details to paste in a message">{copied || 'Copy details'}</button>}
+          {entry && <button type="button" className="btn btn-secondary" onClick={() => openReport(entry)} title="Open GitHub to report this problem">Report this problem</button>}
         </div>
       </div>
     );

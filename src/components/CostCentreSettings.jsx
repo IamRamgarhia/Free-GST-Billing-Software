@@ -83,7 +83,7 @@ export default function CostCentreSettings({ profile }) {
           <label className="form-label" htmlFor="cc-code">Code (optional)</label>
           <input id="cc-code" className="form-input" value={code} maxLength={20} onChange={(e) => setCode(e.target.value)} placeholder="e.g. LDH" />
         </div>
-        <button type="submit" className="btn btn-primary" disabled={busy}><Plus size={16} /> Add cost centre</button>
+        <button title={busy ? 'Adding…' : 'Add this cost centre to the list'} type="submit" className="btn btn-primary" disabled={busy}><Plus size={16} /> Add cost centre</button>
       </form>
       {editing && (
         <EditDialog title="Edit cost centre" help="reports#cost-centres" saving={busy} onSave={saveEdit} onClose={() => setEditing(null)}>

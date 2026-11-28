@@ -36,8 +36,8 @@ function EntryFields({ form, update, names, idPrefix, amountRef, inWindow }) {
       <div {...wide} style={inWindow ? undefined : { margin: 0, flex: '2 1 250px' }}>
         <span className="form-label">In or out *</span>
         <div style={{ display: 'flex', gap: '0.4rem' }} role="group" aria-label="Money in or money out">
-          <button type="button" className="btn btn-secondary" style={inOut('in', form.type === 'in')} aria-pressed={form.type === 'in'} onClick={() => update('type', 'in')}><ArrowDownLeft size={15} /> Money in</button>
-          <button type="button" className="btn btn-secondary" style={inOut('out', form.type === 'out')} aria-pressed={form.type === 'out'} onClick={() => update('type', 'out')}><ArrowUpRight size={15} /> Money out</button>
+          <button type="button" className="btn btn-secondary" style={inOut('in', form.type === 'in')} aria-pressed={form.type === 'in'} onClick={() => update('type', 'in')} title="Cash you received"><ArrowDownLeft size={15} /> Money in</button>
+          <button type="button" className="btn btn-secondary" style={inOut('out', form.type === 'out')} aria-pressed={form.type === 'out'} onClick={() => update('type', 'out')} title="Cash you paid out"><ArrowUpRight size={15} /> Money out</button>
         </div>
       </div>
       <div className="form-group" style={cell}>
@@ -98,7 +98,7 @@ export default function CashBook({ onOpenView }) {
   const tabs = (
     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }} role="group" aria-label="Cash or bank">
       {[['cash', 'Cash', <Banknote size={16} />], ['bank', 'Bank matching', <Landmark size={16} />]].map(([id, label, icon]) => (
-        <button key={id} type="button" className={`btn ${tab === id ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={tab === id} onClick={() => setTab(id)}>
+        <button key={id} type="button" className={`btn ${tab === id ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={tab === id} onClick={() => setTab(id)} title={id === 'cash' ? 'Show the cash book' : 'Match your bank statement with your books'}>
           {icon} {label}
         </button>
       ))}
@@ -254,7 +254,7 @@ function CashBookMain({ tabs, onOpenView }) {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'flex-end' }}>
           <EntryFields form={form} update={update} names={names} idPrefix="cash" amountRef={amountRef} />
           <div style={{ display: 'flex', gap: '0.5rem', flex: '1 1 140px' }}>
-            <button type="submit" className="btn btn-primary" disabled={saving} style={{ flex: 1, justifyContent: 'center' }}><Save size={16} /> Save</button>
+            <button type="submit" className="btn btn-primary" disabled={saving} title={saving ? 'Saving…' : 'Save this cash entry'} style={{ flex: 1, justifyContent: 'center' }}><Save size={16} /> Save</button>
           </div>
         </div>
       </form>

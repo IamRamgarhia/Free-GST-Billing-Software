@@ -46,10 +46,10 @@ export default function StarBanner() {
         Finding Free GST Billing useful? A star on GitHub helps other businesses find it. It takes one click.
       </span>
       <a className="btn btn-primary" href={REPO} target="_blank" rel="noopener noreferrer"
-        onClick={() => save({ done: true })} style={{ padding: '0.3rem 0.8rem', fontSize: '0.8rem', textDecoration: 'none' }}>
+        onClick={() => save({ done: true })} title="Open the GitHub page to give the project a star" style={{ padding: '0.3rem 0.8rem', fontSize: '0.8rem', textDecoration: 'none' }}>
         <Star size={14} /> Star on GitHub
       </a>
-      <button type="button" onClick={() => save({ done: true })}
+      <button type="button" onClick={() => save({ done: true })} title="Hide this message for good"
         style={{ background: 'none', border: 0, color: 'inherit', cursor: 'pointer', fontSize: '0.78rem', textDecoration: 'underline', padding: '0.25rem' }}>
         Already starred
       </button>

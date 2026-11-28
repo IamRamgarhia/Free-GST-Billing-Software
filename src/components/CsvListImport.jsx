@@ -73,7 +73,7 @@ export default function CsvListImport({ what, sample, sampleName, doc, intro, pa
             title="A CSV with the right column headings and two example rows. Open it in Excel or Google Sheets, replace the examples and save as CSV.">
             <Download size={15} /> Download sample file
           </button>
-          <label className="btn btn-primary" style={{ cursor: 'pointer' }}>
+          <label className="btn btn-primary" style={{ cursor: 'pointer' }} title="Choose a CSV, Excel or XML file to check before importing">
             <Upload size={15} /> Choose file
             <input type="file" accept=".csv,text/csv,.xlsx,.xml" onChange={pickFile} style={{ display: 'none' }} />
           </label>
@@ -105,8 +105,9 @@ export default function CsvListImport({ what, sample, sampleName, doc, intro, pa
           <HelpButton title="Importing old invoices" doc="dashboard#csv" size={14} />
         </p>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1rem' }}>
-          <button type="button" className="btn btn-secondary" onClick={close} disabled={busy}>Close</button>
-          <button type="button" className="btn btn-primary" onClick={runImport} disabled={busy || !n}>
+          <button type="button" className="btn btn-secondary" onClick={close} disabled={busy} title="Close without importing">Close</button>
+          <button type="button" className="btn btn-primary" onClick={runImport} disabled={busy || !n}
+            title={n ? `Add these ${what} to your list` : 'Choose a file with rows to import first'}>
             {busy ? 'Importing…' : `Import ${n || ''}`.trim()}
           </button>
         </div>

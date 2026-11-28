@@ -57,11 +57,12 @@ export default function SupportNudge({ invoiceCount, onOpen }) {
           </div>
         )}
       </div>
-      <button type="button" className="btn btn-primary" onClick={() => { hideToday(); onOpen(); }}
+      <button type="button" className="btn btn-primary" onClick={() => { hideToday(); onOpen(); }} title="Open the page to support the app by UPI"
         style={{ fontSize: '0.82rem' }}>Support with UPI</button>
-      <button type="button" className="btn btn-secondary" onClick={hideToday}
+      <button type="button" className="btn btn-secondary" onClick={hideToday} title="Hide this card for today"
         style={{ fontSize: '0.82rem' }}>Not today</button>
       <button type="button" onClick={() => save({ ...state, snoozedUntil: now.getTime() + SNOOZE_DAYS * 86400000 })}
+        title="Hide this card for the next 7 days"
         style={{ background: 'none', border: 0, color: 'var(--text-muted)', cursor: 'pointer', padding: '0.25rem', fontSize: '0.78rem', textDecoration: 'underline' }}>
         Hide for 7 days
       </button>

@@ -403,10 +403,10 @@ export default function PrintSettings() {
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           {/* v1.10.86 - "Run setup wizard" removed with the wizard: the business
               type is in Settings → Company, paper and language are on this page. */}
-          <button className="btn btn-secondary" style={{ fontSize: '0.82rem' }} onClick={reset}>
+          <button title="Put every print setting back to how it came" className="btn btn-secondary" style={{ fontSize: '0.82rem' }} onClick={reset}>
             <RotateCcw size={14} /> Reset defaults
           </button>
-          <button className="btn btn-primary" style={{ fontSize: '0.82rem' }} onClick={runTestPrint}>
+          <button title="Print a sample invoice with these settings" className="btn btn-primary" style={{ fontSize: '0.82rem' }} onClick={runTestPrint}>
             <TestTube size={14} /> Test Print
           </button>
         </div>
@@ -445,7 +445,7 @@ export default function PrintSettings() {
             Print style: <strong>{BUSINESS_PRESETS[activeBiz]?.label.replace(/^\W+\s*/u, '') || 'Standard'}</strong>
             {activeBiz && activeBiz === getBusinessType() && <span style={{ color: 'var(--text-muted)' }}> (from your business type)</span>}
           </span>
-          <button type="button" className="btn-link" onClick={() => window.dispatchEvent(new CustomEvent('fgsb:settings-open', { detail: 'section-biztype' }))}
+          <button title="Go to Settings to change your business type" type="button" className="btn-link" onClick={() => window.dispatchEvent(new CustomEvent('fgsb:settings-open', { detail: 'section-biztype' }))}
             style={{ background: 'none', border: 0, color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', padding: 0 }}>
             Change business type
           </button>
@@ -457,7 +457,7 @@ export default function PrintSettings() {
           {Object.entries(BUSINESS_PRESETS).map(([key, preset]) => {
             const active = settings.activeBusinessPresetId === key;
             return (
-              <button key={key} type="button"
+              <button title={`Use the ${preset.label} print style`} key={key} type="button"
                 onClick={async () => {
                   if (!await confirmAction({
                     title: `Apply "${preset.label}" preset?`,
@@ -878,7 +878,7 @@ export default function PrintSettings() {
                     <div style={{ padding: '0.5rem', background: '#fff', borderRadius: 4, textAlign: 'center', marginBottom: '0.4rem' }}>
                       <img src={settings.signatureImage} alt="signature" style={{ maxHeight: 60, maxWidth: '100%' }} />
                     </div>
-                    <button className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
+                    <button title="Remove the signature from printed invoices" className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
                       onClick={() => set({ signatureImage: '' })}>
                       Remove signature
                     </button>
@@ -1029,7 +1029,7 @@ export default function PrintSettings() {
                     <div style={{ padding: '0.5rem', background: '#fff', borderRadius: 4, textAlign: 'center', marginBottom: '0.4rem' }}>
                       <img src={settings.letterheadImage} alt="letterhead" style={{ maxHeight: 100, maxWidth: '100%' }} />
                     </div>
-                    <button className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
+                    <button title="Remove the letterhead from printed invoices" className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
                       onClick={() => set({ letterheadImage: '' })}>
                       Remove letterhead
                     </button>
@@ -1135,7 +1135,7 @@ export default function PrintSettings() {
             <ColorRow label="Divider lines" value={settings.pdfDividerColor || '#334155'} onChange={v => set({ pdfDividerColor: v })}
               hint="Hairlines between sections + table row borders." />
             <div style={{ gridColumn: '1 / -1' }}>
-              <button className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.35rem 0.75rem' }}
+              <button title="Put the PDF colours back to the usual ones" className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.35rem 0.75rem' }}
                 onClick={() => set({
                   pdfPrimaryText: '#0f172a', pdfMutedText: '#334155',
                   pdfAccent: '#1e40af', pdfAccentText: '#ffffff',
@@ -1329,7 +1329,7 @@ export default function PrintSettings() {
               ['thermal', '🖨 Thermal (80mm)'],
               ['both', '⊞ Split view'],
             ].map(([key, label]) => (
-              <button key={key} type="button"
+              <button title={{ pdf: 'Show the A4 PDF preview', thermal: 'Show the 80mm thermal receipt preview', both: 'Show both previews side by side' }[key]} key={key} type="button"
                 onClick={() => setPreviewMode(key)}
                 style={{
                   flex: 1, padding: '0.35rem', border: 'none', borderRadius: 4,
@@ -1514,7 +1514,7 @@ function CustomListEditor({ values, onChange, placeholder }) {
         {(values || []).map((v, i) => (
           <span key={i} style={{ background: 'var(--primary)', color: '#fff', padding: '0.15rem 0.5rem', borderRadius: 12, fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
             {v}%
-            <button type="button" onClick={() => onChange(values.filter((_, j) => j !== i))}
+            <button title={`Remove ${v}% from the list`} type="button" onClick={() => onChange(values.filter((_, j) => j !== i))}
               style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', padding: 0, fontSize: '0.85rem', lineHeight: 1 }}>×</button>
           </span>
         ))}
@@ -1523,7 +1523,7 @@ function CustomListEditor({ values, onChange, placeholder }) {
         <input type="text" value={input} onChange={e => setInput(e.target.value)}
           placeholder={placeholder}
           className="form-input" style={{ fontSize: '0.82rem', padding: '0.35rem 0.55rem', flex: 1 }} />
-        <button type="button" className="btn btn-secondary" style={{ fontSize: '0.78rem' }}
+        <button title="Add these rates to the list" type="button" className="btn btn-secondary" style={{ fontSize: '0.78rem' }}
           onClick={() => {
             const parsed = input.split(',').map(s => parseFloat(s.trim())).filter(n => Number.isFinite(n) && n >= 0 && n <= 100);
             if (parsed.length === 0) return;
@@ -1559,7 +1559,7 @@ function ExtraFieldsEditor({ fields, onChange }) {
           <input type="text" value={label} onChange={e => setLabel(e.target.value)}
             placeholder="e.g. PO Reference"
             className="form-input" style={{ fontSize: '0.82rem', padding: '0.35rem', flex: 1 }} />
-          <button type="button" className="btn btn-secondary" style={{ fontSize: '0.78rem' }}
+          <button title="Add this field to your invoices" type="button" className="btn btn-secondary" style={{ fontSize: '0.78rem' }}
             onClick={() => {
               if (!label.trim()) return;
               onChange([...(fields || []), { label: label.trim(), value: '' }]);
@@ -1578,9 +1578,9 @@ function SavedTemplatesEditor({ templates, onChange, currentSettings, onLoad }) 
       {(templates || []).map((tpl, i) => (
         <div key={i} style={{ display: 'flex', gap: '0.35rem', marginBottom: '0.35rem', alignItems: 'center', padding: '0.4rem', background: 'var(--card)', borderRadius: 5 }}>
           <span style={{ flex: 1, fontSize: '0.82rem', fontWeight: 600 }}>{tpl.name}</span>
-          <button type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem' }}
+          <button title={`Use the print settings saved as ${tpl.name}`} type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem' }}
             onClick={() => onLoad(tpl)}>Load</button>
-          <button type="button" className="icon-btn icon-btn-red"
+          <button title={`Delete the saved template ${tpl.name}`} type="button" className="icon-btn icon-btn-red"
             onClick={() => onChange(templates.filter((_, j) => j !== i))}><Trash2 size={13} /></button>
         </div>
       ))}
@@ -1588,7 +1588,7 @@ function SavedTemplatesEditor({ templates, onChange, currentSettings, onLoad }) 
         <input type="text" value={name} onChange={e => setName(e.target.value)}
           placeholder="Template name (e.g. Retail v1)"
           className="form-input" style={{ fontSize: '0.82rem', padding: '0.35rem', flex: 1 }} />
-        <button type="button" className="btn btn-primary" style={{ fontSize: '0.78rem' }}
+        <button title={!name.trim() ? 'Type a name for the template first' : 'Save the current print settings under this name'} type="button" className="btn btn-primary" style={{ fontSize: '0.78rem' }}
           onClick={() => {
             if (!name.trim()) return;
             onChange([...(templates || []), { name: name.trim(), settings: { ...currentSettings } }]);

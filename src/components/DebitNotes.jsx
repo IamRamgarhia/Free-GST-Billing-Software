@@ -218,8 +218,8 @@ export function ReturnToSupplierModal({ bill, debitNotes, ownerProfile, onClose,
           <span>Debit note total: <strong>{formatCurrency(t.total)}</strong></span>
         </div>
         <div className="flex gap-2 justify-end mt-4">
-          <button className="btn btn-secondary" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" onClick={save} disabled={busy}><Save size={16} /> Save debit note</button>
+          <button className="btn btn-secondary" onClick={onClose} title="Close without saving">Cancel</button>
+          <button className="btn btn-primary" onClick={save} disabled={busy} title={busy ? 'Saving…' : 'Save this return to the supplier and take the goods out of stock'}><Save size={16} /> Save debit note</button>
         </div>
       </div>
     </div>

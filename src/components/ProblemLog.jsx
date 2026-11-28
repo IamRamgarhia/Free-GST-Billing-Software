@@ -45,8 +45,8 @@ export default function ProblemLog() {
           </p>
         </div>
         <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-secondary" style={{ fontSize: '0.82rem' }} onClick={copyAll} disabled={!list.length && !serverLines?.length}>Copy all</button>
-          <button type="button" className="btn btn-secondary" style={{ fontSize: '0.82rem' }} onClick={() => { clearProblems(); toast('Problem log cleared.', 'success'); }} disabled={!list.length}>Clear log</button>
+          <button type="button" className="btn btn-secondary" style={{ fontSize: '0.82rem' }} onClick={copyAll} disabled={!list.length && !serverLines?.length} title="Copy the whole problem log to paste in a message">Copy all</button>
+          <button type="button" className="btn btn-secondary" style={{ fontSize: '0.82rem' }} onClick={() => { clearProblems(); toast('Problem log cleared.', 'success'); }} disabled={!list.length} title="Empty the problem log on this computer">Clear log</button>
         </div>
       </div>
 
@@ -64,8 +64,8 @@ export default function ProblemLog() {
                     {known && <> · <a href={known.url} target="_blank" rel="noopener noreferrer">How to fix</a></>}
                   </span>
                   <span style={{ display: 'flex', gap: '0.35rem' }}>
-                    <button type="button" className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.2rem 0.55rem' }} onClick={() => copy(reportText(e))}>Copy</button>
-                    <button type="button" className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.2rem 0.55rem' }} onClick={() => openReport(e)}>Report</button>
+                    <button type="button" className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.2rem 0.55rem' }} onClick={() => copy(reportText(e))} title="Copy this problem's details">Copy</button>
+                    <button type="button" className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.2rem 0.55rem' }} onClick={() => openReport(e)} title="Open GitHub to report this problem">Report</button>
                   </span>
                 </li>
               );

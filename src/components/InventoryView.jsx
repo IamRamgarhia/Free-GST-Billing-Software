@@ -329,7 +329,7 @@ export default function InventoryView({ onOpenPurchases }) {
               title="Make: record production - uses up raw materials and adds the finished product to stock" />
           )}
         </>}
-        primary={<button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Add Product</button>}
+        primary={<button className="btn btn-primary" onClick={openAdd} title="Add a new product or service to your list"><Plus size={18} /> Add Product</button>}
       />
       {showUpdates && <ProductUpdateImport onClose={() => setShowUpdates(false)} onDone={(result) => { setShowUpdates(false); loadProducts(); toast(`${result.updated} products updated`, 'success'); }} />}
       {showImport && (
@@ -375,7 +375,7 @@ export default function InventoryView({ onOpenPurchases }) {
                 <span className="form-label" id="product-kind-label">This is a <HelpButton title="Goods or service" doc="products#goods-or-service" size={14} /></span>
                 <div role="radiogroup" aria-labelledby="product-kind-label" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                   {[['goods', 'Goods (stock counted)'], ['service', 'Service (no stock)']].map(([id, label]) => (
-                    <button key={id} type="button" role="radio" aria-checked={form.kind === id}
+                    <button key={id} type="button" role="radio" aria-checked={form.kind === id} title={id === 'goods' ? 'Goods: stock is counted when you buy and sell' : 'Service: no stock is kept, e.g. a repair or a fee'}
                       className={`type-chip ${form.kind === id ? 'type-chip-active' : ''}`} onClick={() => setKind(id)}>{label}</button>
                   ))}
                 </div>
@@ -492,8 +492,8 @@ export default function InventoryView({ onOpenPurchases }) {
               )}
             </div>
             <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={closeForm}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleSave}>
+              <button className="btn btn-secondary" onClick={closeForm} title="Close without saving">Cancel</button>
+              <button className="btn btn-primary" onClick={handleSave} title={editingId ? 'Save the changes to this product' : 'Save this product'}>
                 <Save size={16} /> {editingId ? 'Update' : 'Save'}
               </button>
             </div>
@@ -518,7 +518,7 @@ export default function InventoryView({ onOpenPurchases }) {
             <Package size={48} />
             <p>{products.length === 0 ? 'No products yet. Add your first product.' : 'No products match your search or filters.'}</p>
             {products.length === 0 && (
-              <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Add Product</button>
+              <button className="btn btn-primary" onClick={openAdd} title="Add your first product or service"><Plus size={18} /> Add Product</button>
             )}
           </div>
         ) : (
@@ -526,7 +526,7 @@ export default function InventoryView({ onOpenPurchases }) {
             {pickedShown.length > 0 && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', padding: '0.5rem 0.75rem', margin: '0 0 0.5rem', background: 'var(--primary-light)', borderRadius: 8 }}>
                 <strong style={{ fontSize: '0.88rem' }}>{pickedShown.length} selected</strong>
-                <button type="button" className="btn btn-secondary" style={{ color: '#dc2626', borderColor: '#dc2626' }} onClick={() => deletePicked(pickedShown)}>
+                <button type="button" className="btn btn-secondary" style={{ color: '#dc2626', borderColor: '#dc2626' }} onClick={() => deletePicked(pickedShown)} title="Delete the ticked products">
                   <Trash2 size={14} /> Delete selected
                 </button>
                 {barcodesOn && (
@@ -535,7 +535,7 @@ export default function InventoryView({ onOpenPurchases }) {
                     <Barcode size={14} /> Print labels
                   </button>
                 )}
-                <button type="button" className="btn btn-secondary" onClick={() => setPicked(new Set())}>Clear</button>
+                <button type="button" className="btn btn-secondary" onClick={() => setPicked(new Set())} title="Untick all products">Clear</button>
               </div>
             )}
             <table className="data-table">

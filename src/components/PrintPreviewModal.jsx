@@ -210,12 +210,12 @@ export default function PrintPreviewModal({
               <Download size={15} /> Download PDF
             </button>
           )}
-          <button type="button" className="btn btn-secondary"
+          <button title="Close without printing" type="button" className="btn btn-secondary"
             onClick={onClose} disabled={printing}
             style={{ fontSize: '0.85rem', padding: '0.5rem 0.9rem' }}>
             Cancel
           </button>
-          <button type="button" className="btn btn-primary"
+          <button title={printing ? 'Sending to the printer…' : 'Send this to the printer'} type="button" className="btn btn-primary"
             onClick={handlePrint} disabled={printing}
             style={{ fontSize: '0.85rem', padding: '0.5rem 1.1rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
             {printing

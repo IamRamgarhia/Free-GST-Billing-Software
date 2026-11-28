@@ -36,7 +36,7 @@ export function AltUnitFields({ form, units, onChange }) {
   if (!open) {
     return (
       <div className="form-group" style={{ gridColumn: 'span 2', margin: 0 }}>
-        <button type="button" className="btn-link" onClick={() => setOpen(true)}
+        <button type="button" className="btn-link" onClick={() => setOpen(true)} title="Add a bigger unit, like a box, and how many pieces are in it"
           style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
           + Also sold or bought in a second unit (e.g. Box = 12 {form.unit || 'Pcs'})
         </button>
@@ -153,8 +153,8 @@ export function StockAdjustModal({ product, onClose, onSaved }) {
         </div>
         <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '0.5rem 0 0' }}>Stock after: <strong>{after}</strong> {product.unit || 'Nos'}. Listed in Reports → Stock.</p>
         <div className="flex gap-2 justify-end mt-4">
-          <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="button" className="btn btn-primary" onClick={save} disabled={saving}><Save size={16} /> Save adjustment</button>
+          <button type="button" className="btn btn-secondary" onClick={onClose} title="Close without changing the stock">Cancel</button>
+          <button type="button" className="btn btn-primary" onClick={save} disabled={saving} title={saving ? 'Saving…' : 'Change the stock by this amount'}><Save size={16} /> Save adjustment</button>
         </div>
       </div>
     </div>

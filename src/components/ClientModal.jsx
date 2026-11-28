@@ -269,8 +269,8 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
           </div>
         </div>
         <div className="flex gap-2 justify-end mt-4">
-          <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="button" className="btn btn-primary" onClick={handleSave}>{isEditing ? 'Update Client' : 'Save Client'}</button>
+          <button title="Close without saving the client" type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+          <button title={isEditing ? 'Save the changes to this client' : 'Save this client to your saved clients'} type="button" className="btn btn-primary" onClick={handleSave}>{isEditing ? 'Update Client' : 'Save Client'}</button>
         </div>
       </div>
     </div>

@@ -71,23 +71,28 @@ export default function WhatsNew() {
               for come first, and you get a reply there when it is done.
             </p>
             <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-              <a className="btn btn-primary" href={`${REPO}/issues/new?template=bug_report.yml`} target="_blank" rel="noopener noreferrer">
+              <a className="btn btn-primary" href={`${REPO}/issues/new?template=bug_report.yml`} target="_blank" rel="noopener noreferrer"
+                title="Open GitHub to tell us about a problem">
                 <Bug size={16} /> Report a problem
               </a>
-              <a className="btn btn-secondary" href={`${REPO}/issues/new?template=feature_request.yml`} target="_blank" rel="noopener noreferrer">
+              <a className="btn btn-secondary" href={`${REPO}/issues/new?template=feature_request.yml`} target="_blank" rel="noopener noreferrer"
+                title="Open GitHub to ask for a new feature">
                 <Lightbulb size={16} /> Ask for a feature
               </a>
-              <a className="btn btn-secondary" href={`${REPO}/issues`} target="_blank" rel="noopener noreferrer">
+              <a className="btn btn-secondary" href={`${REPO}/issues`} target="_blank" rel="noopener noreferrer"
+                title="Open GitHub to see what others have asked for">
                 <ListChecks size={16} /> See all requests
               </a>
               {/* The changelog: the list below, or every version on GitHub. */}
               {entries && entries.length > 0 ? (
                 <button type="button" className="btn btn-secondary"
-                  onClick={() => document.getElementById('whats-new')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+                  onClick={() => document.getElementById('whats-new')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  title="Scroll down to the latest updates">
                   <Sparkles size={16} /> What&apos;s new
                 </button>
               ) : (
-                <a className="btn btn-secondary" href={CHANGELOG_URL} target="_blank" rel="noopener noreferrer">
+                <a className="btn btn-secondary" href={CHANGELOG_URL} target="_blank" rel="noopener noreferrer"
+                  title="Open the list of every update on GitHub">
                   <Sparkles size={16} /> Changelog
                 </a>
               )}
@@ -102,7 +107,8 @@ export default function WhatsNew() {
             <h3 id="whats-new-title" style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <Sparkles size={18} style={{ color: 'var(--primary)' }} /> What&apos;s new <HelpButton title="What's new" doc="support#whats-new" size={16} />
             </h3>
-            <button type="button" className="btn btn-secondary" onClick={() => setSlides(entries.find((e) => e.version === APP_VERSION) || entries[0])}>
+            <button type="button" className="btn btn-secondary" onClick={() => setSlides(entries.find((e) => e.version === APP_VERSION) || entries[0])}
+              title="Show the main news of this update as slides">
               <Play size={15} /> See what&apos;s new
             </button>
           </div>

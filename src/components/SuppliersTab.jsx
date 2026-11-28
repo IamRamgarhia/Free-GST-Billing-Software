@@ -80,7 +80,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged }) {
     <div className="glass-panel">
       <div className="table-header" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
         <h3>Suppliers <HelpButton title="Suppliers" doc="purchases#suppliers" size={16} /></h3>
-        <button className="btn btn-primary" style={{ marginLeft: 'auto' }} onClick={() => setForm({ ...EMPTY })}><Plus size={16} /> Add supplier</button>
+        <button className="btn btn-primary" style={{ marginLeft: 'auto' }} onClick={() => setForm({ ...EMPTY })} title="Save a new supplier's name, GSTIN and contact details"><Plus size={16} /> Add supplier</button>
       </div>
       {suppliers.length === 0 ? (
         <div className="empty-state">
@@ -152,8 +152,8 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged }) {
               </div>
             </div>
             <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={() => setForm(null)}>Cancel</button>
-              <button className="btn btn-primary" onClick={save}><Save size={16} /> {form.id ? 'Update' : 'Save'}</button>
+              <button className="btn btn-secondary" onClick={() => setForm(null)} title="Close without saving">Cancel</button>
+              <button className="btn btn-primary" onClick={save} title={form.id ? 'Save the changes to this supplier' : 'Save this supplier'}><Save size={16} /> {form.id ? 'Update' : 'Save'}</button>
             </div>
           </div>
         </div>

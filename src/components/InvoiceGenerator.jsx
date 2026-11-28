@@ -146,7 +146,7 @@ function FoldSection({ title, help, summary, defaultOpen = false, open, onToggle
   return (
     <details className="fold-section" open={isOpen} data-testid={testId}
       onToggle={(e) => { const now = e.currentTarget.open; if (now !== isOpen) { setOwnOpen(now); onToggle?.(now); } }}>
-      <summary>
+      <summary title={isOpen ? `Hide ${title}` : `Show ${title}`}>
         <span className="fold-title">{title}</span>
         {help}
         {summary && <span className="fold-summary">{summary}</span>}
@@ -450,7 +450,7 @@ function CustomFields({ details, setDetails }) {
           </button>
         </div>
       ))}
-      <button type="button" className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}
+      <button title="Add another field of your own to these details" type="button" className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}
         onClick={() => save([...rows, { label: '', value: '' }])}>
         <Plus size={14} /> Add a field
       </button>
@@ -604,7 +604,7 @@ const LineItem = memo(function LineItem({
         {notInProducts && suggestions.length === 0 && (
           <div className="not-in-products" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2 }}>
             Not in your Products.{' '}
-            <button type="button" className="link-btn" style={{ fontSize: '0.72rem', padding: 0, border: 0, background: 'none', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline' }}
+            <button title="Save this item to your Products list" type="button" className="link-btn" style={{ fontSize: '0.72rem', padding: 0, border: 0, background: 'none', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline' }}
               onClick={() => onSaveAsProduct(item)}>Save it to Products</button>
           </div>
         )}
@@ -4300,7 +4300,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
       )}
       <div className="generator-toolbar" ref={toolbarRef}>
         <div className="flex gap-2 items-center">
-          <button className="btn btn-secondary" onClick={handleBack}><ArrowLeft size={18} /> Back</button>
+          <button title="Go back to the invoices list" className="btn btn-secondary" onClick={handleBack}><ArrowLeft size={18} /> Back</button>
           <HelpButton title="Invoice Generator — how to use" doc="invoices" />
           {/* v1.10.37 — Auto-save status pill. Reported: prior plain
               grey text next to Back button looked unstyled. Now it's a
@@ -4414,7 +4414,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
             }>
             <Printer size={18} /> Print
           </button>
-          <button className="btn btn-secondary" onClick={shareWhatsApp} disabled={saving} style={{ background: '#25d366', color: '#fff', borderColor: '#25d366' }}>
+          <button title={saving ? 'Saving…' : 'Send this invoice to the client on WhatsApp'} className="btn btn-secondary" onClick={shareWhatsApp} disabled={saving} style={{ background: '#25d366', color: '#fff', borderColor: '#25d366' }}>
             <MessageCircle size={18} /> WhatsApp
           </button>
           {ewayOn && (invoiceType === 'tax-invoice' || invoiceType === 'delivery-challan') && (
@@ -5015,7 +5015,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                   </div>
                 )}
                 <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                  <button type="button" className="btn btn-secondary"
+                  <button title="Hide every printed detail on this invoice" type="button" className="btn btn-secondary"
                     onClick={() => {
                       // v1.10.84 - display only: Charge GST (showGST) and the round-off
                       // line change the money, so Hide all leaves them alone.
@@ -5025,7 +5025,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     style={{ fontSize: '0.72rem', padding: '0.3rem 0.6rem' }}>
                     Hide all
                   </button>
-                  <button type="button" className="btn btn-secondary"
+                  <button title="Put all display options back to the default" type="button" className="btn btn-secondary"
                     onClick={() => setInvoiceOptions(prev => ({
                       ...DEFAULT_OPTIONS,
                       // v1.10.33 — Preserve per-bill data that lives inside
@@ -5095,13 +5095,13 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                         setCreditToApply(Math.min(v, cap));
                       }}
                       style={{ width: 100, fontSize: '0.82rem', padding: '0.3rem 0.5rem' }} />
-                    <button type="button" className="btn btn-secondary"
+                    <button title="Use as much of the client's credit as this bill allows" type="button" className="btn btn-secondary"
                       style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}
                       onClick={() => setCreditToApply(Math.min(clientCredit.available, Number(totals.total) || 0))}>
                       Apply full
                     </button>
                     {creditToApply > 0 && (
-                      <button type="button" className="btn btn-secondary"
+                      <button title="Don't use the client's credit on this bill" type="button" className="btn btn-secondary"
                         style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem', color: '#dc2626', borderColor: '#fca5a5' }}
                         onClick={() => setCreditToApply(0)}>
                         Skip
@@ -5137,7 +5137,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                         onChange={(e) => setNewPhoneName(e.target.value)}
                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addPhoneCustomer(); } }}
                         placeholder="New customer: their name (optional)" />
-                      <button type="button" className="btn btn-primary" onClick={addPhoneCustomer}>
+                      <button title="Save this phone number as a new customer" type="button" className="btn btn-primary" onClick={addPhoneCustomer}>
                         <UserPlus size={14} /> Add customer
                       </button>
                     </div>
@@ -5149,7 +5149,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                   <label className="form-label">Client Name</label>
                   {/* v1.10.86 - add a client in the window any time, not only from the suggestions. */}
                   {!readOnlyDoc && (
-                    <button type="button" className="btn btn-primary" data-testid="add-client-btn"
+                    <button title="Add a new client to your saved clients" type="button" className="btn btn-primary" data-testid="add-client-btn"
                       style={{ fontSize: '0.75rem', padding: '0.15rem 0.55rem', marginBottom: '0.4rem' }}
                       onClick={() => {
                         // v1.10.86 (#202) - a typed name that is already a saved client is not offered as a new one.
@@ -5207,7 +5207,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     {filteredClients.length > 0 && filteredClients.map((cli, i) => (
                       <div key={cli.id} className="client-suggestion-row"
                         style={i === clientPickerIdx ? { background: 'var(--primary-light, rgba(30,64,175,0.12))' } : undefined}>
-                        <button type="button" className="client-suggestion-item"
+                        <button title={`Fill in ${cli.name} on this invoice`} type="button" className="client-suggestion-item"
                           onMouseEnter={() => setClientPickerIdx(i)}
                           onClick={() => selectSavedClient(cli)}>
                           <div className="client-suggestion-main">
@@ -5222,7 +5222,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                       </div>
                     ))}
                     {client.name.trim() && (
-                      <button type="button" className="client-suggestion-save" onClick={openAddClientModal}>
+                      <button title="Save this name as a new client" type="button" className="client-suggestion-save" onClick={openAddClientModal}>
                         <UserPlus size={14} /> Save "{client.name.trim()}" as new client
                       </button>
                     )}
@@ -5436,7 +5436,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
             ))}
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
               {/* v1.10.86 - a clearer Add Item, under the rows. */}
-              <button type="button" className="btn btn-secondary add-item-btn" onClick={addItem}><Plus size={18} /> Add Item</button>
+              <button title="Add a new item line to the invoice" type="button" className="btn btn-secondary add-item-btn" onClick={addItem}><Plus size={18} /> Add Item</button>
               {!hasDeliveryCharge && !servicesMode && (
                 <button type="button" className="btn btn-secondary" onClick={addDeliveryCharge}
                   title="Adds a 'Delivery charges' line, taxed at the goods' GST rate (composite supply)">
@@ -5455,7 +5455,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 whole bill". Zero value = no line renders in the preview. */}
             {/* v1.10.83 - a services invoice keeps it behind one click until used. */}
             {servicesMode && !wholeDiscountOpen && !Number(invoiceOptions.invoiceDiscountValue) ? (
-              <button type="button" className="btn-link" onClick={() => setWholeDiscountOpen(true)}
+              <button title="Give a discount on the whole bill" type="button" className="btn-link" onClick={() => setWholeDiscountOpen(true)}
                 style={{ marginTop: '0.75rem', background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                 + Discount on the whole bill
               </button>
@@ -5535,7 +5535,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                       style={{ padding: '0.15rem 0.5rem', fontSize: '0.72rem' }}><EyeOff size={12} /> Hide</button>
                   </>
                 ) : (
-                  <button type="button" className="btn btn-secondary" onClick={() => setProfitShown(true)}
+                  <button title="Show the profit you make on this invoice" type="button" className="btn btn-secondary" onClick={() => setProfitShown(true)}
                     style={{ padding: '0.15rem 0.5rem', fontSize: '0.72rem' }}><Eye size={12} /> Show profit</button>
                 )}
               </div>
@@ -5587,7 +5587,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                   <div style={{ display: 'flex', gap: '0.3rem', marginTop: '0.3rem', flexWrap: 'wrap', alignItems: 'center' }}>
                     <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Due in</span>
                     {[7, 15, 30].map(n => (
-                      <button key={n} type="button" className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.1rem 0.45rem' }}
+                      <button title={`Make the due date ${n} days after the invoice date`} key={n} type="button" className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.1rem 0.45rem' }}
                         onClick={() => {
                           const d = parseLocalDate(details.invoiceDate || localToday());
                           setDetails({ ...details, dueDate: toLocalIsoDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)) });
@@ -5664,7 +5664,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
               {currencyCountryMismatch({ currency: invoiceOptions.currency, client, profile }) && !readOnlyDoc && (
                 <div className="form-group full-width notice notice-warn" style={{ padding: '0.6rem 0.85rem', borderRadius: 6, display: 'block', fontSize: '0.82rem', lineHeight: 1.5 }}>
                   <strong>Export under LUT? First set the client&apos;s country.</strong> You are billing in {invoiceOptions.currency}, but {client?.name || 'this client'} is saved in India, so this is billed as a sale in India: no LUT, and IGST is charged. If they are abroad, set their country. The invoice then becomes an export: the place of supply prints &quot;Outside India&quot;, the LUT box appears here (no IGST, and the LUT line prints on the PDF), and your SWIFT and purpose code print.{' '}
-                  <button type="button" className="btn btn-secondary" style={{ padding: '0.2rem 0.6rem', fontSize: '0.8rem', marginTop: 4 }}
+                  <button title="Go to the client's country field to fill it in" type="button" className="btn btn-secondary" style={{ padding: '0.2rem 0.6rem', fontSize: '0.8rem', marginTop: 4 }}
                     onClick={() => { cards.open('client'); setClientMoreOpen(true); setTimeout(() => { const el = document.getElementById('client-country'); el?.scrollIntoView({ behavior: 'smooth', block: 'center' }); el?.focus(); }, 50); }}>
                     Set the client's country
                   </button>
@@ -5677,7 +5677,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 && (profile?.country || 'India') === 'India' && getStateCode(String(details.placeOfSupply || '').trim()) && (
                 <div className="form-group full-width notice notice-warn" style={{ padding: '0.6rem 0.85rem', borderRadius: 6, display: 'block', fontSize: '0.82rem', lineHeight: 1.5 }}>
                   <strong>Export under LUT? Place of supply is {details.placeOfSupply}.</strong> {client?.name || 'This client'} is in {client.country}, but the place of supply is an Indian state, so this is billed as a sale in India: no LUT, and IGST is charged. For an export, the place of supply is outside India.{' '}
-                  <button type="button" className="btn btn-secondary" style={{ padding: '0.2rem 0.6rem', fontSize: '0.8rem', marginTop: 4 }}
+                  <button title="Clear the place of supply so this is billed as an export" type="button" className="btn btn-secondary" style={{ padding: '0.2rem 0.6rem', fontSize: '0.8rem', marginTop: 4 }}
                     onClick={() => setDetails({ ...details, placeOfSupply: '' })}>
                     Make it an export
                   </button>
@@ -5690,7 +5690,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 && (isForeignClient(client, profile) || client?.isSEZ) && !readOnlyDoc && (
                 <div className="form-group full-width notice notice-warn" style={{ padding: '0.6rem 0.85rem', borderRadius: 6, display: 'block', fontSize: '0.82rem', lineHeight: 1.5 }}>
                   <strong>Export under LUT? GST is turned off on this invoice.</strong> Without it (Customize → Charge GST on this invoice), there is no LUT box and the LUT line is not printed. A GST-registered business needs it on an export or SEZ invoice; under the LUT the tax is still 0.{' '}
-                  <button type="button" className="btn btn-secondary" style={{ padding: '0.2rem 0.6rem', fontSize: '0.8rem', marginTop: 4 }}
+                  <button title="Charge GST on this invoice" type="button" className="btn btn-secondary" style={{ padding: '0.2rem 0.6rem', fontSize: '0.8rem', marginTop: 4 }}
                     onClick={() => setInvoiceOptions(prev => ({ ...prev, showGST: true, showPlaceOfSupply: true }))}>
                     Turn GST on
                   </button>
@@ -5965,7 +5965,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                   </div>
                 </div>
               ))}
-              <button type="button" className="btn btn-secondary" style={{ padding: '0.4rem 0.75rem', fontSize: '0.8rem' }}
+              <button title="Add a section of your own to this invoice" type="button" className="btn btn-secondary" style={{ padding: '0.4rem 0.75rem', fontSize: '0.8rem' }}
                 onClick={() => setExtraSections(prev => [...prev, { id: Date.now().toString(), title: '', content: '' }])}>
                 <Plus size={15} /> Add Section
               </button>
@@ -6123,13 +6123,13 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
               This invoice has changes that haven't been saved yet. What do you want to do?
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-              <button className="btn btn-secondary" onClick={leaveActions.cancel}>
+              <button title="Stay on this invoice and keep working" className="btn btn-secondary" onClick={leaveActions.cancel}>
                 Keep editing
               </button>
-              <button className="btn btn-secondary" style={{ color: '#dc2626', borderColor: '#fca5a5' }} onClick={leaveActions.discardAndExit}>
+              <button title="Leave without saving your changes" className="btn btn-secondary" style={{ color: '#dc2626', borderColor: '#fca5a5' }} onClick={leaveActions.discardAndExit}>
                 Discard &amp; leave
               </button>
-              <button className="btn btn-primary" onClick={leaveActions.saveAndExit}>
+              <button title="Save your changes, then leave" className="btn btn-primary" onClick={leaveActions.saveAndExit}>
                 Save &amp; leave
               </button>
             </div>

@@ -115,7 +115,7 @@ export function BusinessTypePanel({ features }) {
       )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.6rem' }}>
         {BUSINESS_TYPES.map(type => (
-          <button key={type.id} type="button" onClick={() => choose(type)}
+          <button title={`Pick ${type.label} as your business type`} key={type.id} type="button" onClick={() => choose(type)}
             className={`type-chip ${draft.type === type.id ? 'type-chip-active' : ''}`}
             aria-pressed={draft.type === type.id}
             style={{ textAlign: 'left', padding: '0.7rem 0.85rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.2rem' }}>
@@ -228,7 +228,7 @@ export function FeaturesPanel({ features, regionMode }) {
             Tick what you want to see, untick what you don't, then click <strong>Save all changes</strong>. Unticked things disappear from the menu and screens; your data stays untouched.
           </p>
         </div>
-        <button type="button" className="btn btn-secondary" onClick={reset} style={{ fontSize: '0.78rem', padding: '0.35rem 0.7rem' }}>
+        <button title="Tick and untick features back to the usual set" type="button" className="btn btn-secondary" onClick={reset} style={{ fontSize: '0.78rem', padding: '0.35rem 0.7rem' }}>
           {type ? 'Reset to my business type' : 'Reset to default'}
         </button>
       </div>
@@ -239,10 +239,10 @@ export function FeaturesPanel({ features, regionMode }) {
         <span style={muted}>
           {/* v1.10.86 - groups; Customise menu changes this same order. */}
           Use the arrows to change the order and the groups.{' '}
-          {draft.order.length > 0 && <button type="button" onClick={() => setDraft({ ...draft, order: [] })} style={{ fontSize: '0.72rem', background: 'none', border: 0, color: 'var(--primary)', cursor: 'pointer', padding: 0 }}>Reset menu</button>}
+          {draft.order.length > 0 && <button title="Put the menu back in its usual order" type="button" onClick={() => setDraft({ ...draft, order: [] })} style={{ fontSize: '0.72rem', background: 'none', border: 0, color: 'var(--primary)', cursor: 'pointer', padding: 0 }}>Reset menu</button>}
         </span>
         {/* v1.10.86 - the same window as the pencil at the top of the menu: open / closed groups and items out of the menu. */}
-        <button type="button" className="btn btn-secondary" onClick={openCustomiseMenu} style={{ fontSize: '0.78rem', padding: '0.35rem 0.7rem', marginLeft: 'auto' }}>Customise menu…</button>
+        <button title="Open the window to group, order and hide menu items" type="button" className="btn btn-secondary" onClick={openCustomiseMenu} style={{ fontSize: '0.78rem', padding: '0.35rem 0.7rem', marginLeft: 'auto' }}>Customise menu…</button>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.75rem' }}>
         {renderSection('main', 'Top of the menu')}

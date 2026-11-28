@@ -82,11 +82,11 @@ export default function BooksLockSettings() {
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
         <label htmlFor="books-upto" className="form-label" style={{ margin: 0 }}>Closed up to</label>
         <input id="books-upto" type="date" className="form-input" style={{ width: 'auto' }} value={typed} onChange={(e) => setTyped(e.target.value)} />
-        <button type="button" className="btn btn-primary" onClick={close} disabled={!typed || typed === upTo}>
+        <button title={!typed ? 'Pick a date first' : typed === upTo ? 'The books are already closed up to this date' : 'Lock all entries up to this date'} type="button" className="btn btn-primary" onClick={close} disabled={!typed || typed === upTo}>
           <Lock size={15} /> {upTo ? 'Change the date' : 'Close the books'}
         </button>
         {upTo && (
-          <button type="button" className="btn btn-secondary" onClick={open}>
+          <button title="Allow changes to every date again" type="button" className="btn btn-secondary" onClick={open}>
             <LockOpen size={15} /> Open the books
           </button>
         )}
@@ -99,7 +99,7 @@ export default function BooksLockSettings() {
         <History size={16} /> Edit history <HelpButton title="Edit history" doc="backup#edit-history" size={14} />
       </h4>
       {!history ? (
-        <button type="button" className="btn btn-secondary" onClick={loadHistory}>Show the edit history</button>
+        <button title="Show who changed or deleted entries and when" type="button" className="btn btn-secondary" onClick={loadHistory}>Show the edit history</button>
       ) : (
         <>
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap' }}>

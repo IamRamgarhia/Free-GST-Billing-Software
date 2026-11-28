@@ -198,11 +198,11 @@ export default function ConfirmModalContainer() {
           </div>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '1.25rem' }}>
-          <button type="button" className="btn btn-secondary" onClick={cancel}
+          <button title={modal.cancelLabel || 'Go back without doing this'} type="button" className="btn btn-secondary" onClick={cancel}
             style={{ fontSize: '0.85rem', padding: '0.5rem 1rem' }}>
             {secondaryLabel}
           </button>
-          <button type="button"
+          <button title={modal.confirmLabel || (modal.kind === 'prompt' ? 'Use what you entered' : isDanger ? 'Yes, delete it' : 'Yes, go ahead')} type="button"
             className={`btn confirm-modal-primary ${isDanger ? '' : 'btn-primary'}`}
             onClick={confirm}
             style={{

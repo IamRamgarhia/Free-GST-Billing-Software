@@ -60,7 +60,7 @@ export default function AppearanceSettings() {
         </div>
         <div className="seg" role="group" aria-labelledby="look-size">
           {TEXT_SIZES.map((t) => (
-            <button key={t.id} type="button" className="btn btn-secondary" aria-pressed={size === t.id} onClick={() => setSize(setTextSize(t.id))}>
+            <button title={`Use ${t.name.toLowerCase()} text`} key={t.id} type="button" className="btn btn-secondary" aria-pressed={size === t.id} onClick={() => setSize(setTextSize(t.id))}>
               {t.name}
             </button>
           ))}
@@ -101,7 +101,7 @@ export default function AppearanceSettings() {
 
       {changed && (
         <div className="look-row">
-          <button type="button" className="btn btn-secondary" onClick={resetAll}>
+          <button title="Put the colour, text size and spacing back to how they came" type="button" className="btn btn-secondary" onClick={resetAll}>
             <RotateCcw size={15} /> Back to the default look
           </button>
         </div>

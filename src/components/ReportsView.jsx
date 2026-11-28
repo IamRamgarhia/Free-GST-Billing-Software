@@ -262,36 +262,36 @@ export default function ReportsView() {
       {/* Tab Selector — v1.9.5 adds Client + Product tabs */}
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
         <button className={`btn ${activeTab === 'pl' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setActiveTab('pl')}>
+          onClick={() => setActiveTab('pl')} title="Show profit and loss for the period">
           <BarChart3 size={16} /> Profit & Loss
         </button>
         <button className={`btn ${activeTab === 'aging' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setActiveTab('aging')}>
+          onClick={() => setActiveTab('aging')} title="Show unpaid invoices and how long they are overdue">
           <Clock size={16} /> Outstanding & Aging
         </button>
         <button className={`btn ${activeTab === 'party' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setActiveTab('party')}>
+          onClick={() => setActiveTab('party')} title="Show what each client owes you and what you owe suppliers">
           <Users size={16} /> Party Outstanding
         </button>
         <button className={`btn ${activeTab === 'clients' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setActiveTab('clients')}>
+          onClick={() => setActiveTab('clients')} title="Show sales and payments by client">
           <Users size={16} /> Client Analytics
         </button>
         <button className={`btn ${activeTab === 'products' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setActiveTab('products')}>
+          onClick={() => setActiveTab('products')} title="Show which products sell the most">
           <Package size={16} /> Product Performance
         </button>
         <button className={`btn ${activeTab === 'stock' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setActiveTab('stock')}>
+          onClick={() => setActiveTab('stock')} title="Show the stock report">
           <Boxes size={16} /> Stock
         </button>
         <button className={`btn ${activeTab === 'tds' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setActiveTab('tds')}>
+          onClick={() => setActiveTab('tds')} title="Show TDS and TCS on your invoices and bills">
           <Percent size={16} /> TDS &amp; TCS
         </button>
         {ccOn && (
           <button className={`btn ${activeTab === 'costcentres' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setActiveTab('costcentres')}>
+            onClick={() => setActiveTab('costcentres')} title="Show income and spending by cost centre">
             <Building2 size={16} /> By cost centre
           </button>
         )}
@@ -537,7 +537,7 @@ export default function ReportsView() {
               <Search size={16} className="search-icon" />
               <input type="text" placeholder="Filter by client name..." value={agingSearch}
                 onChange={e => setAgingSearch(e.target.value)} className="search-input" />
-              {agingSearch && <button className="icon-btn" onClick={() => setAgingSearch('')}><X size={14} /></button>}
+              {agingSearch && <button className="icon-btn" onClick={() => setAgingSearch('')} title="Clear the search"><X size={14} /></button>}
             </div>
           </div>
 

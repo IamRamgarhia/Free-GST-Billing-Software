@@ -50,8 +50,8 @@ function ForgotPin({ folder, os, onUnlock }) {
           Open this folder:
           <code className="app-lock-path">{folder}</code>
           <span className="app-lock-actions">
-            <button type="button" className="btn btn-secondary btn-sm" onClick={openFolder}>Open the folder</button>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => copy(folder)}>{copied ? 'Copied' : 'Copy the path'}</button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={openFolder} title="Open this folder on your computer">Open the folder</button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => copy(folder)} title="Copy the folder path to paste it elsewhere">{copied ? 'Copied' : 'Copy the path'}</button>
           </span>
         </li>
         {mac || linux ? (
@@ -59,7 +59,7 @@ function ForgotPin({ folder, os, onUnlock }) {
             Make an empty file named <strong>RESET-PIN</strong> there. The easy way: open <strong>Terminal</strong>{mac ? ' (Cmd + Space, type Terminal, press Return)' : ''}, paste this line and press {mac ? 'Return' : 'Enter'}:
             <code className="app-lock-path">{fileCmd}</code>
             <span className="app-lock-actions">
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => copy(fileCmd)}>Copy the line</button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => copy(fileCmd)} title="Copy this line to paste it in Terminal">Copy the line</button>
             </span>
           </li>
         ) : (
@@ -71,7 +71,7 @@ function ForgotPin({ folder, os, onUnlock }) {
         <li>
           Come back here and click:
           <span className="app-lock-actions">
-            <button type="button" className="btn btn-primary btn-sm" onClick={check}>I made the file: open the app</button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={check} title="Check for the RESET-PIN file and open the app">I made the file: open the app</button>
           </span>
         </li>
       </ol>
@@ -121,7 +121,7 @@ function LockScreen({ length, onUnlock, resetFolder, os }) {
         <input ref={input} className="form-input app-lock-input" type="password" inputMode="numeric" autoComplete="off" autoFocus
           aria-label={`${length} digit PIN`} placeholder={'•'.repeat(length)} value={pin} onChange={onChange} disabled={busy} maxLength={length} />
         <p className="app-lock-error" role="alert">{error}</p>
-        <button type="button" className="app-lock-link" onClick={() => setShowHelp((v) => !v)}>Forgot PIN?</button>
+        <button type="button" className="app-lock-link" onClick={() => setShowHelp((v) => !v)} title={showHelp ? 'Hide the forgotten PIN steps' : 'Show how to remove a forgotten PIN'}>Forgot PIN?</button>
         {showHelp && <ForgotPin folder={resetFolder} os={os} onUnlock={onUnlock} />}
       </form>
     </div>

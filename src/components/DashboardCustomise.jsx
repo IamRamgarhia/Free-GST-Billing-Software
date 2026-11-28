@@ -23,7 +23,7 @@ export default function DashboardCustomise({ layout, onChange, onClose }) {
           <h3 id="dash-customise-title" className="section-title" style={{ margin: 0, flex: 1 }}>
             Customise Dashboard <HelpButton title="Customise Dashboard" doc="dashboard#customise" size={16} />
           </h3>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><X size={16} /></button>
+          <button title="Close this window" type="button" className="icon-btn" onClick={onClose} aria-label="Close"><X size={16} /></button>
         </div>
         <p className="text-muted" style={{ fontSize: '0.82rem', margin: '0 0 0.75rem' }}>
           Tick what to show and move it up or down. Kept in this browser.
@@ -55,8 +55,8 @@ export default function DashboardCustomise({ layout, onChange, onClose }) {
           </div>
         </div>
         <div className="flex gap-2 justify-end mt-4">
-          <button type="button" className="btn btn-secondary" onClick={reset}>Reset</button>
-          <button type="button" className="btn btn-primary" onClick={onClose}>Done</button>
+          <button title="Put the dashboard and start page back to the default" type="button" className="btn btn-secondary" onClick={reset}>Reset</button>
+          <button title="Close and keep these choices" type="button" className="btn btn-primary" onClick={onClose}>Done</button>
         </div>
       </div>
     </div>

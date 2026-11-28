@@ -220,7 +220,7 @@ export default function PurchaseOrders({ orders, purchases, ownerProfile, onNew,
           <div className="empty-state">
             <ClipboardList size={48} />
             <p>{orders.length === 0 ? 'No purchase orders yet.' : 'No purchase orders match your filters.'}</p>
-            {orders.length === 0 && <button className="btn btn-primary" onClick={onNew}>New purchase order</button>}
+            {orders.length === 0 && <button className="btn btn-primary" onClick={onNew} title="Make a new purchase order to send to a supplier">New purchase order</button>}
           </div>
         ) : (
           <div className="table-scroll">
@@ -338,15 +338,15 @@ export default function PurchaseOrders({ orders, purchases, ownerProfile, onNew,
               </div>
               {po.note && <p style={{ fontSize: '0.82rem', ...muted, marginTop: '1rem', whiteSpace: 'pre-wrap' }}>Notes / terms: {po.note}</p>}
               <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '0.5rem', marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--border)' }}>
-                <button className="btn btn-secondary" onClick={close}>Close</button>
-                <button className="btn btn-secondary" onClick={() => { close(); onDuplicate(po); }}><Copy size={14} /> Duplicate</button>
+                <button className="btn btn-secondary" onClick={close} title="Close this purchase order">Close</button>
+                <button className="btn btn-secondary" onClick={() => { close(); onDuplicate(po); }} title="Start a new purchase order copied from this one"><Copy size={14} /> Duplicate</button>
                 {!readOnly && <>
-                  {status === 'open' && <button className="btn btn-secondary" onClick={() => { close(); onEdit(po); }}><Edit3 size={14} /> Edit</button>}
-                  <button className="btn btn-secondary" onClick={() => shareWhatsApp(po)}><MessageCircle size={14} /> WhatsApp</button>
-                  <button className="btn btn-secondary" onClick={() => shareEmail(po)}><Mail size={14} /> Email</button>
-                  <button className="btn btn-secondary" onClick={() => printPdf(po)}><Printer size={14} /> Print</button>
-                  <button className="btn btn-secondary" onClick={() => downloadPdf(po)}><Download size={14} /> Download PDF</button>
-                  <button className="btn btn-primary" onClick={() => { close(); onConvert(po); }}><FileText size={14} /> Convert to purchase bill</button>
+                  {status === 'open' && <button className="btn btn-secondary" onClick={() => { close(); onEdit(po); }} title="Change this purchase order"><Edit3 size={14} /> Edit</button>}
+                  <button className="btn btn-secondary" onClick={() => shareWhatsApp(po)} title="Send this purchase order to the supplier on WhatsApp"><MessageCircle size={14} /> WhatsApp</button>
+                  <button className="btn btn-secondary" onClick={() => shareEmail(po)} title="Send this purchase order to the supplier by email"><Mail size={14} /> Email</button>
+                  <button className="btn btn-secondary" onClick={() => printPdf(po)} title="Print this purchase order"><Printer size={14} /> Print</button>
+                  <button className="btn btn-secondary" onClick={() => downloadPdf(po)} title="Download this purchase order as a PDF"><Download size={14} /> Download PDF</button>
+                  <button className="btn btn-primary" onClick={() => { close(); onConvert(po); }} title="Turn this order into a purchase bill when the goods arrive"><FileText size={14} /> Convert to purchase bill</button>
                 </>}
               </div>
             </div>

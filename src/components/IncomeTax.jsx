@@ -420,7 +420,7 @@ function PresumptiveTab({ presumptiveInputs, setPresumptiveInputs, presumptive, 
             <button key={opt.key}
               className={`btn ${presumptiveInputs.section === opt.key ? 'btn-primary' : 'btn-secondary'}`}
               style={{ fontSize: '0.8rem', padding: '0.5rem', flexDirection: 'column', alignItems: 'stretch' }}
-              onClick={() => set({ section: opt.key })}>
+              onClick={() => set({ section: opt.key })} title={`Work out presumptive income under ${opt.label}`}>
               <strong>{opt.label}</strong>
               <span style={{ fontSize: '0.68rem', opacity: 0.75, marginTop: 4 }}>{opt.hint}</span>
             </button>
@@ -478,7 +478,7 @@ function PresumptiveTab({ presumptiveInputs, setPresumptiveInputs, presumptive, 
             )}
 
             {presumptive.isEligible !== false && (
-              <button className="btn btn-primary" style={{ marginTop: '1rem' }} onClick={onPushToCalculator}>
+              <button className="btn btn-primary" style={{ marginTop: '1rem' }} onClick={onPushToCalculator} title="Fill this income into the tax calculator as business income">
                 <ChevronRight size={15} /> Use {formatCurrency(presumptive.presumptiveIncome)} as Business Income
               </button>
             )}
@@ -603,7 +603,7 @@ function AdvanceTaxTab({ advanceInputs, setAdvanceInputs, schedule, totalTax, re
                   <button className="icon-btn icon-btn-red" onClick={() => removePayment(i)} title="Remove"><X size={14} /></button>
                 </div>
               ))}
-              <button className="btn btn-secondary" style={{ fontSize: '0.78rem', marginTop: '0.5rem' }} onClick={addPayment}>
+              <button className="btn btn-secondary" style={{ fontSize: '0.78rem', marginTop: '0.5rem' }} onClick={addPayment} title="Add an advance tax payment you have made">
                 + Add payment
               </button>
             </div>
@@ -649,7 +649,7 @@ function RegimeCalculatorTab({ inputs, setInputs, comparison, onReset }) {
       <div className="glass-panel p-4">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
           <h3 className="section-title" style={{ margin: 0 }}>Your income<HelpButton title="Your income" doc="income-tax#your-income" size={16} /></h3>
-          <button className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }} onClick={onReset}>
+          <button className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }} onClick={onReset} title="Clear all the income figures and start again">
             <X size={14} /> Reset
           </button>
         </div>
@@ -848,7 +848,7 @@ function BankImportTab({ bankImport, setBankImport, onCommit }) {
             background: dragActive ? 'rgba(30, 64, 175, 0.05)' : undefined,
             cursor: 'pointer',
           }}
-          onClick={() => document.getElementById('bank-csv-input')?.click()}>
+          onClick={() => document.getElementById('bank-csv-input')?.click()} title="Pick a bank statement CSV to sort into income and spending">
           <Upload size={40} style={{ opacity: 0.5, marginBottom: '0.5rem' }} />
           <p style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Drop a bank-statement CSV here or click to select</p>
           <p style={{ margin: '0.5rem 0 0', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
@@ -881,10 +881,10 @@ function BankImportTab({ bankImport, setBankImport, onCommit }) {
           </p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <button className="btn btn-secondary" onClick={() => setBankImport({ bankName: '', transactions: [] })}>
+          <button className="btn btn-secondary" onClick={() => setBankImport({ bankName: '', transactions: [] })} title="Remove the imported bank statement">
             <X size={16} /> Clear
           </button>
-          <button className="btn btn-primary" onClick={() => onCommit(totals)}>
+          <button className="btn btn-primary" onClick={() => onCommit(totals)} title="Fill these totals into the tax calculator">
             <ChevronRight size={16} /> Push to Calculator
           </button>
         </div>
@@ -1123,7 +1123,7 @@ function SummaryTab({ bills, expenses, purchases, profile, comparison, inputs, p
               One PDF with every ITR-4 field pre-computed. Copy each value into the corresponding box on incometax.gov.in — or hand the PDF to your CA.
             </p>
           </div>
-          <button className="btn btn-primary" onClick={generateITR4PDF}>
+          <button className="btn btn-primary" onClick={generateITR4PDF} title="Download a PDF with every ITR-4 figure to copy or give your CA">
             <Download size={16} /> Download ITR-4 Summary
           </button>
         </div>

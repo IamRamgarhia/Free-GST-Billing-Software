@@ -155,6 +155,7 @@ export default function WelcomeGuide({ onComplete }) {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '0.45rem' }}>
                 {BUSINESS_TYPES.map(t => (
                   <button key={t.id} type="button" onClick={() => setBiz(biz === t.id ? '' : t.id)} aria-pressed={biz === t.id}
+                    title={biz === t.id ? `Unselect ${t.label}` : `Pick ${t.label} as your business type`}
                     className={`type-chip ${biz === t.id ? 'type-chip-active' : ''}`}
                     style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', padding: '0.5rem 0.7rem', gap: '0.1rem', textAlign: 'left' }}>
                     <span style={{ fontWeight: 600 }}>{t.label}</span>
@@ -170,11 +171,11 @@ export default function WelcomeGuide({ onComplete }) {
                 <p style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.6rem', color: 'var(--text-primary)' }}>Where will you be invoicing from?</p>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '0.5rem' }}>
                   {[
-                    { id: 'india', label: '🇮🇳 India', desc: 'GST, GSTR-1/3B, UPI' },
-                    { id: 'international', label: '🌍 Outside India', desc: 'VAT/SST/MwSt' },
-                    { id: 'both', label: '🌐 Both', desc: 'India + foreign clients' },
+                    { id: 'india', label: '🇮🇳 India', desc: 'GST, GSTR-1/3B, UPI', tip: 'Pick this if you bill in India with GST' },
+                    { id: 'international', label: '🌍 Outside India', desc: 'VAT/SST/MwSt', tip: 'Pick this if you bill from outside India' },
+                    { id: 'both', label: '🌐 Both', desc: 'India + foreign clients', tip: 'Pick this if you bill in India and abroad' },
                   ].map(opt => (
-                    <button key={opt.id} type="button"
+                    <button key={opt.id} type="button" title={opt.tip}
                       onClick={() => {
                         setRegion(opt.id);
                         if (opt.id === 'india') setProfile(p => ({ ...p, country: 'India' }));
@@ -298,6 +299,7 @@ export default function WelcomeGuide({ onComplete }) {
                   <div className="form-group">
                     <label className="form-label">Business Logo</label>
                     <button type="button" className="btn btn-secondary" onClick={() => handleFileUpload('logo')}
+                      title="Choose a picture of your logo to print on your bills"
                       style={{ width: '100%', justifyContent: 'center' }}>
                       <Image size={16} /> {profile.logo ? 'Change Logo' : 'Upload Logo'}
                     </button>
@@ -313,6 +315,7 @@ export default function WelcomeGuide({ onComplete }) {
                   <div className="form-group">
                     <label className="form-label">Digital Signature</label>
                     <button type="button" className="btn btn-secondary" onClick={() => handleFileUpload('signature')}
+                      title="Choose a picture of your signature to print on your bills"
                       style={{ width: '100%', justifyContent: 'center' }}>
                       <PenTool size={16} /> {profile.signature ? 'Change Signature' : 'Upload Signature'}
                     </button>
@@ -366,12 +369,13 @@ export default function WelcomeGuide({ onComplete }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginTop: '1.25rem', padding: '0.85rem 0', borderTop: '1px solid var(--border-color)', position: 'sticky', bottom: 0, background: 'linear-gradient(var(--card-bg), var(--card-bg)), var(--bg-primary)', zIndex: 1 }}>
             <div>
               {step === 0 && (
-                <button className="btn btn-secondary" onClick={handleSkip} style={{ fontSize: '0.85rem' }}>
+                <button className="btn btn-secondary" onClick={handleSkip} style={{ fontSize: '0.85rem' }}
+                  title="Skip setup and open the app; fill in details later in Settings">
                   Skip Setup
                 </button>
               )}
               {step > 0 && step < 3 && (
-                <button className="btn btn-secondary" onClick={() => setStep(step - 1)}>
+                <button className="btn btn-secondary" onClick={() => setStep(step - 1)} title="Go back to the previous step">
                   <ChevronLeft size={16} /> Back
                 </button>
               )}
@@ -379,17 +383,20 @@ export default function WelcomeGuide({ onComplete }) {
 
             <div style={{ display: 'flex', gap: '0.75rem' }}>
               {step < 3 && (
-                <button className="btn btn-primary" onClick={() => setStep(step + 1)} disabled={!canProceed()}>
+                <button className="btn btn-primary" onClick={() => setStep(step + 1)} disabled={!canProceed()}
+                  title={canProceed() ? 'Go to the next step' : 'Type your business name first'}>
                   {step === 0 ? 'Get Started' : 'Next'} <ChevronRight size={16} />
                 </button>
               )}
               {step === 2 && (
-                <button className="btn btn-secondary" onClick={() => setStep(3)} style={{ fontSize: '0.85rem' }}>
+                <button className="btn btn-secondary" onClick={() => setStep(3)} style={{ fontSize: '0.85rem' }}
+                  title="Skip the bank and logo details; add them later in Settings">
                   Skip, I'll add later
                 </button>
               )}
               {step === 3 && (
-                <button className="btn btn-primary" onClick={handleFinish} disabled={saving}>
+                <button className="btn btn-primary" onClick={handleFinish} disabled={saving}
+                  title="Save your business details and start making bills">
                   {saving ? 'Saving...' : 'Start Billing'} <ArrowRight size={16} />
                 </button>
               )}

@@ -3093,6 +3093,31 @@ try {
   // v1.10.86 #214 #202 #199 #209 - opening balance, receipt series, purchase line product, Table 14.
   await runV86bChecks({ page, APP, check, sleep });
 
+  // v1.10.88 - the app's own tooltip: hovering a button with a title shows the
+  // styled bubble with that text (the browser's grey one is held back), and the
+  // title is back once the mouse leaves. Every visible button has a tooltip.
+  {
+    await page.keyboard.press('Escape').catch(() => {});
+    await page.mouse.move(2, 760);
+    const btn = page.locator('.nav-btn[title], button[title]:visible').first();
+    const want = await btn.getAttribute('title');
+    await btn.hover();
+    await sleep(700);
+    const shown = await page.evaluate(() => {
+      const t = document.querySelector('.app-tip.show');
+      return t ? { text: t.textContent, bg: getComputedStyle(t).backgroundColor } : null;
+    });
+    await page.mouse.move(2, 760);
+    await sleep(300);
+    const back = await btn.getAttribute('title');
+    check('v88 hovering a button shows the styled tooltip with its title, and the title is put back after',
+      shown?.text === want && back === want, `want="${want}" shown=${JSON.stringify(shown)} back="${back}"`);
+    const bare = await page.evaluate(() => [...document.querySelectorAll('button')]
+      .filter((b) => b.offsetParent && !b.title && !b.dataset.tip && (b.getAttribute('aria-label') || '').trim() === b.textContent.trim())
+      .map((b) => b.textContent.trim().slice(0, 30) || b.className).slice(0, 8));
+    check('v88 every visible button on this screen has a tooltip', bare.length === 0, bare.join(' | '));
+  }
+
   // Put the real business details back.
   await page.evaluate(async (prof) => {
     await fetch('/api/profile', {

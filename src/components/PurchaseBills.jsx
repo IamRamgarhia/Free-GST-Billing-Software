@@ -1280,8 +1280,8 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
           <BulkCsvImport kind="purchase" onDone={() => { loadPurchases(); loadProducts(); }} />
         </>}
         primary={tab === 'orders'
-          ? <button className="btn btn-primary" onClick={() => openNewPo()}><Plus size={18} /> New purchase order</button>
-          : <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Add Purchase Bill</button>}
+          ? <button className="btn btn-primary" onClick={() => openNewPo()} title="Make a new purchase order to send to a supplier"><Plus size={18} /> New purchase order</button>
+          : <button className="btn btn-primary" onClick={openAdd} title="Enter a bill you got from a supplier"><Plus size={18} /> Add Purchase Bill</button>}
       />
 
       {/* v1.10.83 (#112) - Purchase bills | Purchase orders, only when the
@@ -1289,19 +1289,19 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
       {/* v1.10.85 (#168) - and Returns. v1.10.86 (#213) - always, so a first
           return can be found: its empty list says how to make one. */}
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
-        <button className={`btn ${tab === 'bills' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('bills')} aria-pressed={tab === 'bills'}>
+        <button className={`btn ${tab === 'bills' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('bills')} aria-pressed={tab === 'bills'} title="Show your purchase bills">
           <ShoppingCart size={16} /> Purchase bills
         </button>
         {poEnabled && (
-          <button className={`btn ${tab === 'orders' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('orders')} aria-pressed={tab === 'orders'}>
+          <button className={`btn ${tab === 'orders' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('orders')} aria-pressed={tab === 'orders'} title="Show your purchase orders">
             <ClipboardList size={16} /> Purchase orders
           </button>
         )}
-        <button className={`btn ${tab === 'returns' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('returns')} aria-pressed={tab === 'returns'}>
+        <button className={`btn ${tab === 'returns' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('returns')} aria-pressed={tab === 'returns'} title="Show goods returned to suppliers (debit notes)">
           <RotateCcw size={16} /> Returns{debitNotes.length > 0 ? ` (${debitNotes.length})` : ''}
         </button>
         {/* v1.10.87 (#194) - suppliers saved by hand, listed first on a bill. */}
-        <button className={`btn ${tab === 'suppliers' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('suppliers')} aria-pressed={tab === 'suppliers'}>
+        <button className={`btn ${tab === 'suppliers' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('suppliers')} aria-pressed={tab === 'suppliers'} title="Show your saved suppliers">
           <Users size={16} /> Suppliers
         </button>
       </div>
@@ -1457,14 +1457,14 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
               {p.note &&<p style={{ fontSize: '0.82rem', fontStyle: 'italic', color: 'var(--text-muted)', marginTop: '1rem' }}>Note: {p.note}</p>}
               {/* Action bar */}
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--border)', flexWrap: 'wrap' }}>
-                <button className="btn btn-secondary" onClick={() => setViewPurchase(null)}>Close</button>
-                <button className="btn btn-secondary" onClick={() => { setPayPurchase(p); setViewPurchase(null); }}><IndianRupee size={14} /> Payments</button>
-                <button className="btn btn-secondary" onClick={() => { openEdit(p); setViewPurchase(null); }}><Edit3 size={14} /> Edit</button>
+                <button className="btn btn-secondary" onClick={() => setViewPurchase(null)} title="Close this purchase bill">Close</button>
+                <button className="btn btn-secondary" onClick={() => { setPayPurchase(p); setViewPurchase(null); }} title="See or record payments made for this bill"><IndianRupee size={14} /> Payments</button>
+                <button className="btn btn-secondary" onClick={() => { openEdit(p); setViewPurchase(null); }} title="Change this purchase bill"><Edit3 size={14} /> Edit</button>
                 {/* #137 barcodes - one label per piece bought, matched to Products. */}
                 {isModuleEnabled('barcodes', getEnabledModules()) && (
-                  <button className="btn btn-secondary" onClick={() => { setLabelBill(p); setViewPurchase(null); }}><Barcode size={14} /> Print labels for this purchase</button>
+                  <button className="btn btn-secondary" onClick={() => { setLabelBill(p); setViewPurchase(null); }} title="Print barcode labels, one per piece bought on this bill"><Barcode size={14} /> Print labels for this purchase</button>
                 )}
-                <button className="btn btn-primary" onClick={() => viewAsPdf(p)}><Download size={14} /> Download PDF</button>
+                <button className="btn btn-primary" onClick={() => viewAsPdf(p)} title="Download this purchase bill as a PDF"><Download size={14} /> Download PDF</button>
               </div>
             </div>
           </div>
@@ -1721,7 +1721,7 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                       <div className="not-in-products text-muted" style={{ fontSize: '0.72rem', marginTop: 2 }}>
                         {hint.kind === 'new' ? 'New product: added to Products when you save. To use one you have, pick it from the list.' : (
                           <>Stock goes to {hint.product.name}.{' '}
-                            <button type="button" className="link-btn" style={{ fontSize: '0.72rem' }}
+                            <button type="button" className="link-btn" style={{ fontSize: '0.72rem' }} title="Don't add this line's stock to that product; save it as a new product"
                               onClick={() => setForm(prev => ({ ...prev, items: prev.items.map((x, i) => {
                                 if (i !== idx) return x;
                                 const { productId: _drop, ...rest } = x;
@@ -1851,7 +1851,7 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                 </div>
               </div>
             ))}
-            <button className="btn btn-secondary" style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem', marginTop: '0.25rem' }}
+            <button className="btn btn-secondary" title="Add another item line to this bill" style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem', marginTop: '0.25rem' }}
               onClick={addItem}><Plus size={14} /> Add Item</button>
 
             {/* v1.10.86 - a discount on the whole bill, before GST: shared over
@@ -1953,8 +1953,8 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
             </div>
 
             <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={closeForm}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleSave}><Save size={16} /> {editingId ? 'Update' : 'Save'}</button>
+              <button className="btn btn-secondary" onClick={closeForm} title="Close without saving">Cancel</button>
+              <button className="btn btn-primary" onClick={handleSave} title={editingId ? 'Save the changes to this bill' : 'Save this bill and add its items to stock'}><Save size={16} /> {editingId ? 'Update' : 'Save'}</button>
             </div>
           </div>
         </div>
@@ -1982,7 +1982,7 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
           <div className="empty-state">
             <ShoppingCart size={48} />
             <p>{purchases.length === 0 ? 'No purchase bills recorded yet.' : 'No purchases match your filters.'}</p>
-            {purchases.length === 0 && <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Add Purchase Bill</button>}
+            {purchases.length === 0 && <button className="btn btn-primary" onClick={openAdd} title="Enter a bill you got from a supplier"><Plus size={18} /> Add Purchase Bill</button>}
           </div>
         ) : (
           <div className="table-scroll">

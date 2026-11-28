@@ -226,7 +226,7 @@ export default function RecurringInvoices() {
         title="Recurring Invoices"
         help={{ title: 'Recurring invoices — how to use', doc: 'recurring' }}
         subtitle="Auto-generate invoices for retainer clients"
-        primary={<button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> New Template</button>}
+        primary={<button title="Make a new recurring invoice template" className="btn btn-primary" onClick={openAdd}><Plus size={18} /> New Template</button>}
       />
 
       {/* Due Now Alert */}
@@ -242,7 +242,7 @@ export default function RecurringInvoices() {
           <h4 style={{ marginBottom: '0.5rem', color: 'var(--warn-text)' }}>{dueTemplates.length} invoice{dueTemplates.length > 1 ? 's' : ''} due for generation<HelpButton title="Invoices due for generation" doc="recurring#due-banner" size={16} /></h4>
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             {dueTemplates.map(tpl => (
-              <button key={tpl.id} className="btn btn-primary" style={{ fontSize: '0.8rem', padding: '0.4rem 0.75rem' }}
+              <button title={`Make the due invoice for ${tpl.clientName} now`} key={tpl.id} className="btn btn-primary" style={{ fontSize: '0.8rem', padding: '0.4rem 0.75rem' }}
                 onClick={() => generateNow(tpl)}>
                 <Play size={14} /> {tpl.clientName} — {FREQUENCIES.find(f => f.value === tpl.frequency)?.label}
               </button>
@@ -266,7 +266,7 @@ export default function RecurringInvoices() {
                 <label className="form-label">Quick Select Client<HelpButton title="Quick Select Client" doc="recurring#quick-select-client" size={14} /></label>
                 <div className="client-picker">
                   {clients.map(cli => (
-                    <button key={cli.id} className="client-picker-item" onClick={() => selectClient(cli)}>
+                    <button title={`Use ${cli.name} for this template`} key={cli.id} className="client-picker-item" onClick={() => selectClient(cli)}>
                       <strong>{cli.name}</strong>
                       <span>{cli.state}{cli.gstin ? ` | ${cli.gstin}` : ''}</span>
                     </button>
@@ -356,13 +356,13 @@ export default function RecurringInvoices() {
                 </div>
               </div>
             ))}
-            <button className="btn btn-secondary" onClick={addItem} style={{ fontSize: '0.8rem', marginBottom: '1rem' }}>
+            <button title="Add another item line to this template" className="btn btn-secondary" onClick={addItem} style={{ fontSize: '0.8rem', marginBottom: '1rem' }}>
               <Plus size={14} /> Add Item
             </button>
 
             <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={closeForm}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleSave}><Save size={16} /> {editingId ? 'Update' : 'Save'}</button>
+              <button title="Close without saving the template" className="btn btn-secondary" onClick={closeForm}>Cancel</button>
+              <button title={editingId ? 'Save the changes to this template' : 'Save this recurring template'} className="btn btn-primary" onClick={handleSave}><Save size={16} /> {editingId ? 'Update' : 'Save'}</button>
             </div>
           </div>
         </div>
@@ -375,7 +375,7 @@ export default function RecurringInvoices() {
           <div className="empty-state">
             <RefreshCw size={48} />
             <p>No recurring invoices set up yet.</p>
-            <button className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Create Template</button>
+            <button title="Make your first recurring invoice template" className="btn btn-primary" onClick={openAdd}><Plus size={18} /> Create Template</button>
           </div>
         ) : (
           <div className="table-scroll">

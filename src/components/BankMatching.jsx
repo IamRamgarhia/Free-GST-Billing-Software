@@ -278,7 +278,7 @@ export default function BankMatching({ tabs }) {
           <div className="font-medium">{entryLabel(e)}</div>
           <div style={muted}>{entryLine(e)}{why ? ` · ${why.join(', ')}` : ''}</div>
         </div>
-        <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => confirmMatch(line, e)} aria-label={`Match to ${entryLabel(e)}`}><Check size={15} /> Use</button>
+        <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => confirmMatch(line, e)} aria-label={`Match to ${entryLabel(e)}`} title="Match this bank line to this entry"><Check size={15} /> Use</button>
       </li>
     );
     return (
@@ -290,7 +290,7 @@ export default function BankMatching({ tabs }) {
               <Search size={16} className="search-icon" />
               <input type="text" className="search-input" placeholder="Invoice no., name or amount" value={pickSearch} onChange={(e) => setPickSearch(e.target.value)} aria-label="Find an invoice, bill or expense" autoFocus />
             </div>
-            <button type="button" className="btn btn-secondary" onClick={() => setPicking(null)}>Close</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setPicking(null)} title="Close the list without matching">Close</button>
           </div>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
             {best.map((e) => row(e, e.why))}
@@ -301,7 +301,7 @@ export default function BankMatching({ tabs }) {
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '0.75rem' }}>
               <label className="form-label" htmlFor="bank-exp-cat" style={{ margin: 0 }}>Or add as an expense, category</label>
               <ComboInput id="bank-exp-cat" className="form-input" style={{ width: 200 }} options={categories} listLabel="Expense categories" maxLength={60} value={category} onChange={(e) => setCategory(e.target.value)} />
-              <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => addExpense(line)}><Receipt size={15} /> Add as expense</button>
+              <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => addExpense(line)} title="Save this bank payment as an expense in the chosen category"><Receipt size={15} /> Add as expense</button>
             </div>
           )}
         </td>
@@ -356,7 +356,7 @@ export default function BankMatching({ tabs }) {
               {BANK_NAMES.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => fileRef.current?.click()}>
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => fileRef.current?.click()} title={busy ? 'Please wait…' : 'Pick your bank statement file to match it with your books'}>
             <Upload size={16} /> Import statement (CSV or Excel)
           </button>
           <input ref={fileRef} type="file" accept=".csv,.xlsx,text/csv" style={{ display: 'none' }} aria-label="Bank statement file"

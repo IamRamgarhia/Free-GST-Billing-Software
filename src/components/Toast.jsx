@@ -85,8 +85,8 @@ export default function ToastContainer() {
             <span className="toast-message">{t.message}</span>
             {t.actions?.map((a) => (a.href
               ? <a key={a.label} className="toast-action" href={a.href} target="_blank" rel="noopener noreferrer">{a.label}</a>
-              : <button key={a.label} type="button" className="toast-action" onClick={a.onClick}>{a.label}</button>))}
-            <button className="toast-close" onClick={() => dismiss(t.id)}>
+              : <button title={a.label} key={a.label} type="button" className="toast-action" onClick={a.onClick}>{a.label}</button>))}
+            <button title="Dismiss this message" className="toast-close" onClick={() => dismiss(t.id)}>
               <X size={14} />
             </button>
           </div>

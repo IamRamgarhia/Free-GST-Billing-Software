@@ -23,6 +23,7 @@ export default function SupportersList({ people = [], names = [], count }) {
     <div style={{ marginTop: '0.9rem' }}>
       <button type="button" className="btn btn-secondary" aria-expanded={open} aria-controls="supporters-list"
         onClick={() => { setOpen(!open); setQuery(''); }}
+        title={open ? 'Hide the list of supporters' : 'Show everyone who has supported the app'}
         style={{ padding: '0.45rem 0.9rem', fontSize: '0.84rem' }}>
         {open ? 'Hide the list' : `Thank you to our ${total} supporter${total === 1 ? '' : 's'} - see all`}
         <ChevronDown size={16} style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />

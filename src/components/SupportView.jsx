@@ -108,7 +108,8 @@ export default function SupportView() {
           <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '1rem' }} role="group" aria-label="Amount">
             {AMOUNTS.map((a) => (
               <button key={a} type="button" className={`btn ${amount === a ? 'btn-primary' : 'btn-secondary'}`}
-                aria-pressed={amount === a} onClick={() => setAmount(a)} style={{ padding: '0.35rem 0.8rem', fontSize: '0.82rem' }}>
+                aria-pressed={amount === a} onClick={() => setAmount(a)}
+                title={a ? `Make the QR code ask for ₹${a}` : 'Make the QR code let you type any amount'} style={{ padding: '0.35rem 0.8rem', fontSize: '0.82rem' }}>
                 {a ? `₹${a}` : 'Any amount'}
               </button>
             ))}
@@ -121,7 +122,7 @@ export default function SupportView() {
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>UPI ID</div>
               <div style={{ fontWeight: 700, wordBreak: 'break-all', margin: '0.15rem 0 0.6rem' }}>{SUPPORT_UPI_ID}</div>
-              <button type="button" className="btn btn-secondary" onClick={copyUpi} style={{ fontSize: '0.82rem' }}>
+              <button type="button" className="btn btn-secondary" onClick={copyUpi} style={{ fontSize: '0.82rem' }} title="Copy the UPI ID to paste in your UPI app">
                 {copied ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy UPI ID</>}
               </button>
             </div>
@@ -213,10 +214,11 @@ export default function SupportView() {
           ))}
         </div>
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-          <a className="btn btn-primary" href={`mailto:${EMAIL}?subject=${encodeURIComponent('Project enquiry (from Free GST Billing)')}`}>
+          <a className="btn btn-primary" href={`mailto:${EMAIL}?subject=${encodeURIComponent('Project enquiry (from Free GST Billing)')}`}
+            title="Write an email about a project">
             <Mail size={16} /> Email {EMAIL}
           </a>
-          <a className="btn btn-secondary" href={SITE} target="_blank" rel="noopener noreferrer"><Globe size={16} /> dicecodes.com</a>
+          <a className="btn btn-secondary" href={SITE} target="_blank" rel="noopener noreferrer" title="Open the DiceCodes website"><Globe size={16} /> dicecodes.com</a>
         </div>
       </div>
     </div>

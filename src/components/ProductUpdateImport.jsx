@@ -79,7 +79,7 @@ export default function ProductUpdateImport({ onClose, onDone }) {
     <div className="glass-panel p-4 mb-6" aria-label="Import product updates">
       <div className="flex gap-2" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
         <h3>Import product updates</h3>
-        <button className="btn btn-secondary" disabled={busy} onClick={onClose}>
+        <button className="btn btn-secondary" disabled={busy} onClick={onClose} title="Close product updates import">
           Close
         </button>
       </div>
@@ -113,10 +113,10 @@ export default function ProductUpdateImport({ onClose, onDone }) {
         Enable stock quantity updates for this upload (choose the CSV after enabling).
       </label>
       <div className="flex gap-2" style={{ flexWrap: 'wrap', margin: '1rem 0' }}>
-        <button className="btn btn-secondary" disabled={busy} onClick={download}>
+        <button className="btn btn-secondary" disabled={busy} onClick={download} title="Download all your products as a CSV to edit">
           Download current products CSV
         </button>
-        <label className="btn btn-secondary">
+        <label className="btn btn-secondary" title="Choose your edited CSV to preview the changes">
           Choose update CSV
           <input
             type="file"
@@ -187,6 +187,7 @@ export default function ProductUpdateImport({ onClose, onDone }) {
                   className="btn btn-secondary"
                   disabled={page === 0 || busy}
                   onClick={() => setPage(page - 1)}
+                  title="Show the previous 100 changes"
                 >
                   Previous
                 </button>
@@ -197,6 +198,7 @@ export default function ProductUpdateImport({ onClose, onDone }) {
                   className="btn btn-secondary"
                   disabled={(page + 1) * 100 >= plan.changes.length || busy}
                   onClick={() => setPage(page + 1)}
+                  title="Show the next 100 changes"
                 >
                   Next
                 </button>
@@ -237,6 +239,7 @@ export default function ProductUpdateImport({ onClose, onDone }) {
                   (plan.changes.some((c) => 'stock' in c.prices) && !stockConfirmed)
                 }
                 onClick={apply}
+                title="Save these changes to your products (tick the approval boxes first)"
               >
                 Update {plan.changes.length} products
               </button>

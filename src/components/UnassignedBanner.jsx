@@ -69,7 +69,8 @@ export default function UnassignedBanner({ count, businessName, noun, onAssign }
           <HelpButton title="Not assigned to a business" doc="purchases#unassigned" size={16} />
         </span>
       </span>
-      <button type="button" className="btn" onClick={handleClick} style={{ fontSize: '0.85rem' }}>
+      <button type="button" className="btn" onClick={handleClick} style={{ fontSize: '0.85rem' }}
+        title={`Move these to ${businessName} so they show only there`}>
         Assign to {businessName}
       </button>
     </div>

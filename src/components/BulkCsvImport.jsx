@@ -207,11 +207,12 @@ export default function BulkCsvImport({ kind = 'sales', onDone }) {
                 : 'A bill already entered (same supplier and invoice number) is skipped. Quantities are added to product stock, as when you type a bill in.'}
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => download(sales ? SALES_TEMPLATE : PURCHASE_TEMPLATE, sales ? 'Sales-import-template.csv' : 'Purchase-import-template.csv')}>
+              <button type="button" className="btn btn-secondary" onClick={() => download(sales ? SALES_TEMPLATE : PURCHASE_TEMPLATE, sales ? 'Sales-import-template.csv' : 'Purchase-import-template.csv')}
+                title="Download a sample CSV with the right column headings">
                 <Download size={15} /> Template
               </button>
-              <button type="button" className="btn btn-secondary" onClick={exportAll}><Download size={15} /> Export all as CSV</button>
-              <label className="btn btn-primary" style={{ cursor: 'pointer' }}>
+              <button type="button" className="btn btn-secondary" onClick={exportAll} title={`Download all your ${sales ? 'sales invoices' : 'purchase bills'} as a CSV`}><Download size={15} /> Export all as CSV</button>
+              <label className="btn btn-primary" style={{ cursor: 'pointer' }} title="Choose a CSV or Excel file to check before importing">
                 <Upload size={15} /> Choose CSV or Excel file
                 <input type="file" accept=".csv,text/csv,.xlsx" onChange={pickFile} style={{ display: 'none' }} />
               </label>
@@ -247,8 +248,9 @@ export default function BulkCsvImport({ kind = 'sales', onDone }) {
               </div>
             )}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1rem' }}>
-              <button type="button" className="btn btn-secondary" onClick={close} disabled={busy}>Close</button>
-              <button type="button" className="btn btn-primary" onClick={runImport} disabled={busy || !ready}>
+              <button type="button" className="btn btn-secondary" onClick={close} disabled={busy} title="Close without importing">Close</button>
+              <button type="button" className="btn btn-primary" onClick={runImport} disabled={busy || !ready}
+                title={ready ? `Add the ready ${sales ? 'invoices' : 'bills'} to your books` : 'Choose a file with rows ready to import first'}>
                 {busy ? 'Importing…' : `Import ${ready || ''}`.trim()}
               </button>
             </div>

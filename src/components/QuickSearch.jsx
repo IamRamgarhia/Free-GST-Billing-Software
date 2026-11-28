@@ -205,12 +205,12 @@ export default function QuickSearch({
           <input autoFocus type="text" placeholder="Search, or ask: how do I…" aria-label="Search, or ask how do I"
             value={query} onChange={(e) => { setQuery(e.target.value); setIdx(0); }}
             className="form-input qs-input" />
-          <button type="button" className="qs-esc" onClick={onClose} aria-label="Close">Esc</button>
+          <button title="Close the search" type="button" className="qs-esc" onClick={onClose} aria-label="Close">Esc</button>
         </div>
         <div className="qs-list" ref={listRef}>
           {flat.length === 0 && (
             <p className="qs-empty">
-              Nothing matches "{query}". Try fewer words, or <button type="button" className="qs-link" onClick={() => { onClose(); onOpenDocs(); }}>search the user guide</button>.
+              Nothing matches "{query}". Try fewer words, or <button title="Search the user guide instead" type="button" className="qs-link" onClick={() => { onClose(); onOpenDocs(); }}>search the user guide</button>.
             </p>
           )}
           {groups.map(([title, items]) => (
@@ -222,7 +222,7 @@ export default function QuickSearch({
                 const on = i === idx;
                 return (
                   <div key={`${title}-${a.label}`} className={`qs-row${on ? ' qs-row-on' : ''}`} data-qs-on={on ? '1' : '0'} onMouseEnter={() => setIdx(i)}>
-                    <button type="button" className="qs-main" onClick={() => run(a)}>
+                    <button title={a.doc ? 'Open this page of the user guide in your browser' : a.how ? 'Take me to the place where this is done' : 'Open this'} type="button" className="qs-main" onClick={() => run(a)}>
                       {a.how && <HelpCircle size={15} className="qs-icon" />}
                       {a.doc && <BookOpen size={15} className="qs-icon" />}
                       <span className="qs-text">
@@ -244,7 +244,7 @@ export default function QuickSearch({
         </div>
         <div className="qs-foot">
           <span><Command size={11} style={{ verticalAlign: 'middle', marginRight: 4 }} /><span className="qs-keys">↑↓ move · Enter open · Shift+Enter guide · </span>{HOW_TO.length} how-to answers <HelpButton title="Quick search" doc="shortcuts#command-palette" size={16} /></span>
-          <button type="button" className="qs-link" onClick={() => { onClose(); onShortcuts(); }}>All shortcuts (Ctrl+/)</button>
+          <button title="See all keyboard shortcuts" type="button" className="qs-link" onClick={() => { onClose(); onShortcuts(); }}>All shortcuts (Ctrl+/)</button>
         </div>
       </div>
     </div>

@@ -972,7 +972,7 @@ function App() {
           {showProfileMenu && (
             <div className="profile-switcher-menu">
               {shownProfiles.map(bp => (
-                <button
+                <button title={`Switch to ${bp.businessName}`}
                   key={bp.id || bp.businessName}
                   className={`profile-switcher-item${bp.businessName?.trim().toLowerCase() === profile?.businessName?.trim().toLowerCase() ? ' active' : ''}`}
                   onClick={() => handleSwitchProfile(bp)}
@@ -980,18 +980,18 @@ function App() {
                   {bp.businessName}
                 </button>
               ))}
-              <button
+              <button title="Change the name, address and GSTIN of this business"
                 className="profile-switcher-item profile-switcher-details"
                 onClick={() => { setShowProfileMenu(false); openSettingsSection('section-company'); }}
               >
                 <Pencil size={13} /> Edit business details
               </button>
               {anyHidden && (
-                <button className="profile-switcher-item profile-switcher-manage" onClick={openHidden}>
+                <button title="Type a PIN to open a company you have hidden" className="profile-switcher-item profile-switcher-manage" onClick={openHidden}>
                   Open a hidden company...
                 </button>
               )}
-              <button
+              <button title="Add, switch or remove business profiles in Settings"
                 className="profile-switcher-item profile-switcher-manage"
                 onClick={() => { setShowProfileMenu(false); setCurrentView('settings'); }}
               >
@@ -1176,7 +1176,7 @@ function App() {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                 {isLive('autoFire') && (
-                  <button type="button" className="notice notice-info" onClick={() => { setShowNotifs(false); setCurrentView('dashboard'); }} style={{ cursor: 'pointer', border: 'none', textAlign: 'left' }}>
+                  <button title="Go to the dashboard to see these recurring invoices" type="button" className="notice notice-info" onClick={() => { setShowNotifs(false); setCurrentView('dashboard'); }} style={{ cursor: 'pointer', border: 'none', textAlign: 'left' }}>
                     <span className="notice-icon">🔁</span>
                     <div style={{ flex: 1 }}>
                       <strong>{notifications.autoFire.count} recurring invoice{notifications.autoFire.count !== 1 ? 's' : ''} auto-generated today</strong>
@@ -1188,7 +1188,7 @@ function App() {
                 )}
                 {/* v1.10.86 - a due template the server did not make (the app was off, or it failed). */}
                 {isLive('recurringDue') && (
-                  <button type="button" className="notice notice-warn" onClick={() => { setShowNotifs(false); setCurrentView('recurring'); }} style={{ cursor: 'pointer', border: 'none', textAlign: 'left' }}>
+                  <button title="Open recurring invoices to make the ones due" type="button" className="notice notice-warn" onClick={() => { setShowNotifs(false); setCurrentView('recurring'); }} style={{ cursor: 'pointer', border: 'none', textAlign: 'left' }}>
                     <span className="notice-icon">🔁</span>
                     <div style={{ flex: 1 }}>
                       <strong>{notifications.recurringDue.length} recurring invoice{notifications.recurringDue.length !== 1 ? 's' : ''} due to be made</strong>
@@ -1199,7 +1199,7 @@ function App() {
                   </button>
                 )}
                 {isLive('overdue') && (
-                  <button type="button" className="notice notice-danger" onClick={() => { setShowNotifs(false); setCurrentView('dashboard'); }} style={{ cursor: 'pointer', border: 'none', textAlign: 'left' }}>
+                  <button title="Go to the dashboard to see the overdue invoices" type="button" className="notice notice-danger" onClick={() => { setShowNotifs(false); setCurrentView('dashboard'); }} style={{ cursor: 'pointer', border: 'none', textAlign: 'left' }}>
                     <span className="notice-icon">⚠</span>
                     <div style={{ flex: 1 }}>
                       <strong>{notifications.overdue.length} overdue invoice{notifications.overdue.length !== 1 ? 's' : ''}</strong>
@@ -1210,7 +1210,7 @@ function App() {
                   </button>
                 )}
                 {isLive('dueSoon') && (
-                  <button type="button" className="notice notice-warn" onClick={() => { setShowNotifs(false); setCurrentView('dashboard'); }} style={{ cursor: 'pointer', border: 'none', textAlign: 'left' }}>
+                  <button title="Go to the dashboard to see invoices due soon" type="button" className="notice notice-warn" onClick={() => { setShowNotifs(false); setCurrentView('dashboard'); }} style={{ cursor: 'pointer', border: 'none', textAlign: 'left' }}>
                     <span className="notice-icon">⏰</span>
                     <div style={{ flex: 1 }}>
                       <strong>{notifications.dueSoon.length} invoice{notifications.dueSoon.length !== 1 ? 's' : ''} due in next 3 days</strong>
@@ -1221,7 +1221,7 @@ function App() {
                   </button>
                 )}
                 {isLive('filings') && (
-                  <button type="button" className="notice notice-info" onClick={() => { setShowNotifs(false); setCurrentView('filing'); }} style={{ cursor: 'pointer', border: 'none', textAlign: 'left' }}>
+                  <button title="Open GST filing to see what is due" type="button" className="notice notice-info" onClick={() => { setShowNotifs(false); setCurrentView('filing'); }} style={{ cursor: 'pointer', border: 'none', textAlign: 'left' }}>
                     <span className="notice-icon">📋</span>
                     <div style={{ flex: 1 }}>
                       <strong>{notifications.filings.length} GST filing{notifications.filings.length !== 1 ? 's' : ''} due in next 10 days</strong>
@@ -1232,7 +1232,7 @@ function App() {
                   </button>
                 )}
                 {isLive('lowStock') && (
-                  <button type="button" className="notice notice-note" onClick={() => { setShowNotifs(false); setCurrentView('inventory'); }} style={{ cursor: 'pointer', border: 'none', textAlign: 'left' }}>
+                  <button title="Open inventory to see products running low" type="button" className="notice notice-note" onClick={() => { setShowNotifs(false); setCurrentView('inventory'); }} style={{ cursor: 'pointer', border: 'none', textAlign: 'left' }}>
                     <span className="notice-icon">📦</span>
                     <div style={{ flex: 1 }}>
                       <strong>{notifications.lowStock.length} product{notifications.lowStock.length !== 1 ? 's' : ''} low on stock</strong>
@@ -1342,37 +1342,37 @@ function App() {
             <div className="notice notice-warn" style={{ marginBottom: '1rem' }}>
               <span className="notice-icon">💡</span>
               <div>
-                <strong>Recommended:</strong> export a backup before updating, just in case. <button type="button" className="btn-link" onClick={() => { setShowUpdateModal(false); openSettingsSection('section-data'); }} style={{ background: 'none', border: 0, color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', padding: 0 }}>Open Settings → Data &amp; Backups</button> and click <em>Export Backup…</em>.
+                <strong>Recommended:</strong> export a backup before updating, just in case. <button title="Go to Settings to export a backup first" type="button" className="btn-link" onClick={() => { setShowUpdateModal(false); openSettingsSection('section-data'); }} style={{ background: 'none', border: 0, color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', padding: 0 }}>Open Settings → Data &amp; Backups</button> and click <em>Export Backup…</em>.
               </div>
             </div>
 
             <div className="flex gap-2 justify-end" style={{ flexWrap: 'wrap' }}>
-              <button type="button" className="btn btn-secondary" onClick={dismissUpdate}>
+              <button title="Do not remind me about this version again" type="button" className="btn btn-secondary" onClick={dismissUpdate}>
                 Skip this version
               </button>
-              <button type="button" className="btn btn-secondary" onClick={() => setShowUpdateModal(false)}>
+              <button title="Close this and remind me next time" type="button" className="btn btn-secondary" onClick={() => setShowUpdateModal(false)}>
                 Remind me later
               </button>
               {updateInfo.releaseUrl && (
-                <a href={updateInfo.releaseUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary" style={{ textDecoration: 'none' }}>
+                <a title="Read about this update on GitHub" href={updateInfo.releaseUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary" style={{ textDecoration: 'none' }}>
                   View on GitHub
                 </a>
               )}
               {/* The .deb, AppImage, Docker and Mac app copies update by installing the new package (server.js updateHint). */}
               {updateInfo.downloadUrl && (
-                <a href={updateInfo.downloadUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ textDecoration: 'none' }}>
+                <a title="Open the download for the new Mac app in your browser" href={updateInfo.downloadUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ textDecoration: 'none' }}>
                   <Download size={16} /> Download the new Mac app
                 </a>
               )}
               {!updateInfo.updateHint && (
-                <button type="button" className="btn btn-primary" disabled={updating} onClick={handleUpdateNow}>
+                <button title={updating ? 'Updating…' : 'Download and install this update now'} type="button" className="btn btn-primary" disabled={updating} onClick={handleUpdateNow}>
                   <Download size={16} /> {updating ? 'Updating…' : 'Update Now'}
                 </button>
               )}
             </div>
             {!notifyAsked && canAskToNotify() && (
               <p style={{ fontSize: '0.78rem', marginTop: '0.6rem', marginBottom: 0 }}>
-                <button type="button" className="btn-link" onClick={() => { setNotifyAsked(true); askToNotify(updateInfo.latest); }}
+                <button title="Get a Windows notification when the next update is out" type="button" className="btn-link" onClick={() => { setNotifyAsked(true); askToNotify(updateInfo.latest); }}
                   style={{ background: 'none', border: 0, color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', padding: 0 }}>
                   Tell me with a Windows notification when the next update comes out
                 </button>

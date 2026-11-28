@@ -843,7 +843,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
             title="Import CSV: add clients from a CSV, an Excel file (.xlsx, such as Vyapar's) or Tally's masters export (.xml)" />
           <BarButton icon={FileText} label="New Invoice" onClick={onNew} />
         </>}
-        primary={<button className="btn btn-primary" onClick={() => openAddClient()}><UserPlus size={18} /> Add Client</button>}
+        primary={<button title="Add a new client to your saved clients" className="btn btn-primary" onClick={() => openAddClient()}><UserPlus size={18} /> Add Client</button>}
       />
 
       {showImport && (
@@ -887,7 +887,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
           <Search size={16} className="search-icon" />
           <input type="text" placeholder="Search clients..." value={search}
             onChange={e => setSearch(e.target.value)} className="search-input" />
-          {search && <button className="icon-btn" onClick={() => setSearch('')}><X size={14} /></button>}
+          {search && <button title="Clear the search" className="icon-btn" onClick={() => setSearch('')}><X size={14} /></button>}
         </div>
         <label className="client-sort">Sort by
           <select className="filter-select" value={clientSort?.key || ''}
@@ -903,7 +903,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
           <div className="empty-state">
             <Users size={48} />
             <p>No clients found.</p>
-            <button className="btn btn-secondary" onClick={() => openAddClient()} style={{ marginTop: '0.5rem' }}>
+            <button title="Add your first client" className="btn btn-secondary" onClick={() => openAddClient()} style={{ marginTop: '0.5rem' }}>
               <Plus size={16} /> Add Your First Client
             </button>
           </div>
@@ -924,7 +924,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
             return (
               <div key={clientName} className="glass-panel mb-4" style={{ overflow: 'hidden' }}>
                 {/* Client header */}
-                <div className="client-card-header" onClick={() => setExpandedClient(isExpanded ? null : clientName)}>
+                <div className="client-card-header" title={isExpanded ? `Close ${clientName}'s account` : `Open ${clientName}'s account`} onClick={() => setExpandedClient(isExpanded ? null : clientName)}>
                   <div className="client-card-info">
                     <div className="client-avatar">
                       {clientName.charAt(0).toUpperCase()}
@@ -1065,7 +1065,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
                     {clientBills.length === 0 ? (
                       <div style={{ padding: '1.5rem', textAlign: 'center' }}>
                         <p className="text-muted" style={{ fontSize: '0.85rem', marginBottom: '0.75rem' }}>No invoices for this client yet.</p>
-                        <button className="btn btn-primary" style={{ fontSize: '0.8rem', padding: '0.4rem 1rem' }} onClick={() => (onNewFor ? onNewFor(savedClient || { name: clientName }) : onNew())}>
+                        <button title="Start a new invoice for this client" className="btn btn-primary" style={{ fontSize: '0.8rem', padding: '0.4rem 1rem' }} onClick={() => (onNewFor ? onNewFor(savedClient || { name: clientName }) : onNew())}>
                           <Plus size={15} /> Create Invoice
                         </button>
                       </div>
@@ -1153,15 +1153,15 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
                     <div className="client-actions-bar" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', padding: '0.75rem 1.5rem', borderTop: '1px solid var(--border)' }}>
                       {savedClient ? (
                         <>
-                          <button className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.35rem 0.75rem' }} onClick={() => openEditClient(savedClient)}>
+                          <button title="Change this client's details" className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.35rem 0.75rem' }} onClick={() => openEditClient(savedClient)}>
                             <Edit3 size={13} /> Edit Client
                           </button>
-                          <button className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.35rem 0.75rem', color: '#dc2626', borderColor: '#fecaca' }} onClick={() => handleDeleteClient(savedClient.id)}>
+                          <button title="Delete this client from your saved clients" className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.35rem 0.75rem', color: '#dc2626', borderColor: '#fecaca' }} onClick={() => handleDeleteClient(savedClient.id)}>
                             <Trash2 size={13} /> Delete Client
                           </button>
                         </>
                       ) : (
-                        <button className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.35rem 0.75rem' }} onClick={() => openAddClient({ name: clientName })}>
+                        <button title="Save this name as a client so you can reuse it" className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.35rem 0.75rem' }} onClick={() => openAddClient({ name: clientName })}>
                           <Plus size={13} /> Save as Client
                         </button>
                       )}

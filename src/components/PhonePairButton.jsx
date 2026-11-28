@@ -52,8 +52,8 @@ export default function PhonePairButton({ className, onOpenSettings }) {
               ? <PairPanel key={shown.pair.code} pair={shown.pair} onNew={open} devices={shown.status.devices} showDevices />
               : <p className="notice notice-note" style={{ fontSize: '0.9rem' }}><span>{why(shown.status)}</span></p>}
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '1rem' }}>
-              {!shown.pair && !shown.status.headless && <button type="button" className="btn btn-primary" onClick={toSettings}>Open phone settings</button>}
-              <button type="button" className="btn btn-secondary" onClick={close}>Close</button>
+              {!shown.pair && !shown.status.headless && <button type="button" className="btn btn-primary" onClick={toSettings} title="Open the phone and tablet settings">Open phone settings</button>}
+              <button type="button" className="btn btn-secondary" onClick={close} title="Close this window">Close</button>
             </div>
           </div>
         </div>
