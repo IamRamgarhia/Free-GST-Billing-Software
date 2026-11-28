@@ -4505,3 +4505,10 @@ html[data-compact] .client-card-header .client-avatar { width: 32px; height: 32p
 .pl-result-profit { background: var(--success-light); color: var(--success); border: 1px solid rgba(5, 150, 105, 0.25); }
 .pl-result-loss { background: var(--danger-light); color: var(--danger); border: 1px solid rgba(220, 38, 38, 0.25); }
 .pl-result small { color: inherit; opacity: 0.85; }
+
+/* v1.10.87 (#194) - the purchase form's top boxes in one column on a phone:
+   two columns cut the purchase number (PUR/26-27/000...) and the supplier name. */
+@media (max-width: 520px) {
+  .purchase-head-grid { grid-template-columns: 1fr; }
+  .purchase-head-grid > * { grid-column: auto !important; }
+}

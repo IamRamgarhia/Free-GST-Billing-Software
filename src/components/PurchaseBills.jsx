@@ -1552,7 +1552,7 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                 From purchase order <strong>{fromPoNumber}</strong>. Type the supplier's bill number, and change quantities to what actually came.
               </p>
             )}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4 purchase-head-grid">
               <div className="form-group">
                 <label className="form-label">{isPo ? 'PO date *' : 'Date *'}</label>
                 {/* v1.10.87 (#194) - a new bill's purchase no. follows its date's financial year. */}
@@ -1992,7 +1992,7 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                   <SortTh col="date" label="Date" sort={sort} onSort={toggleSort} />
                   <SortTh col="supplier" label="Supplier" sort={sort} onSort={toggleSort} />
                   <th>GSTIN</th>
-                  <SortTh col="invoice" label="Supplier bill no." sort={sort} onSort={toggleSort} />
+                  <SortTh col="invoice" label="Bill no." sort={sort} onSort={toggleSort} />
                   <SortTh col="taxable" label="Taxable" style={{ textAlign: 'right' }} sort={sort} onSort={toggleSort} />
                   <SortTh col="tax" label="Tax" style={{ textAlign: 'right' }} sort={sort} onSort={toggleSort} />
                   <SortTh col="total" label="Total" style={{ textAlign: 'right' }} sort={sort} onSort={toggleSort} />
