@@ -1759,8 +1759,11 @@ try {
     const sel = row.children[idx]?.querySelector('select');
     // Which purchase is this row? The list is filtered and sorted, so the
     // first row is not necessarily the one this suite created.
-    const invIdx = heads.indexOf('invoice no');
-    const invoiceNumber = invIdx === -1 ? null : row.children[invIdx].innerText.trim();
+    // v1.10.87 (#194) - the column is "Bill no." and also shows the purchase
+    // number under the badge, so read the badge (the supplier's number).
+    const invIdx = heads.findIndex((h) => h === 'invoice no' || h === 'bill no.');
+    const cell = invIdx === -1 ? null : row.children[invIdx];
+    const invoiceNumber = cell ? (cell.querySelector('.invoice-badge') || cell).innerText.trim() : null;
     return { idx, invoiceNumber, isSelect: !!sel, value: sel?.value, options: sel ? [...sel.options].map((o) => o.value) : null };
   });
   check('#71.3 the Status column is a dropdown offering Unpaid / Paid / Partial',
