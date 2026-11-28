@@ -92,7 +92,7 @@ export default [
   <li>puts the matching ready-made terms on your bills instead of the general <b>Standard Terms</b> (see <a href="settings.html#business-type">what a business type sets</a>);</li>
   <li>for a retail shop or restaurant, starts every new invoice with the customer <b>Cash Sale</b>.</li>
 </ul>
-<p>Pick none and every feature stays as it is. You can change the type any time in <a href="settings.html#business-type">Settings → Company → Business type</a>.</p>
+<p>Pick none and every feature stays as it is. You can change the type any time in <a href="settings.html#business-type">Settings → Business → Business type</a>.</p>
 <div class="note tip"><strong>Not sure?</strong>
 <p>Pick the one closest to what you do most. A shop that also repairs things can pick Retail shop / kirana. If you want to see everything first, pick <b>Everything</b> and hide what you do not use later.</p>
 </div>
@@ -121,14 +121,14 @@ export default [
 <p>${ui('Next')} stays greyed out until a Business Name is typed. ${ui('Back')} returns to the first screen without losing what you typed.</p>
 <div class="note tip"><strong>Getting it right</strong>
 <p><b>State</b> is where your business is registered. The app compares it with each client's state: same state means CGST + SGST, a different state means IGST. A wrong state here makes the tax wrong on every invoice.</p>
-<p><b>GSTIN</b> is your 15-character GST number, for example <code>07ABCDE1234F1Z5</code>. Its first two digits are your state code. Not registered for GST? Leave it blank; you can make bills without GST. Everything here can be changed later in <a href="settings.html#company-details">Settings → Company details</a>.</p>
+<p><b>GSTIN</b> is your 15-character GST number, for example <code>07ABCDE1234F1Z5</code>. Its first two digits are your state code. Not registered for GST? Leave it blank; you can make bills without GST. Everything here can be changed later in <a href="settings.html#company-details">Settings → Business details</a>.</p>
 </div>
 <p>Not sure whether you need GST registration, or which scheme to choose? See <a href="gst-basics.html#registration">GST basics: do I need GST registration?</a></p>
 </section>
 
 <section id="bank-upi">
 <h2>Step 3: bank and UPI</h2>
-<p>Where clients should pay you: bank name, account number, IFSC code and UPI ID. A UPI ID puts a scan-to-pay QR code on your invoices. You can also upload your logo and signature here, up to 500 KB each, and choose <b>Show my business name and logo in the app's menu</b> (ticked to start; change it any time in <a href="settings.html#branding">Settings → Company → Branding</a>). ${ui('Skip, I’ll add later')} leaves it all for <a href="settings.html#payment-accounts">Settings</a>.</p>
+<p>Where clients should pay you: bank name, account number, IFSC code and UPI ID. A UPI ID puts a scan-to-pay QR code on your invoices. You can also upload your logo and signature here, up to 500 KB each, and choose <b>Show my business name and logo in the app's menu</b> (ticked to start; change it any time in <a href="settings.html#branding">Settings → Business → Branding</a>). ${ui('Skip, I’ll add later')} leaves it all for <a href="settings.html#payment-accounts">Settings</a>.</p>
 <div class="note tip"><strong>Something wrong?</strong>
 <p><b>"Image must be under 500KB".</b> The logo or signature file is too big. Open it in Paint (or any photo app), make it smaller, save it as PNG or JPG, and choose it again.</p>
 <p><b>A typing mistake in the account number or IFSC.</b> Check them against your passbook or cheque book; they print on every invoice. You can correct them later in <a href="settings.html#payment-accounts">Settings → Payment accounts</a>.</p>
@@ -158,14 +158,14 @@ export default [
 <section id="walkthrough">
 <h2>Make the invoice</h2>
 <ol class="steps">
-  <li><strong>Add your business details</strong>If you skipped the welcome, open ${ui('Settings')} and fill in <b>Company Details</b>. This is the header of every invoice. Your state matters: it decides whether GST is split into CGST and SGST, or charged as IGST.</li>
+  <li><strong>Add your business details</strong>If you skipped the welcome, open ${ui('Settings')} and fill in <b>Business details</b>. This is the header of every invoice. Your state matters: it decides whether GST is split into CGST and SGST, or charged as IGST.</li>
   <li><strong>Start a new invoice</strong>Click ${ui('New Invoice')} in the sidebar. <b>Tax Invoice</b> is already selected, which is the right choice for a normal GST sale.</li>
   <li><strong>Add the client</strong>Under <b>Billed To</b>, type the client's name. If they are registered for GST, type their GSTIN and their state fills in by itself. A mistyped GSTIN is caught straight away.</li>
   <li><strong>Add what you sold</strong>For each line, give a description, quantity, unit, rate and GST rate. The HSN or SAC code is optional but helps your GST return. Not sure which rate or code? See <a href="gst-basics.html#which-rate">What GST rate do I charge?</a> and <a href="gst-basics.html#hsn-search">finding your HSN or SAC code</a>. Clicking a number field selects what is there, so you can just type.</li>
   <li><strong>Check the tax</strong>The preview on the right shows the totals. Same state as you: CGST and SGST. Another state: IGST. You do not need to choose.</li>
   <li><strong>Save and download</strong>Click ${ui('Save &amp; Download')}. The invoice gets its number, is saved to your records, and downloads as a PDF.</li>
 </ol>
-<figure><img src="${img('toolbar.png')}" alt="The invoice toolbar: Save, Save and Download, Print, WhatsApp, E-Way Bill, E-invoice, Customize, Hide Preview"><figcaption>The invoice toolbar stays at the top of the screen as you scroll.</figcaption></figure>
+<figure><img src="${img('toolbar.png')}" alt="The invoice toolbar: Save, Save and Download, Print, WhatsApp, E-Way Bill, E-invoice, Customise, Hide Preview"><figcaption>The invoice toolbar stays at the top of the screen as you scroll.</figcaption></figure>
 </section>
 
 <section id="send">

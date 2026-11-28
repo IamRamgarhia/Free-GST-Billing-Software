@@ -139,18 +139,18 @@ export const buildEInvoice = (bill, opts = {}) => {
 
   // ---- seller ----
   const sGstin = upper(seller.gstin);
-  if (!sGstin) errors.push('Your business GSTIN is missing. Add it in Settings → Company Details.');
-  else if (!gstinChecksumOk(sGstin)) errors.push(`Your business GSTIN ${sGstin} looks mistyped. Check it in Settings → Company Details.`);
+  if (!sGstin) errors.push('Your business GSTIN is missing. Add it in Settings → Business details.');
+  else if (!gstinChecksumOk(sGstin)) errors.push(`Your business GSTIN ${sGstin} looks mistyped. Check it in Settings → Business details.`);
   const sName = clean(seller.legalName || seller.businessName);
   if (sName.length < 3) errors.push('Your business name is missing or shorter than 3 letters.');
   const sAddr = addrLines(seller.address);
-  if (!sAddr.Addr1) errors.push('Your business address is missing. Add it in Settings → Company Details.');
+  if (!sAddr.Addr1) errors.push('Your business address is missing. Add it in Settings → Business details.');
   const sLoc = clean(seller.city || seller.state).slice(0, 50);
-  if (sLoc.length < 3) errors.push('Your business city is missing. Add it in Settings → Company Details.');
+  if (sLoc.length < 3) errors.push('Your business city is missing. Add it in Settings → Business details.');
   const sPin = pinOf(seller);
-  if (!validPin(sPin)) errors.push('Your business PIN code is missing. Add it in Settings → Company Details.');
+  if (!validPin(sPin)) errors.push('Your business PIN code is missing. Add it in Settings → Business details.');
   const sStcd = getStateCode(sGstin) || getStateCode(clean(seller.state));
-  if (!sStcd) errors.push('Your business state is missing. Add it in Settings → Company Details.');
+  if (!sStcd) errors.push('Your business state is missing. Add it in Settings → Business details.');
 
   // ---- buyer ----
   const bGstin = exporting ? 'URP' : upper(client.gstin);

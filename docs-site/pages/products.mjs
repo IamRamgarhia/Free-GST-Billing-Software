@@ -102,7 +102,7 @@ export default [
   <li>When you pick the product on a new invoice (or scan its barcode), its discount goes into the line's <b>Discount</b> box, with % or ₹. You can still change it on the line.</li>
   <li>A line where you already typed a discount keeps yours.</li>
   <li>A ₹ discount is taken off the line's amount, as when you type it on the line.</li>
-  <li>If the Discount column was hidden in Customize, it comes back on, so the discount is never hidden.</li>
+  <li>If the Discount column was hidden in Customise, it comes back on, so the discount is never hidden.</li>
   <li>Changing it does not change invoices already made.</li>
 </ul>
 <p>In <a href="#bulk-edit">Bulk edit</a> and in the Products CSV it is one column, <b>Default Discount</b>: <code>10%</code> for a percent, <code>50</code> for an amount, blank for none.</p>

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { getInvoiceDisplayOptions, patchInvoiceDefaults, getEnabledModules, getBusinessType } from '../store';
 import { INVOICE_TYPES, getCountryConfig, isModuleEnabled } from '../utils';
-import { getPrintSettings } from '../utils/printSettings';
+import { usePrintSettings } from './InvoiceDefaults';
 import { PAID_MODES } from './askPaidMode';
 import { START_KEY, DUE_CHOICES, MODE_CHOICES, startTaxRate } from '../utils/invoiceStart';
 import HelpButton from './HelpButton';
@@ -18,6 +18,7 @@ const readLocal = () => {
 };
 
 export default function InvoiceStartSettings({ country }) {
+  const [printSettings] = usePrintSettings(); // v1.10.88 - your own tax rates are on the same tab now
   const [start, setStart] = useState(readLocal);
   const [customDays, setCustomDays] = useState(false);
   const touched = useRef(false); // a change before the server answers must win
@@ -39,7 +40,7 @@ export default function InvoiceStartSettings({ country }) {
 
   const salesOrdersOn = isModuleEnabled('salesOrders', getEnabledModules());
   const types = Object.entries(INVOICE_TYPES).filter(([key]) => key !== 'sales-order' || salesOrdersOn || start.type === key);
-  const customRates = (getPrintSettings().customTaxRates || []).map(Number).filter((n) => isFinite(n) && n >= 0 && n <= 100);
+  const customRates = (printSettings.customTaxRates || []).map(Number).filter((n) => isFinite(n) && n >= 0 && n <= 100);
   const baseRates = getCountryConfig(country).taxRates?.length ? getCountryConfig(country).taxRates : [0, 5, 12, 18, 28, 40];
   const rates = [...new Set([...baseRates, ...customRates])].sort((a, b) => a - b);
   const set = start.dueDays !== '' && start.dueDays !== undefined && start.dueDays !== null;
@@ -48,7 +49,8 @@ export default function InvoiceStartSettings({ country }) {
 
   return (
     <div id="section-newinvoice" className="glass-panel p-6 mb-6" style={{ order: 3 }}>
-      <h3 className="section-title" style={{ marginTop: 0 }}>New invoice starts with <HelpButton title="New invoice starts with" doc="settings#new-invoice" size={16} style={{ marginLeft: 6 }} /></h3>
+      <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>New invoice starts with <HelpButton title="New invoice starts with" doc="settings#new-invoice" size={16} style={{ marginLeft: 6 }} /></h3>
+      <p className="save-note">Saves as you change it.</p>
       <p className="page-subtitle mb-4">What a new invoice is filled in with. Change any of it on the invoice itself; invoices already made, edited or duplicated keep their own.</p>
       <div className="invoice-start-grid">
         <div className="form-group">

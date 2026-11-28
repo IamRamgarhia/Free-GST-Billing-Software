@@ -130,7 +130,7 @@ export default function TdsTcsReport({ bills, businessName, onBillsChanged }) {
           Income tax your clients kept back from your sales invoices. It is credited to your PAN: tick each invoice once its TDS certificate (Form 16A) arrives or it shows in Form 26AS / AIS, and claim the total in your income tax return.
         </p>
         {tds.length === 0 ? (
-          <p className="text-muted" style={{ fontSize: '0.85rem', textAlign: 'center', padding: '0.75rem' }}>No sales invoices with TDS in this period. Tick TDS on an invoice under Customize, or record it with a payment.</p>
+          <p className="text-muted" style={{ fontSize: '0.85rem', textAlign: 'center', padding: '0.75rem' }}>No sales invoices with TDS in this period. Tick TDS on an invoice under Customise, or record it with a payment.</p>
         ) : (
           <div className="table-scroll">
             <table className="data-table" style={{ minWidth: 820, fontSize: '0.82rem', marginBottom: 0 }}>

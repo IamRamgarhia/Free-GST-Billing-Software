@@ -1,0 +1,83 @@
+// v1.10.88 - Settings' tabs and the list of everything you can search for in
+// Settings. One list for both searches: the box at the top of Settings and the
+// Settings results of the quick search (Ctrl+K, components/QuickSearch.jsx).
+//
+// SETTINGS_TABS: [tab id, name, its section ids in the order they show].
+// v1.10.84 - 14 tabs became 6; v1.10.86 Appearance and App & updates;
+// v1.10.88 - "Company" is "Business" (the id stays tab-company) and a new
+// Invoices tab holds numbering, the new-invoice defaults, terms, tax rates and
+// round off. Old section ids (saved tabs, Ctrl+K, the guide) still open the
+// tab that now has them: tabOf() looks a section up wherever it is.
+import { scoreText } from './howTo';
+
+export const SETTINGS_TABS = [
+  ['tab-company',  'Business',           ['section-biztype', 'section-company', 'section-region', 'section-profiles']],
+  ['tab-invoices', 'Invoices',           ['section-invnumber', 'section-newinvoice', 'section-terms', 'section-taxrates', 'section-roundoff']],
+  ['tab-print',    'Print & PDF',        ['section-print']],
+  ['tab-features', 'Features',           ['section-modules', 'section-costcentres', 'section-stock']],
+  ['tab-privacy',  'Privacy & Security', ['section-lock', 'section-phone', 'section-privacy']],
+  // v1.10.88 - one Backups card; section-backupzip and section-data are its rows.
+  ['tab-data',     'Data & Backups',     ['section-backups', 'section-backupzip', 'section-data', 'section-books', 'section-cloud']],
+  ['tab-look',     'Appearance',         ['section-appearance']],
+  ['tab-updates',  'App & updates',      ['section-updates', 'section-app']],
+];
+export const ALL_SECTIONS = SETTINGS_TABS.flatMap(([, , sections]) => sections);
+// A tab id or a section id -> its tab (the first tab for anything unknown).
+const tabRow = (id) => SETTINGS_TABS.find(([tab, , sections]) => tab === id || sections.includes(id)) || SETTINGS_TABS[0];
+export const tabOf = (id) => tabRow(id)[0];
+export const tabName = (id) => tabRow(id)[1];
+export const sectionsOf = (tab) => (SETTINGS_TABS.find(([t]) => t === tab) || SETTINGS_TABS[0])[2];
+
+// Everything findable in Settings. label: what the card or box is called on
+// screen; id: its section; find: a title inside the section to scroll to and
+// outline (as howTo.js `find`); k: other words people type.
+export const SETTINGS_ITEMS = [
+  { label: 'Business type', id: 'section-biztype', k: 'shop kirana restaurant freelancer presets print style' },
+  { label: 'Business details', id: 'section-company', k: 'company profile name address gstin pan phone email state country' },
+  { label: 'Region', id: 'section-region', k: 'india international both country vat' },
+  { label: 'GSTR filing details', id: 'section-company', find: 'GSTR filing details', k: 'aato turnover hsn 5 crore flipkart' },
+  { label: 'LUT for exports', id: 'section-company', find: 'LUT for exports', k: 'lut sez export igst arn' },
+  { label: 'Payment accounts', id: 'section-company', find: 'Payment Accounts', k: 'bank upi ifsc qr account' },
+  { label: 'Branding: logo, signature and stamp', id: 'section-company', find: 'Branding', k: 'logo signature stamp seal image' },
+  { label: 'Digital signature', id: 'section-company', find: 'Branding', k: 'sign signature image' },
+  { label: 'Your businesses', id: 'section-profiles', k: 'second business another company firm profiles switch hide' },
+  { label: 'Invoice number format', id: 'section-invnumber', k: 'invoice number prefix series start numbering sequence' },
+  { label: 'Prefix per document type', id: 'section-invnumber', find: 'Prefix per document type', k: 'custom prefix quotation challan credit note' },
+  { label: 'New invoice starts with', id: 'section-newinvoice', k: 'default due date document type gst rate paid by goods services' },
+  { label: 'Terms & conditions', id: 'section-terms', k: 'terms conditions templates notes footer' },
+  { label: 'Tax rates', id: 'section-taxrates', k: 'gst rate custom percent presets' },
+  { label: 'Round off', id: 'section-roundoff', k: 'round off totals rupee paise' },
+  { label: 'Print & PDF settings', id: 'section-print', k: 'print pdf thermal paper' },
+  { label: 'Invoice design', id: 'section-print', k: 'design template style look colour' },
+  { label: 'PDF Style Editor', id: 'section-print', k: 'pdf style colours' },
+  { label: 'Section labels', id: 'section-print', k: 'labels language hindi' },
+  { label: 'Watermarks', id: 'section-print', k: 'watermark paid draft' },
+  { label: 'Multi-copy print', id: 'section-print', k: 'copies original duplicate triplicate' },
+  { label: 'Company letterhead', id: 'section-print', k: 'letterhead header' },
+  { label: 'Features', id: 'section-modules', k: 'modules turn on off hide show menu' },
+  { label: 'Low-stock alerts', id: 'section-stock', k: 'low stock alert threshold reorder' },
+  { label: 'App lock / PIN', id: 'section-lock', k: 'pin password lock security' },
+  { label: 'Phone or tablet', id: 'section-phone', k: 'phone mobile tablet pair qr wifi' },
+  { label: 'Privacy & internet', id: 'section-privacy', k: 'offline mode internet privacy' },
+  { label: 'Daily backups', id: 'section-backups', k: 'backup now restore daily automatic snapshot folder' },
+  { label: 'Backup file (ZIP)', id: 'section-backupzip', k: 'zip backup restore move another pc new computer pen drive' },
+  { label: 'Choose what to export or import', id: 'section-data', k: 'export import json backup parts restore' },
+  { label: 'Close the books', id: 'section-books', k: 'close books lock period edit history' },
+  { label: 'Google Drive backup', id: 'section-cloud', k: 'google drive cloud' },
+  { label: 'Appearance: App colour', id: 'section-appearance', k: 'colour color theme' },
+  { label: 'Appearance: Text size', id: 'section-appearance', k: 'text size font bigger zoom' },
+  { label: 'Appearance: Compact lists', id: 'section-appearance', k: 'compact rows dense' },
+  { label: 'Appearance: Red dots in the menu', id: 'section-appearance', k: 'red dots menu badge' },
+  { label: 'Dark mode', id: 'section-appearance', find: 'Dark mode', k: 'dark night black theme' },
+  { label: 'Accessibility', id: 'section-appearance', find: 'Accessibility', k: 'high contrast bigger buttons reduce motion keyboard focus' },
+  { label: 'App & updates', id: 'section-updates', k: 'update version check upgrade' },
+  { label: 'Restart, stop or remove the app', id: 'section-app', k: 'restart stop remove uninstall' },
+];
+
+// The items for a query, best first (empty query: none).
+export const searchSettings = (query, limit = 8) => {
+  if (!String(query || '').trim()) return [];
+  return SETTINGS_ITEMS
+    .map((item) => ({ item, s: scoreText(query, item.label, `${item.k || ''} ${tabName(item.id)}`) }))
+    .filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, limit).map((x) => x.item);
+};

@@ -4294,6 +4294,23 @@ html[data-compact] .client-card-header .client-avatar { width: 32px; height: 32p
 .look-row-label { flex: 1 1 220px; min-width: 0; }
 .look-row-label b { display: block; font-size: 0.92rem; }
 .look-row-label span { display: block; font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem; line-height: 1.45; }
+
+/* v1.10.88 - Settings: how each card saves, under its title (one line, muted). */
+.save-note { font-size: 0.75rem; color: var(--text-muted); margin: 0 0 0.75rem; font-style: italic; }
+/* The rows of one card (the Backups card), each with its own small title. */
+.settings-row { padding: 1.1rem 0 0; margin-top: 1.1rem; border-top: 1px solid var(--border-color); }
+.settings-row-title { margin: 0 0 0.3rem; font-size: 0.98rem; font-weight: 700; display: flex; align-items: center; }
+/* The search box at the top of Settings, with its list of matches. */
+.settings-search { position: relative; margin-bottom: 0.45rem; }
+.settings-search-icon { position: absolute; left: 0.65rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+.settings-search .form-input { padding-left: 2rem; width: 100%; }
+.settings-search-results { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 35; max-height: 60vh; overflow-y: auto;
+  background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18); padding: 0.3rem; }
+.settings-search-item { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; width: 100%; text-align: left;
+  padding: 0.5rem 0.65rem; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.settings-search-item:hover, .settings-search-item:focus-visible { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.settings-search-tab { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+.settings-search-none { margin: 0; padding: 0.5rem 0.65rem; font-size: 0.82rem; color: var(--text-muted); }
 .seg { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
 .seg .btn { padding: 0.45rem 0.85rem; }
 .seg .btn[aria-pressed="true"] { background: var(--primary); color: #fff; border-color: var(--primary); }

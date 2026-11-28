@@ -22,14 +22,17 @@ export const VIEW_LABELS = {
 };
 
 export const SECTION_LABELS = {
-  'section-biztype': 'Business type', 'section-company': 'Company details', 'section-profiles': 'Business profiles',
+  'section-biztype': 'Business type', 'section-company': 'Business details', 'section-profiles': 'Your businesses',
   'section-terms': 'Terms & Conditions', 'section-print': 'Print & PDF', 'section-region': 'Region',
+  // v1.10.88 - the Invoices tab.
+  'section-invnumber': 'Invoice number format', 'section-newinvoice': 'New invoice starts with',
+  'section-taxrates': 'Your own tax rates', 'section-roundoff': 'Round off',
   'section-modules': 'Features', 'section-costcentres': 'Cost centres', 'section-stock': 'Low-stock alerts',
   'section-lock': 'App lock (PIN)', 'section-phone': 'Phone access', 'section-privacy': 'Privacy & internet',
   'section-backups': 'Backups', 'section-books': 'Close the books', 'section-cloud': 'Google Drive backup',
-  'section-data': 'Data management', 'section-appearance': 'Appearance', 'section-updates': 'App & updates',
+  'section-data': 'Choose what to export or import', 'section-appearance': 'Appearance', 'section-updates': 'App & updates',
   // v1.10.86 - the Control Panel's cards, now in Settings.
-  'section-app': 'Restart, stop or remove the app', 'section-backupzip': 'Backup files (ZIP)',
+  'section-app': 'Restart, stop or remove the app', 'section-backupzip': 'Backup file (ZIP)',
 };
 
 const ACTION_LABELS = {
@@ -55,7 +58,7 @@ export const HOW_TO = [
   { q: 'How do I send a statement to a client?', k: 'statement ledger account khata hisaab ageing aging pdf', go: { view: 'clients' }, doc: 'clients#statement' },
   { q: 'How do I set up a recurring invoice?', k: 'repeat monthly rent subscription every month automatic', go: { view: 'recurring' }, doc: 'recurring#two-ways' },
   { q: 'How do I cancel an invoice?', k: 'cancel void delete invoice galat bill', go: { view: 'dashboard', find: 'Invoices' }, doc: 'dashboard#cancel' },
-  { q: 'How do I get a deleted invoice back?', k: 'trash restore undo deleted recycle bin wapas', go: S('section-backups', 'Trash bin'), doc: 'backup#trash' },
+  { q: 'How do I get a deleted invoice back?', k: 'trash restore undo deleted recycle bin wapas', go: { view: 'dashboard', click: 'Trash' }, doc: 'backup#trash' },
   { q: 'How do I give a discount before GST?', k: 'discount less chhoot chhut kam off percent', go: NEW('Line Items'), doc: 'invoices#discounts' },
   { q: 'How do I bill prices that already include GST?', k: 'inclusive mrp counter price with tax incl', go: NEW('Line Items'), doc: 'invoices#tax-inclusive' },
   { q: 'How do I add delivery or transport charges?', k: 'freight shipping transport courier packing kiraya bhada', go: NEW(), doc: 'invoices#delivery-charges' },
@@ -64,7 +67,7 @@ export const HOW_TO = [
   { q: 'How do I show an MRP column?', k: 'mrp maximum retail price column', go: NEW(), doc: 'invoice-options#show-items' },
   // v1.10.87 (#230, #237, #219)
   { q: 'How do I print the time on an invoice?', k: 'time date and time clock hour made created samay', go: NEW(), doc: 'invoice-options#show-meta' },
-  { q: 'How do I keep my Customize choices for new invoices?', k: 'remember default columns options reset next invoice keep', go: NEW(), doc: 'invoice-options#use-for-new' },
+  { q: 'How do I keep my Customise choices for new invoices?', k: 'remember default columns options reset next invoice keep', go: NEW(), doc: 'invoice-options#use-for-new' },
   { q: 'How do I bill in dollars or another currency?', k: 'export foreign usd dollar euro currency abroad', go: NEW(), doc: 'invoices#currency' },
   { q: 'How do I apply reverse charge?', k: 'rcm reverse charge', go: NEW(), doc: 'invoices#reverse-charge' },
   { q: 'How do I add TDS or TCS on an invoice?', k: 'tds tcs tax deducted collected at source', go: NEW(), doc: 'invoices#tds-tcs' },
@@ -117,9 +120,9 @@ export const HOW_TO = [
 
   // ---- Your business and invoice look ----
   { q: 'How do I add my logo?', k: 'logo branding signature stamp seal picture image', go: S('section-company', 'Branding'), doc: 'settings#branding', pop: true },
-  { q: 'How do I change the invoice number?', k: 'invoice number prefix series start numbering format sequence', go: S('section-company', 'Invoice Number Format'), doc: 'settings#invoice-numbers', pop: true },
+  { q: 'How do I change the invoice number?', k: 'invoice number prefix series start numbering format sequence', go: S('section-invnumber'), doc: 'settings#invoice-numbers', pop: true },
   { q: 'How do I add my bank details and UPI?', k: 'bank account upi qr ifsc payment details', go: S('section-company', 'Payment Accounts'), doc: 'settings#payment-accounts' },
-  { q: 'How do I change my GSTIN or address?', k: 'gstin address company details business name phone pan', go: S('section-company', 'Company Details'), doc: 'settings#company-details' },
+  { q: 'How do I change my GSTIN or address?', k: 'gstin address company details business name phone pan', go: S('section-company', 'Business details'), doc: 'settings#company-details' },
   { q: 'How do I change my business type?', k: 'business type shop kirana restaurant services trader', go: S('section-biztype'), doc: 'settings#business-type' },
   { q: 'How do I add a second business?', k: 'second business another company firm multiple profiles dusri dukaan', go: S('section-profiles'), doc: 'settings#multiple-businesses' },
   { q: 'How do I change my terms and conditions?', k: 'terms conditions notes footer', go: S('section-terms'), doc: 'settings#terms' },

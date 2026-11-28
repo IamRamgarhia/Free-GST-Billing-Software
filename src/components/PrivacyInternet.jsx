@@ -21,7 +21,8 @@ export default function PrivacyInternet() {
   const [offline, toggle] = useOfflineMode();
   return (
     <>
-      <h3 className="section-title">Privacy &amp; internet <HelpButton title="Privacy and internet" doc="security#offline-mode" size={16} style={{ marginLeft: 6 }} /></h3>
+      <h3 className="section-title" style={{ marginBottom: '0.25rem' }}>Privacy &amp; internet <HelpButton title="Privacy and internet" doc="security#offline-mode" size={16} style={{ marginLeft: 6 }} /></h3>
+      <p className="save-note">Saves as you change it.</p>
       <p className="page-subtitle" style={{ marginBottom: '1rem', display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
         <ShieldCheck size={18} style={{ color: 'var(--success, #16a34a)', flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
         <span>Your invoices, clients and settings never leave this computer. The app has no tracking and no ads, and it does not need the internet to work. It goes online only for the things below.</span>

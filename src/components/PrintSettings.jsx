@@ -3,7 +3,7 @@ import { Printer, TestTube, RotateCcw, Info, Save as SaveIcon, Trash2 } from 'lu
 import { toast } from './Toast';
 import { confirmAction } from './ConfirmModal';
 import InvoicePreview from './InvoicePreview';
-import { getProfile, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getBusinessType } from '../store';
+import { getProfile, getBusinessType, getInvoiceDisplayOptions } from '../store';
 import { DEFAULT_PRINT_SETTINGS, getPrintSettings, savePrintSettings, buildSampleInvoice, BUSINESS_PRESETS, applyBusinessPreset, LABEL_PRESETS, PRINT_SETTINGS_EVENT } from '../utils/printSettings';
 import HelpButton from './HelpButton';
 import { addCanvasAsA4Pages } from '../utils/billPdf';
@@ -398,8 +398,9 @@ export default function PrintSettings() {
               <HelpButton title="Print & PDF Settings" doc="print-settings#how-it-saves" size={16} />
             </span>
           </h3>
+          <p className="save-note">Saves as you change it.</p>
           <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: 0 }}>
-            App-wide defaults for every printed / PDF invoice. 70+ settings — every one dynamic. Each invoice can override via its Customize panel.
+            How every printed and PDF invoice looks. One invoice can still be changed in its Customise invoice panel.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -678,7 +679,7 @@ export default function PrintSettings() {
           </SettingGroup>
           )}
 
-          {/* v1.10.88 - the signature is set in Settings → Company → Branding (see SignatureNote). */}
+          {/* v1.10.88 - the signature is set in Settings → Business → Branding (see SignatureNote). */}
           <SettingGroup title="Signature" doc="print-settings#signature">
             <SignatureNote settings={settings} set={set} profile={profile} />
           </SettingGroup>
@@ -709,31 +710,7 @@ export default function PrintSettings() {
               hint="Direct sends invoice text as vector to the printer — 203-dpi thermal renders it sharply. If your printer or browser mis-handles the direct path, switch to Via PDF for the pre-v1.10.42 raster behaviour." />
           </SettingGroup>
 
-          {/* PER-TYPE INVOICE PREFIX OVERRIDES (v1.10.10) */}
-          <SettingGroup title="Custom prefix per invoice type" doc="print-settings#prefixes">
-            <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', margin: '0 0 0.5rem' }}>
-              Leave blank to use the built-in default. Each type has its own atomic counter — changing a prefix starts a fresh count for the new one.
-            </p>
-            {[
-              { key: 'tax-invoice',     label: 'Tax Invoice',       def: 'INV'  },
-              { key: 'quotation',       label: 'Quotation',         def: 'QUO'  },
-              { key: 'proforma',        label: 'Proforma / Estimate', def: 'EST' },
-              { key: 'bill-of-supply',  label: 'Bill of Supply',    def: 'BOS'  },
-              { key: 'composition',     label: 'Composition',       def: 'COMP' },
-              { key: 'credit-note',     label: 'Credit Note',       def: 'CN'   },
-              { key: 'delivery-challan',label: 'Delivery Challan',  def: 'DC'   },
-              { key: 'sales-order',     label: 'Sales Order',       def: 'SO'   },
-            ].map(({ key, label, def }) => (
-              <div key={key} style={{ display: 'grid', gridTemplateColumns: '1fr 130px', gap: '0.5rem', alignItems: 'center', marginBottom: 6 }}>
-                <span style={{ fontSize: '0.82rem' }}>{label}</span>
-                <input type="text" className="form-input"
-                  value={settings.customPrefixes?.[key] || ''}
-                  onChange={e => set({ customPrefixes: { ...(settings.customPrefixes || {}), [key]: e.target.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 8) } })}
-                  placeholder={def} maxLength={8}
-                  style={{ fontSize: '0.8rem', padding: '0.3rem 0.5rem' }} />
-              </div>
-            ))}
-          </SettingGroup>
+          {/* v1.10.88 - Custom prefix per invoice type moved to Settings -> Invoices (InvoiceDefaults.jsx). */}
 
           {/* REPRINT INDICATOR — v1.10.36: POS-reprint counter only
               meaningful for retail counters (customer wants a duplicate
@@ -913,7 +890,7 @@ export default function PrintSettings() {
         </div>
       </div>
 
-      <RoundOffSetting />
+      {/* v1.10.88 - Round off moved to Settings -> Invoices (InvoiceDefaults.jsx). */}
 
       {/* -- ROW DENSITY -- */}
       <div style={{ marginTop: '1.5rem', padding: '1rem 1.25rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
@@ -936,20 +913,7 @@ export default function PrintSettings() {
            custom text without also turning on the master toggle. Kills
            the cross-panel bug the v1.10.10 comment referenced. */}
 
-      {/* -- CUSTOM TAX RATES -- */}
-      <div style={{ marginTop: '1.5rem', padding: '1rem 1.25rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
-        <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem', color: 'var(--primary)' }}>
-          💯 Custom tax rate presets <HelpButton title="Custom tax rate presets" doc="print-settings#tax-rates" size={16} style={{ marginLeft: 6 }} />
-        </h4>
-        <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 0.6rem' }}>
-          Built-in rates: 0% · 0.1% · 0.25% · 3% · 5% · 12% · 18% · 28% · 40%. Since 22 Sep 2025 most goods are 5%, 18% or 40%; 12% and 28% stay for older bills. Add your own (e.g. 1.5%, 7.5%).
-        </p>
-        <CustomListEditor
-          values={settings.customTaxRates || []}
-          onChange={v => set({ customTaxRates: v })}
-          placeholder="e.g. 3, 0.25, 7.5"
-          hint="Comma-separated numbers. Between 0 and 100." />
-      </div>
+      {/* v1.10.88 - Custom tax rate presets moved to Settings -> Invoices (InvoiceDefaults.jsx). */}
 
       {/* v1.10.5 — audit M25. Three unwired UI sections deleted here:
            * "Custom fields (default on every invoice)" — customInvoiceFields
@@ -1096,45 +1060,6 @@ function SettingGroup({ title, doc, children }) {
   );
 }
 
-// v1.10.75 — requested: "auto round-off option". Rounding was only reachable
-// from Customize -> Totals inside an open invoice. This is the same switch
-// (the invoice default `showRoundOff`), kept where people look for app-wide
-// settings. It writes both stores the invoice screen reads, so the next new
-// invoice follows it. Saved invoices keep their own choice.
-function RoundOffSetting() {
-  const read = () => {
-    try { return JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}').showRoundOff !== false; }
-    catch { return true; }
-  };
-  const [on, setOn] = useState(read);
-  const touched = useRef(false); // a click before the load answers must win
-  useEffect(() => {
-    getInvoiceDisplayOptions().then((o) => { if (!touched.current && o && typeof o.showRoundOff === 'boolean') setOn(o.showRoundOff); }).catch(() => {});
-  }, []);
-  const change = async (value) => {
-    touched.current = true;
-    setOn(value);
-    try {
-      const local = JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}');
-      localStorage.setItem('freegstbill_invoiceOptions', JSON.stringify({ ...local, showRoundOff: value }));
-    } catch { /* storage blocked: the server copy below still applies */ }
-    try {
-      const server = await getInvoiceDisplayOptions().catch(() => null);
-      await saveInvoiceDisplayOptions({ ...(server || {}), showRoundOff: value });
-      toast(value ? 'New invoices will be rounded off' : 'New invoices will not be rounded off', 'success');
-    } catch { toast('Could not save the round-off setting', 'error'); }
-  };
-  return (
-    <div style={{ marginTop: '1.5rem', padding: '1rem 1.25rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
-      <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem', color: 'var(--primary)' }}>
-        🧮 Totals <HelpButton title="Round off invoice totals" doc="print-settings#round-off" size={16} style={{ marginLeft: 6 }} />
-      </h4>
-      <ToggleRow label="Round off invoice totals" value={on} onChange={change}
-        hint="Rounds the grand total to the nearest rupee and prints the difference as a Round-off line. Applies to new invoices; you can still change it per invoice under Customize → Totals." />
-    </div>
-  );
-}
-
 // v1.10.36 — ToggleRow gained an optional `tag` prop for the
 // "Recommended for retail" / "Recommended for wholesale" etc. badges.
 // Kept optional so unrelated toggles render exactly as before.
@@ -1168,36 +1093,6 @@ function SelectRow({ label, value, onChange, options, hint }) {
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
       {hint && <p style={{ margin: '3px 0 0', fontSize: '0.72rem', color: 'var(--text-muted)' }}>{hint}</p>}
-    </div>
-  );
-}
-
-function CustomListEditor({ values, onChange, placeholder }) {
-  const [input, setInput] = useState('');
-  return (
-    <div>
-      <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
-        {(values || []).map((v, i) => (
-          <span key={i} style={{ background: 'var(--primary)', color: '#fff', padding: '0.15rem 0.5rem', borderRadius: 12, fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            {v}%
-            <button title={`Remove ${v}% from the list`} type="button" onClick={() => onChange(values.filter((_, j) => j !== i))}
-              style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', padding: 0, fontSize: '0.85rem', lineHeight: 1 }}>×</button>
-          </span>
-        ))}
-      </div>
-      <div style={{ display: 'flex', gap: '0.35rem' }}>
-        <input type="text" value={input} onChange={e => setInput(e.target.value)}
-          placeholder={placeholder}
-          className="form-input" style={{ fontSize: '0.82rem', padding: '0.35rem 0.55rem', flex: 1 }} />
-        <button title="Add these rates to the list" type="button" className="btn btn-secondary" style={{ fontSize: '0.78rem' }}
-          onClick={() => {
-            const parsed = input.split(',').map(s => parseFloat(s.trim())).filter(n => Number.isFinite(n) && n >= 0 && n <= 100);
-            if (parsed.length === 0) return;
-            const merged = Array.from(new Set([...(values || []), ...parsed])).sort((a, b) => a - b);
-            onChange(merged);
-            setInput('');
-          }}>Add</button>
-      </div>
     </div>
   );
 }
@@ -1554,7 +1449,7 @@ function ColoursAndFonts({ settings, set }) {
   );
 }
 
-// v1.10.88 - the signature is set in Settings → Company → Branding. Print & PDF
+// v1.10.88 - the signature is set in Settings → Business → Branding. Print & PDF
 // had a second upload ("Digital signature") that printed only for a business
 // with no Branding signature (InvoicePreview, PurchaseOrders: profile.signature
 // first), and its "Signatory name" never printed (the business name wins).
@@ -1573,7 +1468,7 @@ function SignatureNote({ settings, set, profile }) {
   const moveToBranding = async () => {
     if (!await confirmAction({
       title: 'Move this signature to Branding?',
-      message: `It becomes this company's signature in Settings → Company → Branding${settings.signatureShow === false ? ' and prints on its new invoices (here it is switched off)' : ''}. A copy stays here for invoices you saved before. The app reloads to show it, so save any changes you have not saved in Settings first.`,
+      message: `It becomes this business's signature in Settings → Business → Branding${settings.signatureShow === false ? ' and prints on its new invoices (here it is switched off)' : ''}. A copy stays here for invoices you saved before. The app reloads to show it, so save any changes you have not saved in Settings first.`,
       confirmLabel: 'Move it',
       tone: 'warning',
     })) return;
@@ -1604,8 +1499,8 @@ function SignatureNote({ settings, set, profile }) {
   return (
     <>
       <p style={{ fontSize: '0.78rem', margin: 0 }}>
-        Your signature and stamp are set in Settings → Company → Branding.{' '}
-        <button type="button" style={LINK_BTN} onClick={openBranding} title="Open Settings → Company → Branding, where your signature and stamp are">Open Branding</button>
+        Your signature and stamp are set in Settings → Business → Branding.{' '}
+        <button type="button" style={LINK_BTN} onClick={openBranding} title="Open Settings → Business → Branding, where your signature and stamp are">Open Branding</button>
       </p>
       {old && (
         <div style={{ padding: '0.6rem', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 6, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -1622,7 +1517,7 @@ function SignatureNote({ settings, set, profile }) {
           <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
             {profile && !profile.signature && (
               <button type="button" className="btn btn-primary" style={small} onClick={moveToBranding}
-                title="Make this the signature in Company → Branding">Move it to Branding</button>
+                title="Make this the signature in Business → Branding">Move it to Branding</button>
             )}
             <button type="button" className="btn btn-secondary" style={small} onClick={remove}
               title="Delete this older signature">Remove it</button>

@@ -5,7 +5,7 @@ export default [
   slug: 'print-settings',
   title: 'Print and PDF settings',
   nav: 'Print and PDF settings',
-  lead: 'The app-wide defaults for how every invoice looks on paper and in a PDF: business-type presets, designs, thermal receipts, copies, watermarks, fonts, colours, languages and formats. Each part of the Print & PDF tab in Settings has a ? that opens its section here. Each invoice can still override the basics from its own Customize panel.',
+  lead: 'The app-wide defaults for how every invoice looks on paper and in a PDF: business-type presets, designs, thermal receipts, copies, watermarks, fonts, colours, languages and formats. Each part of the Print & PDF tab in Settings has a ? that opens its section here. Each invoice can still override the basics from its own Customise panel.',
   body: `
 <section id="how-it-saves">
 <h2>Print &amp; PDF Settings: how they save</h2>
@@ -17,7 +17,7 @@ export default [
   <tr><td>${ui('Reset defaults')}</td><td>Puts <b>every</b> print setting back to how it was on a fresh install, straight away and without asking. That includes your <a href="#templates">saved setups</a>, number prefixes, an older signature image and letterhead, so there is no way back: use it only to start over.</td></tr>
   <tr><td>${ui('Test Print')}</td><td>Sends a test print of the preview to your default printer. Pick the <b>Thermal (80mm)</b> preview tab first; in Split view it says the preview is not ready.</td></tr>
 </table></div>
-<p>These are the defaults for new invoices. On one invoice you can still turn things on or off under <a href="invoice-options.html#show-hide">Customize</a>.</p>
+<p>These are the defaults for new invoices. On one invoice you can still turn things on or off under <a href="invoice-options.html#show-hide">Customise</a>.</p>
 <h3>Something wrong?</h3>
 <ul>
   <li><b>The preview does not change</b>: thermal settings show only on the <b>Thermal (80mm)</b> preview tab, and <a href="#pdf-font-scale">font scale</a> only in a downloaded PDF.</li>
@@ -41,7 +41,7 @@ export default [
 
 <section id="business-type">
 <h3>Print style (from your business type)</h3>
-<p>The top line says <b>Print style:</b> and the style in use, for example <b>Retail Shop / Kirana (from your business type)</b>. It decides what prints: a receipt or an A4 page, HSN codes, copies, the receipt footer and more. Your <a href="settings.html#business-type">business type</a> (Settings → Company) sets it: choosing a type and saving sets a dozen or so print settings in one go, and hides options that do not apply to you. Every setting stays editable afterwards. ${ui('Change business type')} opens the Business type card.</p>
+<p>The top line says <b>Print style:</b> and the style in use, for example <b>Retail Shop / Kirana (from your business type)</b>. It decides what prints: a receipt or an A4 page, HSN codes, copies, the receipt footer and more. Your <a href="settings.html#business-type">business type</a> (Settings → Business) sets it: choosing a type and saving sets a dozen or so print settings in one go, and hides options that do not apply to you. Every setting stays editable afterwards. ${ui('Change business type')} opens the Business type card.</p>
 <p>To print in another style without changing your business type, open <b>Use another print style (keeps your business type)</b> under it:</p>
 <ol class="steps">
   <li><strong>Pick a style</strong>Click a card. The app asks <b>Apply "…" preset?</b> and says how many settings it will change.</li>
@@ -230,7 +230,7 @@ export default [
 
 <section id="signature">
 <h2>Signature</h2>
-<p>Your signature and stamp are set in <a href="settings.html#branding">Settings → Company → Branding</a>; ${ui('Open Branding')} on this card takes you there. Whether an invoice prints the signature is switched on or off in <a href="invoice-options.html#show-hide">Customize</a>.</p>
+<p>Your signature and stamp are set in <a href="settings.html#branding">Settings → Business → Branding</a>; ${ui('Open Branding')} on this card takes you there. Whether an invoice prints the signature is switched on or off in <a href="invoice-options.html#show-hide">Customize</a>.</p>
 <h3>An older signature is saved here</h3>
 <p>This card used to have its own signature upload. If you used it, the picture is kept and prints exactly as before: on invoices of a business with no signature in Branding, and on invoices you saved before you added one there. The card shows the picture with:</p>
 <ul>
@@ -255,9 +255,8 @@ export default [
 </section>
 
 <section id="prefixes">
-<h2>Custom prefix per invoice type</h2>
-<p>Each document type numbers separately, with a built-in prefix: INV for Tax Invoice, QUO for Quotation, EST for Proforma / Estimate, BOS for Bill of Supply, COMP for Composition, CN for Credit Note and DC for Delivery Challan. Type your own in the box next to a type to replace it: letters, numbers, hyphens and underscores only, up to 8 characters. Leave it blank to use the built-in one.</p>
-<p>A new prefix starts its own count from 1. The rest of the number (year, separator, digits) follows <a href="settings.html#invoice-numbers">Invoice Number Format</a>.</p>
+<h2>Custom prefix per invoice type (moved)</h2>
+<p>From version 1.10.88 this is on the ${ui('Invoices')} tab of Settings, inside Invoice Number Format: see <a href="settings.html#type-prefixes">Prefix per document type</a>. Your prefixes are kept as they were.</p>
 </section>
 
 <section id="reprint">
@@ -315,8 +314,8 @@ export default [
 </section>
 
 <section id="round-off">
-<h2>Totals: round off invoice totals</h2>
-<p>Under <b>🧮 Totals</b>. <b>Round off invoice totals</b>: when on, new invoices round the grand total to the nearest rupee and print the difference as a <b>Round-off</b> line, such as −0.40. It is on for new installs and saves as soon as you click. You can still turn it off for one invoice in <a href="invoice-options.html#show-hide">Customize</a>, under Totals. Changing it never alters invoices you have already saved.</p>
+<h2>Round off invoice totals (moved)</h2>
+<p>From version 1.10.88 this is on the ${ui('Invoices')} tab of Settings: see <a href="settings.html#round-off">Round off</a>. Your choice is kept as it was.</p>
 </section>
 
 <section id="row-density">
@@ -325,8 +324,8 @@ export default [
 </section>
 
 <section id="tax-rates">
-<h2>Custom tax rate presets</h2>
-<p>The built-in GST rates are 0, 0.1, 0.25, 3, 5, 12, 18, 28 and 40%. Since 22 September 2025 most goods are at 5%, 18% or 40%; 12% and 28% stay for older invoices (see <a href="gst-basics.html#which-rate">GST basics: what rate do I charge?</a>). Add your own, such as 1.5% or 7.5%: type the numbers separated by commas, such as <code>1.5, 7.5</code>, and click ${ui('Add')}. Each must be between 0 and 100. They appear in the rate list on every invoice. The × next to a rate removes it.</p>
+<h2>Custom tax rate presets (moved)</h2>
+<p>From version 1.10.88 these are on the ${ui('Invoices')} tab of Settings: see <a href="settings.html#tax-rates">Your own tax rates</a>. Your rates are kept as they were.</p>
 </section>
 
 <section id="preview">

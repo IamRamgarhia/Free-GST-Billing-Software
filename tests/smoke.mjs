@@ -480,7 +480,8 @@ try {
   // so "editing" changes nothing and no bar should appear — the test would
   // fail while the app behaved correctly. Original is restored below so the
   // suite leaves the user's business name untouched.
-  // v1.10.83 - Settings opens on the Business type tab; the name is on Company.
+  // v1.10.83 - Settings opens on the Business type tab; the name is on Company
+  // (v1.10.88: the tab is called Business, its id is still tab-company).
   await page.locator('.settings-jumpnav a[href="#tab-company"]').click();
   const nameField = page.locator('#section-company input[name="businessName"]');
   // The form unlocks once the saved profile has loaded (v1.10.75).
@@ -511,7 +512,7 @@ try {
   // beforeunload guard then popped a browser dialog on every close.
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(400);
-  await page.getByRole('button', { name: /Save Profile/i }).first().click();
+  await page.getByRole('button', { name: /Save business details/i }).first().click();
   await sleep(2500);
   check('#44 bar clears after saving', !(await barShown()));
 
@@ -524,7 +525,7 @@ try {
   // Put the real business name back and persist it.
   await page.locator('#section-company input[name="businessName"]').fill(originalName);
   await sleep(500);
-  const restore = page.getByRole('button', { name: /Save Profile/i }).first();
+  const restore = page.getByRole('button', { name: /Save business details/i }).first();
   if (await restore.count()) { await restore.click(); await sleep(2000); }
 
   // #47: a blank invoice must not save. Saving reserves an invoice number,
@@ -718,8 +719,9 @@ try {
       return items.map((t) => t.trim());
     };
     const before = await menuItems();
-    check('#125 a hidden company is not in the company list', !before.includes('Smoke Hidden') && before.includes('Open a hidden company...'), JSON.stringify(before));
-    await page.locator('.profile-switcher-item', { hasText: 'Open a hidden company...' }).click();
+    // v1.10.88 - "company" became "business" on screen.
+    check('#125 a hidden company is not in the company list', !before.includes('Smoke Hidden') && before.includes('Open a hidden business...'), JSON.stringify(before));
+    await page.locator('.profile-switcher-item', { hasText: 'Open a hidden business...' }).click();
     await sleep(400);
     await page.locator('.confirm-modal-content input').fill('246813');
     await page.keyboard.press('Enter');
@@ -1018,7 +1020,7 @@ try {
     return !!input;
   });
   if (!(await page.evaluate(() => !!document.querySelector('label.option-toggle')))) {
-    await page.getByRole('button', { name: /Customize/ }).first().click();
+    await page.getByRole('button', { name: /Customi[sz]e/ }).first().click();
     await sleep(800);
   }
   const toggled = await clickReverseCharge();
@@ -1574,11 +1576,15 @@ try {
   await page.locator('.settings-jumpnav a[href="#tab-data"]').click();
   await sleep(500);
   // v1.10.86 - and the Control Panel's backup ZIP card (section-backupzip).
+  // v1.10.88 - one Backups card: the ZIP (section-backupzip) and export /
+  // import (section-data) are rows inside it; Company is called Business and
+  // the Invoices tab is new.
   const dataCards = await page.evaluate(() => ['section-backups', 'section-backupzip', 'section-cloud', 'section-data', 'section-company']
     .map((id) => { const el = document.getElementById(id); return !!el && getComputedStyle(el).display !== 'none'; }));
-  check('v84 Settings has 7 tabs, and Data & Backups shows Backups, Backup files (ZIP), Google Drive and Import/Export (not Company)',
-    tabs84.names.join('|') === 'Company|Print & PDF|Features|Privacy & Security|Data & Backups|Appearance|App & updates' && dataCards.join() === 'true,true,true,true,false',
-    JSON.stringify({ ...tabs84, dataCards }));
+  const inOneCard = await page.evaluate(() => ['section-backupzip', 'section-data'].every((id) => !!document.getElementById(id)?.closest('#section-backups')));
+  check('v84 Settings has 8 tabs, and Data & Backups shows one Backups card (with the ZIP and export rows) and Google Drive (not Business)',
+    tabs84.names.join('|') === 'Business|Invoices|Print & PDF|Features|Privacy & Security|Data & Backups|Appearance|App & updates' && dataCards.join() === 'true,true,true,true,false' && inOneCard,
+    JSON.stringify({ ...tabs84, dataCards, inOneCard }));
   // v1.10.86 - the Control Panel moved into Settings: a tab still on it opens App & updates.
   await page.evaluate(() => { sessionStorage.setItem('gst_currentView', 'controlpanel'); sessionStorage.setItem('gst_settingsTab', 'tab-company'); });
   await page.reload({ waitUntil: 'networkidle' });
@@ -1596,6 +1602,8 @@ try {
   const nameBefore = await page.locator('#section-company input[name="businessName"]').inputValue();
   const numBefore = await getMeta('invoiceNumberSettings');
   await page.locator('#section-company input[name="businessName"]').fill(`Smoke SaveAll ${Date.now() % 100000}`);
+  // v1.10.88 - Invoice Number Format is on the Invoices tab.
+  await page.locator('.settings-jumpnav a[href="#tab-invoices"]').click();
   await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
   // v1.10.79 - a prefix that keeps credit notes within GST's 16 characters
   // (SM-CN/26-27/0001): longer ones are now refused, rightly.
@@ -1608,10 +1616,12 @@ try {
   await sleep(2500);
   const savedName = await page.evaluate(async () => (await (await fetch('/api/profile')).json()).businessName);
   const savedPrefix = (await getMeta('invoiceNumberSettings')).brandPrefix;
-  check('v75 "Save all changes" saves Company Details and Invoice Number Format together',
+  check('v75 "Save all changes" saves Business details and Invoice Number Format together',
     /^Smoke SaveAll/.test(savedName || '') && savedPrefix === 'SM', `name=${savedName} prefix=${savedPrefix}`);
   // Put both back.
+  await page.locator('.settings-jumpnav a[href="#tab-company"]').click();
   await page.locator('#section-company input[name="businessName"]').fill(nameBefore);
+  await page.locator('.settings-jumpnav a[href="#tab-invoices"]').click();
   await page.locator('input[placeholder^="e.g. ACME"]').fill(numBefore.brandPrefix || '');
   await sleep(500);
   await page.getByRole('button', { name: /Save all changes/i }).click();
@@ -1622,8 +1632,9 @@ try {
     await page.evaluate(() => /All changes saved/.test(document.querySelector('.settings-savebar')?.innerText || '')));
 
   // ---- v1.10.75: the app-wide round-off switch saves the invoice default --
-  // v1.10.83 - Settings is tabbed; the switch lives on the Print & PDF tab.
-  await page.locator('.settings-jumpnav a[href="#tab-print"]').click();
+  // v1.10.83 - Settings is tabbed; the switch lived on the Print & PDF tab,
+  // v1.10.88 on the Invoices tab.
+  await page.locator('.settings-jumpnav a[href="#tab-invoices"]').click();
   const roundOffBox = page.locator('label', { hasText: 'Round off invoice totals' }).locator('input[type="checkbox"]');
   const roundOffBefore = await roundOffBox.isChecked();
   await roundOffBox.click();
@@ -1712,8 +1723,8 @@ try {
   });
   const cust71 = await page.evaluate(() => {
     const bar = document.querySelector('.generator-toolbar');
-    const inBar = bar ? [...bar.querySelectorAll('button')].some((b) => /Customize|Hide Options/.test(b.innerText)) : true;
-    const all = [...document.querySelectorAll('button')].filter((b) => /^(Customize invoice|Hide Options)$/.test(b.innerText.trim()));
+    const inBar = bar ? [...bar.querySelectorAll('button')].some((b) => /Customi[sz]e|Hide Options/.test(b.innerText)) : true;
+    const all = [...document.querySelectorAll('button')].filter((b) => /^(Customi[sz]e invoice|Hide Options)$/.test(b.innerText.trim()));
     const card = all[0]?.closest('[data-inv-card]');
     return { inBar, count: all.length, card: card ? card.getAttribute('data-inv-card') : null, underType: !!card?.querySelector('#invoice-type') };
   });
@@ -1896,8 +1907,8 @@ try {
   // Chosen through Customize, the way a person does it. The choice is saved
   // as the default for new invoices, so it is put back to Classic at the end.
   const pickStyle = async (label) => {
-    // v1.10.86 - the button is "Customize invoice", in the Document type card.
-    const custom = page.getByRole('button', { name: /^customize invoice$/i }).first();
+    // v1.10.86 - the button is "Customise invoice", in the Document type card.
+    const custom = page.getByRole('button', { name: /^customi[sz]e invoice$/i }).first();
     if (await custom.count()) { await custom.click(); await sleep(700); }
     await page.locator('button.type-chip', { hasText: label }).first().click();
     await sleep(1500); // display options save after 800 ms
@@ -1939,7 +1950,7 @@ try {
   const off72 = await notePos();
   check('#72 the system-generated note is off unless chosen', off72.note === -1, JSON.stringify(off72));
   await page.evaluate(() => {
-    const b = [...document.querySelectorAll('[data-inv-card="type"] button')].find((x) => /^Customize invoice$/.test(x.innerText.trim()));
+    const b = [...document.querySelectorAll('[data-inv-card="type"] button')].find((x) => /^Customi[sz]e invoice$/.test(x.innerText.trim()));
     if (b) b.click();
   });
   await sleep(1000);

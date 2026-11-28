@@ -102,6 +102,7 @@ export function BusinessTypePanel({ features }) {
   return (
     <div id="section-biztype" className="glass-panel p-6 mb-6" style={{ order: 0 }}>
       <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>Business type <HelpButton title="Business type" doc="settings#business-type" size={16} style={{ marginLeft: 6 }} /></h3>
+      <p className="save-note">Click Save all changes at the bottom.</p>
       <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 }}>
         Pick what kind of business you run. The tick boxes in Features are filled in for that business, and the print style and the starting terms follow it; nothing changes until you save.
       </p>
@@ -224,6 +225,7 @@ export function FeaturesPanel({ features, regionMode }) {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
         <div>
           <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>Features <HelpButton title="Features" doc="settings#features" size={16} style={{ marginLeft: 6 }} /></h3>
+          <p className="save-note">Click Save all changes at the bottom. Customise menu… saves at once.</p>
           <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 }}>
             Tick what you want to see, untick what you don't, then click <strong>Save all changes</strong>. Unticked things disappear from the menu and screens; your data stays untouched.
           </p>

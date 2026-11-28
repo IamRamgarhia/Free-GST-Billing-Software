@@ -58,6 +58,7 @@ export default function AppLockSettings() {
   return (
     <div>
       <h3 className="section-title" style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: 8 }}><Lock size={18} /> App lock (PIN) <HelpButton title="App lock (PIN)" doc="settings#lock" size={16} /></h3>
+      <p className="save-note">Saved with its own Save PIN button.</p>
       <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: 0 }}>
         {status.enabled
           ? `On: ${status.length === 8 ? "an" : "a"} ${status.length} digit PIN is asked when the app opens.`

@@ -60,7 +60,7 @@ export default [
   <tr><td>Add bank details or UPI</td><td>A bank account or UPI ID is saved</td><td>${ui('Open Settings')}</td></tr>
 </table>
 <ol class="steps">
-  <li><strong>Business details</strong>In <a href="settings.html#company-details">Settings, Company details</a>, fill in your business name, address, state and GSTIN (your 15-character GST number). They print on every invoice.</li>
+  <li><strong>Business details</strong>In <a href="settings.html#company-details">Settings, Business details</a>, fill in your business name, address, state and GSTIN (your 15-character GST number). They print on every invoice.</li>
   <li><strong>Products</strong>Add what you sell once, with its HSN code (goods) or SAC code (services) and GST rate. Then you pick it from a list instead of typing it on every invoice. See <a href="products.html#add-product">Adding a product</a>.</li>
   <li><strong>Bank and UPI</strong>Add your bank account or UPI ID in <a href="settings.html#payment-accounts">Settings, Bank accounts and UPI</a>. Invoices then show where to pay, with a UPI QR code the client can scan.</li>
   <li><strong>First invoice</strong>Pick the client, add the items, and the GST is worked out for you. See <a href="first-invoice.html">Your first invoice</a>.</li>
@@ -292,10 +292,10 @@ export default [
   <li><strong>Tick it</strong>Tick <b>Client deducted TDS</b>. A section list and a rate box appear.</li>
   <li><strong>Section and rate</strong>Pick the section the client used (it is on their payment advice or TDS certificate). The usual rate fills in; type another if needed. The line below shows the TDS amount and what the client now owes in all.</li>
   <li><strong>Amount Received</strong>Type what actually reached your bank. Or leave it empty to record only the TDS, if you already recorded the payment.</li>
-  <li><strong>Record it</strong>Click ${ui('Record Payment')}. The TDS is saved on the invoice (as if you had ticked TDS under Customize), so it is owed only its Net Receivable, and it appears in <a href="reports.html#tds-by-clients">Reports, TDS &amp; TCS</a> for checking against your Form 26AS.</li>
+  <li><strong>Record it</strong>Click ${ui('Record Payment')}. The TDS is saved on the invoice (as if you had ticked TDS under Customise), so it is owed only its Net Receivable, and it appears in <a href="reports.html#tds-by-clients">Reports, TDS &amp; TCS</a> for checking against your Form 26AS.</li>
 </ol>
 <p><b>Example.</b> Invoice ₹1,18,000 (₹1,00,000 + 18% GST). The client pays ₹1,08,000 and deducts ₹10,000 TDS under 393(1) Sl. 6(iii) (194J before April 2026). Tick <b>Client deducted TDS</b>, pick 194J at 10%, type 1,08,000 and record it: the invoice is Paid.</p>
-<p>To change or remove the TDS later, open the invoice and change TDS under ${ui('Customize')}.</p>
+<p>To change or remove the TDS later, open the invoice and change TDS under ${ui('Customise')}.</p>
 <p>The TDS you record here stays as recorded. Opening the invoice later and saving it again no longer works it out afresh (for 194Q the ₹50 lakh threshold could turn it into zero). If you change the TDS section or rate on the invoice, it is worked out again from the new rate.</p>
 </section>
 

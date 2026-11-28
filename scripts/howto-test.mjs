@@ -15,7 +15,8 @@ let passed = 0, failed = 0;
 const ok = (cond, label) => { if (cond) passed++; else { failed++; console.log(`  FAIL ${label}`); } };
 
 const app = read('src/App.jsx');
-const settings = read('src/components/SettingsView.jsx');
+// v1.10.88 - the tabs and their sections are in utils/settingsIndex.js.
+const settings = read('src/components/SettingsView.jsx') + read('src/utils/settingsIndex.js');
 const quick = read('src/components/QuickSearch.jsx');
 const components = readdirSync(join(ROOT, 'src', 'components')).filter((f) => f.endsWith('.jsx'))
   .map((f) => read(`src/components/${f}`)).join('\n').toLowerCase();

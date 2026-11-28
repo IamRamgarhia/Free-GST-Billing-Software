@@ -164,7 +164,7 @@ export default function WelcomeGuide({ onComplete }) {
                 ))}
               </div>
               <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: '0.45rem 0 0' }}>
-                It picks the screens you see, the print style and the terms printed on your bills. Nothing is ever deleted; change it any time in Settings → Company → Business type.
+                It picks the screens you see, the print style and the terms printed on your bills. Nothing is ever deleted; change it any time in Settings → Business → Business type.
               </p>
 
               <div style={{ marginTop: '0.9rem', padding: '0.75rem 0.9rem', borderRadius: '10px', background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', textAlign: 'left' }}>
@@ -188,7 +188,7 @@ export default function WelcomeGuide({ onComplete }) {
                     </button>
                   ))}
                 </div>
-                <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: '0.6rem 0 0' }}>You can change this any time in Settings → Print &amp; PDF → Region.</p>
+                <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: '0.6rem 0 0' }}>You can change this any time in Settings → Business → Region.</p>
               </div>
 
               <SafePrivateNote style={{ marginTop: '0.9rem' }} />

@@ -28,7 +28,7 @@ import { BarButton } from './PageHeader';
 // so the sales fill GSTR-1 Table 14. Without a valid one, a note says where to add it.
 const withFlipkartGstin = (res, gstin) => {
   if (!gstinChecksumOk(gstin)) {
-    return { ...res, warnings: [...(res.warnings || []), "Add Flipkart's GSTIN in Settings → Company (GSTR filing details), then import, so these sales also fill GSTR-1 Table 14."] };
+    return { ...res, warnings: [...(res.warnings || []), "Add Flipkart's GSTIN in Settings → Business (GSTR filing details), then import, so these sales also fill GSTR-1 Table 14."] };
   }
   const ecoGstin = String(gstin).trim().toUpperCase();
   return {

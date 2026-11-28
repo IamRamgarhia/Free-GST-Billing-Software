@@ -80,7 +80,7 @@ export default [
 
 <section id="switch-business">
 <h2>Switching business</h2>
-<p>Click the business name at the top of the sidebar to open its list. <b>Edit business details</b> opens your business's details in <a href="settings.html#company-details">Settings</a>. With more than one business saved, choose another to switch. Every screen changes to that business's invoices, purchases, expenses, receipts, recurring invoices, reports and returns. <b>Manage profiles…</b> opens <a href="settings.html#multiple-businesses">Settings</a>.</p>
+<p>Click the business name at the top of the sidebar to open its list. <b>Edit business details</b> opens your business's details in <a href="settings.html#company-details">Settings</a>. With more than one business saved, choose another to switch. Every screen changes to that business's invoices, purchases, expenses, receipts, recurring invoices, reports and returns. <b>Manage businesses…</b> opens <a href="settings.html#multiple-businesses">Settings</a>.</p>
 </section>
 
 <section id="notifications">
@@ -156,7 +156,7 @@ export default [
 
 <section id="dark-mode">
 <h2>Dark mode</h2>
-<p>${ui('Dark mode')} in the <a href="#gear-menu">gear menu</a> at the top right of every screen switches the app to dark colours, and ${ui('Light mode')} in the same place switches back. Invoices and PDFs always print in their normal colours. The app's own colour, the text size, compact lists and the Accessibility switches are in <a href="settings.html#appearance">Settings, Appearance</a>.</p>
+<p>${ui('Dark mode')} in the <a href="#gear-menu">gear menu</a> at the top right of every screen switches the app to dark colours, and ${ui('Light mode')} in the same place switches back. The same switch, <b>Dark mode</b>, is in <a href="settings.html#appearance">Settings → Appearance</a>; changing one changes the other. Invoices and PDFs always print in their normal colours. The app's own colour, the text size, compact lists and the Accessibility switches are in <a href="settings.html#appearance">Settings, Appearance</a>.</p>
 <figure><img src="assets/img/dashboard-dark.png" alt="The Dashboard in dark mode: dark sidebar and cards." loading="lazy"><figcaption>The Dashboard in dark mode.</figcaption></figure>
 </section>
 
@@ -397,7 +397,7 @@ export default [
   <li>Make the picture smaller, ideally under 500 KB: crop it to just the logo or signature, or save it as a JPG. A free site such as tinypng.com can shrink it.</li>
   <li>Upload the smaller picture in <a href="settings.html#branding">Settings</a> and save.</li>
   <li>Try what failed again.</li>
-  <li>For a backup file over 500 MB, restore a daily backup from <b>Settings, Backup Management</b>, or the ZIP with ${ui('Choose Backup ZIP')} under <a href="backup.html#backup-zip">Backup files (ZIP)</a>.</li>
+  <li>For a backup file over 500 MB, restore a daily backup from <b>Settings, Data &amp; Backups, Backups</b>, or the ZIP with ${ui('Choose Backup ZIP')} under <a href="backup.html#backup-zip">Backup file (ZIP)</a>.</li>
 </ol>
 </section>
 
@@ -476,9 +476,9 @@ export default [
 <section id="missing-on-pdf">
 <h3>Something is missing from the PDF</h3>
 <ul>
-  <li><strong>Logo, signature or stamp</strong>: check it is uploaded and saved in <a href="settings.html#branding">Settings</a>, and ticked under Customize.</li>
-  <li><strong>UPI QR code</strong>: needs a UPI ID on the account, a rupee invoice, and <b>UPI QR</b> ticked under Customize.</li>
-  <li><strong>Bank details or PAN</strong>: tick <b>Bank details</b> under Customize; the account needs a bank name.</li>
+  <li><strong>Logo, signature or stamp</strong>: check it is uploaded and saved in <a href="settings.html#branding">Settings</a>, and ticked under Customise.</li>
+  <li><strong>UPI QR code</strong>: needs a UPI ID on the account, a rupee invoice, and <b>UPI QR</b> ticked under Customise.</li>
+  <li><strong>Bank details or PAN</strong>: tick <b>Bank details</b> under Customise; the account needs a bank name.</li>
   <li><strong>Anything on a receipt printer</strong>: receipts leave some things out on purpose. See <a href="thermal-printing.html#not-on-receipts">What a receipt leaves out</a>.</li>
 </ul>
 </section>
@@ -514,7 +514,7 @@ export default [
 <p>You may see: <strong>"Set your business State in Settings — required for correct CGST/SGST vs IGST split."</strong> or <strong>"Set your GSTIN in Settings first"</strong> (E-Way Bill).</p>
 <p>The app needs your state to choose CGST + SGST or IGST, and your GSTIN for E-Way Bill files.</p>
 <ol>
-  <li>Open <a href="settings.html#company-details">Settings, Company Details</a>.</li>
+  <li>Open <a href="settings.html#company-details">Settings, Business details</a>.</li>
   <li>Fill in <b>State</b> (and <b>GSTIN</b>, which fills the state in), and save.</li>
   <li>Go back to the invoice; the tax is worked out again.</li>
 </ol>
@@ -522,7 +522,7 @@ export default [
 
 <section id="no-tax">
 <h3>No GST is charged at all</h3>
-<p><b>Charge GST on this invoice</b> (group <b>Tax</b>) is probably turned off under ${ui('Customize')}. Turning it off removes GST from the invoice, and your choice carries over to new invoices. Tick it again. Bills of supply and delivery challans never charge GST.</p>
+<p><b>Charge GST on this invoice</b> (group <b>Tax</b>) is probably turned off under ${ui('Customise')}. Turning it off removes GST from the invoice, and your choice carries over to new invoices. Tick it again. Bills of supply and delivery challans never charge GST.</p>
 </section>
 
 <section id="gstr1-blocked">
@@ -559,7 +559,7 @@ export default [
 
 <section id="gst-labels">
 <h3>It says VAT instead of GST, or the other way round</h3>
-<p>Change <a href="settings.html#region">Region</a> in Settings, and check your country in Company Details. Tax names follow the seller's country.</p>
+<p>Change <a href="settings.html#region">Region</a> in Settings, and check your country in Business details. Tax names follow the seller's country.</p>
 </section>
 
 <section id="backups">
@@ -573,10 +573,10 @@ export default [
 <p>A restore saves what you have now first, so a failed one changes nothing.</p>
 <ol>
   <li>Read the end of the message: <a href="#cannot-connect">Failed to fetch</a>, <a href="#payload-too-large">Request body too large</a>, <a href="#disk-full">disk full</a> and <a href="#no-permission">permission</a> each have their own entry.</li>
-  <li>For <b>Import Backup</b>, choose the <code>freegstbill-backup-<i>date</i>.json</code> file saved by Export Backup. A ZIP from the launcher or ${ui('Create Backup')} is restored with ${ui('Choose Backup ZIP')} under <a href="backup.html#backup-zip">Backup files (ZIP)</a> instead.</li>
+  <li>For <b>Import Backup</b>, choose the <code>freegstbill-backup-<i>date</i>.json</code> file saved by Export Backup. A ZIP from the launcher or ${ui('Create Backup')} is restored with ${ui('Choose Backup ZIP')} under <a href="backup.html#backup-zip">Backup file (ZIP)</a> instead.</li>
   <li><b>Backup from Google Drive?</b> Download the backup file itself, not the folder: Drive puts a folder download into a new ZIP. If you already have that ZIP, unzip it and choose the <code>backup-<i>date</i>.zip</code> inside it.</li>
   <li><b>The button stays on "Restoring…"?</b> The window to choose the ZIP is open behind the app. Find <b>Select a Free GST Billing backup ZIP</b> on the taskbar.</li>
-  <li>Try another day from <b>Settings, Backup Management</b>.</li>
+  <li>Try another day from <b>Settings, Data &amp; Backups, Backups</b>.</li>
 </ol>
 <p>See <a href="backup.html">Backups and updates</a>.</p>
 </section>
@@ -610,12 +610,12 @@ export default [
 <p>One saved file was damaged, by a power cut, a disk error or editing it by hand. The app skips it so everything else still opens.</p>
 <ol>
   <li>Note the file name in the line (for example <code>bills/INV_0007.json</code>).</li>
-  <li>Open the data folder: ${ui('Open Data Folder')} under <a href="backup.html#backup-zip">Settings → Data &amp; Backups → Backup files (ZIP)</a>.</li>
+  <li>Open the data folder: ${ui('Open Data Folder')} under <a href="backup.html#backup-zip">Settings → Data &amp; Backups → Backup file (ZIP)</a>.</li>
   <li>Open <code>backups</code>, then the newest date folder, then the same subfolder (<code>bills</code>). Copy that file.</li>
   <li>Paste it into the same subfolder of the data folder, replacing the damaged one, and reload the page.</li>
   <li>No good copy there? Look in the ZIPs in <code>Documents\\FreeGSTBill Backups</code>, or move the damaged file to your Desktop (everything else keeps working) and <a href="#report-problem">send it to us</a>.</li>
 </ol>
-<p>Restoring a whole day from <b>Settings, Backup Management</b> also works, but it puts all your data back to that day. See <a href="backup.html#automatic-backups">Automatic daily backups</a>.</p>
+<p>Restoring a whole day from <b>Settings, Data &amp; Backups, Backups</b> also works, but it puts all your data back to that day. See <a href="backup.html#automatic-backups">Automatic daily backups</a>.</p>
 </section>
 
 <section id="mac">
