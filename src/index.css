@@ -4481,3 +4481,25 @@ html[data-compact] .client-card-header .client-avatar { width: 32px; height: 32p
 .report-grid > * { min-width: 0; overflow-x: auto; }
 .report-grid .data-table td:first-child { white-space: normal; overflow-wrap: anywhere; min-width: 9rem; }
 .report-grid .data-table th, .report-grid .data-table td:not(:first-child) { white-space: nowrap; }
+
+/* v1.10.87 (maintainer) - Reports > Profit & Loss statement: grouped rows,
+   tinted subtotals, a coloured result band, and notes beside it. */
+.pl-wrap { display: flex; flex-wrap: wrap; gap: 1.5rem; padding: 1.25rem 1.5rem 1.5rem; align-items: flex-start; }
+.pl-statement { flex: 3 1 420px; min-width: 0; display: flex; flex-direction: column; }
+.pl-notes { flex: 2 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem 1.1rem; border-radius: 12px; background: var(--bg-secondary); border: 1px solid var(--border-color); }
+.pl-notes h4 { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--text); }
+.pl-notes p { margin: 0; font-size: 0.82rem; line-height: 1.55; color: var(--text-secondary); }
+.pl-note { margin: 0; font-size: 0.8rem; line-height: 1.5; padding: 0.6rem 0.75rem; border-radius: 8px; }
+.pl-section { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); padding: 1rem 0.75rem 0.35rem; }
+.pl-section:first-child { padding-top: 0; }
+.pl-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border-color); font-size: 0.92rem; }
+.pl-row > span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+.pl-row small, .pl-result small { font-weight: 500; font-size: 0.78rem; color: var(--text-secondary); }
+.pl-sub { background: var(--bg-tertiary); border-bottom: 0; border-radius: 8px; font-weight: 700; margin-top: 0.25rem; }
+.pl-debit { color: var(--danger); }
+.pl-credit { color: var(--success); }
+.pl-result { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1.1rem; padding: 0.9rem 1rem; border-radius: 12px; font-size: 1.05rem; font-weight: 800; }
+.pl-result > span:last-child { font-size: 1.3rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pl-result-profit { background: var(--success-light); color: var(--success); border: 1px solid rgba(5, 150, 105, 0.25); }
+.pl-result-loss { background: var(--danger-light); color: var(--danger); border: 1px solid rgba(220, 38, 38, 0.25); }
+.pl-result small { color: inherit; opacity: 0.85; }

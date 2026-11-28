@@ -178,6 +178,10 @@ export default function ReportsView() {
   const cogs = cogsOf(plBills);
   const grossProfit = revenueExTax - cogs.cost;
   const netProfit = grossProfit - expenseExGST;
+  // v1.10.87 - the statement's amounts: zero is plain ₹0.00 (no minus, no colour);
+  // a deduction shows its minus in red, GST claimed back on expenses in green.
+  const plMoney = (v) => (Math.abs(v) < 0.005 ? formatCurrency(0, shownCurrency) : v < 0 ? `-${formatCurrency(-v, shownCurrency)}` : formatCurrency(v, shownCurrency));
+  const plTone = (v, credit = false) => (Math.abs(v) < 0.005 ? '' : credit ? 'pl-credit' : 'pl-debit');
 
   // Monthly breakdown — per selected currency
   const monthlyPL = {};
@@ -379,72 +383,49 @@ export default function ReportsView() {
               {allCurrencies.length > 1 && (
                 <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 400 }}>
                   {allInInr ? 'All invoices, in ₹ at each invoice\'s exchange rate' : `Showing ${currencyFilter} invoices only`}
-                  {allInInr && converted.missing.length > 0 && (
-                    <span style={{ color: 'var(--warn-text, #b45309)' }}> · ⚠ {converted.missing.length} left out, no exchange rate: {converted.missing.slice(0, 3).map(b => b.invoiceNumber).join(', ')}</span>
-                  )}
                 </span>
               )}
             </div>
-            <div style={{ padding: '1.5rem' }}>
-              <table style={{ width: '100%', maxWidth: '500px', margin: '0 auto', borderCollapse: 'collapse' }}>
-                <tbody>
-                  <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '0.6rem 0', fontWeight: 500, color: 'var(--text-secondary)' }}>Total Revenue</td>
-                    <td style={{ padding: '0.6rem 0', textAlign: 'right', fontWeight: 600 }}>{formatCurrency(totalRevenue, shownCurrency)}</td>
-                  </tr>
-                  <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '0.6rem 0', fontWeight: 500, color: 'var(--text-secondary)' }}>Less: GST Collected</td>
-                    <td style={{ padding: '0.6rem 0', textAlign: 'right', color: '#dc2626' }}>-{formatCurrency(totalTaxCollected, shownCurrency)}</td>
-                  </tr>
-                  <tr style={{ borderBottom: '2px solid var(--border)' }}>
-                    <td style={{ padding: '0.6rem 0', fontWeight: 700 }}>Net Revenue</td>
-                    <td style={{ padding: '0.6rem 0', textAlign: 'right', fontWeight: 700 }}>{formatCurrency(revenueExTax, shownCurrency)}</td>
-                  </tr>
-                  <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '0.6rem 0', fontWeight: 500, color: 'var(--text-secondary)' }}>
-                      Less: Cost of goods sold
-                      <div style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--text-muted)' }}>
-                        {cogsShown ? 'Quantity sold x Purchase price (Products page), less goods returned on credit notes' : `Quantity sold x Purchase price, from ${baseCurrencyOf(ownerProfile)} at the exchange rate saved on each invoice`}
-                      </div>
-                      {cogs.noRate > 0 && (
-                        <div style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--warn-text, #b45309)' }}>
-                          ⚠ {cogs.noRate} invoice{cogs.noRate !== 1 ? 's have' : ' has'} no exchange rate, so {cogs.noRate !== 1 ? 'their' : 'its'} cost is left out. Open the invoice and add the exchange rate next to its currency.
-                        </div>
-                      )}
-                      {cogs.missing.length > 0 && (
-                        <div style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--warn-text, #b45309)' }}>
-                          ⚠ {cogs.missing.length} item{cogs.missing.length !== 1 ? 's' : ''} sold with no purchase price, counted at 0: {cogs.missing.slice(0, 3).join(', ')}{cogs.missing.length > 3 ? ` +${cogs.missing.length - 3} more` : ''}. Fill in the Purchase price on the Products page.
-                        </div>
-                      )}
-                    </td>
-                    <td style={{ padding: '0.6rem 0', textAlign: 'right', color: '#dc2626', verticalAlign: 'top' }}>-{formatCurrency(cogs.cost, shownCurrency)}</td>
-                  </tr>
-                  <tr style={{ borderBottom: '2px solid var(--border)' }}>
-                    <td style={{ padding: '0.6rem 0', fontWeight: 700 }}>Gross Profit</td>
-                    <td style={{ padding: '0.6rem 0', textAlign: 'right', fontWeight: 700 }}>{formatCurrency(grossProfit, shownCurrency)}</td>
-                  </tr>
-                  <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '0.6rem 0', fontWeight: 500, color: 'var(--text-secondary)' }}>Total Expenses</td>
-                    <td style={{ padding: '0.6rem 0', textAlign: 'right', fontWeight: 600 }}>{formatCurrency(totalExpenseAmount, shownCurrency)}</td>
-                  </tr>
-                  <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '0.6rem 0', fontWeight: 500, color: 'var(--text-secondary)' }}>Less: GST on Expenses (ITC)</td>
-                    <td style={{ padding: '0.6rem 0', textAlign: 'right', color: '#059669' }}>-{formatCurrency(totalExpenseGST, shownCurrency)}</td>
-                  </tr>
-                  <tr style={{ borderBottom: '2px solid var(--border)' }}>
-                    <td style={{ padding: '0.6rem 0', fontWeight: 700 }}>Net Expenses</td>
-                    <td style={{ padding: '0.6rem 0', textAlign: 'right', fontWeight: 700 }}>{formatCurrency(expenseExGST, shownCurrency)}</td>
-                  </tr>
-                  <tr>
-                    <td style={{ padding: '1rem 0', fontWeight: 800, fontSize: '1.1rem' }}>
-                      Net {netProfit >= 0 ? 'Profit' : 'Loss'}
-                    </td>
-                    <td style={{ padding: '1rem 0', textAlign: 'right', fontWeight: 800, fontSize: '1.25rem', color: netProfit >= 0 ? '#059669' : '#dc2626' }}>
-                      {formatCurrency(netProfit, shownCurrency)}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+            {/* v1.10.87 (maintainer: "this panel is not good looking") - the
+                statement in three groups with tinted subtotals and a coloured
+                result band; how it is worked out and any warning sit in a
+                Notes column beside it (they were squeezed into the table);
+                zero is plain ₹0.00, never a red or green "-₹0.00". */}
+            <div className="pl-wrap">
+              <div className="pl-statement">
+                <div className="pl-section">Income</div>
+                <div className="pl-row"><span>Sales (with GST)</span><span>{plMoney(totalRevenue)}</span></div>
+                <div className="pl-row"><span>Less: GST collected</span><span className={plTone(-totalTaxCollected)}>{plMoney(-totalTaxCollected)}</span></div>
+                <div className="pl-row pl-sub"><span>Net revenue</span><span>{plMoney(revenueExTax)}</span></div>
+
+                <div className="pl-section">Cost of sales</div>
+                <div className="pl-row"><span>Less: Cost of goods sold</span><span className={plTone(-cogs.cost)}>{plMoney(-cogs.cost)}</span></div>
+                <div className="pl-row pl-sub"><span>Gross profit{revenueExTax > 0 && <small> · margin {Math.round((grossProfit / revenueExTax) * 100)}%</small>}</span><span>{plMoney(grossProfit)}</span></div>
+
+                <div className="pl-section">Expenses</div>
+                <div className="pl-row"><span>Expenses (with GST)</span><span>{plMoney(totalExpenseAmount)}</span></div>
+                <div className="pl-row"><span>Less: GST on expenses (input credit)</span><span className={plTone(-totalExpenseGST, true)}>{plMoney(-totalExpenseGST)}</span></div>
+                <div className="pl-row pl-sub"><span>Net expenses</span><span>{plMoney(expenseExGST)}</span></div>
+
+                <div className={`pl-result ${netProfit >= 0 ? 'pl-result-profit' : 'pl-result-loss'}`}>
+                  <span>Net {netProfit >= 0 ? 'profit' : 'loss'}{revenueExTax > 0 && <small> · margin {Math.round((netProfit / revenueExTax) * 100)}%</small>}</span>
+                  <span>{formatCurrency(netProfit, shownCurrency)}</span>
+                </div>
+              </div>
+
+              <aside className="pl-notes" aria-label="How this is worked out">
+                <h4>How it is worked out</h4>
+                <p>Net revenue is your sales before GST. Cost of goods sold is {cogsShown ? 'the quantity sold × the purchase price of each product (Products page), less goods returned on credit notes' : `the quantity sold × purchase price, from ${baseCurrencyOf(ownerProfile)} at the exchange rate saved on each invoice`}. Expenses count without the GST you claim back.</p>
+                {allInInr && converted.missing.length > 0 && (
+                  <div className="notice notice-warn pl-note"><span>{converted.missing.length} invoice{converted.missing.length !== 1 ? 's are' : ' is'} left out: no exchange rate ({converted.missing.slice(0, 3).map(b => b.invoiceNumber).join(', ')}). Open {converted.missing.length !== 1 ? 'each' : 'it'} and add the rate next to the currency.</span></div>
+                )}
+                {cogs.noRate > 0 && (
+                  <div className="notice notice-warn pl-note"><span>{cogs.noRate} invoice{cogs.noRate !== 1 ? 's have' : ' has'} no exchange rate, so {cogs.noRate !== 1 ? 'their' : 'its'} cost is left out. Open the invoice and add the exchange rate next to its currency.</span></div>
+                )}
+                {cogs.missing.length > 0 && (
+                  <div className="notice notice-warn pl-note"><span><strong>{cogs.missing.length} item{cogs.missing.length !== 1 ? 's' : ''} sold with no purchase price</strong> are counted at ₹0 cost, so profit looks higher than it is: {cogs.missing.slice(0, 3).join(', ')}{cogs.missing.length > 3 ? ` and ${cogs.missing.length - 3} more` : ''}. Fill in the purchase price on the Products page (services can stay at 0).</span></div>
+                )}
+              </aside>
             </div>
           </div>
 

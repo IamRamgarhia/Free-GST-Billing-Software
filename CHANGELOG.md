@@ -87,6 +87,11 @@ The next update is planned for **Saturday 5 December 2026**.
   Discount** ("10%" or "50").
 
 ### Changed
+- **A clearer Profit & Loss statement** (Reports): the lines are grouped into
+  Income, Cost of sales and Expenses with shaded subtotals and margins, the
+  result is a green (profit) or red (loss) band, and how it is worked out, with
+  any warning, sits in a box beside it instead of small print inside the table.
+  A line that comes to nothing shows ₹0.00, not a red or green -₹0.00.
 - **The app asks you to update when a new version is out**: the first time you
   open it after a release, the Update window opens by itself with what is new,
   **Update Now**, **Remind me later** (asks again next time you open the app)
@@ -103,6 +108,10 @@ The next update is planned for **Saturday 5 December 2026**.
   release, backs up, restarts).
 
 ### Fixed
+- **Reports tables stay inside their cards**: on Client Analytics and Product
+  Performance a long product or client name made the table run past its card
+  (the Revenue column was cut off) and the page wider than the window. Names now
+  wrap. The Invoices list also lost the grey shadow line beside the Actions column.
 - **A product's default discount no longer sticks to a line** when you pick a
   different product on it: it changes to that product's discount, or goes. A
   discount you typed yourself always stays. Date & time also prints on PDFs

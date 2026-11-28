@@ -90,18 +90,18 @@ export default [
 
 <section id="pl-statement">
 <h3>Profit &amp; Loss Statement</h3>
-<p>The card below the four figures sets the sum out line by line, the way an accountant would:</p>
+<p>The card below the four figures sets the sum out line by line, the way an accountant would, in three groups (<b>Income</b>, <b>Cost of sales</b>, <b>Expenses</b>), each ending in a shaded subtotal. The result is a coloured band: green for a profit, red for a loss, with the margin beside it. A <b>How it is worked out</b> box next to it explains the sums and shows any warning, such as items sold with no purchase price or invoices with no exchange rate. A line that comes to nothing shows as ₹0.00.</p>
 <div class="table-wrap"><table>
   <tr><th>Line</th><th>Meaning</th></tr>
-  <tr><td><b>Total Revenue</b></td><td>Everything billed in the period, GST included, less credit notes.</td></tr>
-  <tr><td><b>Less: GST Collected</b></td><td>The GST (and TCS) on those invoices. It belongs to the government.</td></tr>
-  <tr><td><b>Net Revenue</b></td><td>What you actually earned from sales.</td></tr>
-  <tr><td><b>Less: Cost of goods sold</b></td><td>Quantity sold times the product's Purchase price, less goods returned on credit notes. A warning under it names the items sold with no purchase price.</td></tr>
-  <tr><td><b>Gross Profit</b></td><td>Net Revenue minus the cost of goods sold.</td></tr>
-  <tr><td><b>Total Expenses</b></td><td>Expenses with their GST.</td></tr>
-  <tr><td><b>Less: GST on Expenses (ITC)</b></td><td>The GST on those expenses, which comes back to you as input tax credit.</td></tr>
-  <tr><td><b>Net Expenses</b></td><td>What the expenses really cost you.</td></tr>
-  <tr><td><b>Net Profit</b> / <b>Net Loss</b></td><td>Gross Profit minus Net Expenses.</td></tr>
+  <tr><td><b>Sales (with GST)</b></td><td>Everything billed in the period, GST included, less credit notes.</td></tr>
+  <tr><td><b>Less: GST collected</b></td><td>The GST (and TCS) on those invoices. It belongs to the government.</td></tr>
+  <tr><td><b>Net revenue</b></td><td>What you actually earned from sales.</td></tr>
+  <tr><td><b>Less: Cost of goods sold</b></td><td>Quantity sold times the product's Purchase price, less goods returned on credit notes. Items sold with no purchase price are named in the box beside it.</td></tr>
+  <tr><td><b>Gross profit</b></td><td>Net revenue minus the cost of goods sold, with the gross margin.</td></tr>
+  <tr><td><b>Expenses (with GST)</b></td><td>Expenses with their GST.</td></tr>
+  <tr><td><b>Less: GST on expenses (input credit)</b></td><td>The GST on those expenses, which comes back to you as input tax credit.</td></tr>
+  <tr><td><b>Net expenses</b></td><td>What the expenses really cost you.</td></tr>
+  <tr><td><b>Net profit</b> / <b>Net loss</b></td><td>Gross profit minus net expenses, with the net margin.</td></tr>
 </table></div>
 <p>With more than one currency, the card says <b>Showing USD invoices only</b> (or whichever currency you picked).</p>
 <div class="note tip"><strong>Something wrong?</strong><p>Profit looks too high: some products have no Purchase price (the warning under Cost of goods sold names them), or an invoice line was typed without picking the product and its name matches no product. An expense entered without its GST split counts in full. Revenue looks too low: check that the invoices are not saved as proforma or challans, and are not cancelled.</p></div>
