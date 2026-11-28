@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react';
 import { getAllPurchases, getProfile, saveBill } from '../store';
 import { formatCurrency, getFYOptions, belongsToProfile } from '../utils';
 import { salesTaxRows, purchaseTdsRows, totalsBy, fyQuarterRange } from '../utils/tdsTcs';
+import { caSummaryRows } from '../utils/tdsRules';
 import HelpButton from './HelpButton';
 import TableExport from './TableExport';
 import { toast } from './Toast';
@@ -60,6 +61,7 @@ export default function TdsTcsReport({ bills, businessName, onBillsChanged }) {
   const tds = salesTaxRows(bills, 'tds', range).map((r) => (r.id in certs ? { ...r, certificate: certs[r.id] } : r));
   const tcs = salesTaxRows(bills, 'tcs', range);
   const own = purchaseTdsRows(purchases, range);
+  const ca = caSummaryRows(own, purchases); // v1.10.88 (#180 part 2)
   const sum = (rows) => rows.reduce((s, r) => s + r.amount, 0);
   const certCount = tds.filter((r) => r.certificate).length;
 
@@ -223,6 +225,44 @@ export default function TdsTcsReport({ bills, businessName, onBillsChanged }) {
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
           <TotalsTable title="By section" label="Section" rows={totalsBy(own, (r) => r.section)} />
           <TotalsTable title="By quarter" label="Quarter" rows={totalsBy(own, (r) => r.quarter)} />
+        </div>
+      </div>
+
+      {/* (d) v1.10.88 (#180 part 2) - the same bills laid out for the CA, quarter by quarter */}
+      <div className="glass-panel" style={{ padding: '1.25rem', marginTop: '1.5rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
+          <h3 style={{ margin: 0, fontSize: '1rem' }}>Quarterly TDS summary for your CA<HelpButton title="Quarterly TDS summary" doc="reports#tds-ca-summary" size={16} /></h3>
+          <TableExport title="Quarterly TDS summary" filename={`TDS-summary-for-CA-${periodLabel}`} subtitle={subtitle} landscape
+            headers={['Quarter', 'Section (Income-tax Act 2025)', 'Old section (1961 Act)', 'Payment for', 'Supplier', 'PAN', 'No PAN', 'Bill date', 'Bill No', 'Amount paid or credited (before GST)', 'TDS worked out on', 'Rate %', 'TDS deducted']}
+            rows={ca.map((r) => [r.quarter, r.section2025, r.section1961, r.payment, r.party, r.pan, r.noPan ? 'Yes' : '', r.date, r.invoiceNumber, r.taxable, r.base, r.rate, r.amount])} />
+        </div>
+        <p className="text-muted" style={{ margin: '0 0 0.75rem', fontSize: '0.8rem' }}>
+          Every purchase bill with TDS, by quarter, then section and supplier, with the section under both Acts. Download it as Excel or CSV and give it to your CA to prepare your quarterly TDS return. It is a working list, not a return file to upload.
+        </p>
+        {ca.length === 0 ? (
+          <p className="text-muted" style={{ fontSize: '0.85rem', textAlign: 'center', padding: '0.75rem' }}>No purchase bills with TDS in this period.</p>
+        ) : (
+          <div className="table-scroll">
+            <table className="data-table" style={{ minWidth: 900, fontSize: '0.8rem', marginBottom: 0 }}>
+              <thead><tr><th>Quarter</th><th>Section</th><th>Supplier</th><th>PAN</th><th>Bill date</th><th style={right}>Paid / credited</th><th style={right}>Rate</th><th style={right}>TDS</th></tr></thead>
+              <tbody>
+                {ca.map((r) => (
+                  <tr key={r.id}>
+                    <td>{r.quarter}</td>
+                    <td>{r.section2025 || r.section1961}{r.section2025 && r.section1961 ? <span className="text-muted"> (old {r.section1961})</span> : null}</td>
+                    <td className="font-medium">{r.party || '—'}</td>
+                    <td style={{ fontFamily: 'monospace', fontSize: '0.72rem', color: r.noPan ? 'var(--danger)' : undefined }}>{r.pan || 'No PAN'}</td>
+                    <td className="text-muted">{fmtDate(r.date)}</td>
+                    <td style={right}>{formatCurrency(r.taxable)}</td><td style={right}>{r.rate}%</td>
+                    <td style={{ ...right, fontWeight: 700 }}>{formatCurrency(r.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+          <TotalsTable title="By quarter and section" label="Quarter · section" rows={totalsBy(ca, (r) => `${r.quarter} · ${r.section2025 || r.section1961}`)} />
         </div>
       </div>
     </>
