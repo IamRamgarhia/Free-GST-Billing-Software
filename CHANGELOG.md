@@ -26,6 +26,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Reduce motion, and Always show keyboard focus. Find them in the new gear menu
   at the top right, or in Settings → Appearance. Invoices, PDFs and prints do
   not change.
+- **TDS on purchase bills, worked out for you (#180, part 2).** Tick
+  **TDS deducted**, choose **Payment for** (Contractor work, Professional fees,
+  Rent of building, Commission, Purchase of goods...) and the app picks the
+  section of the Income-tax Act, 2025 and its rate. It shows the old section
+  too (393(1) Sl. 6(i), was 194C). For a contractor the PAN tells it 1%
+  (individual / HUF) or 2% (others). You can still change the section, the
+  rate or the amount.
+- **The limits are checked.** For bills from 1 April 2026 the app adds up the
+  year's bills from that supplier for that kind of payment: no TDS until
+  ₹30,000 a bill or ₹1,00,000 a year for contractors, ₹50,000 a year for
+  professional and technical fees, ₹20,000 a year for commission, ₹50,000 a
+  month for rent, and only above ₹50 lakh for purchase of goods. When a bill
+  crosses a yearly limit, it takes the earlier bills too, as the law says, and
+  tells you.
+- **No PAN, higher rate.** A supplier without a valid PAN gets TDS at 20%, or
+  5% for purchase of goods (section 397(2) of the 2025 Act, old 206AA). Type
+  the PAN on the bill when there is no GSTIN.
+- **Quarterly TDS summary for your CA** in Reports → TDS & TCS: every purchase
+  bill with TDS by quarter, section and supplier, with PAN, amount paid, TDS
+  and date, and the section under both Acts. Download it as Excel or CSV. It
+  is a working list for your CA, not a return file.
+- **TCS on overseas tour packages** (section 394(1) Table Sl. 8, 2%) can now
+  be picked on an invoice.
 
 ### Changed
 - **A cleaner top bar.** Every screen now shows only Search, Lock (when you
