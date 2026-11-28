@@ -336,7 +336,7 @@ ${which}
   It <b>copies</b>: the earlier copy keeps its books too.</li>
   <li><strong>Open Free GST Billing again</strong>Your invoices and clients are there.</li>
 </ol>
-<p>Or use the app itself: in the earlier copy, <a href="backup.html#export-import">Settings → Data Management → Export Backup</a>, then import that file in the new app.</p>
+<p>Or use the app itself: in the earlier copy, <a href="backup.html#export-import">Settings → Data &amp; Backups → Backups → Export Backup…</a>, then import that file in the new app.</p>
 </section>
 
 <section id="nas-docker">
@@ -449,7 +449,7 @@ bash "_system/start-unix.sh"</code></pre>
   <tr><th>Part</th><th>What it means</th></tr>
   <tr><td><b>Your data is safe.</b></td><td>Updating replaces only the app itself. Your <code>data</code> folder (invoices, clients, products, settings) and your <code>Saved Invoices</code> PDFs are never touched.</td></tr>
   <tr><td>The release notes</td><td>What changed in this version.</td></tr>
-  <tr><td><b>Recommended:</b> export a backup</td><td>${ui('Open Settings → Data Management')} takes you to <a href="backup.html#export-import">Export Backup</a>. Worth doing before any update, just in case.</td></tr>
+  <tr><td><b>Recommended:</b> export a backup</td><td>${ui('Open Settings → Data &amp; Backups')} takes you to <a href="backup.html#export-import">Export Backup</a>. Worth doing before any update, just in case.</td></tr>
   <tr><td>${ui('Skip this version')}</td><td>Hides the <b>Update to v…</b> button for this version. The next version will be offered as usual, and you can still update from <b>Settings → App Updates</b>.</td></tr>
   <tr><td>${ui('Remind me later')}</td><td>Closes the window; the sidebar button stays.</td></tr>
   <tr><td>${ui('View on GitHub')}</td><td>Opens the release page in your browser.</td></tr>
@@ -490,7 +490,7 @@ bash "_system/start-unix.sh"</code></pre>
 <p>On a Mac, Finder's ${ui('Replace')} swaps the <b>whole</b> folder, including <code>_system/data</code> with all your invoices. (Windows merges folders; the Mac does not.)</p></div>
 <p>If the app will not open and you need the new download:</p>
 <ol class="steps">
-  <li><strong>Back up first</strong>If the app opens: <b>Settings → Data Management → Export Backup…</b>.</li>
+  <li><strong>Back up first</strong>If the app opens: <b>Settings → Data &amp; Backups → Backups → Export Backup…</b>.</li>
   <li><strong>Download and unzip the new version</strong>It appears as a new folder (macOS may call it <b>Free-GST-Billing 2</b>).</li>
   <li><strong>Move your data across</strong>In your <b>old</b> folder open <code>_system</code> (if you cannot see it, press ${key('Cmd', 'Shift', '.')} in Finder to show hidden folders) and copy the <code>data</code> folder. In the <b>new</b> folder open <code>_system</code> and paste it (${key('Cmd', 'V')}), choosing ${ui('Replace')} for that <b>data</b> folder only.</li>
   <li><strong>Open the new launcher</strong>As in <a href="install-mac.html#open">Install on a Mac, Part 3</a>. When everything works, you can delete the old folder.</li>

@@ -13,7 +13,7 @@ export default [
 <h2>How the screen is laid out</h2>
 <p>Open it with ${ui('New Invoice')} in the sidebar, or <kbd>Ctrl</kbd> + <kbd>N</kbd>. The same screen opens when you edit, duplicate or convert an invoice from the Dashboard. The form is on the left and a live preview of the printed invoice is on the right. From top to bottom, the form has these cards (the usual order: you can <a href="#cards">move them</a>):</p>
 <ol>
-  <li><a href="#invoice-types"><b>Document type</b></a>: the kind of document (a drop-down), and whether it is for goods or services. Its ${ui('Customize invoice')} button, under the type, opens the <a href="invoice-options.html">Customize panel</a> in this card.</li>
+  <li><a href="#invoice-types"><b>Document type</b></a>: the kind of document (a drop-down), and whether it is for goods or services. Its ${ui('Customise invoice')} button, under the type, opens the <a href="invoice-options.html">Customise panel</a> in this card.</li>
   <li><a href="#billed-to"><b>Billed To</b></a>: the client's name. Their address, state, GSTIN and the <a href="#ship-to">Ship to</a> address are under <b>More client details</b>.</li>
   <li><a href="#items"><b>Line Items</b></a>: what you are selling, with the <a href="#discounts">whole-bill discount</a> and <a href="#received-now">Received now</a> under them.</li>
   <li><a href="#details"><b>Invoice Details</b></a>: number, dates and place of supply. The <a href="#order-details">order, dispatch and reference details</a>, the payment-details switches and the cost centre are under <b>More invoice details</b>.</li>
@@ -44,15 +44,15 @@ export default [
   <tr><td>${ui('E-invoice')}</td><td>Only when <b>E-invoicing (IRN)</b> is on in Settings, Features, and only on tax invoices and credit notes. Downloads the e-invoice file and takes back the IRN. A ✓ after the name means this invoice already has an IRN. See <a href="gst-returns.html#e-invoice">E-invoicing</a>.</td></tr>
   <tr><td>${ui('Hide Preview')}</td><td>Hides the preview so the form uses the whole width, handy for long invoices. ${ui('Show Preview')} brings it back. The app remembers your choice in this browser. Save PDF and Print still work while it is hidden.</td></tr>
 </table></div>
-<p>The ${ui('Customize invoice')} button is not in the toolbar: it is in the <a href="#invoice-types">Document type</a> card, under the type.</p>
+<p>The ${ui('Customise invoice')} button is not in the toolbar: it is in the <a href="#invoice-types">Document type</a> card, under the type.</p>
 <p>While a save, download or print is running, the buttons are greyed out and while the PDF is being made Save PDF reads <b>Generating...</b> with a thin moving bar along its foot. Wait for it to finish. A saved invoice shows a green <i>Invoice saved</i> message at the top right, with a tick that draws itself (no movement if Windows has animations turned off).</p>
 </section>
 
 <section id="invoice-types">
 <h2>Document type: choosing the document</h2>
 <p>The <b>Document type</b> drop-down at the top of the first card decides the printed title, the number series, whether GST is charged, and whether the document counts as a sale in your totals and GST returns. A one-line description of the type you picked shows under it.</p>
-<p id="customize-button">Under the type, ${ui('Customize invoice')} opens the panel that controls what prints, the paper size, currency and more, inside this card. While it is open the button reads ${ui('Hide Options')}. See <a href="invoice-options.html">Customize: what prints and how</a>.</p>
-<p>A new invoice starts as the type you used last. To always start with one type, choose it in <a href="settings.html#new-invoice">Settings, Company, New invoice starts with</a>.</p>
+<p id="customize-button">Under the type, ${ui('Customise invoice')} opens the panel that controls what prints, the paper size, currency and more, inside this card. While it is open the button reads ${ui('Hide Options')}. See <a href="invoice-options.html">Customise: what prints and how</a>.</p>
+<p>A new invoice starts as the type you used last. To always start with one type, choose it in <a href="settings.html#new-invoice">Settings, Invoices, New invoice starts with</a>.</p>
 <div class="table-wrap"><table>
   <tr><th>Type</th><th>Prints as</th><th>Numbered</th><th>Use it for</th><th>GST</th><th>Counts as a sale?</th></tr>
   <tr><td>Tax Invoice</td><td>TAX INVOICE</td><td>INV…</td><td>A normal sale by a GST-registered business</td><td>Yes</td><td>Yes</td></tr>
@@ -64,7 +64,7 @@ export default [
   <tr><td>Credit Note</td><td>CREDIT NOTE</td><td>CN…</td><td>Returns, a price cut after the sale, or a correction. Its total is subtracted from your sales. See <a href="#credit-note">How to make a credit note</a>.</td><td>Yes</td><td>Subtracted</td></tr>
   <tr><td>Delivery Challan</td><td>DELIVERY CHALLAN</td><td>DC…</td><td>Moving goods without a sale, such as to a job worker or on approval</td><td>No</td><td>No</td></tr>
 </table></div>
-<p>The prefixes above are the defaults. You can change each one in <a href="settings.html#invoice-numbers">Settings, Invoice number format</a> or <a href="print-settings.html#prefixes">Print Settings</a>.</p>
+<p>The prefixes above are the defaults. You can change each one in <a href="settings.html#invoice-numbers">Settings, Invoices, Invoice Number Format</a>, and give one type its own prefix under <a href="settings.html#type-prefixes">Prefix per document type</a>.</p>
 <h3>What changes when you pick a type</h3>
 <ul>
   <li><strong>The number</strong> moves to that type's own series. Any number you typed is replaced.</li>
@@ -73,7 +73,7 @@ export default [
 </ul>
 <p><strong>Once an invoice is saved, its type is locked.</strong> The drop-down is greyed out and a note under it says why: the number and the tax already issued to your client must not change. To make a different document from it, use ${ui('Duplicate')} on the <a href="dashboard.html#row-actions">Dashboard</a>. A quotation, proforma or challan is turned into an invoice with ${ui('Convert to Tax Invoice')} (see <a href="#proforma-to-invoice">Turning a quote into an invoice</a>).</p>
 <div class="note tip"><strong>Something wrong?</strong>
-<p><b>No GST box on the items, or no tax on a new tax invoice?</b> <b>Charge GST on this invoice</b> is remembered for the next invoice. After making a bill of supply or a challan, the next new invoice can start without it. Pick ${ui('Tax Invoice')} in the drop-down again, or tick <b>Charge GST on this invoice</b> under ${ui('Customize')} (group <b>Tax</b>). See <a href="troubleshooting.html#no-tax">No GST is charged at all</a>.</p>
+<p><b>No GST box on the items, or no tax on a new tax invoice?</b> <b>Charge GST on this invoice</b> is remembered for the next invoice. After making a bill of supply or a challan, the next new invoice can start without it. Pick ${ui('Tax Invoice')} in the drop-down again, or tick <b>Charge GST on this invoice</b> under ${ui('Customise')} (group <b>Tax</b>). See <a href="troubleshooting.html#no-tax">No GST is charged at all</a>.</p>
 <p><b>The type is greyed out.</b> The invoice is already saved. Use Duplicate to make a new document of another type.</p></div>
 </section>
 
@@ -87,7 +87,7 @@ export default [
   <tr><td>Mixed</td><td>Every unit, unfiltered.</td><td>Selling goods and doing the work, such as supply and installation</td></tr>
 </table></div>
 <p>Your own custom units show in every mode. The choice is remembered for your next invoice, unless <a href="settings.html#new-invoice">Settings, New invoice starts with</a> names one.</p>
-<p><b>A service with no quantity (a fixed fee).</b> Keep the line's quantity at 1 and type the fee as the rate. Then click ${ui('Customize')} and untick <b>Qty column</b> (see <a href="invoice-options.html#show-items">Items table</a>): the invoice prints the item and its amount with no Qty column. Untick <b>Rate column</b> too if you want only the amount. Totals and GST do not change. The choice carries on to your next new invoices, so tick it again for an invoice that needs quantities; invoices already saved keep their own setting.</p>
+<p><b>A service with no quantity (a fixed fee).</b> Keep the line's quantity at 1 and type the fee as the rate. Then click ${ui('Customise')} and untick <b>Qty column</b> (see <a href="invoice-options.html#show-items">Items table</a>): the invoice prints the item and its amount with no Qty column. Untick <b>Rate column</b> too if you want only the amount. Totals and GST do not change. The choice carries on to your next new invoices, so tick it again for an invoice that needs quantities; invoices already saved keep their own setting.</p>
 <p>In <b>Services</b> mode the unit list starts with the units services use most: Hrs, Day, Month, Project and Nos. The HSN/SAC box of each line is labelled <b>SAC</b>, and the unit is not printed next to the quantity unless you turn it on (see <a href="invoice-options.html#show-items">Unit next to Qty</a>).</p>
 <p><b>A Services invoice shows only what services need.</b> The <b>Freelancer / consultant</b> business type starts every invoice in Services mode. There, the screen leaves out:</p>
 <ul>
@@ -111,8 +111,8 @@ export default [
   <tr><td>Country</td><td>India to start (your own country). Changing it clears the state, since each country has its own list. A client outside India makes the sale an export: see <a href="#gst">How GST is worked out</a>.</td></tr>
   <tr><td>City</td><td>For example Mumbai.</td></tr>
   <tr><td>PIN Code</td><td>The 6-digit PIN. For other countries the label changes, such as ZIP Code or Postcode.</td></tr>
-  <tr><td>State</td><td>Pick from the list. Leave it blank if you enter a GSTIN: the app fills it in from the GSTIN (see <a href="#gstin-check">What the GSTIN check tells you</a>). Hidden when <b>Business state</b> is turned off under Customize.</td></tr>
-  <tr><td>GSTIN</td><td>The client's 15-character GST number, if they are registered. Optional: leave it blank for a consumer or an unregistered business (a B2C sale). Letters are made capitals for you. Hidden when <b>Tax ID</b> is turned off under Customize.</td></tr>
+  <tr><td>State</td><td>Pick from the list. Leave it blank if you enter a GSTIN: the app fills it in from the GSTIN (see <a href="#gstin-check">What the GSTIN check tells you</a>). Hidden when <b>Business state</b> is turned off under Customise.</td></tr>
+  <tr><td>GSTIN</td><td>The client's 15-character GST number, if they are registered. Optional: leave it blank for a consumer or an unregistered business (a B2C sale). Letters are made capitals for you. Hidden when <b>Tax ID</b> is turned off under Customise.</td></tr>
 </table></div>
 <p>The client's email, phone and <b>SEZ</b> setting are not on this card. They are kept with the saved client and edited with the pencil. A client marked SEZ is always charged IGST.</p>
 <div class="note tip"><strong>Something wrong?</strong>
@@ -173,7 +173,7 @@ export default [
   <tr><td>Invoice Date</td><td>Today, unless you change it. A duplicated or converted invoice starts on today's date too.</td></tr>
   <tr><td>Due Date</td><td>Blank unless you set it, or as <a href="settings.html#new-invoice">New invoice starts with</a> says. Once it passes, an unpaid invoice shows as <b>Overdue</b> on the Dashboard.</td></tr>
   <tr><td>Cost centre</td><td>Only when cost centres are turned on. Tags the sale to a branch, project or department for the <a href="reports.html#cost-centres">By cost centre</a> report. It is not printed.</td></tr>
-  <tr><td>Place of Supply</td><td>The state where the goods are delivered or the service is supplied. Leave it on <b>Defaults to Client State</b> unless that is a different state from the client's address. The tax split follows it. Not shown for bills of supply, composition bills or delivery challans, or when <b>Place of Supply</b> is turned off under Customize.</td></tr>
+  <tr><td>Place of Supply</td><td>The state where the goods are delivered or the service is supplied. Leave it on <b>Defaults to Client State</b> unless that is a different state from the client's address. The tax split follows it. Not shown for bills of supply, composition bills or delivery challans, or when <b>Place of Supply</b> is turned off under Customise.</td></tr>
   <tr><td>Original Invoice Reference</td><td>Credit notes only: the invoice it is against, such as INV/2025-26/0001. It prints as "Against Invoice".</td></tr>
 </table></div>
 <h3>Changing the number of a saved invoice</h3>
@@ -195,7 +195,7 @@ export default [
   <li><strong>Not ticked</strong>: IGST is charged ("with payment of IGST"), which you claim back later as a refund. The invoice prints the matching declaration <i>…ON PAYMENT OF INTEGRATED TAX</i>.</li>
 </ul>
 <figure><img src="assets/img/invoice-lut-export.png" alt="An export invoice to a client in the United States, billed in US dollars: Export under LUT under the place of supply, IGST 0%, and the LUT declaration with the ARN under the total." loading="lazy" style="max-width:min(600px,100%)"><figcaption>An export under a LUT: no IGST, and the Rule 46 declaration with the ARN printed under the total.</figcaption></figure>
-<p>On a new invoice the box is ticked for you when your business has a LUT saved in <a href="settings.html#lut">Settings, Company</a> for the financial year of the invoice date. Untick it to charge IGST instead. An invoice saved earlier keeps its own choice. The ARN and year are copied onto the invoice when you tick it, so a new LUT next year never changes an old invoice.</p>
+<p>On a new invoice the box is ticked for you when your business has a LUT saved in <a href="settings.html#lut">Settings, Business</a> for the financial year of the invoice date. Untick it to charge IGST instead. An invoice saved earlier keeps its own choice. The ARN and year are copied onto the invoice when you tick it, so a new LUT next year never changes an old invoice.</p>
 <p>Under the box:</p>
 <ul>
   <li><b>Have a LUT?</b> appears when no LUT is saved. It explains why to file one (no tax to pay and wait for), and links to <a href="gst-basics.html#lut">how to file it</a> (form GST RFD-11, free, once a financial year). You can still tick the box if you have a LUT and have not added it yet; the declaration then prints without the ARN.</li>
@@ -205,7 +205,7 @@ export default [
 <ul>
   <li><b>Export under LUT? First set the client's country.</b> You are billing in a foreign currency, but the client is saved in India (the client form starts on India). Click ${ui("Set the client's country")} and choose their country.</li>
   <li><b>Export under LUT? Place of supply is …</b> The client is abroad, but Place of supply is an Indian state. Click ${ui('Make it an export')} to set it back to <b>Outside India (export)</b>.</li>
-  <li><b>Export under LUT? GST is turned off on this invoice.</b> The <b>Charge GST on this invoice</b> tick in ${ui('Customize')} switches GST off for the whole invoice, which hides the LUT too. Click ${ui('Turn GST on')}; under the LUT the tax is still 0.</li>
+  <li><b>Export under LUT? GST is turned off on this invoice.</b> The <b>Charge GST on this invoice</b> tick in ${ui('Customise')} switches GST off for the whole invoice, which hides the LUT too. Click ${ui('Turn GST on')}; under the LUT the tax is still 0.</li>
 </ul>
 <p>The tick also decides the GST returns and the e-invoice: SEZ invoices go in GSTR-1 as <b>SEZ without payment</b> (SEWOP) or <b>with payment</b> (SEWP), and the e-invoice file uses EXPWOP / SEZWOP or EXPWP / SEZWP. Exports abroad still go in Table 6A on the portal by hand, see <a href="gst-returns.html#top-bar">the warnings above the tabs</a>. The E-Way Bill file uses 0% rates under a LUT. More on export invoices: <a href="gst-basics.html#export-invoice">What to print on an export or SEZ invoice</a>.</p>
 </section>
@@ -255,11 +255,11 @@ export default [
   <tr><td>HSN/SAC</td><td>The goods (HSN) or services (SAC) code. GST returns need it. For common codes the app knows the usual GST rate since 22 September 2025: from the fourth digit it shows the rate and the item type in green under the box, and if the row's GST is still 18% or 0% it is changed to match. Where the rate depends on the price, size or packing (clothes and shoes up to or above ₹2,500, cars and bikes by engine size, loose or packed food) it shows every possible rate and leaves your GST % alone. Always check it: see <a href="gst-basics.html#which-rate">GST basics: what rate do I charge?</a> Finding your code: see <a href="gst-basics.html#hsn-search">GST basics: HSN and SAC</a>.</td></tr>
   <tr><td>Qty</td><td>1 to start. Clicking the box selects the number, so typing replaces it. Decimals are fine, such as 2.5 kg. With the unit <b>NA</b> there is no quantity: the box shows "-" and the amount is the rate (for a service such as a setup fee). GSTR-1 reports such a line with unit NA and quantity 0, as the portal expects.</td></tr>
   <tr><td>Unit</td><td>From the list for Goods, Services or Mixed. A new row starts with the unit of the row above. ${ui('＋ Add custom…')} adds your own unit (up to 20 characters), marked ★ and kept in this browser for later invoices; ${ui('− Remove "unit"')} takes one away again. Invoices already made keep the unit they used. <b>NA</b> is for a service with no quantity (see Qty). With <a href="#size-billing">Size billing</a> on, <b>Sq.ft</b> makes the row a size row.</td></tr>
-  <tr><td>MRP</td><td>Only while <a href="invoice-options.html#show-items">MRP column</a> is on under Customize. The product's MRP comes in when you pick it; change it or leave it blank. On a line in the product's <a href="products.html#alternate-units">second unit</a> (Box = 12 Pcs) it is the piece MRP × 12, and back in pieces the piece MRP again; an MRP you typed yourself stays. For information only: it never changes the rate, the GST or the total.</td></tr>
+  <tr><td>MRP</td><td>Only while <a href="invoice-options.html#show-items">MRP column</a> is on under Customise. The product's MRP comes in when you pick it; change it or leave it blank. On a line in the product's <a href="products.html#alternate-units">second unit</a> (Box = 12 Pcs) it is the piece MRP × 12, and back in pieces the piece MRP again; an MRP you typed yourself stays. For information only: it never changes the rate, the GST or the total.</td></tr>
   <tr><td>Rate</td><td>Price for one unit. Without GST, unless <a href="#tax-inclusive">Prices include tax</a> is ticked.</td></tr>
-  <tr><td>Discount</td><td>A discount on this row, as an amount or a percentage. See <a href="#discounts">Discounts</a>. Hidden when <b>Discount column</b> is off under Customize.</td></tr>
-  <tr><td>GST %</td><td>0, 0.1, 0.25, 3, 5, 12, 18, 28 or 40%, plus any rates you added in <a href="print-settings.html#tax-rates">Print Settings</a>. ${ui('Custom…')} takes any rate from 0 to 100, up to two decimals. New rows start at 18%. Since 22 September 2025 most goods are at 5%, 18% or 40%; 12% and 28% stay for older invoices and the items still taxed at them. Which rate applies to your item: see <a href="gst-basics.html#which-rate">GST basics: what rate do I charge?</a> Hidden when there is no GST on the invoice. Outside India the label is your country's tax, such as VAT %.</td></tr>
-  <tr><td>Cess %</td><td>Compensation cess, for tobacco, cars, coal and the like. Hidden until you turn on <b>GST Cess % column</b> under Customize.</td></tr>
+  <tr><td>Discount</td><td>A discount on this row, as an amount or a percentage. See <a href="#discounts">Discounts</a>. Hidden when <b>Discount column</b> is off under Customise.</td></tr>
+  <tr><td>GST %</td><td>0, 0.1, 0.25, 3, 5, 12, 18, 28 or 40%, plus any rates you added in <a href="settings.html#tax-rates">Settings, Invoices, Your own tax rates</a>. ${ui('Custom…')} takes any rate from 0 to 100, up to two decimals. New rows start at 18%. Since 22 September 2025 most goods are at 5%, 18% or 40%; 12% and 28% stay for older invoices and the items still taxed at them. Which rate applies to your item: see <a href="gst-basics.html#which-rate">GST basics: what rate do I charge?</a> Hidden when there is no GST on the invoice. Outside India the label is your country's tax, such as VAT %.</td></tr>
+  <tr><td>Cess %</td><td>Compensation cess, for tobacco, cars, coal and the like. Hidden until you turn on <b>GST Cess % column</b> under Customise.</td></tr>
   <tr><td>Amount</td><td>At the right end of each row, under the boxes: the row's amount after its discount, worked out for you (not typed). With GST it reads <b>With GST</b> and includes the row's GST; point at it to see the value before GST and the GST. It is the same figure the totals add up.</td></tr>
   <tr><td>Bin</td><td>The red bin beside the amount removes the row. The last remaining row cannot be removed.</td></tr>
 </table></div>
@@ -280,7 +280,7 @@ export default [
 <p><b>No product list appears while typing.</b> The product is not saved yet, or its name is spelt differently. Add it on the <a href="products.html#add-product">Products</a> screen, or just type the row by hand.</p>
 <p><b>The GST rate changed by itself.</b> You typed an HSN/SAC code the app knows, and the row was still on 18% or 0%. Pick the right rate from the list.</p>
 <p><b>The green hint shows two or three rates.</b> That item's rate depends on its price, size or packing, so the app does not pick one. Choose the rate that fits your item.</p>
-<p><b>A column such as HSN or Discount is missing.</b> It is turned off under ${ui('Customize')}, in <a href="invoice-options.html#show-items">Items table</a>.</p></div>
+<p><b>A column such as HSN or Discount is missing.</b> It is turned off under ${ui('Customise')}, in <a href="invoice-options.html#show-items">Items table</a>.</p></div>
 </section>
 
 <section id="delivery-charges">
@@ -363,18 +363,18 @@ export default [
 <h2>Reverse charge</h2>
 <p>Under reverse charge (RCM), the <em>buyer</em> pays the GST to the government instead of you, under section 9(3) or 9(4). Common cases are goods transport (GTA) services, legal services from an advocate, and supplies from an unregistered person to a registered one. Ask your CA whether it applies.</p>
 <ol class="steps">
-  <li><strong>Open Customize</strong>Click ${ui('Customize invoice')} in the Document type card, under the type.</li>
+  <li><strong>Open Customise</strong>Click ${ui('Customise invoice')} in the Document type card, under the type.</li>
   <li><strong>Tick reverse charge</strong>Under <b>Compliance flags (India)</b>, tick <b>Reverse Charge applies (Section 9(3)/9(4)) — recipient pays GST</b>.</li>
   <li><strong>Check the preview</strong>The invoice now says <i>Reverse Charge: Yes</i> and prints a notice that the recipient pays the GST.</li>
 </ol>
 <p>The GST is still shown, so the buyer knows how much to pay, but it is <strong>not added to the total</strong>: the total is the taxable value only, and cess is not collected either. Every tax invoice and credit note prints Reverse Charge Yes or No, as the rules require.</p>
 <div class="note warn"><strong>It is remembered</strong>
-<p>Like every Customize option, the tick carries over to your next new invoice. Untick it when you are done.</p></div>
+<p>Like every Customise option, the tick carries over to your next new invoice. Untick it when you are done.</p></div>
 </section>
 
 <section id="tds-tcs">
 <h2>TDS and TCS</h2>
-<p>Both are in the ${ui('Customize')} panel, for Indian businesses. They show unless your <a href="settings.html#business-type">business type</a> hides them; the switch is <b>TDS / TCS</b> in <a href="settings.html#features">Settings, Features</a>. An invoice that already has TDS or TCS keeps its box, so it can still be changed.</p>
+<p>Both are in the ${ui('Customise')} panel, for Indian businesses. They show unless your <a href="settings.html#business-type">business type</a> hides them; the switch is <b>TDS / TCS</b> in <a href="settings.html#features">Settings, Features</a>. An invoice that already has TDS or TCS keeps its box, so it can still be changed.</p>
 <ul>
   <li><strong>TCS</strong>, tax <em>you collect</em> from the client, is added to the invoice total. See <a href="#tcs">TCS</a>.</li>
   <li><strong>TDS</strong>, tax <em>your client deducts</em> when paying you, is for information: the total does not change. See <a href="#tds">TDS</a>.</li>
@@ -437,7 +437,7 @@ export default [
   <li>The client's country is not India.</li>
   <li>The invoice is already in a currency other than rupees.</li>
 </ul>
-<p>If your Region is <b>India only</b> and you bill an Indian client in rupees, the box stays out of the way. It is always in ${ui('Customize')} at the top of the panel.</p>
+<p>If your Region is <b>India only</b> and you bill an Indian client in rupees, the box stays out of the way. It is always in ${ui('Customise')} at the top of the panel.</p>
 <p>Changing the currency changes every money symbol on the screen and in the preview at once. The Rate box of each line shows the symbol too, such as <b>Rate ($)</b>.</p>
 <h3>Which currency a new invoice starts in</h3>
 <ul>
@@ -475,7 +475,7 @@ export default [
 <h3>Notes / Remarks (optional)</h3>
 <p>Prints on the invoice under the terms, for the client: project details, special instructions, a thank-you. It has the same toolbar as Terms.</p>
 <div class="note tip"><strong>Something wrong?</strong>
-<p><b>Terms or notes do not print.</b> Check <b>Terms &amp; Conditions</b> and <b>Notes / Remarks</b> are ticked under ${ui('Customize')}, in <a href="invoice-options.html#show-footer">Footer</a>. Thermal receipts never print terms.</p>
+<p><b>Terms or notes do not print.</b> Check <b>Terms &amp; Conditions</b> and <b>Notes / Remarks</b> are ticked under ${ui('Customise')}, in <a href="invoice-options.html#show-footer">Footer</a>. Thermal receipts never print terms.</p>
 <p><b>A saved invoice got my new terms.</b> It does not: the first template only fills a brand-new blank invoice. A saved invoice keeps its own terms.</p></div>
 </section>
 
@@ -600,7 +600,7 @@ export default [
 </ol>
 <div class="note tip"><strong>Something wrong?</strong>
 <p><b>"Set your GSTIN in Settings first"</b>: your own GSTIN is missing in <a href="settings.html#company-details">Settings</a>. <b>"Add at least one item with a quantity and rate first."</b>: the invoice has no real item yet.</p>
-<p><b>"Your business PIN code is missing"</b> or <b>"The client's PIN code is missing"</b>: the file needs both 6-digit PIN codes. Yours is in <a href="settings.html#company-details">Settings, Company Details</a>; the client's is <b>PIN Code</b> under Billed To on the invoice (or on the client in Clients). Fill it in and click again. The file uses the client's billing address, not the Ship to address, so check the delivery details on the portal.</p></div>
+<p><b>"Your business PIN code is missing"</b> or <b>"The client's PIN code is missing"</b>: the file needs both 6-digit PIN codes. Yours is in <a href="settings.html#company-details">Settings, Business details</a>; the client's is <b>PIN Code</b> under Billed To on the invoice (or on the client in Clients). Fill it in and click again. The file uses the client's billing address, not the Ship to address, so check the delivery details on the portal.</p></div>
 </section>
 
 <section id="autosave">
@@ -708,29 +708,29 @@ export default [
 // =============================================================================
 {
   slug: 'invoice-options',
-  title: 'Customize: what prints and how',
-  nav: 'Customize panel',
-  lead: 'The Customize panel on the invoice screen: title, currency, style, colour, every show-or-hide option, paper size and thermal settings, and exactly what each part of the printed invoice shows.',
+  title: 'Customise: what prints and how',
+  nav: 'Customise panel',
+  lead: 'The Customise panel on the invoice screen: title, currency, style, colour, every show-or-hide option, paper size and thermal settings, and exactly what each part of the printed invoice shows.',
   body: `
 <section id="remembered">
 <h2>Your choices become the default</h2>
-<p>Open the panel with ${ui('Customize invoice')} in the Document type card of the invoice screen, under the type. On a <b>new invoice</b>, whatever you change here is used for this invoice <strong>and remembered for your next new invoice</strong>, including the title, reverse charge, TDS and TCS. If a setting was only meant for one invoice, change it back afterwards.</p>
+<p>Open the panel with ${ui('Customise invoice')} in the Document type card of the invoice screen, under the type. On a <b>new invoice</b>, whatever you change here is used for this invoice <strong>and remembered for your next new invoice</strong>, including the title, reverse charge, TDS and TCS. If a setting was only meant for one invoice, change it back afterwards.</p>
 <p>A saved invoice keeps the options it was saved with. Changes made while <b>editing a saved invoice</b> are for that invoice only; to make them the defaults too, use ${ui('Use these for new invoices')} (<a href="#use-for-new">below</a>).</p>
 <p>Some choices also follow the client: a client's paper size and currency come back on their next invoice. <b>New invoice starts with</b> in Settings sets the type, due date, GST % and goods or services.</p>
 <p>These are per-invoice settings. The app-wide look, such as fonts, watermarks, copies and translated labels, is in <a href="print-settings.html">Print and PDF settings</a>.</p>
-<figure><img src="assets/img/app-customize.png" alt="The Customize panel opens inside the Document type card." loading="lazy"><figcaption>The Customize panel opens inside the Document type card.</figcaption></figure>
+<figure><img src="assets/img/app-customize.png" alt="The Customise panel opens inside the Document type card." loading="lazy"><figcaption>The Customise panel opens inside the Document type card.</figcaption></figure>
 </section>
 
 <section id="use-for-new">
 <h3>Use these for new invoices</h3>
-<p>At the bottom of the Customize panel, ${ui('Use these for new invoices')} saves this invoice's look as the start of every new invoice: the columns, what prints (header, client, invoice meta, footer), the date and time line, PDF style, accent colour, paper size and thermal settings. You see "Saved: new invoices start with these options".</p>
-<p>It does not save what belongs to this invoice: the client, items, number, title, currency, bank account, recurring, LUT, and the switches that change the money (Charge GST, round-off, TDS, TCS, reverse charge). The round-off default is in <a href="print-settings.html#round-off">Print &amp; PDF</a>.</p>
+<p>At the bottom of the Customise panel, ${ui('Use these for new invoices')} saves this invoice's look as the start of every new invoice: the columns, what prints (header, client, invoice meta, footer), the date and time line, PDF style, accent colour, paper size and thermal settings. You see "Saved: new invoices start with these options".</p>
+<p>It does not save what belongs to this invoice: the client, items, number, title, currency, bank account, recurring, LUT, and the switches that change the money (Charge GST, round-off, TDS, TCS, reverse charge). The round-off default is in <a href="settings.html#round-off">Print &amp; PDF</a>.</p>
 <p>Use it after changing a saved invoice, or on another device, so the next new invoice looks the same.</p>
 </section>
 
 <section id="title-currency">
 <h2>Title, currency and exchange rate</h2>
-<p>The first three boxes at the top of the Customize panel.</p>
+<p>The first three boxes at the top of the Customise panel.</p>
 <div class="table-wrap"><table>
   <tr><th>Box</th><th>What it does</th></tr>
   <tr><td>Invoice Title</td><td>Replaces the printed title, such as TAX INVOICE. The box shows the type's own title in grey; leave it blank to use that. Useful for wording such as <i>INVOICE CUM CHALLAN</i>. Thermal receipts ignore it.</td></tr>
@@ -752,7 +752,7 @@ export default [
 </table></div>
 <ol class="steps">
   <li><strong>Make the first invoice as usual</strong>Client, items, terms.</li>
-  <li><strong>Tick the box and set the schedule</strong>In ${ui('Customize')}, tick <b>🔁 Make this a recurring invoice</b> and fill in the boxes.</li>
+  <li><strong>Tick the box and set the schedule</strong>In ${ui('Customise')}, tick <b>🔁 Make this a recurring invoice</b> and fill in the boxes.</li>
   <li><strong>Save the invoice</strong>The schedule is saved with it. Saving the invoice again later keeps the schedule running where it is, unless you change the Next invoice date.</li>
 </ol>
 <p>New copies are made whenever you open the app on or after the due date (or once a day if it stays running). If this invoice has a due date, each copy gets one the same number of days after its own date. Pause, change or stop the schedule from <a href="recurring.html">Recurring</a> in the sidebar.</p>
@@ -814,7 +814,7 @@ export default [
   <tr><td><a href="#show-client">Client / Bill-to</a></td><td>Client address, Client phone, Client email, Place of Supply</td><td></td></tr>
   <tr><td><a href="#show-meta">Invoice meta</a></td><td>Invoice number, Invoice date, Due date, Date &amp; time it was made</td><td>Date &amp; time is off to start.</td></tr>
   <tr><td><a href="#show-items">Items table</a></td><td>HSN/SAC column, Qty column, Unit suffix (next to Qty), MRP column, Rate column, Discount column, Tax % columns, GST Cess % column</td><td>MRP, GST Cess</td></tr>
-  <tr><td><a href="#show-totals">Totals</a></td><td>Subtotal row, Amount in words, Round-off line, HSN/SAC tax summary table, Tax amount in words</td><td>The HSN summary and tax in words are on only in Tally style. Round-off follows <a href="print-settings.html#round-off">Print &amp; PDF</a> (on for new installs).</td></tr>
+  <tr><td><a href="#show-totals">Totals</a></td><td>Subtotal row, Amount in words, Round-off line, HSN/SAC tax summary table, Tax amount in words</td><td>The HSN summary and tax in words are on only in Tally style. Round-off follows <a href="settings.html#round-off">Print &amp; PDF</a> (on for new installs).</td></tr>
   <tr><td><a href="invoices.html#reverse-charge">Compliance flags (India)</a></td><td>Reverse Charge applies (Section 9(3)/9(4)) — recipient pays GST</td><td>Reverse Charge</td></tr>
   <tr><td><a href="#show-footer">Footer</a></td><td>Bank details, "Pay via" account label, UPI QR (rupee invoices), Signature block, "Authorized Signatory" caption, Terms &amp; Conditions, Notes / Remarks, system-generated note, Declaration, "Customer's Seal and Signature" box</td><td>"Pay via" label, system-generated note. Declaration and the seal box are on only in Tally style.</td></tr>
 </table></div>
@@ -871,7 +871,7 @@ export default [
 <ul>
   <li><b>Subtotal row</b>: the value of the items before tax.</li>
   <li><b>Amount in words</b>: the total written out in words, in the invoice's currency.</li>
-  <li><b>Round-off line</b>: rounds the grand total to the nearest rupee and shows the difference. The default for new invoices is set in <a href="print-settings.html#round-off">Print &amp; PDF</a>; a saved invoice keeps what it was saved with.</li>
+  <li><b>Round-off line</b>: rounds the grand total to the nearest rupee and shows the difference. The default for new invoices is set in <a href="settings.html#round-off">Print &amp; PDF</a>; a saved invoice keeps what it was saved with.</li>
   <li><b>HSN/SAC tax summary table</b>: the tax grouped by HSN code and rate, as on a Tally invoice. On to start only in Tally style.</li>
   <li><b>Tax amount in words</b>: the total GST in words. On to start only in Tally style.</li>
 </ul>
@@ -1007,7 +1007,7 @@ export default [
 <h2>Setting it up</h2>
 <ol class="steps">
   <li><strong>Install the printer in Windows</strong>Use the driver that came with it, set the paper size in the driver to your roll width, and make it your default printer, or pick it in the print window each time.</li>
-  <li><strong>Choose the receipt size</strong>On an invoice, open ${ui('Customize')} and set <b>Paper / print size</b> to <b>80mm Thermal</b> or <b>58mm Thermal</b>. The app remembers it for your next invoice.</li>
+  <li><strong>Choose the receipt size</strong>On an invoice, open ${ui('Customise')} and set <b>Paper / print size</b> to <b>80mm Thermal</b> or <b>58mm Thermal</b>. The app remembers it for your next invoice.</li>
   <li><strong>Try a test print</strong>In <a href="print-settings.html#how-it-saves">Print Settings</a>, pick the <b>Thermal (80mm)</b> preview tab and click ${ui('Test Print')}.</li>
   <li><strong>Print a real bill</strong>Save the invoice, then click ${ui('Print')}. A preview of the receipt opens; click ${ui('Print')} again.</li>
 </ol>

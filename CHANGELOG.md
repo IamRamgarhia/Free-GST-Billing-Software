@@ -14,8 +14,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Reduce motion, and Always show keyboard focus. Find them in the new gear menu
   at the top right, or in Settings → Appearance. Invoices, PDFs and prints do
   not change.
+- **Search in Settings.** A box at the top of Settings finds any setting by a
+  word, such as PAN, prefix or backup. Click a result and Settings opens that
+  tab and shows you the card. Ctrl+K finds the same settings, now with the
+  tab's name.
+- **A new Invoices tab in Settings** for everything about your invoices:
+  Invoice Number Format, New invoice starts with, Terms & conditions, your own
+  tax rates and Round off. Nothing you set before changes; only where it is
+  shown moved.
+- **Dark mode switch in Settings → Appearance.** It and the gear menu's Dark
+  mode always agree.
 
 ### Changed
+- **Settings says "business" now.** The Company tab is called Business,
+  Company Details is Business details, and Business Profiles is Your
+  businesses. The buttons say what they do: Save business details, Save as
+  another business and Add another business. The business list at the top of
+  the menu says Manage businesses and Open a hidden business.
+- **PAN sits next to GSTIN** in Business details (it was under the bank
+  accounts). Typing a full GSTIN still fills it in.
+- **Region moved next to Country** in Business details, as a list. It still
+  saves as soon as you pick it.
+- **Each Settings card says how it saves**, in a small line under its title:
+  "Saves as you change it", "Click Save all changes at the bottom", or the
+  name of its own Save button.
+- **One Backups card** on Data & Backups instead of three, in three rows:
+  daily automatic backups (Backup now, restore a day), Backup file (ZIP), and
+  Choose what to export or import. Every button and safety step is as before.
+  Deleted invoices are in the Trash tab of the invoice list; the card has a
+  button that opens it.
+- **The prefix per document type moved into Invoice Number Format** (from
+  Print & PDF), and it says plainly that it is used instead of your business
+  prefix, with an example such as "RTL/2026-27/0001 instead of
+  ACME/2026-27/0001". Your own tax rates and Round off moved from Print & PDF
+  to the Invoices tab too.
+- The invoice's **Customise invoice** button and the Settings texts now spell
+  "Customise" the way the rest of the app does.
 - **A cleaner top bar.** Every screen now shows only Search, Lock (when you
   have a PIN), the screen's main button such as New Invoice, the bell and a
   gear. The gear menu holds the screen's other buttons, the user guide,

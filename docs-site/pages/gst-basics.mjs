@@ -376,7 +376,7 @@ ${src(a('https://tutorial.gst.gov.in/userguide/refund/Furnishing_of_Letter_of_Un
 <p><strong>In the app:</strong></p>
 <ul>
   <li>Set the client's country, or tick <b>SEZ</b> on a client in an SEZ: see <a href="clients.html#client-form">Adding and editing a client</a>.</li>
-  <li>Save your LUT's ARN and year in <a href="settings.html#lut">Settings, Company</a>. Invoices for such clients then tick <b>Export under LUT (no IGST)</b> by themselves: no IGST is added, and the declaration above prints with your ARN. Untick it to charge IGST; the "on payment" declaration prints instead. See <a href="invoices.html#lut">Exports and SEZ supplies under a LUT</a>.</li>
+  <li>Save your LUT's ARN and year in <a href="settings.html#lut">Settings, Business</a>. Invoices for such clients then tick <b>Export under LUT (no IGST)</b> by themselves: no IGST is added, and the declaration above prints with your ARN. Untick it to charge IGST; the "on payment" declaration prints instead. See <a href="invoices.html#lut">Exports and SEZ supplies under a LUT</a>.</li>
   <li>The <b>Export / International (LUT)</b> terms preset adds payment and shipping terms for export invoices (see <a href="invoices.html#terms-notes">Terms, notes and a private note</a>).</li>
   <li>Bill in the client's currency if you like: see <a href="invoices.html#currency">Billing in another currency</a>.</li>
   <li>Exports to clients abroad are not in the app's GSTR-1 file. The app lists them, and you add them in Table 6A on the portal: see <a href="gst-returns.html#top-bar">the warnings above the tabs</a>.</li>
@@ -403,7 +403,7 @@ ${src(a(`${CBIC}/rules/cgst_rules/active/chapter6/rule46_v1.00.html`, 'CGST Rule
   <li><strong>Ask for the certificate</strong>: the client gives you a TDS certificate every quarter: <b>Form 16A</b> for payments up to 31 March 2026, and the form that replaces it under the Income-tax Rules, 2026 after that.</li>
   <li><strong>New law from 1 April 2026</strong>: the Income-tax Act, 2025 replaced the 1961 Act. The familiar sections such as 194C, 194J and 194Q are now entries in a table under section 393. Payments made up to 31 March 2026 still use the old sections.</li>
 </ul>
-<p>In the app, record TDS on an invoice under ${ui('Customize')}: see <a href="invoices.html#tds-tcs">TDS and TCS</a>, and the <a href="gst-returns.html#tds-tcs">TDS / TCS report</a>. For your own income tax, see <a href="income-tax.html">Income tax</a>.</p>
+<p>In the app, record TDS on an invoice under ${ui('Customise')}: see <a href="invoices.html#tds-tcs">TDS and TCS</a>, and the <a href="gst-returns.html#tds-tcs">TDS / TCS report</a>. For your own income tax, see <a href="income-tax.html">Income tax</a>.</p>
 ${src(a('https://www.incometaxindia.gov.in/documents/d/guest/press-release-income-tax-act-2025-comes-into-force-from-01-april-2026-pdf', 'Income Tax Department press release: Income-tax Act, 2025 in force from 1 April 2026'), a('https://www.incometaxindia.gov.in/documents/81799/11848482/FAQs-on-Interplay-and-Transition.pdf', 'Income Tax Department FAQs on the transition'), a('https://www.incometaxindia.gov.in/tax-services/process-annual-tax-statement-e-filing-form-26as-form-168', 'Form 168 (earlier Form 26AS)'))}
 </section>
 
@@ -423,7 +423,7 @@ ${src(a('https://taxinformation.cbic.gov.in/', 'CGST Act sections 51 and 52, on 
   <li><strong>Get your PAN and a bank account</strong>Open a separate current account for the business, so business and personal money never mix.</li>
   <li><strong>Choose your scheme</strong>Regular or composition: see <a href="#composition">which one suits you</a>.</li>
   <li><strong>Register</strong>On gst.gov.in (<a href="#how-to-register">steps</a>). Add your bank account on the portal, display your registration certificate, and, under composition, put "Composition Taxable Person" on your signboard.</li>
-  <li><strong>Set up the app</strong>Go through the <a href="first-run.html">first-run setup</a>. Set your state and GSTIN in <a href="settings.html#company-details">Company Details</a>, and pick your <a href="settings.html#business-type">business type</a>.</li>
+  <li><strong>Set up the app</strong>Go through the <a href="first-run.html">first-run setup</a>. Set your state and GSTIN in <a href="settings.html#company-details">Business details</a>, and pick your <a href="settings.html#business-type">business type</a>.</li>
   <li><strong>Find your codes and rates</strong>For each product or service, find the <a href="#hsn-search">HSN or SAC code</a> and the <a href="#find-rate">rate</a>, and save them on your <a href="products.html#add-product">products</a>.</li>
   <li><strong>Keep every purchase bill</strong>Check your GSTIN is on each one, enter it as a <a href="purchases.html#add-purchase">purchase</a>, and match your credit against GSTR-2B every month.</li>
   <li><strong>Mark your due dates</strong>Note your <a href="#returns">return due dates</a> and file every one on time, even when it is nil. The app's <a href="gst-returns.html">GST Returns</a> screen prepares them.</li>

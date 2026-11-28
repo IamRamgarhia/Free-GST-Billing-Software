@@ -104,7 +104,7 @@ export default [
   <tr><td>"<b>N export invoice(s) (…) are in Table 6A of the GSTR-1 file.</b> For goods, add the shipping bill number, date and port code on the portal after uploading"</td><td>Nothing is wrong with the invoices. After uploading the file, open Table 6A on the portal and add each export of goods' shipping bill number, date and port code (services need none). See <a href="#exports">Exports</a>.</td></tr>
   <tr><td>"Invoice X: <b>Invalid client GSTIN format</b> — …"</td><td>The client's GSTIN is mistyped. Correct it on the <a href="clients.html#client-form">client</a> and on the invoice, then save the invoice again.</td></tr>
   <tr><td>"Invoice X: <b>inter-state sale</b> to … <b>without the buyer's state as Place of Supply</b>"</td><td>A B2C sale charged IGST, but its place of supply is missing or is your own state. The portal refuses that. Open the invoice, set <a href="invoices.html#details">Place of Supply</a> to the buyer's state, and save.</td></tr>
-  <tr><td>"<b>Your business GSTIN is not set.</b> Go to Settings → Company Details to add it."</td><td>Add it in <a href="settings.html#company-details">Settings, Company Details</a>. The files need it.</td></tr>
+  <tr><td>"<b>Your business GSTIN is not set.</b> Go to Settings → Business details to add it."</td><td>Add it in <a href="settings.html#company-details">Settings, Business details</a>. The files need it.</td></tr>
   <tr><td>Amber: "Invoice X: Item "…" <b>has no HSN/SAC code</b>"</td><td>Add the code to the item on the invoice (and on the <a href="products.html#add-product">product</a>, so future bills have it). Without it the item is left out of the HSN table in the JSON.</td></tr>
   <tr><td>Amber: "Invoice X: Client … <b>has GSTIN but no State</b>"</td><td>Set the client's state, or the invoice's Place of Supply. Otherwise the place of supply may come out wrong.</td></tr>
 </table></div>
@@ -223,7 +223,7 @@ export default [
 <p>Do you sell through Flipkart, Amazon, Meesho or another marketplace that takes TCS from your payouts? Then GSTR-1 Table 14(a) needs the total of those sales, one row per operator GSTIN.</p>
 <ul>
   <li><b>On the invoice</b>: open <b>More invoice details</b> and fill <b>E-commerce operator GSTIN</b>. Fill it on credit notes for returns too. Leave it blank for your own sales. It is not printed on the invoice.</li>
-  <li><b>Flipkart import</b>: type Flipkart's GSTIN once in ${ui('Settings')} → ${ui('Company')} → <b>GSTR filing details</b> → <b>Flipkart's GSTIN</b>. Every invoice from a Flipkart orders report then gets it by itself. A credit note made by scanning a return label copies it from the invoice.</li>
+  <li><b>Flipkart import</b>: type Flipkart's GSTIN once in ${ui('Settings')} → ${ui('Business')} → <b>GSTR filing details</b> → <b>Flipkart's GSTIN</b>. Every invoice from a Flipkart orders report then gets it by itself. A credit note made by scanning a return label copies it from the invoice.</li>
   <li><b>Where Flipkart's GSTIN comes from</b>: Flipkart has a separate GSTIN in each state. Use the one for your state, as shown in your Flipkart seller panel or on Flipkart's TCS certificate. You can also check it in GSTR-2B / the TCS credit received on the portal.</li>
 </ul>
 <p>The GSTR-1 tab shows a <b>Table 14</b> card when an invoice in the period names an operator: net taxable value (invoices less credit notes), IGST, CGST, SGST and cess per operator GSTIN. The JSON file carries the same rows. These sales also stay in B2B (Table 4A) and B2C (Table 7) as before: Table 14 is an extra summary, not a move.</p>
@@ -277,7 +277,7 @@ export default [
 <ul>
   <li>An invoice or credit note number longer than 16 characters, or with anything other than letters, digits, <code>-</code> or <code>/</code>. The message names the first three.</li>
   <li>An item with a GST rate the portal does not accept. The portal takes 0, 0.1, 0.25, 1, 1.5, 3, 5, 6, 7.5, 12, 18, 28 and 40%.</li>
-  <li>Your own GSTIN is not set in <a href="settings.html#company-details">Settings, Company</a>.</li>
+  <li>Your own GSTIN is not set in <a href="settings.html#company-details">Settings, Business</a>.</li>
   <li><b>Full year</b> is chosen as the period. A GSTR-1 file is for one month, or one quarter if you file quarterly.</li>
   <li>An invoice to a registered buyer, or an inter-state sale, with no place of supply (no client state and no Place of Supply on the invoice).</li>
 </ul>
@@ -422,7 +422,7 @@ export default [
 <p>The <b>TDS / TCS Report</b> tab adds up the period's tax invoices and credit notes that have <a href="invoices.html#tds-tcs">TDS or TCS</a> on them. These are income-tax amounts, not GST. It has two cards.</p>
 <p>The CSV files list every invoice with quarter, section, rate, client, GSTIN, PAN, taxable value and amount. They are for your CA to prepare Form 26Q and Form 27EQ from (filed through tin-nsdl.com); they are not the forms themselves.</p>
 <div class="note tip"><strong>Something wrong?</strong>
-<p>A card says "No invoices with TDS in this period": no invoice in the period has TDS turned on. Turn it on in the invoice under ${ui('Customize')}, then TDS, and save. Check the <a href="#period">period</a> too: for a quarterly figure pick <b>Quarterly</b>.</p></div>
+<p>A card says "No invoices with TDS in this period": no invoice in the period has TDS turned on. Turn it on in the invoice under ${ui('Customise')}, then TDS, and save. Check the <a href="#period">period</a> too: for a quarterly figure pick <b>Quarterly</b>.</p></div>
 </section>
 
 <section id="tds-receivable">
@@ -525,7 +525,7 @@ export default [
 <p><strong>What is checked first.</strong> Invoices with a problem are left out of the file and listed with what to fix:</p>
 <ul>
   <li>a client with no GSTIN (a sale to a consumer needs no e-invoice), or a GSTIN that looks mistyped;</li>
-  <li>a missing PIN code, city, address or state, yours or the client's (yours are in <a href="settings.html#company-details">Settings, Company Details</a>);</li>
+  <li>a missing PIN code, city, address or state, yours or the client's (yours are in <a href="settings.html#company-details">Settings, Business details</a>);</li>
   <li>an item with no HSN/SAC code, or one that is not 4, 6 or 8 digits; an item name shorter than 3 letters; a GST rate the portal does not accept;</li>
   <li>an invoice number longer than 16 characters, with anything other than letters, digits, <code>/</code> and <code>-</code>, or starting with 0, <code>/</code> or <code>-</code>;</li>
   <li>a date in the future, a cancelled invoice, an invoice in another currency, an invoice that charges no GST, or one that already has an IRN.</li>

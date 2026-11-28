@@ -196,7 +196,7 @@ export default [
   <tr><td>${ui('⋯')} Delete</td><td>Asks first, then moves the invoice to the Trash for 30 days and puts its stock back.</td></tr>
 </table></div>
 <p>A row past its due date and not paid is highlighted as overdue. Under the status, <b>Last paid</b> shows the date of the latest payment on that invoice.</p>
-<p>Deleted by mistake? Restore it from <a href="backup.html#trash">Settings, Trash bin</a> within 30 days. For an invoice already given to the client, <a href="dashboard.html#cancel">cancel it</a> on the Dashboard instead of deleting, so its number stays in your records.</p>
+<p>Deleted by mistake? Restore it from the <a href="backup.html#trash">Trash tab of the invoice list</a> within 30 days. For an invoice already given to the client, <a href="dashboard.html#cancel">cancel it</a> on the Dashboard instead of deleting, so its number stays in your records.</p>
 </section>
 
 <section id="payment-history">

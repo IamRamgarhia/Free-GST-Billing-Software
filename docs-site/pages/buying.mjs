@@ -204,7 +204,7 @@ export default [
 </ul>
 <p>You can still change it by hand, for the rare exception. Simply look at the supplier's bill: IGST printed means ticked; CGST and SGST printed means not ticked.</p>
 <div class="note tip"><strong>Something wrong?</strong>
-<p>If the box does not tick itself when you type a GSTIN, your own state may be missing. Fill in <b>State</b> in <a href="settings.html#company-details">Settings, Company Details</a>. See also <a href="troubleshooting.html#wrong-tax">The wrong tax split</a>.</p></div>
+<p>If the box does not tick itself when you type a GSTIN, your own state may be missing. Fill in <b>State</b> in <a href="settings.html#company-details">Settings, Business details</a>. See also <a href="troubleshooting.html#wrong-tax">The wrong tax split</a>.</p></div>
 </section>
 
 <section id="reverse-charge">

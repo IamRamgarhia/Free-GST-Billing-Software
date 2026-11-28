@@ -99,13 +99,13 @@ export default [
 <p>Click the printer on a receipt's row. The receipt opens in a new window and your browser's print box appears. Choose your printer, or <b>Save as PDF</b> to keep or send it on WhatsApp or email. The window closes after printing.</p>
 <p>The printed receipt shows:</p>
 <ul>
-  <li>Your business name, address and GSTIN (from <a href="settings.html#company-details">Company details</a> of the business selected now), and the heading <b>PAYMENT RECEIPT</b>;</li>
+  <li>Your business name, address and GSTIN (from <a href="settings.html#company-details">Business details</a> of the business selected now), and the heading <b>PAYMENT RECEIPT</b>;</li>
   <li><b>Receipt No</b>, <b>Date</b>, <b>Received From</b>, the client's <b>Address</b> (when the receipt was made from Quick Select), <b>Payment Mode</b>, and <b>Reference No</b> and <b>Against Invoice</b> when filled in;</li>
   <li>the amount in large figures, and in words underneath, then the note;</li>
   <li>signature lines for <b>Received By</b> and <b>Authorized Signatory</b>.</li>
 </ul>
 <p>A payment recorded on the Dashboard also has a fuller receipt with the invoice total and balance, printed on A5 from the invoice's Payment History. See <a href="dashboard.html#receipt">The payment receipt</a>.</p>
-<div class="note tip"><strong>Something wrong?</strong><p>"Your browser blocked the print window": allow pop-ups for the app in your browser (the icon at the right of the address bar) and click the printer again. See <a href="troubleshooting.html#print-blocked">Print does nothing</a>. It says "Your Business": fill in your business name in Settings, Company details.</p></div>
+<div class="note tip"><strong>Something wrong?</strong><p>"Your browser blocked the print window": allow pop-ups for the app in your browser (the icon at the right of the address bar) and click the printer again. See <a href="troubleshooting.html#print-blocked">Print does nothing</a>. It says "Your Business": fill in your business name in Settings, Business details.</p></div>
 </section>
 
 <section id="delete">
@@ -306,7 +306,7 @@ export default [
 <section id="two-ways">
 <h2>Two ways to set one up</h2>
 <ul>
-  <li><strong>From an invoice</strong> (recommended): make the first invoice as usual, and under ${ui('Customize')} tick <a href="invoice-options.html#recurring">Make this a recurring invoice</a>. This keeps everything on the invoice, including HSN/SAC codes, discounts, taxes, place of supply, terms and options, and lets you set <b>Every N</b> and an end date or number of invoices.</li>
+  <li><strong>From an invoice</strong> (recommended): make the first invoice as usual, and under ${ui('Customise')} tick <a href="invoice-options.html#recurring">Make this a recurring invoice</a>. This keeps everything on the invoice, including HSN/SAC codes, discounts, taxes, place of supply, terms and options, and lets you set <b>Every N</b> and an end date or number of invoices.</li>
   <li><strong>From the Recurring screen</strong>: ${ui('New Template')} with a client, frequency, next date, when to stop, type and simple item lines (<a href="#template-form">below</a>). Quicker, but the item lines have no HSN/SAC code or discount.</li>
 </ul>
 <p>Both appear in the same <a href="#list">Recurring Templates</a> list and are made into invoices the same way.</p>
