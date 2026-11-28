@@ -4470,3 +4470,77 @@ html[data-compact] .client-card-header .client-avatar { width: 32px; height: 32p
 .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.8rem; }
 .btn-link, .link-btn { background: none; border: 0; padding: 0; color: var(--primary); cursor: pointer; font: inherit; text-decoration: underline; }
 .stat-icon-red { background: var(--danger-light); color: var(--danger); }
+
+/* ========= v1.10.88 - Reports -> Overview (ReportsOverview.jsx) =========
+   Plain HTML/CSS bars and one SVG line, in the app's colour variables so
+   dark mode follows. Wide charts scroll sideways in .ov-scroll on a phone. */
+:root { --ov-amber: #d97706; --ov-cyan: #0891b2; }
+[data-theme="dark"] { --ov-amber: #fbbf24; --ov-cyan: #22d3ee; }
+.ov-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+.ov-dates { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; }
+.ov-dates .form-input { width: auto; }
+.ov-switch { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; cursor: pointer; }
+.ov-period { font-size: 0.8rem; color: var(--text-secondary); }
+.ov-print { margin-left: auto; }
+.ov-warn { color: var(--warn-text); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: var(--radius); padding: 0.6rem 0.9rem; font-size: 0.85rem; margin: 0 0 1rem; }
+.ov-cards { grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); margin-bottom: 1.25rem; }
+.ov-card { font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; padding: 1.1rem 1.25rem; }
+.ov-card:hover { border-color: var(--primary); }
+.ov-card:focus-visible, .ov-col:focus-visible, .ov-hbar:focus-visible, .ov-row:focus-visible, .ov-xlabel:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ov-card-body { display: flex; flex-direction: column; min-width: 0; }
+.ov-note, .ov-change { font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.2rem; }
+.ov-good { color: var(--success) !important; }
+.ov-bad { color: var(--danger) !important; }
+.ov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 1rem; }
+.ov-panel { padding: 1.1rem 1.25rem; min-width: 0; }
+.ov-wide { grid-column: 1 / -1; }
+.ov-title { margin: 0 0 0.75rem; font-size: 1rem; display: flex; align-items: center; }
+.ov-subtitle { margin: 1rem 0 0.4rem; font-size: 0.85rem; color: var(--text-secondary); }
+.ov-empty { margin: 0.25rem 0; font-size: 0.85rem; }
+.ov-legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.5rem; }
+.ov-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.ov-legend i, .ov-donut-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.ov-scroll { overflow-x: auto; max-width: 100%; }
+.ov-cols { display: flex; gap: 4px; align-items: stretch; }
+.ov-col { flex: 1 1 0; min-width: 60px; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; background: none; border: 0; border-radius: 8px; padding: 0.3rem 0.1rem; font: inherit; color: inherit; cursor: pointer; }
+.ov-col:hover, .ov-xlabel:hover, .ov-hbar:is(button):hover, .ov-row:hover { background: var(--bg-tertiary); }
+.ov-col-bars { display: flex; align-items: flex-end; gap: 3px; height: 140px; width: 100%; justify-content: center; border-bottom: 1px solid var(--border-color); }
+.ov-bar { width: 14px; min-height: 1px; border-radius: 3px 3px 0 0; }
+.ov-col-label { font-size: 0.75rem; font-weight: 600; }
+.ov-col-net { font-size: 0.7rem; color: var(--text-secondary); white-space: nowrap; }
+.ov-line { display: block; width: 100%; height: 140px; }
+.ov-xlabels { display: flex; }
+.ov-xlabel { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; background: none; border: 0; border-radius: 6px; padding: 0.25rem 0; font: inherit; font-size: 0.72rem; font-weight: 600; color: inherit; cursor: pointer; }
+.ov-xlabel span { font-weight: 400; color: var(--text-secondary); }
+.ov-hbars, .ov-list, .ov-facts, .ov-donut-legend { list-style: none; margin: 0; padding: 0; }
+.ov-hbar { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; width: 100%; padding: 0.35rem 0.4rem; background: none; border: 0; border-radius: 6px; font: inherit; font-size: 0.83rem; color: inherit; text-align: left; }
+button.ov-hbar { cursor: pointer; }
+.ov-hbar-label { overflow-wrap: anywhere; min-width: 0; }
+.ov-hbar-sub { display: block; font-size: 0.72rem; color: var(--text-secondary); }
+.ov-hbar-track { height: 10px; background: var(--bg-tertiary); border-radius: 5px; overflow: hidden; }
+.ov-hbar-fill { display: block; height: 100%; border-radius: 5px; }
+.ov-hbar-value { font-weight: 600; white-space: nowrap; }
+.ov-facts { margin-top: 0.75rem; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.ov-link { background: none; border: 0; padding: 0; font: inherit; color: var(--danger); text-decoration: underline; cursor: pointer; }
+.ov-row { display: flex; justify-content: space-between; gap: 0.75rem; width: 100%; padding: 0.3rem 0.4rem; background: none; border: 0; border-radius: 6px; font: inherit; font-size: 0.83rem; color: inherit; text-align: left; cursor: pointer; }
+.ov-row span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ov-donut-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; }
+.ov-donut { width: 140px; height: 140px; border-radius: 50%; flex-shrink: 0; -webkit-mask: radial-gradient(circle, transparent 46%, #000 47%); mask: radial-gradient(circle, transparent 46%, #000 47%); }
+.ov-donut-legend { flex: 1; min-width: 160px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.ov-donut-legend li { display: grid; grid-template-columns: 14px 1fr auto auto; align-items: center; gap: 0.5rem; }
+.ov-days { display: flex; gap: 0.4rem; justify-content: space-between; }
+.ov-day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; font-size: 0.75rem; }
+.ov-day b { font-weight: 600; color: var(--text-secondary); }
+.ov-day-bar { display: flex; align-items: flex-end; height: 90px; width: 100%; max-width: 28px; background: var(--bg-tertiary); border-radius: 4px; overflow: hidden; }
+.ov-day-bar span { display: block; width: 100%; background: var(--primary); }
+@media print {
+  body:has(#reports-overview) .app-layout { height: auto !important; overflow: visible !important; }
+  body:has(#reports-overview) .main-content { overflow: visible !important; }
+  body:has(#reports-overview) * { visibility: hidden !important; }
+  body:has(#reports-overview) #reports-overview,
+  body:has(#reports-overview) #reports-overview * { visibility: visible !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body:has(#reports-overview) #reports-overview { position: absolute; left: 0; top: 0; width: 100%; }
+  #reports-overview .ov-scroll { overflow: visible; }
+  #reports-overview .ov-print, #reports-overview .icon-btn { display: none !important; }
+  #reports-overview .ov-panel { break-inside: avoid; }
+}

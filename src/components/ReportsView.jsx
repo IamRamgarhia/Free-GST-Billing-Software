@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, Wallet, BarChart3, Clock, Search, X, Users, Package, Boxes, Building2, Percent } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, BarChart3, Clock, Search, X, Users, Package, Boxes, Building2, Percent, LayoutDashboard } from 'lucide-react';
 import { getAllBills, getAllExpenses, getAllProducts, getProfile, getAllPurchases } from '../store';
 import { costOfGoodsSold, costOfGoodsSoldIn } from '../utils/products';
-import { formatCurrency, getFYOptions, belongsToProfile, isCancelledBill, salesSign, countsAsSales, parseLocalDate, amountDue } from '../utils';
+import { formatCurrency, getFYOptions, belongsToProfile, isCancelledBill, salesSign, parseLocalDate, amountDue } from '../utils';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
 import PageHeader from './PageHeader';
@@ -15,6 +15,8 @@ import CostCentreReport from './CostCentreReport';
 import { costCentresOn } from './useCostCentres';
 import TdsTcsReport from './TdsTcsReport';
 import { productSales, categoryOptions, brandOptions, serialTrail } from '../utils/stock';
+import { agingRows } from '../utils/overview';
+import ReportsOverview from './ReportsOverview';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -31,6 +33,7 @@ const ALL_INR = 'ALL_INR';
 
 // The ? at the end of the tab row opens the guide at the tab on screen.
 const TAB_HELP = {
+  overview: ['Overview', 'reports#overview'],
   pl: ['Profit & Loss', 'reports#profit-loss'],
   aging: ['Outstanding & Aging', 'reports#outstanding'],
   party: ['Party Outstanding', 'reports#party-outstanding'],
@@ -41,11 +44,14 @@ const TAB_HELP = {
   tds: ['TDS & TCS', 'reports#tds-tcs'],
 };
 
-export default function ReportsView() {
+// v1.10.88 - onOpenView(view): opens another screen (App's setCurrentView), for
+// the Overview's click-throughs.
+export default function ReportsView({ onOpenView } = {}) {
   const [bills, setBills] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [products, setProducts] = useState([]);
-  const [activeTab, setActiveTab] = useState('pl');
+  // v1.10.88 - Reports open on the Overview, the first tab.
+  const [activeTab, setActiveTab] = useState('overview');
   const [filterMode, setFilterMode] = useState('fy');
   const [fyFilter, setFyFilter] = useState('');
   const [monthFilter, setMonthFilter] = useState('');
@@ -201,35 +207,9 @@ export default function ReportsView() {
   // ========== Outstanding & Aging ==========
   const today = new Date();
   // Money owed to you: only on sales (a quote, a challan or a credit note is
-  // never a receivable).
-  const unpaidBills = bills.filter(b => countsAsSales(b) && b.status !== 'paid');
-  const agingData = unpaidBills.map(b => {
-    // Guard against missing or invalid dates — `new Date(undefined)` returns Invalid Date
-    // which propagates as NaN through the aging math and breaks the chart.
-    const dueDate = b.data?.details?.dueDate || b.invoiceDate;
-    const due = dueDate ? parseLocalDate(dueDate) : null;
-    const daysOverdue = (due && !isNaN(due.getTime()))
-      ? Math.max(0, Math.floor((today - due) / 86400000))
-      : 0;
-    // Less TDS the client deducts: they pay Net Receivable.
-    const outstanding = amountDue(b) - (b.paidAmount || 0);
-    let bucket = 'current';
-    if (daysOverdue > 90) bucket = '90plus';
-    else if (daysOverdue > 60) bucket = '61to90';
-    else if (daysOverdue > 30) bucket = '31to60';
-    return {
-      clientName: b.clientName || 'Unknown',
-      invoiceNumber: b.invoiceNumber,
-      invoiceDate: b.invoiceDate,
-      dueDate,
-      totalAmount: b.totalAmount || 0,
-      paidAmount: b.paidAmount || 0,
-      outstanding,
-      daysOverdue,
-      bucket,
-      currency: getBillCurrency(b),
-    };
-  }).filter(r => r.outstanding > 0);
+  // never a receivable). v1.10.88 - worked out in utils/overview.js agingRows,
+  // which the Overview tab's "What clients owe" uses too.
+  const agingData = agingRows(bills, today);
 
   const agingFiltered = agingSearch.trim()
     ? agingData.filter(r => r.clientName.toLowerCase().includes(agingSearch.toLowerCase()))
@@ -257,6 +237,10 @@ export default function ReportsView() {
 
       {/* Tab Selector — v1.9.5 adds Client + Product tabs */}
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
+        <button className={`btn ${activeTab === 'overview' ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setActiveTab('overview')}>
+          <LayoutDashboard size={16} /> Overview
+        </button>
         <button className={`btn ${activeTab === 'pl' ? 'btn-primary' : 'btn-secondary'}`}
           onClick={() => setActiveTab('pl')}>
           <BarChart3 size={16} /> Profit & Loss
@@ -296,7 +280,7 @@ export default function ReportsView() {
 
       {/* v1.10.74 - Period + Currency Selector, shared by P&L, Client Analytics
           and Product Performance (they all read the same period/currency). */}
-      {activeTab !== 'aging' && activeTab !== 'party' && activeTab !== 'stock' && activeTab !== 'tds' && (
+      {activeTab !== 'overview' && activeTab !== 'aging' && activeTab !== 'party' && activeTab !== 'stock' && activeTab !== 'tds' && (
           <div className="glass-panel" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
             <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-end', flexWrap: 'wrap' }}>
               <div className="form-group" style={{ margin: 0 }}>
@@ -498,6 +482,11 @@ export default function ReportsView() {
             </div>
           )}
         </>
+      )}
+
+      {activeTab === 'overview' && (
+        <ReportsOverview bills={bills} expenses={expenses} purchases={purchases} products={products} profile={ownerProfile}
+          onOpenView={onOpenView} onOpenTab={setActiveTab} />
       )}
 
       {activeTab === 'party' && <PartyOutstandingReport bills={bills} businessName={businessName} />}

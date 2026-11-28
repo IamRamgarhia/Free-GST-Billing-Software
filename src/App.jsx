@@ -1107,7 +1107,7 @@ function App() {
           <CashBook key={businessKey} onOpenView={setCurrentView} />
         )}
         {currentView === 'reports' && (
-          <ReportsView key={businessKey} />
+          <ReportsView key={businessKey} onOpenView={setCurrentView} />
         )}
         {currentView === 'filing' && (
           <GSTReturns key={businessKey} onOpenPurchases={() => setCurrentView('purchases')} />
