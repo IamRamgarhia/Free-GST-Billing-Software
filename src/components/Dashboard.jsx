@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { FileText, Trash2, Plus, IndianRupee, Receipt, Edit3, TrendingUp, Search, Copy, X, CheckCircle, Clock, AlertTriangle, MessageCircle, Mail, StickyNote, Send, Package, Download, Printer, Ban, Undo2, Eye, QrCode, Upload, ClipboardList, Truck } from 'lucide-react';
 import HelpButton from './HelpButton';
+import CurrencyIcon from './CurrencyIcon';
 import { getAllBills, saveBill, getAllProducts, applyStockChanges, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill, syncTakenChallans } from '../store';
 import { formatCurrency, parseLocalDate, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, appliedStock, stockDelta, SALES_INVOICE_TYPES, localToday, amountDue, paymentStatusFor, isModuleEnabled, TDS_SECTIONS, tdsSectionsFor, findLowStock, trackedStock, billMatchesSearch, clientKey } from '../utils';
 import { billInInr, billCurrency as fxBillCurrency, baseCurrencyOf } from '../utils/fx';
@@ -2110,7 +2111,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                               buttons that only some rows have go after Payment. */}
                           {((tracksPayment && !readOnly) || (bill.payments || []).length > 0) && (
                             <button className="icon-btn icon-btn-green" onClick={() => openPaymentModal(bill)}
-                              title={tracksPayment && !readOnly ? 'Payment' : 'Payment history'} aria-label={`Payment for ${bill.invoiceNumber}`}><IndianRupee size={15} /></button>
+                              title={tracksPayment && !readOnly ? 'Payment' : 'Payment history'} aria-label={`Payment for ${bill.invoiceNumber}`}><CurrencyIcon currency={bill.currency || bill.data?.invoiceOptions?.currency} /></button>
                           )}
                           {status === 'cancelled' && (
                             <button className="icon-btn icon-btn-blue" onClick={() => undoCancel(bill)} title="Undo cancel" aria-label={`Undo cancel of ${bill.invoiceNumber}`}>

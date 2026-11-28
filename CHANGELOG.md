@@ -108,6 +108,9 @@ The next update is planned for **Saturday 5 December 2026**.
   release, backs up, restarts).
 
 ### Fixed
+- **The Payment button shows the invoice's own currency sign**: on a dollar
+  invoice the row's Payment button showed ₹. It now shows $, €, £ or ¥ to
+  match the invoice (a plain note icon for other currencies).
 - **"Authorized Signatory" prints again without a signature image** (#231): in
   the Classic, Modern and Minimal styles the whole signatory block disappeared
   unless a signature or stamp image was uploaded. It now prints with a space to
