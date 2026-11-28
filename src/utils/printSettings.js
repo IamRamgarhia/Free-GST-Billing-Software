@@ -470,6 +470,15 @@ export function formatDate(dateStr, settings) {
   }
 }
 
+// v1.10.87 (#230) - when an invoice was made, for "Date & time" on the
+// invoice: the date as Print Settings formats it, then "3:12 pm" (local time).
+export function formatDateTime(when, settings = {}) {
+  const d = new Date(when);
+  if (!when || isNaN(d.getTime())) return '';
+  const h = d.getHours();
+  return `${formatDate(d.toISOString(), settings)}, ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}
+
 // ============================================================================
 // v1.9.3 — Business type presets (one-click configuration)
 // Each preset patches printSettings with a common baseline for that vertical.

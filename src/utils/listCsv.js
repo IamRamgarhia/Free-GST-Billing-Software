@@ -8,7 +8,7 @@ import { openingFields } from './clientLedger.js';
 import { rowsToRecords, toNum, percentPart, norm } from './bulkCsv.js';
 import { barcodeProblem, normaliseBarcode } from './barcode.js';
 import { normaliseCategory, CATEGORY_LEVELS } from './stock.js';
-import { levelCsvFields, levelCsvHeaders, levelPricesFromRecord } from './priceLevels.js';
+import { levelCsvFields, levelCsvHeaders, levelPricesFromRecord, parseDiscountCell } from './priceLevels.js';
 
 const PRODUCT_FIELDS = {
   name: ['name', 'product', 'product name', 'item', 'item name'],
@@ -19,6 +19,8 @@ const PRODUCT_FIELDS = {
   sellingPrice: ['selling price', 'rate', 'price', 'sale price'],
   // v1.10.86 - (#189, #192) optional; MRP already includes tax, so it is kept as typed.
   mrp: ['mrp', 'm.r.p.', 'maximum retail price', 'max retail price'],
+  // v1.10.87 (#219) - optional: "10%" or an amount, filled on invoice lines.
+  defaultDiscount: ['default discount'],
   taxPercent: ['gst%', 'gst rate', 'tax%', 'tax rate', 'tax', 'taxpercent'],
   stock: ['stock', 'quantity', 'opening stock', 'opening stock quantity', 'opening qty', 'stock quantity'],
   description: ['description'],
@@ -65,6 +67,7 @@ const FILL = {
   purchasePrice: (v) => blank(v) || Number(v) === 0,
   sellingPrice: (v) => blank(v) || Number(v) === 0,
   mrp: (v) => blank(v) || Number(v) === 0,
+  defaultDiscount: (v) => blank(v) || Number(v) === 0,
   taxPercent: (v, p) => blank(v) || (Number(v) === 0 && blank(p.hsn)),
 };
 export function fillBlanks(saved, fresh) {
@@ -73,6 +76,7 @@ export function fillBlanks(saved, fresh) {
     if (isEmpty(saved[k], saved) && !FILL[k](fresh[k], fresh)) add[k] = fresh[k];
   }
   if ('sellingPrice' in add) add.rate = add.sellingPrice; // mirror for older readers
+  if ('defaultDiscount' in add) add.defaultDiscountType = fresh.defaultDiscountType; // #219 - the pair goes together
   // v1.10.85 - a level price the saved product does not have yet.
   const levelAdd = Object.fromEntries(Object.entries(fresh.levelPrices || {}).filter(([id]) => !(Number(saved.levelPrices?.[id]) > 0)));
   if (Object.keys(levelAdd).length) add.levelPrices = { ...(saved.levelPrices || {}), ...levelAdd };
@@ -110,6 +114,8 @@ export function productsCsvToList(text, existing = [], levels = [], { barcodes =
     const bad = Object.entries(nums).find(([k, v]) => (k === 'stock' ? v !== null && !Number.isFinite(v) : !Number.isFinite(v)));
     if (bad) { out.errors.push(`Row ${r._line} (${name}): ${bad[0] === 'stock' ? 'stock' : bad[0] === 'taxPercent' ? 'GST %' : 'price'} must be a number`); continue; }
     if (nums.taxPercent < 0 || nums.taxPercent > 100) { out.errors.push(`Row ${r._line} (${name}): GST % must be 0 to 100`); continue; }
+    const disc = parseDiscountCell(r.defaultDiscount);
+    if (disc.error) { out.errors.push(`Row ${r._line} (${name}): ${disc.error} (10% or an amount)`); continue; }
     const lv = levelPricesFromRecord(r, levels, toNum);
     if (lv.error) { out.errors.push(`Row ${r._line} (${name}): ${lv.error}`); continue; }
     const strayCol = stray.find((h, i) => String(r[`stray${i}`] ?? '').trim());
@@ -145,6 +151,7 @@ export function productsCsvToList(text, existing = [], levels = [], { barcodes =
       sellingPrice: nums.sellingPrice,
       rate: nums.sellingPrice, // mirror for older readers
       ...(nums.mrp > 0 ? { mrp: nums.mrp } : {}),
+      ...(disc.defaultDiscount ? disc : {}),
       taxPercent: nums.taxPercent,
       unit: r.unit || 'Nos',
       // A service has no stock; goods with a blank stock are "not tracked yet".
@@ -202,9 +209,9 @@ export function clientsCsvToList(text, existing = [], today = '') {
 
 // Sample files (demo data, not real businesses) for "Download sample file".
 export const PRODUCTS_SAMPLE = [
-  toCsvLine(['Name', 'Type', 'HSN/SAC', 'Unit', 'Purchase Price', 'Selling Price', 'MRP', 'GST %', 'Stock', 'Description', 'Barcode']),
-  toCsvLine(['Demo A4 Paper Ream 75 GSM', 'Goods', '4802', 'Nos', 220, 280, 340, 18, 50, 'Sample goods row - replace with your own', '']),
-  toCsvLine(['Demo Printing service', 'Service', '998912', 'Page', '', 5, '', 18, '', 'Sample service row - a service has no stock', '']),
+  toCsvLine(['Name', 'Type', 'HSN/SAC', 'Unit', 'Purchase Price', 'Selling Price', 'MRP', 'Default Discount', 'GST %', 'Stock', 'Description', 'Barcode']),
+  toCsvLine(['Demo A4 Paper Ream 75 GSM', 'Goods', '4802', 'Nos', 220, 280, 340, '5%', 18, 50, 'Sample goods row - replace with your own', '']),
+  toCsvLine(['Demo Printing service', 'Service', '998912', 'Page', '', 5, '', '', 18, '', 'Sample service row - a service has no stock', '']),
 ].join('\n');
 
 export const CLIENTS_SAMPLE = [

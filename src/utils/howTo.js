@@ -62,6 +62,9 @@ export const HOW_TO = [
   { q: 'How do I add a different shipping address?', k: 'ship to delivery address consignee', go: NEW(), doc: 'invoices#ship-to' },
   { q: 'How do I scan a barcode on an invoice?', k: 'barcode scanner scan qr code', go: NEW(), doc: 'products#barcode-scan' },
   { q: 'How do I show an MRP column?', k: 'mrp maximum retail price column', go: NEW(), doc: 'invoice-options#show-items' },
+  // v1.10.87 (#230, #237, #219)
+  { q: 'How do I print the time on an invoice?', k: 'time date and time clock hour made created samay', go: NEW(), doc: 'invoice-options#show-meta' },
+  { q: 'How do I keep my Customize choices for new invoices?', k: 'remember default columns options reset next invoice keep', go: NEW(), doc: 'invoice-options#use-for-new' },
   { q: 'How do I bill in dollars or another currency?', k: 'export foreign usd dollar euro currency abroad', go: NEW(), doc: 'invoices#currency' },
   { q: 'How do I apply reverse charge?', k: 'rcm reverse charge', go: NEW(), doc: 'invoices#reverse-charge' },
   { q: 'How do I add TDS or TCS on an invoice?', k: 'tds tcs tax deducted collected at source', go: NEW(), doc: 'invoices#tds-tcs' },
@@ -83,6 +86,7 @@ export const HOW_TO = [
   { q: 'How do I add a client?', k: 'customer party buyer naya grahak', go: { view: 'clients' }, doc: 'clients#client-form' },
   { q: 'How do I add a product?', k: 'item product service maal saman', go: { view: 'inventory' }, doc: 'products#add-product' },
   { q: 'How do I add MRP to a product?', k: 'mrp maximum retail price product', go: { view: 'inventory' }, doc: 'products#add-product' },
+  { q: 'How do I give a product a default discount?', k: 'discount product default fixed percent chhoot', go: { view: 'inventory' }, doc: 'products#default-discount' },
   { q: 'How do I sell in boxes (Box = 12 Pcs)?', k: 'unit units box pcs carton dozen alternate second unit', go: { view: 'inventory' }, doc: 'products#alternate-units' },
   { q: 'How do I use categories and brands?', k: 'category categories brand group', go: { view: 'inventory' }, doc: 'products#categories' },
   { q: 'How do I set different prices for wholesale and retail?', k: 'price levels wholesale dealer retail rate list daam keemat', go: S('section-modules', 'Price levels'), doc: 'settings#price-levels' },

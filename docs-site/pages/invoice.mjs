@@ -714,10 +714,18 @@ export default [
   body: `
 <section id="remembered">
 <h2>Your choices become the default</h2>
-<p>Open the panel with ${ui('Customize invoice')} in the Document type card of the invoice screen, under the type. Whatever you change here is used for this invoice <strong>and remembered for your next new invoice</strong>, including the title, reverse charge, TDS and TCS. If a setting was only meant for one invoice, change it back afterwards.</p>
-<p>A saved invoice keeps the options it was saved with.</p>
+<p>Open the panel with ${ui('Customize invoice')} in the Document type card of the invoice screen, under the type. On a <b>new invoice</b>, whatever you change here is used for this invoice <strong>and remembered for your next new invoice</strong>, including the title, reverse charge, TDS and TCS. If a setting was only meant for one invoice, change it back afterwards.</p>
+<p>A saved invoice keeps the options it was saved with. Changes made while <b>editing a saved invoice</b> are for that invoice only; to make them the defaults too, use ${ui('Use these for new invoices')} (<a href="#use-for-new">below</a>).</p>
+<p>Some choices also follow the client: a client's paper size and currency come back on their next invoice. <b>New invoice starts with</b> in Settings sets the type, due date, GST % and goods or services.</p>
 <p>These are per-invoice settings. The app-wide look, such as fonts, watermarks, copies and translated labels, is in <a href="print-settings.html">Print and PDF settings</a>.</p>
 <figure><img src="assets/img/app-customize.png" alt="The Customize panel opens inside the Document type card." loading="lazy"><figcaption>The Customize panel opens inside the Document type card.</figcaption></figure>
+</section>
+
+<section id="use-for-new">
+<h3>Use these for new invoices</h3>
+<p>At the bottom of the Customize panel, ${ui('Use these for new invoices')} saves this invoice's look as the start of every new invoice: the columns, what prints (header, client, invoice meta, footer), the date and time line, PDF style, accent colour, paper size and thermal settings. You see "Saved: new invoices start with these options".</p>
+<p>It does not save what belongs to this invoice: the client, items, number, title, currency, bank account, recurring, LUT, and the switches that change the money (Charge GST, round-off, TDS, TCS, reverse charge). The round-off default is in <a href="print-settings.html#round-off">Print &amp; PDF</a>.</p>
+<p>Use it after changing a saved invoice, or on another device, so the next new invoice looks the same.</p>
 </section>
 
 <section id="title-currency">
@@ -804,7 +812,7 @@ export default [
   <tr><th>Group</th><th>Options</th><th>Off to start</th></tr>
   <tr><td><a href="#show-header">Header &amp; branding</a></td><td>Logo, Business name, Business address, Business phone, Business email, Business state, Tax ID (GSTIN/VAT/etc.)</td><td></td></tr>
   <tr><td><a href="#show-client">Client / Bill-to</a></td><td>Client address, Client phone, Client email, Place of Supply</td><td></td></tr>
-  <tr><td><a href="#show-meta">Invoice meta</a></td><td>Invoice number, Invoice date, Due date</td><td></td></tr>
+  <tr><td><a href="#show-meta">Invoice meta</a></td><td>Invoice number, Invoice date, Due date, Date &amp; time it was made</td><td>Date &amp; time is off to start.</td></tr>
   <tr><td><a href="#show-items">Items table</a></td><td>HSN/SAC column, Qty column, Unit suffix (next to Qty), MRP column, Rate column, Discount column, Tax % columns, GST Cess % column</td><td>MRP, GST Cess</td></tr>
   <tr><td><a href="#show-totals">Totals</a></td><td>Subtotal row, Amount in words, Round-off line, HSN/SAC tax summary table, Tax amount in words</td><td>The HSN summary and tax in words are on only in Tally style. Round-off follows <a href="print-settings.html#round-off">Print &amp; PDF</a> (on for new installs).</td></tr>
   <tr><td><a href="invoices.html#reverse-charge">Compliance flags (India)</a></td><td>Reverse Charge applies (Section 9(3)/9(4)) — recipient pays GST</td><td>Reverse Charge</td></tr>
@@ -839,6 +847,7 @@ export default [
 <section id="show-meta">
 <h3>Invoice meta</h3>
 <p><b>Invoice number</b>, <b>Invoice date</b> and <b>Due date</b> on the invoice's side of the header. All on to start. A GST tax invoice must show its number and date, so keep those on. The due date only prints when one is set.</p>
+<p id="date-time"><b>Date &amp; time it was made</b> is off to start. Turned on, a line such as <i>Date &amp; time: 28 Nov 2026, 3:12 pm</i> prints under the date, in every style and on thermal receipts. It is the time the invoice was first saved; before that, the time now. Editing or printing it again later never changes it. Invoices saved before version 1.10.87 have no saved time, so the line is left out on them. The date part follows the date format in <a href="print-settings.html">Print &amp; PDF</a>.</p>
 </section>
 
 <section id="show-items">

@@ -6,7 +6,9 @@
 import {
   DEFAULT_LEVEL_NAMES, priceLevelList, normaliseLevelNames, priceForLevel, cleanLevelPrices,
   levelCsvHeaders, levelCsvCells,
+  productDiscountFields, productDiscountProblem, discountCell, parseDiscountCell, lineDiscountFromProduct,
 } from '../src/utils/priceLevels.js';
+import { bulkRowToProduct } from '../src/utils/products.js';
 import { productsCsvToList, levelNameProblem } from '../src/utils/listCsv.js';
 import { toCsvLine } from '../src/utils.js';
 
@@ -72,6 +74,27 @@ for (const bad of ['Selling', 'Sale', 'Purchase', 'MRP', 'Rate', 'cost', 'Level 
 }
 ok(/both called "Retail"/.test(levelNameProblem(['Retail', 'retail', ''])), 'two levels with the same name are refused', '');
 ok(levelNameProblem(DEFAULT_LEVEL_NAMES) === '' && levelNameProblem(['Shop', '', 'Distributor']) === '', 'ordinary names are fine', '');
+
+// 6. v1.10.87 (#219) - a product's default discount.
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+ok(same(productDiscountFields('10', 'percent'), { defaultDiscount: 10, defaultDiscountType: 'percent' }), 'form: 10 % is saved', productDiscountFields('10', 'percent'));
+ok(same(productDiscountFields('', 'percent'), {}) && same(productDiscountFields('0', 'fixed'), {}), 'form: blank or 0 saves no discount', productDiscountFields('', 'percent'));
+ok(productDiscountProblem('120', 'percent') !== '' && productDiscountProblem('-1', 'fixed') !== '' && productDiscountProblem('120', 'fixed') === '', 'over 100 % and minus amounts are refused', '');
+ok(discountCell({ defaultDiscount: 10, defaultDiscountType: 'percent' }) === '10%' && discountCell({ defaultDiscount: 50, defaultDiscountType: 'fixed' }) === 50 && discountCell({}) === '', 'cell: 10% / 50 / blank', '');
+ok(same(parseDiscountCell('12.5 %'), { defaultDiscount: 12.5, defaultDiscountType: 'percent' }) && same(parseDiscountCell('₹ 1,000'), { defaultDiscount: 1000, defaultDiscountType: 'fixed' }), 'cell read back: percent and amount', parseDiscountCell('12.5 %'));
+ok(!!parseDiscountCell('abc').error && !!parseDiscountCell('150%').error, 'a bad cell is an error', parseDiscountCell('abc'));
+const discounted = { id: 'p1', name: 'DiceCodes Dice', defaultDiscount: 10, defaultDiscountType: 'percent' };
+ok(same(lineDiscountFromProduct({ discount: 0 }, discounted), { discount: 10, discountType: 'percent' }), 'invoice line: the product discount fills an empty discount', lineDiscountFromProduct({ discount: 0 }, discounted));
+ok(same(lineDiscountFromProduct({ discount: 5, discountType: 'fixed' }, discounted), {}), 'invoice line: a typed discount is kept', '');
+ok(same(lineDiscountFromProduct({ discount: '' }, { name: 'Plain' }), {}), 'invoice line: no product discount, nothing changes', '');
+const dcsv = productsCsvToList('Name,Selling Price,Default Discount,GST %\nDiceCodes Dice,100,5%,18\nDiceCodes Box,50,20,18\nDiceCodes Bad,50,lots,18\n', [], []);
+ok(dcsv.products[0].defaultDiscount === 5 && dcsv.products[0].defaultDiscountType === 'percent' && dcsv.products[1].defaultDiscountType === 'fixed' && dcsv.errors.length === 1, 'CSV: Default Discount column is read, a bad one is named', dcsv);
+const dfill = productsCsvToList('Name,Default Discount\nDiceCodes Dice,7%\n', [{ id: 'x', name: 'DiceCodes Dice', sellingPrice: 100 }], []);
+ok(dfill.updates[0]?.defaultDiscount === 7 && dfill.updates[0]?.defaultDiscountType === 'percent', 'CSV: a saved product without one gets it (with its type)', dfill);
+const bulk = bulkRowToProduct({ ...discounted, sellingPrice: 100, taxPercent: 18 }, { defaultDiscount: '25' });
+ok(bulk.product.defaultDiscount === 25 && bulk.product.defaultDiscountType === 'fixed', 'Bulk edit: "25" is an amount', bulk);
+ok(bulkRowToProduct({ ...discounted, sellingPrice: 100 }, { defaultDiscount: '' }).product.defaultDiscount === undefined, 'Bulk edit: blank removes it', '');
+ok(!!bulkRowToProduct({ ...discounted, sellingPrice: 100 }, { defaultDiscount: 'x' }).error, 'Bulk edit: a bad cell is refused', '');
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

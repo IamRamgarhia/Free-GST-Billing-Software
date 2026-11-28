@@ -1,5 +1,5 @@
 // v1.10.77 (#85) - edit many products at once: the list becomes a grid of
-// inputs (name, HSN/SAC, purchase price, selling price, GST %, unit, stock),
+// inputs (name, HSN/SAC, purchase price, selling price, default discount, GST %, unit, stock),
 // and one Save writes only the rows that changed. Same rules as the single
 // product form (a name is required; GST % 0-100; selling price is mirrored to
 // `rate` for older readers).
@@ -8,6 +8,7 @@ import { Save, X } from 'lucide-react';
 import { getAllProducts, saveProduct } from '../store';
 import { toast } from './Toast';
 import { bulkRowToProduct } from '../utils/products';
+import { discountCell } from '../utils/priceLevels';
 import { isServiceProduct } from '../utils';
 import HelpButton from './HelpButton';
 
@@ -16,6 +17,7 @@ const FIELDS = [
   ['hsn', 'HSN/SAC', 'text', 90],
   ['purchasePrice', 'Purchase price', 'number', 100],
   ['sellingPrice', 'Selling price', 'number', 100],
+  ['defaultDiscount', 'Default discount', 'text', 80], // v1.10.87 (#219) - "10%" or an amount
   ['taxPercent', 'GST %', 'number', 70],
   ['unit', 'Unit', 'unit', 90],
   ['stock', 'Stock', 'number', 80],
@@ -23,6 +25,7 @@ const FIELDS = [
 
 const valueOf = (p, k) => {
   if (k === 'sellingPrice') return p.sellingPrice ?? p.rate ?? '';
+  if (k === 'defaultDiscount') return discountCell(p);
   return p[k] ?? '';
 };
 
@@ -72,7 +75,7 @@ export default function ProductBulkEdit({ products, units, onDone }) {
         </span>
       </div>
       <div className="table-scroll">
-        <table className="data-table bulk-edit-table" style={{ minWidth: 820 }}>
+        <table className="data-table bulk-edit-table" style={{ minWidth: 900 }}>
           <thead><tr>{FIELDS.map(([k, label]) => <th key={k}>{label}</th>)}</tr></thead>
           <tbody>
             {products.map((p) => (
@@ -90,6 +93,7 @@ export default function ProductBulkEdit({ products, units, onDone }) {
                         </select>
                       ) : (
                         <input className="form-input" style={{ width: w, padding: '0.3rem 0.45rem' }} type={type} step="any" value={v}
+                          placeholder={k === 'defaultDiscount' ? 'None' : undefined}
                           aria-label={`${label} of ${p.name}`} onChange={(e) => setCell(p, k, e.target.value)} />
                       )}
                     </td>

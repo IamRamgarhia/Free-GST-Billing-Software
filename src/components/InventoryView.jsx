@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Package, Search, Plus, Edit3, Trash2, X, Save, Upload, FileUp, Table2, Factory, Barcode, SlidersHorizontal, ClipboardList } from 'lucide-react';
 import { getAllProducts, saveProduct, deleteProduct, getProfile, getStockAlertSettings, getEnabledModules, activePriceLevels } from '../store';
-import { cleanLevelPrices, levelCsvHeaders, levelCsvCells } from '../utils/priceLevels';
+import { cleanLevelPrices, levelCsvHeaders, levelCsvCells, productDiscountFields, productDiscountProblem, discountCell } from '../utils/priceLevels';
 import { PriceLevelPrices } from './PriceLevelFields';
 import { getAllUnits, getCountryConfig, formatCurrency, isModuleEnabled, isServiceProduct, trackedStock, filterUnitsByMode, getDefaultUnitForMode } from '../utils';
 import { productsCsvToList, PRODUCTS_SAMPLE } from '../utils/listCsv';
@@ -45,6 +45,7 @@ const emptyForm = {
   // kind: v1.10.83 (#121) - 'goods' or 'service' (a service has no stock).
   kind: 'goods', name: '', hsn: '', purchasePrice: '', sellingPrice: '', taxPercent: '', gstTreatment: '', unit: 'Pcs', stock: '', description: '',
   mrp: '', // v1.10.86 - (#189, #192) optional printed price (information only)
+  defaultDiscount: '', defaultDiscountType: 'percent', // v1.10.87 (#219) - optional, filled on invoice lines
   madeHere: false, bom: [],
   barcode: '', // v1.10.85 (#137) - optional, one per product
   levelPrices: {}, // v1.10.85 - price per level, { '1': 90 } (Price levels on)
@@ -142,6 +143,8 @@ export default function InventoryView({ onOpenPurchases }) {
       purchasePrice: product.purchasePrice ?? '',
       sellingPrice: product.sellingPrice ?? product.rate ?? '',
       mrp: product.mrp ?? '',
+      defaultDiscount: product.defaultDiscount ?? '',
+      defaultDiscountType: product.defaultDiscountType || 'percent',
       taxPercent: product.taxPercent || '',
       gstTreatment: product.gstTreatment || '',
       unit: product.unit || 'Nos',
@@ -199,6 +202,8 @@ export default function InventoryView({ onOpenPurchases }) {
     if (catProblem) { toast(catProblem, 'warning'); return; }
     const altProblem = form.kind === 'service' ? '' : altUnitProblem(form);
     if (altProblem) { toast(altProblem, 'warning'); return; }
+    const discProblem = productDiscountProblem(form.defaultDiscount, form.defaultDiscountType);
+    if (discProblem) { toast(discProblem, 'warning'); return; }
     const alt = form.kind !== 'service' && String(form.altUnit || '').trim();
     try {
       // v1.10.29 — Persist both prices. `rate` mirrors sellingPrice so any
@@ -218,6 +223,8 @@ export default function InventoryView({ onOpenPurchases }) {
         rate: sellingPrice, // mirror for legacy readers
         // v1.10.86 - (#189) blank MRP: the field goes (undefined is not saved).
         mrp: Number(form.mrp) > 0 ? Number(form.mrp) : undefined,
+        // v1.10.87 (#219) - blank or 0: no default discount (the fields go).
+        ...productDiscountFields(form.defaultDiscount, form.defaultDiscountType),
         taxPercent: form.taxPercent ? parseFloat(form.taxPercent) : 0,
         gstTreatment: form.gstTreatment || '',
         unit: form.unit,
@@ -327,7 +334,7 @@ export default function InventoryView({ onOpenPurchases }) {
       {showUpdates && <ProductUpdateImport onClose={() => setShowUpdates(false)} onDone={(result) => { setShowUpdates(false); loadProducts(); toast(`${result.updated} products updated`, 'success'); }} />}
       {showImport && (
         <CsvListImport what="products" sample={PRODUCTS_SAMPLE} sampleName="Products-sample.csv" doc="products#import"
-          intro={`One product or service per row: Name (required), Type (Goods or Service), HSN/SAC, Unit, Purchase Price, Selling Price, MRP (optional), GST %, Stock (leave Stock blank for a service) and Barcode (optional).${levels.length ? ` With price levels: ${levelCsvHeaders(levels).join(', ')}.` : ''} For a product already saved, details that are empty on it are filled in from the file; nothing already filled is changed.`}
+          intro={`One product or service per row: Name (required), Type (Goods or Service), HSN/SAC, Unit, Purchase Price, Selling Price, MRP (optional), Default Discount (optional: 10% or an amount), GST %, Stock (leave Stock blank for a service) and Barcode (optional).${levels.length ? ` With price levels: ${levelCsvHeaders(levels).join(', ')}.` : ''} For a product already saved, details that are empty on it are filled in from the file; nothing already filled is changed.`}
           parse={(rows) => { const r = productsCsvToList(rows, products, levels, { barcodes: barcodesOn }); return { list: r.products, updates: r.updates, skipped: r.skipped, errors: r.errors }; }}
           save={saveProduct} onClose={() => setShowImport(false)} onDone={() => { setShowImport(false); loadProducts(); }} />
       )}
@@ -403,6 +410,21 @@ export default function InventoryView({ onOpenPurchases }) {
                   onChange={e => updateField('mrp', e.target.value)}
                   placeholder="0.00" min="0" step="any"
                   title="Maximum retail price printed on the pack. Comes onto the invoice line; it never changes the rate or GST." />
+              </div>
+              {/* v1.10.87 (#219) - filled in as the line's discount when this product is picked on an invoice. */}
+              <div className="form-group">
+                <label className="form-label" htmlFor="product-default-discount">Default discount (optional) <HelpButton title="Default discount" doc="products#default-discount" size={14} /></label>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  <input id="product-default-discount" type="number" className="form-input" value={form.defaultDiscount}
+                    onChange={e => updateField('defaultDiscount', e.target.value)}
+                    placeholder="None" min="0" step="any" style={{ flex: 1, minWidth: 0 }}
+                    title="Put on the invoice line when this product is picked. You can still change it on the line." />
+                  <select className="form-input" value={form.defaultDiscountType} aria-label="Default discount in % or amount"
+                    onChange={e => updateField('defaultDiscountType', e.target.value)} style={{ width: 58 }}>
+                    <option value="percent">%</option>
+                    <option value="fixed">{getCountryConfig(profileCountry).currencySymbol || profileCurrency}</option>
+                  </select>
+                </div>
               </div>
               <div className="form-group">
                 <label className="form-label">GST %</label>
@@ -485,8 +507,8 @@ export default function InventoryView({ onOpenPurchases }) {
           <h3>Products & Services <HelpButton title="The product list" doc="products#product-list" size={16} /></h3>
           {!bulkEdit && (
             <TableExport title="Products" filename="Products"
-              headers={['Name', 'Type', 'HSN/SAC', 'Purchase price', 'Selling price', 'MRP', 'GST %', 'Unit', 'Stock', ...barcodeCols(barcodesOn), 'Category', 'Brand', ...levelCsvHeaders(levels)]}
-              rows={filtered.map((p) => [p.name, isServiceProduct(p) ? 'Service' : 'Goods', p.hsn || '', Number(p.purchasePrice) || 0, Number(p.sellingPrice ?? p.rate) || 0, Number(p.mrp) > 0 ? Number(p.mrp) : '', Number(p.taxPercent) || 0, p.unit || 'Nos', trackedStock(p) ?? '', ...(barcodesOn ? [p.barcode || ''] : []), p.category || '', p.brand || '', ...levelCsvCells(p, levels)])} />
+              headers={['Name', 'Type', 'HSN/SAC', 'Purchase price', 'Selling price', 'MRP', 'Default Discount', 'GST %', 'Unit', 'Stock', ...barcodeCols(barcodesOn), 'Category', 'Brand', ...levelCsvHeaders(levels)]}
+              rows={filtered.map((p) => [p.name, isServiceProduct(p) ? 'Service' : 'Goods', p.hsn || '', Number(p.purchasePrice) || 0, Number(p.sellingPrice ?? p.rate) || 0, Number(p.mrp) > 0 ? Number(p.mrp) : '', discountCell(p), Number(p.taxPercent) || 0, p.unit || 'Nos', trackedStock(p) ?? '', ...(barcodesOn ? [p.barcode || ''] : []), p.category || '', p.brand || '', ...levelCsvCells(p, levels)])} />
           )}
         </div>
         {bulkEdit && filtered.length > 0 ? (
