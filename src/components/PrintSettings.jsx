@@ -1307,7 +1307,9 @@ function InvoiceDesign({ settings, set, replace, activeBiz }) {
       <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 0.75rem' }}>
         How your invoices and receipts look. The preview on the right shows each change.
       </p>
-      {newInv.pdfStyle && (
+      {/* Only when it really differs from the layout chosen here: most people
+          never saved one, and Classic on both sides is no conflict. */}
+      {newInv.pdfStyle && (newInv.pdfStyle !== (settings.pdfTemplate || 'classic') || newInv.accentColor) && (
         <div style={{ padding: '0.55rem 0.8rem', background: 'var(--warn-bg)', border: '1px solid var(--warn-border)', color: 'var(--warn-text)', borderRadius: 8, fontSize: '0.8rem', marginBottom: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           <span style={{ flex: '1 1 260px' }}>
             New invoices use the design you saved from the invoice screen (<strong>{layoutName(newInv.pdfStyle)}</strong>{newInv.accentColor ? ' and its colour' : ''}), not the one chosen here.
