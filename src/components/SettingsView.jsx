@@ -10,7 +10,7 @@ import { normaliseLutArn, isLikelyLutArn, lutFyOptions, fyOf } from '../utils/lu
 // `new Image()` inside handleImageUpload was trying to construct a
 // React icon. Aliased to `ImageIcon` so `new Image()` resolves to
 // the browser primitive again.
-import { Save, Upload, Download, Plus, Trash2, Edit3, Image as ImageIcon, PenTool, Cloud, CloudOff, Building2, Hash, Save as SaveIcon, Lock } from 'lucide-react';
+import { Save, Upload, Download, Plus, Trash2, Edit3, Image as ImageIcon, PenTool, Cloud, CloudOff, Building2, Lock, Search } from 'lucide-react';
 import { initGoogleDrive, isConnected, disconnect } from '../services/googleDrive';
 import { toast } from './Toast';
 import { confirmAction, promptAction } from './ConfirmModal';
@@ -29,50 +29,32 @@ import InvoiceNumberSettings from './InvoiceNumberSettings';
 import InvoiceStartSettings from './InvoiceStartSettings';
 import SignatureImages, { SIGN_LAYOUTS } from './SignatureImages';
 import { PURPOSE_CODE_OPTIONS } from '../utils/purposeCodes';
-import { getBackupsList, restoreBackup, triggerBackup, deleteBackup, getTrashedBills, restoreBillFromTrash, purgeTrashedBill, getBackupFolder, setBackupFolder } from '../store';
+import DailyBackups from './DailyBackups';
 import { AppAndUpdates, BackupFiles, useAppStatus } from './AppSettings';
 import { QUICK_TERMS } from '../utils/termsDefaults';
 import ComboInput from './ComboInput';
+import { TaxRatesSetting, RoundOffSetting } from './InvoiceDefaults';
+import { SETTINGS_TABS, ALL_SECTIONS, tabOf, tabName, sectionsOf, searchSettings } from '../utils/settingsIndex';
+import { spotlight } from '../utils/spotlight';
 
-// v1.10.36 — Section order for the jump-nav pill bar. Keeping this at
-// module scope so the scroll-spy effect below can reference it without
-// re-computing on every render.
-// v1.10.83 - "Business type comes first": it decides which features show.
-// v1.10.84 (maintainer, 7 Nov: "so many options which can be merged in
-// tabs") - 14 tabs became 6; each shows its sections one under the other.
-// The names keep the words the guide and the app already use ("Settings ->
-// Features", "Settings -> Data & Backups"). Old section ids (Ctrl+K search,
-// the app window's "Check for updates", saved tabs) open their tab and scroll
-// to the section.
-const SETTINGS_TABS = [
-  ['tab-company',  'Company',            ['section-biztype', 'section-company', 'section-profiles', 'section-terms', 'section-newinvoice']],
-  ['tab-print',    'Print & PDF',        ['section-print', 'section-region']],
-  ['tab-features', 'Features',           ['section-modules', 'section-costcentres', 'section-stock']],
-  ['tab-privacy',  'Privacy & Security', ['section-lock', 'section-phone', 'section-privacy']],
-  // v1.10.86 - with the Control Panel's backup ZIP buttons (section-backupzip).
-  ['tab-data',     'Data & Backups',     ['section-backups', 'section-backupzip', 'section-books', 'section-cloud', 'section-data']],
-  // v1.10.86 - App colour, Text size and Compact lists.
-  ['tab-look',     'Appearance',         ['section-appearance']],
-  // v1.10.86 - "App & updates": the Control Panel moved in (AppSettings.jsx).
-  ['tab-updates',  'App & updates',      ['section-updates', 'section-app']],
-];
-const ALL_SECTIONS = SETTINGS_TABS.flatMap(([, , sections]) => sections);
-// A tab id or a section id -> its tab (the first tab for anything unknown).
-const tabOf = (id) => (SETTINGS_TABS.find(([tab, , sections]) => tab === id || sections.includes(id)) || SETTINGS_TABS[0])[0];
-const sectionsOf = (tab) => (SETTINGS_TABS.find(([t]) => t === tab) || SETTINGS_TABS[0])[2];
+// v1.10.36 - the tab bar. v1.10.88 - the tabs and their sections are in
+// utils/settingsIndex.js, with the list the Settings search and Ctrl+K use.
+// Old section ids (Ctrl+K search, the app window's "Check for updates", saved
+// tabs) open their tab and scroll to the section.
 // v1.10.83 - the ? button opens the guide for the tab that is open.
 // Each card inside a tab has its own ? next to its title too. The docs build
 // (docs-site/build.mjs) checks that every one of these exists.
 const SETTINGS_TAB_DOCS = {
   'section-biztype': 'settings#business-type',
   'section-company': 'settings#company-details', 'section-profiles': 'settings#business-profiles',
+  'section-invnumber': 'settings#invoice-numbers', 'section-taxrates': 'settings#tax-rates', 'section-roundoff': 'settings#round-off',
   'section-terms': 'settings#terms', 'section-newinvoice': 'settings#new-invoice', 'section-print': 'print-settings', 'section-modules': 'settings#features',
   'section-stock': 'settings#stock', 'section-region': 'settings#region', 'section-lock': 'settings#lock', 'section-phone': 'phone', 'section-privacy': 'security#offline-mode',
   'section-backups': 'backup#automatic-backups', 'section-books': 'backup#close-books', 'section-cloud': 'settings#google-drive', 'section-data': 'backup#export-import',
   'section-updates': 'settings#updates', 'section-app': 'settings#restart', 'section-backupzip': 'backup#backup-zip', 'section-appearance': 'settings#appearance',
 };
 
-export default function SettingsView({ onSaved }) {
+export default function SettingsView({ onSaved, onOpenTrash }) {
   const [profile, setProfile] = useState({
     businessName: '', address: '', state: '', gstin: '', pan: '',
     email: '', phone: '', bankName: '', accountNumber: '', ifsc: '',
@@ -98,6 +80,20 @@ export default function SettingsView({ onSaved }) {
     setActiveSectionState(tab);
     try { sessionStorage.setItem(TAB_KEY, tab); } catch { /* storage blocked */ }
     scrollToSection(id);
+  };
+  // v1.10.88 - the search box at the top: a word -> the cards and settings
+  // that match (utils/settingsIndex.js, the same list as Ctrl+K); a click
+  // opens the tab, scrolls to the card and outlines it (or the box in it).
+  const [findText, setFindText] = useState('');
+  const found = searchSettings(findText);
+  const jumpTo = (item) => {
+    setFindText('');
+    setActiveSection(item.id);
+    if (item.find) spotlight({ text: item.find, fallbackId: item.id });
+    else {
+      setTimeout(() => document.getElementById(item.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+      spotlight({ id: item.id });
+    }
   };
   // Opened at a section from elsewhere (App's openSettingsAt): first open
   // through sessionStorage, already open through this event.
@@ -388,7 +384,7 @@ export default function SettingsView({ onSaved }) {
       const reader = new FileReader();
       reader.onload = (ev) => {
         setProfile(prev => ({ ...prev, [field]: ev.target.result }));
-        toast(`${({ logo: 'Logo', signature: 'Signature', stamp: 'Stamp' })[field] || 'Image'} uploaded — click Save Profile to keep it.`, 'success', 4000);
+        toast(`${({ logo: 'Logo', signature: 'Signature', stamp: 'Stamp' })[field] || 'Image'} uploaded. Click Save business details to keep it.`, 'success', 4000);
       };
       reader.onerror = () => toast('Could not read the SVG file.', 'error');
       reader.readAsDataURL(file);
@@ -427,7 +423,7 @@ export default function SettingsView({ onSaved }) {
       const preservesAlpha = /png|webp|svg/i.test(file.type) && field !== 'logo';
       const dataUrl = canvas.toDataURL(preservesAlpha ? 'image/png' : 'image/jpeg', 0.92);
       setProfile(prev => ({ ...prev, [field]: dataUrl }));
-      toast(`${({ logo: 'Logo', signature: 'Signature', stamp: 'Stamp' })[field] || 'Image'} uploaded — click Save Profile to keep it.`, 'success', 4000);
+      toast(`${({ logo: 'Logo', signature: 'Signature', stamp: 'Stamp' })[field] || 'Image'} uploaded. Click Save business details to keep it.`, 'success', 4000);
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -496,8 +492,8 @@ export default function SettingsView({ onSaved }) {
       // v1.10.55 (#43) — mark this state as the persisted baseline so the
       // unsaved-changes bar disappears.
       markProfileSaved(profile);
-      toast('Profile saved!', 'success');
-    } catch { toast('Failed to save profile', 'error'); }
+      toast('Business details saved!', 'success');
+    } catch { toast('Could not save the business details', 'error'); }
     finally { setSaving(false); }
   };
 
@@ -530,8 +526,8 @@ export default function SettingsView({ onSaved }) {
 
   // Export / Import (granular)
   const ALL_BACKUP_PARTS = [
-    { id: 'profile',        label: 'Active business profile',  hint: 'Name, address, GSTIN, bank, logo, signature' },
-    { id: 'profiles',       label: 'All business profiles',    hint: 'Multi-business switcher entries' },
+    { id: 'profile',        label: 'Business details',         hint: 'This business: name, address, GSTIN, bank, logo, signature' },
+    { id: 'profiles',       label: 'All your businesses',      hint: 'Every business in Your businesses' },
     { id: 'bills',          label: 'Invoices / bills',         hint: 'Tax invoices, proforma, credit notes, etc.' },
     { id: 'clients',        label: 'Clients',                  hint: 'Saved client directory' },
     { id: 'products',       label: 'Products / Inventory',     hint: 'Product catalog with HSN, rate, stock' },
@@ -622,8 +618,8 @@ export default function SettingsView({ onSaved }) {
       // v1.10.74 - list every restored category, not just five of them
       const parts = [];
       if (result.billCount) parts.push(`${result.billCount} invoice(s)`);
-      if (result.hasProfile) parts.push('profile');
-      if (result.profileCount) parts.push(`${result.profileCount} business profile(s)`);
+      if (result.hasProfile) parts.push('business details');
+      if (result.profileCount) parts.push(`${result.profileCount} business(es)`);
       if (result.templateCount) parts.push(`${result.templateCount} template(s)`);
       if (result.clientCount) parts.push(`${result.clientCount} client(s)`);
       if (result.productCount) parts.push(`${result.productCount} product(s)`);
@@ -685,7 +681,7 @@ export default function SettingsView({ onSaved }) {
     // Update the saved profile of this same business, or create a new one
     const existing = sameSavedBusiness();
     await saveBusinessProfile({ ...profile, id: existing?.id || undefined });
-    toast(existing ? 'Profile updated!' : 'Profile saved!', 'success');
+    toast(existing ? 'Updated in Your businesses' : 'Saved in Your businesses', 'success');
     loadBusinessProfiles();
   };
 
@@ -714,31 +710,31 @@ export default function SettingsView({ onSaved }) {
   const profilesChanged = () => { loadBusinessProfiles(); window.dispatchEvent(new Event('fgsb:profiles-changed')); };
   const handleHideProfile = async (bp) => {
     if (businessProfiles.filter((p) => !p.hidden).length < 2) {
-      toast('Keep at least one company that is not hidden, so the app has one to open.', 'warning');
+      toast('Keep at least one business that is not hidden, so the app has one to open.', 'warning');
       return;
     }
     const pin = (await promptAction({
       title: `Hide ${bp.businessName}`,
-      message: 'It leaves the company list until this PIN is typed (company list -> Open a hidden company). Use a PIN different from the app lock. This hides the company from view; it does not encrypt it.',
+      message: 'It leaves the business list until this PIN is typed (business list -> Open a hidden business). Use a PIN different from the app lock. This hides the business from view; it does not encrypt it.',
       inputType: 'password', placeholder: '6 or 8 digits', confirmLabel: 'Next',
     }))?.trim();
     if (!pin) return;
     if (!/^(\d{6}|\d{8})$/.test(pin)) { toast('The PIN must be 6 or 8 digits.', 'error'); return; }
-    const again = (await promptAction({ title: 'Type the same PIN again', inputType: 'password', placeholder: '6 or 8 digits', confirmLabel: 'Hide company' }))?.trim();
+    const again = (await promptAction({ title: 'Type the same PIN again', inputType: 'password', placeholder: '6 or 8 digits', confirmLabel: 'Hide business' }))?.trim();
     if (again !== pin) { if (again !== undefined) toast('The two PINs were not the same. Nothing changed.', 'error'); return; }
     try {
       const r = await setCompanyHidePin(bp.id, pin);
       keepOpened(r.profile, r.key); // stays in the list in this window until a switch or restart
-      toast(`${bp.businessName} is hidden. Open it with its PIN from the company list.`, 'success');
+      toast(`${bp.businessName} is hidden. Open it with its PIN from the business list.`, 'success');
       profilesChanged();
-    } catch { toast('Could not hide the company.', 'error'); }
+    } catch { toast('Could not hide the business.', 'error'); }
   };
   const handleShowProfile = async (bp) => {
     const currentPin = (await promptAction({ title: `Stop hiding ${bp.businessName}`, message: 'Type its PIN.', inputType: 'password', placeholder: '6 or 8 digits', confirmLabel: 'Stop hiding' }))?.trim();
     if (!currentPin) return;
     try {
       await setCompanyHidePin(bp.id, null, currentPin);
-      toast(`${bp.businessName} is in the company list again.`, 'success');
+      toast(`${bp.businessName} is in the business list again.`, 'success');
       profilesChanged();
     } catch (e) {
       toast(e?.body?.code === 'wait' ? `Too many wrong tries. Wait ${e.body.wait} seconds.` : 'Wrong PIN. Nothing changed.', 'error');
@@ -747,13 +743,13 @@ export default function SettingsView({ onSaved }) {
 
   const handleDeleteProfile = async (id) => {
     if (await confirmAction({
-      title: 'Delete this saved business profile?',
-      message: 'Invoices already saved under this profile stay untouched. Only removes the profile from your saved list.',
-      confirmLabel: 'Delete profile',
+      title: 'Delete this saved business?',
+      message: 'Invoices already saved for this business stay untouched. This only removes it from Your businesses.',
+      confirmLabel: 'Delete business',
       tone: 'danger',
     })) {
       await deleteBusinessProfile(id);
-      toast('Profile deleted', 'success');
+      toast('Removed from Your businesses', 'success');
       loadBusinessProfiles();
     }
   };
@@ -773,7 +769,7 @@ export default function SettingsView({ onSaved }) {
         loadedProfileId.current = null; // the form is about to be a new company
         await loadBusinessProfiles();
       } catch {
-        toast('Could not save the current company, so nothing was cleared. Try Save Profile first.', 'error');
+        toast('Could not save the current business, so nothing was cleared. Try Save business details first.', 'error');
         return;
       }
     }
@@ -788,7 +784,7 @@ export default function SettingsView({ onSaved }) {
     setProfile(blank);
     markProfileSaved(blank);
     setTaxIdWarning('');
-    toast(current ? `${current} is safe under the Profiles tab - fill in the new company and press Save Profile` : 'Fill in the new company, then press Save Profile', 'info', 6000);
+    toast(current ? `${current} is safe in Your businesses. Fill in the new business, then click Save business details` : 'Fill in the new business, then click Save business details', 'info', 6000);
     setActiveSection('section-company');
     setTimeout(() => companyFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
@@ -799,7 +795,7 @@ export default function SettingsView({ onSaved }) {
   // for a Save. v1.10.83 - Business type and Features joined them (asked for:
   // "just checkbox and save button to apply").
   const unsaved = [
-    profileDirty && 'Company Details',
+    profileDirty && 'Business details',
     invNumDirty && 'Invoice Number Format',
     stockSaved !== null && JSON.stringify(stockAlerts) !== stockSaved && 'Low-stock alerts',
     !!editingTemplate && 'Terms template',
@@ -807,7 +803,7 @@ export default function SettingsView({ onSaved }) {
   ].filter(Boolean);
   const saveAll = async () => {
     if (!unsaved.length) { toast('Everything is already saved', 'info'); return; }
-    // The Company form goes through its own submit, so its checks still run.
+    // The Business details form goes through its own submit, so its checks still run.
     if (profileDirty) companyFormRef.current?.requestSubmit();
     const jobs = [];
     if (unsaved.includes('Invoice Number Format')) jobs.push(invNumRef.current?.save());
@@ -842,7 +838,7 @@ export default function SettingsView({ onSaved }) {
       <PageHeader
         title="Settings"
         help={{ title: 'Settings', doc: SETTINGS_TAB_DOCS[sectionsOf(activeSection)[0]] || 'settings' }}
-        subtitle="Business profile, branding, integrations & data"
+        subtitle="Your business, invoices, printing, backups and the app"
       />
 
       {/* v1.10.75 - the section buttons, pinned at the top. They wrap onto a
@@ -866,13 +862,34 @@ export default function SettingsView({ onSaved }) {
         <style>{ALL_SECTIONS
           .filter((id) => !sectionsOf(activeSection).includes(id))
           .map((id) => `#${id}`).join(', ') + ' { display: none !important; }'}</style>
+        <div className="settings-search">
+          <Search size={15} aria-hidden="true" className="settings-search-icon" />
+          <input type="search" className="form-input" value={findText} placeholder="Search settings, for example PAN, prefix or backup"
+            aria-label="Search settings" onChange={(e) => setFindText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && found[0]) { e.preventDefault(); jumpTo(found[0]); }
+              if (e.key === 'Escape') setFindText('');
+            }} />
+          {findText.trim() && (
+            <div className="settings-search-results" role="listbox" aria-label="Matching settings">
+              {found.length === 0 && <p className="settings-search-none">Nothing in Settings matches "{findText.trim()}". Try another word, or Ctrl+K to search the whole app.</p>}
+              {found.map((item) => (
+                <button key={`${item.id}-${item.label}`} type="button" role="option" aria-selected="false" className="settings-search-item"
+                  title={`Open ${tabName(item.id)} and show ${item.label}`} onClick={() => jumpTo(item)}>
+                  <span>{item.label}</span>
+                  <span className="settings-search-tab">{tabName(item.id)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <nav className="settings-jumpnav" aria-label="Settings sections" style={{
           display: 'flex', gap: '0.3rem', flexWrap: 'wrap', alignItems: 'center',
         }}>
           {SETTINGS_TABS.map(([id, label]) => {
             const active = activeSection === id;
             return (
-              <a key={id} href={`#${id}`}
+              <a key={id} href={`#${id}`} title={`Show the ${label} settings`}
                 aria-current={active ? 'page' : undefined}
                 onClick={(e) => {
                   e.preventDefault();
@@ -946,6 +963,7 @@ export default function SettingsView({ onSaved }) {
           }}>🔔</div>
           <div>
             <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>Low-stock alerts <HelpButton title="Low-stock alerts" doc="settings#stock" size={16} style={{ marginLeft: 6 }} /></h3>
+            <p className="save-note">Click Save on this card, or Save all changes at the bottom.</p>
             <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: 0 }}>
               Powers the 🔔 sidebar badge and the Dashboard low-stock list. The Inventory page colour-codes products against this threshold too.
             </p>
@@ -1037,10 +1055,44 @@ export default function SettingsView({ onSaved }) {
       {/* ---- Thermal Printer Settings ---- */}
       <div id="section-print" style={{ order: 4 }}><PrintSettings /></div>
 
-      {/* v1.9.5 — Backup Management + Trash Bin */}
-      <div id="section-backups" style={{ order: 8 }}><BackupAndTrashPanel /></div>
-      {/* v1.10.86 - the Control Panel's Backup / Restore / Move / folders, next to the daily backups. */}
-      <BackupFiles status={appStatus} />
+      {/* v1.10.88 - ONE Backups card (was three: Backup Management + Trash Bin,
+           Backup files (ZIP) and Data Management), in three rows: the daily
+           backups, a backup ZIP (AppSettings.jsx), and export / import of the
+           parts you choose. Every button and safety step is as it was. */}
+      <div id="section-backups" className="glass-panel p-6 mb-6" style={{ order: 8 }}>
+        <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>Backups <HelpButton title="Backups" doc="backup#automatic-backups" size={16} style={{ marginLeft: 6 }} /></h3>
+        <p className="save-note">Nothing to save: each button works when you click it. The backup folder has its own Save folder button.</p>
+        <DailyBackups onOpenTrash={onOpenTrash} />
+        {/* v1.10.86 - the Control Panel's Backup / Restore / folders. */}
+        <BackupFiles status={appStatus} />
+        <div id="section-data" className="settings-row">
+          <h4 className="settings-row-title">Choose what to export or import <HelpButton title="Choose what to export or import" doc="backup#export-import" size={16} style={{ marginLeft: 6 }} /></h4>
+          {/* Privacy notice — uses the global .notice .notice-info utility so dark/light look identical to every other info card. */}
+          <div className="notice notice-info" style={{ marginBottom: '1rem' }}>
+            <span className="notice-icon">🔒</span>
+            <div>
+              <strong>Your data is on this computer only.</strong> Nothing is uploaded to
+              us, our servers, or any third party — not invoices, not clients, not
+              settings. Your data leaves this computer only if you send it to{' '}
+              <strong>your own</strong> Google Drive (<em>Save to Drive</em> below, or
+              with each PDF once Drive is set up). See Privacy &amp; internet for
+              everything the app uses the internet for.
+              Files live under <code>data/</code> and <code>Saved Invoices/</code> next to the app.
+            </div>
+          </div>
+
+          <p className="page-subtitle mb-4">
+            Pick the parts to save in one file, or to bring back from one: invoices, clients, products, settings, custom units, or just some of them.
+            The file is plain JSON you can keep on a USB drive, OneDrive, or your own Google Drive.
+          </p>
+          <div className="flex gap-4" style={{ flexWrap: 'wrap' }}>
+            <button title="Choose what to save in a backup file" type="button" className="btn btn-primary" onClick={() => setShowExportModal(true)}><Download size={18} /> Export Backup…</button>
+            <button title="Pick a backup file to restore data from" type="button" className="btn btn-secondary" onClick={() => fileInputRef.current?.click()}><Upload size={18} /> Import Backup…</button>
+            <input ref={fileInputRef} type="file" accept=".json" onChange={handleImportPick} style={{ display: 'none' }} />
+          </div>
+        </div>
+      </div>
+
       {/* v1.10.85 - close the books up to a date; the edit history. */}
       <div id="section-books" className="glass-panel p-6 mb-6" style={{ order: 8 }}><BooksLockSettings /></div>
 
@@ -1053,31 +1105,7 @@ export default function SettingsView({ onSaved }) {
         <div id="section-costcentres" style={{ order: 5 }}><CostCentreSettings profile={activeBusiness} /></div>
       )}
 
-      {/* ---- Region Preference ---- */}
-      <div id="section-region" className="glass-panel p-6 mb-6" style={{ order: 7 }}>
-        <h3 className="section-title" style={{ marginTop: 0 }}>Region Preference <HelpButton title="Region Preference" doc="settings#region" size={16} style={{ marginLeft: 6 }} /></h3>
-        <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: '0.85rem' }}>
-          Choose how the app behaves. You can change this any time without losing data.
-        </p>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          {[
-            { id: 'india', label: '🇮🇳 India only', desc: 'GST flows, INR-first, GSTR-1/3B, E-Way Bill, UPI QR' },
-            { id: 'international', label: '🌍 International', desc: 'VAT/SST/TVA labels, multi-currency, no India-only flows' },
-            { id: 'both', label: '🌐 Both / Auto', desc: 'Show all countries — pick per invoice (default)' },
-          ].map(opt => (
-            <button key={opt.id} type="button"
-              onClick={() => handleRegionChange(opt.id)}
-              className={`type-chip ${regionMode === opt.id ? 'type-chip-active' : ''}`}
-              title={opt.desc}
-              style={{ flex: '1 1 200px', minWidth: '200px', textAlign: 'left', padding: '0.6rem 0.85rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.2rem' }}>
-              <span style={{ fontWeight: 600 }}>{opt.label}</span>
-              <span style={{ fontSize: '0.72rem', color: regionMode === opt.id ? 'inherit' : '#94a3b8', fontWeight: 400 }}>{opt.desc}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* v1.10.77 (#84) - optional PIN lock. Same order as Region, so it sits right after it. */}
+      {/* v1.10.77 (#84) - optional PIN lock. */}
       <div id="section-lock" className="glass-panel p-6 mb-6" style={{ order: 7 }}>
         <AppLockSettings />
       </div>
@@ -1095,7 +1123,8 @@ export default function SettingsView({ onSaved }) {
       {/* ---- Business Profile ---- */}
       <form id="section-company" onSubmit={handleSave} className="glass-panel p-6 mb-6" ref={companyFormRef} style={{ order: 1 }}>
         <fieldset disabled={!profileLoaded} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        <h3 className="section-title">Company Details <HelpButton title="Company Details" doc="settings#company-details" size={16} style={{ marginLeft: 6 }} /></h3>
+        <h3 className="section-title" style={{ marginBottom: '0.25rem' }}>Business details <HelpButton title="Business details" doc="settings#company-details" size={16} style={{ marginLeft: 6 }} /></h3>
+        <p className="save-note">Click Save business details, or Save all changes at the bottom. Region and payment accounts save as you change them.</p>
         {(() => {
           const cc = getCountryConfig(profile.country);
           return (
@@ -1113,6 +1142,17 @@ export default function SettingsView({ onSaved }) {
                   )}
                   {visibleCountries.map(c => <option key={c.code} value={c.name}>{c.name}</option>)}
                 </select>
+              </div>
+              {/* v1.10.88 - Region (was its own card on Print & PDF), next to the
+                  country list it filters. Saves at once, as before. */}
+              <div id="section-region" className="form-group">
+                <label className="form-label" htmlFor="region-mode">Region <HelpButton title="Region" doc="settings#region" size={14} /></label>
+                <select id="region-mode" className="form-input" value={regionMode} onChange={(e) => handleRegionChange(e.target.value)}>
+                  <option value="india">🇮🇳 India only: GST, GSTR-1/3B, E-Way Bill, UPI QR</option>
+                  <option value="international">🌍 International: VAT and other taxes, many currencies</option>
+                  <option value="both">🌐 Both / Auto: all countries, pick per invoice</option>
+                </select>
+                <small className="field-hint" style={{ display: 'block' }}>Which countries and features the app shows. Saves as soon as you pick it; your data does not change.</small>
               </div>
               <div className="form-group full-width">
                 <label className="form-label">Address</label>
@@ -1156,6 +1196,13 @@ export default function SettingsView({ onSaved }) {
                   placeholder={cc.taxIdPlaceholder} maxLength={20} />
                 {taxIdWarning && <small style={{ color: '#d97706', fontSize: '0.7rem', display: 'block', marginTop: '0.2rem' }}>⚠ {taxIdWarning}</small>}
               </div>
+              {/* v1.10.88 - next to the GSTIN (a full GSTIN fills it in); was under Payment Accounts. */}
+              {(profile.country || 'India') === 'India' && (
+                <div className="form-group">
+                  <label className="form-label" htmlFor="business-pan">PAN</label>
+                  <input id="business-pan" type="text" name="pan" className="form-input" value={profile.pan || ''} onChange={handleChange} placeholder="e.g. AAAAA1234A" maxLength={10} />
+                </div>
+              )}
               <div className="form-group">
                 <label className="form-label">Email</label>
                 <input type="email" name="email" className="form-input" value={profile.email} onChange={handleChange} />
@@ -1252,8 +1299,9 @@ export default function SettingsView({ onSaved }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '0.5rem', marginTop: '2rem' }}>
                 <div>
                   <h3 className="section-title" style={{ margin: 0 }}>Payment Accounts <HelpButton title="Payment Accounts" doc="settings#payment-accounts" size={16} style={{ marginLeft: 6 }} /></h3>
+                  <p className="save-note">Saves as you change it.</p>
                   <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0.15rem 0 0' }}>
-                    Multiple bank / UPI accounts per profile. Pick one per invoice in the Customize panel.
+                    More than one bank or UPI account for this business. Pick one per invoice under Customise invoice.
                     The ⭐ default account is preselected on new invoices.
                   </p>
                 </div>
@@ -1322,14 +1370,6 @@ export default function SettingsView({ onSaved }) {
                       </div>
                     </div>
                   ))}
-                </div>
-              )}
-
-              {/* PAN sits OUTSIDE the accounts list because it's profile-level, not per-account */}
-              {isIndia && (
-                <div className="form-group" style={{ marginTop: '1rem', maxWidth: '300px' }}>
-                  <label className="form-label">PAN Number (business-level)</label>
-                  <input type="text" name="pan" className="form-input" value={profile.pan || ''} onChange={handleChange} placeholder="e.g. AAAAA1234A" maxLength={10} />
                 </div>
               )}
 
@@ -1455,13 +1495,6 @@ export default function SettingsView({ onSaved }) {
           );
         })()}
 
-        {/* Invoice Number Format (per business since v1.10.79, #95) */}
-        <InvoiceNumberSettings ref={invNumRef}
-          businessKey={businessKeyOf(activeBusiness)} businessName={activeBusiness?.businessName}
-          showScope={businessProfiles.length > 1}
-          businesses={businessProfiles.map((bp) => ({ key: businessKeyOf(bp), name: bp.businessName || bp.gstin || 'Unnamed business' }))}
-          onDirtyChange={setInvNumDirty} onSavingChange={setInvNumSaving} />
-
         {/* Logo & Signature */}
         <h3 className="section-title mt-8">Branding <HelpButton title="Branding: logo, signature and stamp" doc="settings#branding" size={16} style={{ marginLeft: 6 }} /></h3>
         <div className="grid grid-cols-2 gap-4">
@@ -1529,7 +1562,7 @@ export default function SettingsView({ onSaved }) {
             </div>
           </div>
           <div className="form-group">
-            <label className="form-label">Company Stamp / Seal</label>
+            <label className="form-label">Business stamp / seal</label>
             <div className="upload-area">
               {profile.stamp ? (
                 <div className="logo-upload-section">
@@ -1575,7 +1608,7 @@ export default function SettingsView({ onSaved }) {
 
         <div className="mt-6 flex justify-end">
           <button title={saving ? 'Saving…' : 'Save these business details'} type="submit" className="btn btn-primary" disabled={saving}>
-            <Save size={18} /> {saving ? 'Saving...' : 'Save Profile'}
+            <Save size={18} /> {saving ? 'Saving...' : 'Save business details'}
           </button>
         </div>
         </fieldset>
@@ -1589,22 +1622,25 @@ export default function SettingsView({ onSaved }) {
            9 sections to find the switcher. */}
       <div id="section-profiles" className="glass-panel p-6 mb-6" style={{ order: 2 }}>
         <div className="flex justify-between items-center mb-4">
-          <h3 className="section-title" style={{ margin: 0 }}>Business Profiles <HelpButton title="Business Profiles" doc="settings#business-profiles" size={16} style={{ marginLeft: 6 }} /></h3>
+          <div>
+            <h3 className="section-title" style={{ margin: 0 }}>Your businesses <HelpButton title="Your businesses" doc="settings#business-profiles" size={16} style={{ marginLeft: 6 }} /></h3>
+            <p className="save-note">Saves as you click.</p>
+          </div>
           <div className="flex gap-2">
-            <button title="Start a new business profile with empty details" type="button" className="btn btn-secondary" onClick={handleAddNewProfile}>
-              <Plus size={16} /> Add New Profile
+            <button title="Keep the business on screen in this list, then start an empty form for a new one" type="button" className="btn btn-secondary" onClick={handleAddNewProfile}>
+              <Plus size={16} /> Add another business
             </button>
-            <button title="Save these details as a business profile you can switch to" type="button" className="btn btn-primary" onClick={handleSaveAsProfile}>
-              <Building2 size={16} /> Save as Profile
+            <button title="Keep a copy of these business details in this list, to switch to later" type="button" className="btn btn-primary" onClick={handleSaveAsProfile}>
+              <Building2 size={16} /> Save as another business
             </button>
           </div>
         </div>
         <p className="page-subtitle mb-4">
-          Save multiple business profiles and switch between them instantly. Switching auto-saves your current profile first.
+          Keep more than one business and switch between them. Switching first saves the business you are on.
         </p>
         {businessProfiles.length === 0 ? (
           <p className="text-muted" style={{ fontSize: '0.85rem' }}>
-            No saved profiles yet. Fill in your business details above and click "Save as Profile".
+            No saved businesses yet. Fill in your business details above and click "Save as another business".
           </p>
         ) : (
           <div className="template-list">
@@ -1628,10 +1664,10 @@ export default function SettingsView({ onSaved }) {
                     {/* v1.10.85 (#125) */}
                     <button className="btn btn-secondary" style={{ padding: '0.35rem 0.75rem', fontSize: '0.78rem' }}
                       onClick={() => (bp.hidden ? handleShowProfile(bp) : handleHideProfile(bp))}
-                      title={bp.hidden ? 'In the company list again, for everyone' : 'Leave it out of the company list until its own PIN is typed'}>
+                      title={bp.hidden ? 'Put it back in the business list, for everyone' : 'Leave it out of the business list until its own PIN is typed'}>
                       <Lock size={13} /> {bp.hidden ? 'Stop hiding' : 'Hide with PIN'}
                     </button>
-                    <button className="icon-btn icon-btn-red" onClick={() => handleDeleteProfile(bp.id)} title="Delete">
+                    <button className="icon-btn icon-btn-red" onClick={() => handleDeleteProfile(bp.id)} title="Remove this business from the list">
                       <Trash2 size={14} />
                     </button>
                   </div>
@@ -1646,7 +1682,8 @@ export default function SettingsView({ onSaved }) {
 
       {/* ---- Cloud Backup ---- */}
       <div id="section-cloud" className="glass-panel p-6 mb-6" style={{ order: 9 }}>
-        <h3 className="section-title">Cloud Backup (Google Drive) <HelpButton title="Cloud Backup (Google Drive)" doc="settings#google-drive" size={16} style={{ marginLeft: 6 }} /></h3>
+        <h3 className="section-title" style={{ marginBottom: '0.25rem' }}>Cloud Backup (Google Drive) <HelpButton title="Cloud Backup (Google Drive)" doc="settings#google-drive" size={16} style={{ marginLeft: 6 }} /></h3>
+        <p className="save-note">The two boxes under Advanced wait for Save all changes at the bottom.</p>
         <p className="page-subtitle mb-4">
           Auto-sync your invoices to Google Drive — no coding or API setup needed.
         </p>
@@ -1719,13 +1756,25 @@ export default function SettingsView({ onSaved }) {
         </details>
       </div>
 
+      {/* ---- Invoices tab (v1.10.88) ---- */}
+      {/* Invoice Number Format (per business since v1.10.79, #95); its own card since v1.10.88. */}
+      <div id="section-invnumber" className="glass-panel p-6 mb-6" style={{ order: 3 }}>
+        <InvoiceNumberSettings ref={invNumRef}
+          businessKey={businessKeyOf(activeBusiness)} businessName={activeBusiness?.businessName}
+          showScope={businessProfiles.length > 1}
+          businesses={businessProfiles.map((bp) => ({ key: businessKeyOf(bp), name: bp.businessName || bp.gstin || 'Unnamed business' }))}
+          onDirtyChange={setInvNumDirty} onSavingChange={setInvNumSaving} />
+      </div>
       {/* v1.10.86 - what a new invoice starts with (type, due date, GST %, paid by, goods or services). */}
       <InvoiceStartSettings country={profile?.country} />
 
       {/* ---- Terms Templates ---- */}
       <div id="section-terms" className="glass-panel p-6 mb-6" style={{ order: 3 }}>
         <div className="flex justify-between items-center mb-4">
-          <h3 className="section-title" style={{ margin: 0 }}>Terms & Conditions Templates <HelpButton title="Terms & Conditions Templates" doc="settings#terms" size={16} style={{ marginLeft: 6 }} /></h3>
+          <div>
+            <h3 className="section-title" style={{ margin: 0 }}>Terms & Conditions Templates <HelpButton title="Terms & Conditions Templates" doc="settings#terms" size={16} style={{ marginLeft: 6 }} /></h3>
+            <p className="save-note">A template you write: its own Save template button. Quick Start ones are added at once.</p>
+          </div>
           <button title="Write a new terms and conditions template" type="button" className="btn btn-secondary" onClick={() => setEditingTemplate({ id: '', name: '', content: '' })}>
             <Plus size={16} /> New Template
           </button>
@@ -1768,7 +1817,7 @@ export default function SettingsView({ onSaved }) {
             </div>
             <div className="flex gap-2 justify-end">
               <button title="Close the template without saving" type="button" className="btn btn-secondary" onClick={() => setEditingTemplate(null)}>Cancel</button>
-              <button title="Save this terms and conditions template" type="button" className="btn btn-primary" onClick={handleSaveTemplate}><Save size={16} /> Save Template</button>
+              <button title="Save this terms and conditions template" type="button" className="btn btn-primary" onClick={handleSaveTemplate}><Save size={16} /> Save template</button>
             </div>
           </div>
         )}
@@ -1793,6 +1842,10 @@ export default function SettingsView({ onSaved }) {
         )}
       </div>
 
+      {/* v1.10.88 - moved here from Print & PDF (InvoiceDefaults.jsx), same storage. */}
+      <TaxRatesSetting />
+      <RoundOffSetting />
+
       {/* v1.10.36 — Multi-Business Profiles block relocated above,
            immediately after the Company Details form. Placeholder here
            kept as a comment so a code search for "Multi-Business
@@ -1800,34 +1853,6 @@ export default function SettingsView({ onSaved }) {
 
       {/* ---- App & updates (v1.10.86: with the Control Panel's cards) ---- */}
       <AppAndUpdates status={appStatus} />
-
-      <div id="section-data" className="glass-panel p-6 mb-6" style={{ order: 10 }}>
-        <h3 className="section-title">Data Management <HelpButton title="Data Management: Export and Import Backup" doc="backup#export-import" size={16} style={{ marginLeft: 6 }} /></h3>
-
-        {/* Privacy notice — uses the global .notice .notice-info utility so dark/light look identical to every other info card. */}
-        <div className="notice notice-info" style={{ marginBottom: '1rem' }}>
-          <span className="notice-icon">🔒</span>
-          <div>
-            <strong>Your data is on this computer only.</strong> Nothing is uploaded to
-            us, our servers, or any third party — not invoices, not clients, not
-            settings. Your data leaves this computer only if you send it to{' '}
-            <strong>your own</strong> Google Drive (<em>Save to Drive</em> below, or
-            with each PDF once Drive is set up). See Privacy &amp; internet for
-            everything the app uses the internet for.
-            Files live under <code>data/</code> and <code>Saved Invoices/</code> next to the app.
-          </div>
-        </div>
-
-        <p className="page-subtitle mb-6">
-          Choose what to back up or restore — invoices, clients, products, settings, custom units, or just specific parts.
-          Backup files are plain JSON you can keep on a USB drive, OneDrive, or your own Google Drive.
-        </p>
-        <div className="flex gap-4" style={{ flexWrap: 'wrap' }}>
-          <button title="Choose what to save in a backup file" type="button" className="btn btn-primary" onClick={() => setShowExportModal(true)}><Download size={18} /> Export Backup…</button>
-          <button title="Pick a backup file to restore data from" type="button" className="btn btn-secondary" onClick={() => fileInputRef.current?.click()}><Upload size={18} /> Import Backup…</button>
-          <input ref={fileInputRef} type="file" accept=".json" onChange={handleImportPick} style={{ display: 'none' }} />
-        </div>
-      </div>
 
       {/* ----------------------- Export modal ----------------------- */}
       {showExportModal && (
@@ -1939,7 +1964,7 @@ export default function SettingsView({ onSaved }) {
           boxShadow: '0 -4px 16px rgba(15, 23, 42, 0.10)',
         }}>
         <span style={{ flex: '1 1 220px', fontSize: '0.85rem', fontWeight: 600, color: unsaved.length ? '#f59e0b' : 'var(--text-muted)' }}
-          title="Payment accounts, Print & PDF, Region and App lock save as you change them. Business type and Features wait for Save all changes.">
+          title="These wait for Save all changes: Business type, Features, Business details, Invoice number format, Low-stock alerts and a terms template you are writing. Everything else saves as you change it, or with its own button.">
           {unsaved.length ? <>● Unsaved changes in {unsaved.join(', ')}</> : '✓ All changes saved'}
         </span>
         {unsaved.length > 0 && (
@@ -1958,227 +1983,5 @@ function EditIcon({ size }) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" />
     </svg>
-  );
-}
-
-// ============================================================
-// v1.9.5 — Backup Management + Trash Bin
-// ============================================================
-function BackupAndTrashPanel() {
-  const [backups, setBackups] = useState([]);
-  const [trash, setTrash] = useState([]);
-  const [loading, setLoading] = useState(false);
-  // v1.10.80 (#99) - extra backup folder (another drive).
-  const [backupFolder, setBackupFolderState] = useState({ path: '', error: '' });
-  const [folderInput, setFolderInput] = useState('');
-  const [folderBusy, setFolderBusy] = useState(false);
-
-  const loadAll = async () => {
-    setLoading(true);
-    try {
-      const [b, t, f] = await Promise.all([
-        getBackupsList().catch(() => []),
-        getTrashedBills().catch(() => []),
-        getBackupFolder().catch(() => null),
-      ]);
-      setBackups(b);
-      setTrash(t);
-      if (f) { setBackupFolderState(f); setFolderInput(f.path || ''); }
-    } catch { /* ignore */ }
-    setLoading(false);
-  };
-
-  const saveBackupFolder = async (value) => {
-    setFolderBusy(true);
-    try {
-      const res = await setBackupFolder(value);
-      if (!value) toast('Backups are kept in the app folder only.', 'info');
-      else if (res?.error) toast(`Folder saved, but copying today's backup failed: ${res.error}`, 'warning', 9000);
-      else toast(`Daily backups are now also copied to ${res.copiesIn}`, 'success', 8000);
-      loadAll();
-    } catch (err) {
-      toast(err.body?.error || err.message || 'Could not use that folder', 'error', 9000);
-    } finally {
-      setFolderBusy(false);
-    }
-  };
-
-  useEffect(() => { loadAll(); }, []);
-
-  const handleRestoreBackup = async (date) => {
-    if (!await confirmAction({
-      title: `Restore all data from backup ${date}?`,
-      message: 'This OVERWRITES your current data. A copy of your data as it is now is kept first, in data/backups/pre-restore-…, so you can go back to it if the restore looks wrong.',
-      confirmLabel: 'Restore backup',
-      tone: 'warning',
-    })) return;
-    try {
-      await triggerBackup().catch(() => {}); // today's daily backup, if not made yet
-      const res = await restoreBackup(date);
-      toast(`Backup restored — please reload the page to see the data.${res?.snapshot ? ` Your data from before is in data/backups/${res.snapshot}.` : ''}`, 'success', 10000);
-    } catch (err) {
-      toast('Restore failed: ' + err.message, 'error');
-    }
-  };
-
-  const handleRestoreTrash = async (id) => {
-    try {
-      // Shared with the Trash tab on the Invoices screen (stock taken out again).
-      await restoreBillFromTrash(trash.find((b) => b.id === id) || { id });
-      toast('Invoice restored', 'success');
-      loadAll();
-    } catch (err) {
-      toast('Restore failed: ' + err.message, 'error');
-    }
-  };
-
-  const handlePurgeTrash = async (id) => {
-    if (!await confirmAction({
-      title: 'Permanently delete this invoice?',
-      message: 'This bypasses the 30-day Trash grace period. The invoice and its PDF are gone for good.',
-      confirmLabel: 'Delete permanently',
-      tone: 'danger',
-    })) return;
-    try {
-      await purgeTrashedBill(id);
-      toast('Invoice permanently deleted', 'info');
-      loadAll();
-    } catch (err) {
-      toast('Purge failed: ' + err.message, 'error');
-    }
-  };
-
-  // v1.10.22 — reported: "add here delete option i know u added 30 days
-  // auto delete but manual delete also u add". Individual backup delete.
-  const handleDeleteBackup = async (date) => {
-    if (!await confirmAction({
-      title: `Delete backup ${date}?`,
-      message: 'Auto-backups still run daily, so future data will be safe. This just removes the archived snapshot.',
-      confirmLabel: 'Delete backup',
-      tone: 'danger',
-    })) return;
-    try {
-      await deleteBackup(date);
-      toast(`Backup ${date} deleted`, 'info');
-      loadAll();
-    } catch (err) {
-      toast('Delete failed: ' + err.message, 'error');
-    }
-  };
-
-  return (
-    <div className="glass-panel p-6 mb-6">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '0.75rem' }}>
-        <div>
-          <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>
-            💾 Backup Management + 🗑 Trash Bin <HelpButton title="Backup Management + Trash Bin" doc="backup#automatic-backups" size={16} style={{ marginLeft: 6 }} />
-          </h3>
-          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: 0 }}>
-            Automatic daily snapshots kept for 30 days · Deleted invoices stay in the trash for 30 days.
-          </p>
-        </div>
-        <button title="Make a backup of all your data right now" className="btn btn-secondary" style={{ fontSize: '0.82rem' }}
-          onClick={async () => {
-            // v1.10.74 - show an error instead of failing silently
-            try {
-              await triggerBackup();
-              toast('Manual backup triggered', 'success');
-              loadAll();
-            } catch (err) {
-              toast('Backup failed: ' + (err.message || 'unknown error'), 'error');
-            }
-          }}>
-          <SaveIcon size={14} /> Backup now
-        </button>
-      </div>
-
-      {/* v1.10.80 (#99) - requested: backups only on C: are lost when Windows fails. */}
-      <div style={{ padding: '0.85rem', background: 'var(--bg-secondary)', borderRadius: 8, marginTop: '0.75rem' }}>
-        <label className="form-label" htmlFor="backup-folder">Also keep a copy of every daily backup in this folder <HelpButton title="Backup copy in another folder" doc="backup#backup-copy" size={16} style={{ marginLeft: 6 }} /></label>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <input id="backup-folder" type="text" className="form-input" style={{ flex: 1, minWidth: 220 }}
-            placeholder={'e.g. D:\\FreeGSTBill or E:\\ (a second drive or USB disk)'}
-            value={folderInput} onChange={(e) => setFolderInput(e.target.value)} />
-          <button title="Copy every daily backup to this folder too" type="button" className="btn btn-primary" disabled={folderBusy || folderInput.trim() === (backupFolder.path || '')}
-            onClick={() => saveBackupFolder(folderInput.trim())}>Save folder</button>
-          {backupFolder.path && (
-            <button title="Stop copying backups to the other folder" type="button" className="btn btn-secondary" disabled={folderBusy} onClick={() => saveBackupFolder('')}>Stop copying</button>
-          )}
-        </div>
-        <p className="field-hint" style={{ marginBottom: 0 }}>
-          {backupFolder.path
-            ? <>Copies go to <strong>{backupFolder.copiesIn}</strong> (30 days kept). If this PC fails, install the app again, set the same folder here, and its backups appear in the list below to restore.</>
-            : 'Backups are kept in the app folder on this drive. Choose a folder on another drive (D:, a USB disk) so they survive if this drive fails.'}
-        </p>
-        {backupFolder.error && <p role="alert" style={{ color: 'var(--danger)', fontSize: '0.8rem', margin: '0.35rem 0 0' }}>{backupFolder.error}</p>}
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem', marginTop: '1rem' }}>
-        {/* Backups list */}
-        <div style={{ padding: '0.85rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
-          <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.9rem' }}>📅 Daily backups ({backups.length}) <HelpButton title="Daily backups" doc="backup#restore-daily-backup" size={16} style={{ marginLeft: 6 }} /></h4>
-          {loading && backups.length === 0 && <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Loading…</p>}
-          {!loading && backups.length === 0 && <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>No backups yet — the first will be created at midnight or click "Backup now" above.</p>}
-          <div style={{ maxHeight: 260, overflowY: 'auto' }}>
-            {backups.map(b => (
-              <div key={b.date} style={{
-                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                padding: '0.4rem 0.6rem', marginBottom: '0.25rem',
-                background: 'var(--card)', borderRadius: 4, fontSize: '0.82rem',
-              }}>
-                <div>
-                  <strong>{b.date}</strong>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                    {b.createdAt ? new Date(b.createdAt).toLocaleTimeString('en-IN') : ''}
-                    {b.onlyInBackupFolder ? ' · in your backup folder only' : (b.inBackupFolder ? ' · also in your backup folder' : '')}
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: '0.25rem' }}>
-                  <button title={`Replace your current data with the backup of ${b.date}`} className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem' }}
-                    onClick={() => handleRestoreBackup(b.date)}>
-                    Restore
-                  </button>
-                  {!b.onlyInBackupFolder && (
-                    <button className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem', color: '#dc2626', borderColor: '#fca5a5' }}
-                      onClick={() => handleDeleteBackup(b.date)} title="Delete this backup (the copy in your backup folder stays)">
-                      Delete
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Trash bin */}
-        <div style={{ padding: '0.85rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
-          <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.9rem' }}>🗑 Trash bin ({trash.length}) <HelpButton title="Trash bin" doc="backup#trash" size={16} style={{ marginLeft: 6 }} /></h4>
-          {loading && trash.length === 0 && <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Loading…</p>}
-          {!loading && trash.length === 0 && <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>No deleted invoices. Anything you delete lands here for 30 days.</p>}
-          <div style={{ maxHeight: 260, overflowY: 'auto' }}>
-            {trash.map(bill => (
-              <div key={bill.id} style={{
-                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                padding: '0.4rem 0.6rem', marginBottom: '0.25rem',
-                background: 'var(--card)', borderRadius: 4, fontSize: '0.82rem',
-              }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <strong>{bill.invoiceNumber}</strong>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {bill.clientName} · deleted {bill._trashedAt ? new Date(bill._trashedAt).toLocaleDateString('en-IN') : ''}
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: '0.25rem' }}>
-                  <button title="Put this bill back in your list" className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.2rem 0.4rem' }}
-                    onClick={() => handleRestoreTrash(bill.id)}>Restore</button>
-                  <button title="Delete this bill for good; it cannot be brought back" className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.2rem 0.4rem', color: '#dc2626', borderColor: '#fca5a5' }}
-                    onClick={() => handlePurgeTrash(bill.id)}>Delete forever</button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }

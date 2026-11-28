@@ -3,12 +3,12 @@
 // invoices, PDFs and prints keep Print & PDF's own colour, font scale and
 // row density. Each choice applies and is remembered at once (no Save).
 import { useEffect, useState } from 'react';
-import { Check, RotateCcw, Moon } from 'lucide-react';
+import { Check, RotateCcw } from 'lucide-react';
 import HelpButton from './HelpButton';
 import {
   APP_COLOURS, DEFAULT_COLOUR, getAppColour, setAppColour,
   TEXT_SIZES, getTextSize, setTextSize, getCompact, setCompact,
-  A11Y, A11Y_EVENT, getA11y, setA11y,
+  A11Y, A11Y_EVENT, getA11y, setA11y, THEME_EVENT, getDark, setDark,
 } from '../utils/appLook';
 import { getMenuDots, setMenuDots } from '../store';
 
@@ -19,11 +19,14 @@ export default function AppearanceSettings() {
   const [dots, setDots] = useState(getMenuDots);
   const readA11y = () => Object.fromEntries(A11Y.map((a) => [a.id, getA11y(a.id)]));
   const [a11y, setA11yState] = useState(readA11y);
+  const [dark, setDarkState] = useState(getDark);
   // The gear menu at the top switches these too.
   useEffect(() => {
     const sync = () => setA11yState(readA11y());
+    const syncDark = (e) => setDarkState(!!e.detail);
     window.addEventListener(A11Y_EVENT, sync);
-    return () => window.removeEventListener(A11Y_EVENT, sync);
+    window.addEventListener(THEME_EVENT, syncDark);
+    return () => { window.removeEventListener(A11Y_EVENT, sync); window.removeEventListener(THEME_EVENT, syncDark); };
   }, []);
   const preset = APP_COLOURS.some((c) => c.hex === colour);
   const changed = colour !== DEFAULT_COLOUR || size !== 'md' || compact;
@@ -37,7 +40,8 @@ export default function AppearanceSettings() {
 
   return (
     <>
-      <h3 className="section-title" style={{ marginTop: 0 }}>Appearance <HelpButton title="Appearance" doc="settings#appearance" size={16} style={{ marginLeft: 6 }} /></h3>
+      <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>Appearance <HelpButton title="Appearance" doc="settings#appearance" size={16} style={{ marginLeft: 6 }} /></h3>
+      <p className="save-note">Saves as you change it.</p>
       <p className="page-subtitle" style={{ margin: '0 0 1rem', maxWidth: '72ch' }}>
         How the app looks on this computer. Your invoices, PDFs and prints do not change: their colour and size are in Print &amp; PDF.
       </p>
@@ -99,13 +103,16 @@ export default function AppearanceSettings() {
         </label>
       </div>
 
+      {/* v1.10.88 - a real switch; the gear menu's Dark mode row changes the same (utils/appLook.js setDark). */}
       <div className="look-row">
-        <div className="look-row-label">
-          <b>Dark mode</b>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-            In the gear menu at the top right of every screen (<Moon size={14} aria-label="moon" /> Dark mode).
+        <label className="look-row-label" style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', cursor: 'pointer' }}>
+          <input type="checkbox" checked={dark} onChange={(e) => setDarkState(setDark(e.target.checked))}
+            style={{ marginTop: 3, width: 18, height: 18, flexShrink: 0 }} />
+          <span style={{ margin: 0 }}>
+            <b style={{ color: 'var(--text)', fontSize: '0.92rem' }}>Dark mode</b>
+            <span>Light writing on a dark background, easier on the eyes at night. Also in the gear menu at the top right of every screen.</span>
           </span>
-        </div>
+        </label>
       </div>
 
       {/* v1.10.88 - Accessibility: also in the gear menu at the top of every screen. */}

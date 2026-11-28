@@ -198,6 +198,18 @@ export function setA11y(id, on) {
   return !!on;
 }
 
+// v1.10.88 - Dark mode: App.jsx holds it (the gear menu's row) and keeps it in
+// freegstbill_theme. Settings -> Appearance asks App through THEME_EVENT
+// (detail: true / false), and App sends the same event whenever it changes,
+// so the switch in Settings and the gear menu always agree.
+export const THEME_KEY = 'freegstbill_theme';
+export const THEME_EVENT = 'fgsb:theme';
+export const getDark = () => read(THEME_KEY) === 'dark';
+export function setDark(on) {
+  try { window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: !!on })); } catch { /* no window */ }
+  return !!on;
+}
+
 export function applyAppLook() {
   applyAppColour();
   applyTextSize();

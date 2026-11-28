@@ -15,7 +15,8 @@ import { runUpdateNow } from '../store';
 // v1.10.86 (maintainer, 15 Nov: "move the Control Panel into Settings") - it
 // is no longer a screen of its own:
 //   AppAndUpdates -> Settings -> App & updates (#section-updates, #section-app)
-//   BackupFiles   -> Settings -> Data & Backups (#section-backupzip)
+//   BackupFiles   -> Settings -> Data & Backups (#section-backupzip; since
+//                    v1.10.88 a row of the one Backups card)
 // Settings' own update card and the Control Panel's Update card were merged
 // into one (Check for updates + one Update Now with the progress window).
 
@@ -98,15 +99,16 @@ const PcOnly = () => (
 
 // ---------------------------------------------------------------------------
 // Settings -> Data & Backups: backup ZIPs, restore, move, open the folders.
+// v1.10.88 - the second row of the Backups card (SettingsView.jsx), was a card.
 export function BackupFiles({ status }) {
   const act = useActions(status);
   const { busy, can, label, runAction, launchScript } = act;
   return (
-    <div id="section-backupzip" className="glass-panel p-6 mb-6" style={{ order: 8 }}>
-      <h3 className="section-title">Backup files (ZIP) <HelpButton title="Backup files (ZIP)" doc="backup#backup-zip" size={16} style={{ marginLeft: 6 }} /></h3>
+    <div id="section-backupzip" className="settings-row">
+      <h4 className="settings-row-title">Backup file (ZIP) <HelpButton title="Backup file (ZIP)" doc="backup#backup-zip" size={16} style={{ marginLeft: 6 }} /></h4>
       {status?.code === 'pc-only' ? <PcOnly /> : (
         <>
-          <p className="page-subtitle mb-4">Your whole data folder as one ZIP, to keep on a pen drive or carry to a new computer.</p>
+          <p className="page-subtitle mb-4">Your whole data folder as one ZIP, to keep on a pen drive or carry to a new computer. Create one, or restore your data from one.</p>
           <div className="app-actions-grid">
             <ActionCard icon={<Download size={22} />} title="Backup Data" doc="backup#backup" tip="Save your whole data folder as one ZIP file"
               body="Zips your data folder into Documents/FreeGSTBill Backups, with the date and time. New computer? Copy that ZIP to it, install the app there, then Restore Backup."
@@ -148,6 +150,7 @@ export function AppAndUpdates({ status }) {
     <>
       <div id="section-updates" className="glass-panel p-6 mb-6" style={{ order: 11 }}>
         <h3 className="section-title">App &amp; updates <HelpButton title="App & updates" doc="settings#updates" size={16} style={{ marginLeft: 6 }} /></h3>
+        <p className="save-note">Nothing to save: each button works when you click it.</p>
         {status && !status.error && <p className="page-subtitle mb-4">{installedWith(status)}</p>}
         {status && !status.error && <AppInfo status={status} />}
         <UpdateRow act={act} status={status} />
@@ -156,6 +159,7 @@ export function AppAndUpdates({ status }) {
       </div>
       <div id="section-app" className="glass-panel p-6 mb-6" style={{ order: 11 }}>
         <h3 className="section-title">Restart, stop or remove the app <HelpButton title="Restart, stop or remove the app" doc="settings#restart" size={16} style={{ marginLeft: 6 }} /></h3>
+        <p className="save-note">Nothing to save: each button works when you click it.</p>
         {pcOnly ? <PcOnly /> : <AppActions act={act} status={status} />}
       </div>
     </>
@@ -229,7 +233,7 @@ function UpdateRow({ act, status }) {
             <strong>Update and backup scripts not found.</strong> <HelpButton title="Update and backup scripts not found" doc="settings#scripts-missing" size={16} /> They come with the downloaded ZIP, in the
             <code> _system</code> folder next to the app. If you started the app from source code, or copied it
             without those files, download the latest ZIP from GitHub. Your data can still be saved with
-            <em> Export Backup…</em> on the Data &amp; Backups tab.
+            <em> Export Backup…</em> in the Backups card on the Data &amp; Backups tab.
           </div>
         </div>
       )}

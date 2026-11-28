@@ -4532,7 +4532,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 aria-expanded={showOptions} aria-controls="invoice-options-panel"
                 onClick={() => setShowOptions(v => !v)}
                 title={showOptions ? 'Hide the layout and column options' : 'Choose columns, sections, paper size and PDF style'}>
-                <Settings size={18} /> {showOptions ? 'Hide Options' : 'Customize invoice'}
+                <Settings size={18} /> {showOptions ? 'Hide Options' : 'Customise invoice'}
               </button>
               {!showOptions && <span className="invoice-customize-hint">Columns, what prints, paper size and PDF style</span>}
             </div>
@@ -5646,13 +5646,13 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     </p>
                     {!savedArn && (
                       <p style={{ margin: '0.35rem 0 0', fontSize: '0.78rem', lineHeight: 1.5 }}>
-                        <strong>Have a LUT?</strong> Exports and SEZ supplies under a LUT are billed without IGST, so you don't pay tax and wait for a refund. File it free on the GST portal each financial year (Form GST RFD-11), then add its ARN in Settings → Company.
+                        <strong>Have a LUT?</strong> Exports and SEZ supplies under a LUT are billed without IGST, so you don't pay tax and wait for a refund. File it free on the GST portal each financial year (Form GST RFD-11), then add its ARN in Settings → Business.
                         <HelpButton title="LUT for exports" doc="gst-basics#lut" size={14} />
                       </p>
                     )}
                     {savedArn && invFy && profile?.lutFy !== invFy && (
                       <p style={{ margin: '0.35rem 0 0', fontSize: '0.78rem', lineHeight: 1.5, color: 'var(--warn-text)' }}>
-                        ⚠ Your saved LUT is for FY {profile?.lutFy || '(year not set)'}, but this invoice is dated in FY {invFy}. A LUT covers one financial year: file one for FY {invFy} on the GST portal and update it in Settings → Company.
+                        ⚠ Your saved LUT is for FY {profile?.lutFy || '(year not set)'}, but this invoice is dated in FY {invFy}. A LUT covers one financial year: file one for FY {invFy} on the GST portal and update it in Settings → Business.
                       </p>
                     )}
                   </div>
@@ -5689,7 +5689,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
               {!showGST && INVOICE_TYPES[invoiceType]?.showGST && profile?.gstin && (profile?.country || 'India') === 'India'
                 && (isForeignClient(client, profile) || client?.isSEZ) && !readOnlyDoc && (
                 <div className="form-group full-width notice notice-warn" style={{ padding: '0.6rem 0.85rem', borderRadius: 6, display: 'block', fontSize: '0.82rem', lineHeight: 1.5 }}>
-                  <strong>Export under LUT? GST is turned off on this invoice.</strong> Without it (Customize → Charge GST on this invoice), there is no LUT box and the LUT line is not printed. A GST-registered business needs it on an export or SEZ invoice; under the LUT the tax is still 0.{' '}
+                  <strong>Export under LUT? GST is turned off on this invoice.</strong> Without it (Customise invoice → Charge GST on this invoice), there is no LUT box and the LUT line is not printed. A GST-registered business needs it on an export or SEZ invoice; under the LUT the tax is still 0.{' '}
                   <button title="Charge GST on this invoice" type="button" className="btn btn-secondary" style={{ padding: '0.2rem 0.6rem', fontSize: '0.8rem', marginTop: 4 }}
                     onClick={() => setInvoiceOptions(prev => ({ ...prev, showGST: true, showPlaceOfSupply: true }))}>
                     Turn GST on

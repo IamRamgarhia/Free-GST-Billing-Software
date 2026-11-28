@@ -66,8 +66,8 @@ export const SCREENS = [
   {
     name: 'new-invoice-customize',
     go: async (page) => {
-      // v1.10.86 - Customize is in the Document type card (it was in the toolbar).
-      await page.locator('[data-inv-card="type"] button', { hasText: /Customize/ }).first().click();
+      // v1.10.86 - Customise is in the Document type card (it was in the toolbar).
+      await page.locator('[data-inv-card="type"] button', { hasText: /Customi[sz]e/ }).first().click();
       await sleep(500);
     },
   },
@@ -98,7 +98,8 @@ export const SCREENS = [
   view('income-tax', 'Income Tax'),
   view('recurring', 'Recurring'),
   view('settings-company', 'Settings'),
-  ...['print', 'features', 'privacy', 'data', 'updates'].map((t) => ({
+  // v1.10.88 - and the new Invoices tab.
+  ...['invoices', 'print', 'features', 'privacy', 'data', 'updates'].map((t) => ({
     name: `settings-${t}`,
     go: async (page) => { await page.locator(`a[href="#tab-${t}"]`).first().click(); await sleep(500); },
   })),

@@ -174,7 +174,7 @@ console.log('\n[#111] Validation in plain English');
   eq(errs(makeBill({ items: good, client: { ...KA_BUYER, pin: '', address: '4 Brigade Road' } })), ["The client's PIN code is missing."], 'buyer PIN missing');
   const noPin = makeBill({ items: good });
   noPin.data.profile = { ...SELLER, pin: '' };
-  eq(errs(noPin), ['Your business PIN code is missing. Add it in Settings → Company Details.'], 'seller PIN missing');
+  eq(errs(noPin), ['Your business PIN code is missing. Add it in Settings → Business details.'], 'seller PIN missing');
   eq(errs(noPin, { profile: SELLER }), [], 'seller PIN filled from the live business profile');
   eq(errs(makeBill({ items: good, type: 'proforma' })), ['Only tax invoices and credit notes need an e-invoice. This is a proforma / estimate.'], 'proforma refused');
   eq(errs(makeBill({ items: good, status: 'cancelled' })), ['This invoice is cancelled.'], 'cancelled refused');

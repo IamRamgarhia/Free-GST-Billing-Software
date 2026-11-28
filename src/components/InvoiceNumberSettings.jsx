@@ -12,7 +12,7 @@ import {
   getFinancialYearLabel, nextCounterValue, MAX_START_NUMBER, DEFAULT_NUMBER_SETTINGS,
   formatDocNumber, counterKeyFor, ownPrefixProblem, prefixClashWarning, numberFormatProblem,
 } from '../utils';
-import { getPrintSettings } from '../utils/printSettings';
+import { TypePrefixes, usePrintSettings } from './InvoiceDefaults';
 import { toast } from './Toast';
 import { confirmAction } from './ConfirmModal';
 import HelpButton from './HelpButton';
@@ -32,7 +32,10 @@ const InvoiceNumberSettings = forwardRef(function InvoiceNumberSettings(
   const savedScope = businessKey && seriesMap[businessKey] ? 'own' : 'shared';
   const savedSettings = savedScope === 'own' ? { ...DEFAULT_NUMBER_SETTINGS, ...seriesMap[businessKey] } : shared;
   const dirty = !!shared && (scope !== savedScope || JSON.stringify(draft) !== JSON.stringify(savedSettings));
-  const override = (getPrintSettings().customPrefixes?.['tax-invoice'] || '').trim();
+  // v1.10.88 - the prefix per document type is set in this card now (TypePrefixes);
+  // drawn again when it changes, for the preview.
+  const [printSettings] = usePrintSettings();
+  const override = (printSettings.customPrefixes?.['tax-invoice'] || '').trim();
   // v1.10.80 (#99) - the businesses on the shared numbering. Changing it
   // changes all of their numbers, which was not said anywhere: editing
   // "Firm 1" visibly changed "Firm 2".
@@ -87,7 +90,7 @@ const InvoiceNumberSettings = forwardRef(function InvoiceNumberSettings(
   // flagged as you type and cannot be saved.
   const lengthProblem = numberFormatProblem(draft, {
     nextInvoice: nextCounterValue(counter, draft.startNumber), own: scope === 'own',
-    customPrefixes: getPrintSettings().customPrefixes, fyLabel: getFinancialYearLabel(),
+    customPrefixes: printSettings.customPrefixes, fyLabel: getFinancialYearLabel(),
   });
 
   const save = async () => {
@@ -104,7 +107,7 @@ const InvoiceNumberSettings = forwardRef(function InvoiceNumberSettings(
     }
     if (scope === 'own') {
       settings.brandPrefix = String(settings.brandPrefix || '').trim().toUpperCase();
-      const problem = ownPrefixProblem(settings.brandPrefix, { shared, seriesMap, businessKey, customPrefixes: getPrintSettings().customPrefixes });
+      const problem = ownPrefixProblem(settings.brandPrefix, { shared, seriesMap, businessKey, customPrefixes: printSettings.customPrefixes });
       if (problem) { toast(problem, 'warning'); return false; }
       // v1.10.85 - an old SO / DN prefix still saves, with a word of warning.
       const clash = prefixClashWarning(settings.brandPrefix);
@@ -185,7 +188,8 @@ const InvoiceNumberSettings = forwardRef(function InvoiceNumberSettings(
   const brand = String(draft.brandPrefix || '').trim();
   return (
     <>
-      <h3 className="section-title mt-8"><Hash size={18} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />Invoice Number Format <HelpButton title="Invoice Number Format" doc="settings#invoice-numbers" size={16} style={{ marginLeft: 6 }} /></h3>
+      <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}><Hash size={18} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />Invoice Number Format <HelpButton title="Invoice Number Format" doc="settings#invoice-numbers" size={16} style={{ marginLeft: 6 }} /></h3>
+      <p className="save-note">Click Save number format, or Save all changes at the bottom.</p>
       {(showScope || savedScope === 'own') && (
         <div className="form-group" style={{ marginBottom: '0.75rem' }}>
           <label className="form-label">Numbering for {businessName || 'this business'} <HelpButton title="Shared or own numbering" doc="settings#own-numbering" size={16} style={{ marginLeft: 6 }} /></label>
@@ -262,7 +266,7 @@ const InvoiceNumberSettings = forwardRef(function InvoiceNumberSettings(
       {/* v1.10.36 - progressive disclosure: most businesses keep the defaults. */}
       <details style={{ marginTop: '0.5rem', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--bg-secondary)' }}>
         <summary title="Show or hide the separator and padding choices" style={{ padding: '0.65rem 0.85rem', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-          ⚙ Customize {scope === 'own' ? '' : 'prefix, '}separator &amp; padding
+          ⚙ Customise {scope === 'own' ? '' : 'prefix, '}separator &amp; padding
           <span style={{ fontSize: '0.7rem', fontWeight: 400, color: 'var(--text-muted)', marginLeft: '0.3rem' }}>
             (defaults are fine for most businesses)
           </span>
@@ -319,9 +323,11 @@ const InvoiceNumberSettings = forwardRef(function InvoiceNumberSettings(
       </details>
       <div className="mt-4 flex justify-end">
         <button title={saving ? 'Saving…' : 'Save this invoice number format'} type="button" className="btn btn-primary" onClick={save} disabled={saving}>
-          <Save size={16} /> {saving ? 'Saving...' : 'Save Number Format'}
+          <Save size={16} /> {saving ? 'Saving...' : 'Save number format'}
         </button>
       </div>
+      {/* v1.10.88 - moved here from Print & PDF: it wins over the business prefix, so say it here. */}
+      <TypePrefixes draft={draft} own={scope === 'own'} />
     </>
   );
 });

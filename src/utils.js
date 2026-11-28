@@ -342,7 +342,7 @@ export function computeInvoiceTotals(opts) {
   // and set a needsProfileFix flag so the UI can block save.
   let needsProfileFix = false;
   if (isIndia && showGST && !businessState) {
-    warnings.push('Your business state is not set. Interstate/intra-state detection cannot be trusted. Set it in Settings → Company Details before issuing GST invoices.');
+    warnings.push('Your business state is not set. Interstate/intra-state detection cannot be trusted. Set it in Settings → Business details before issuing GST invoices.');
     needsProfileFix = true;
   }
   // v1.10.66 (#61) — a client outside India makes this an export, and an
@@ -1272,7 +1272,7 @@ export const generateEWayBillJSON = (profile, client, details, items, totals, in
   };
   const fromPincode = extractPin(profile);
   const toPincode = extractPin(client);
-  if (!fromPincode) throw new Error('Your business PIN code is missing. Add it in Settings → Company → Company Details (PIN Code), then click E-Way Bill again.');
+  if (!fromPincode) throw new Error('Your business PIN code is missing. Add it in Settings → Business → Business details (PIN Code), then click E-Way Bill again.');
   if (!toPincode) throw new Error("The client's PIN code is missing. Fill PIN Code under Billed To on this invoice (or on the client in Clients), then click E-Way Bill again.");
 
   const itemList = items.map((item, idx) => {
@@ -2731,7 +2731,7 @@ export const ownPrefixProblem = (prefix, { shared, seriesMap, businessKey, custo
   if (p === String(shared?.brandPrefix || '').trim().toUpperCase()) return `${p} is the shared numbering's prefix. Choose another.`;
   const takenBy = Object.entries(seriesMap || {}).find(([k, v]) => k !== businessKey && String(v?.brandPrefix || '').trim().toUpperCase() === p);
   if (takenBy) return `Another business already numbers with ${p}. Choose another.`;
-  if (Object.values(customPrefixes || {}).some((v) => String(v || '').trim().toUpperCase() === p)) return `${p} is a document prefix in Print Settings. Choose another.`;
+  if (Object.values(customPrefixes || {}).some((v) => String(v || '').trim().toUpperCase() === p)) return `${p} is a prefix per document type (Settings → Invoices). Choose another.`;
   return '';
 };
 

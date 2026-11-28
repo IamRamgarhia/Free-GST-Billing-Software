@@ -80,7 +80,7 @@ console.log('\n[LUT] E-Way Bill');
   eq([ewb.billLists[0].itemList[0].igstRate, ewb.billLists[0].itemList[0].taxableAmount], [0, 100000], 'Rates are 0 under LUT');
   let msg = '';
   try { generateEWayBillJSON({ ...profile, pin: '' }, sezClient, {}, items, t, 'tax-invoice', {}); } catch (e) { msg = e.message; }
-  eq(msg.includes('Settings → Company'), true, 'A missing business PIN says where to fill it');
+  eq(msg.includes('Settings → Business'), true, 'A missing business PIN says where to fill it');
   try { generateEWayBillJSON(profile, { ...sezClient, pin: '' }, {}, items, t, 'tax-invoice', {}); } catch (e) { msg = e.message; }
   eq(msg.includes('Billed To'), true, "A missing client PIN says where to fill it");
 }

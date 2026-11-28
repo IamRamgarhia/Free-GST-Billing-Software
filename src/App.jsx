@@ -8,6 +8,8 @@ import MenuCustomise, { onOpenCustomiseMenu } from './components/MenuCustomise';
 import { hiddenItems } from './utils/menuGroups';
 import { findAttention, menuDots, rollupDot, readFiledMarks, readNewSeen, markNewSeen, NEW_IN } from './utils/attention';
 import { getPrintSettings } from './utils/printSettings';
+import { THEME_KEY, THEME_EVENT } from './utils/appLook';
+import { spotlight } from './utils/spotlight';
 import { notifyUpdate, canAskToNotify, askToNotify, shouldAskToUpdate } from './utils/updateNotice';
 // v1.10.4 — Route-level lazy loading. Prior App.jsx synchronously
 // imported all 12 views (~15k LOC combined), so a first-paint on
@@ -134,7 +136,7 @@ function App() {
     } catch { return null; }
   });
   const [darkMode, setDarkMode] = useState(() => {
-    return localStorage.getItem('freegstbill_theme') === 'dark';
+    return localStorage.getItem(THEME_KEY) === 'dark';
   });
   const [showWelcome, setShowWelcome] = useState(false);
   const [serverDown, setServerDown] = useState(false);
@@ -421,10 +423,19 @@ function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
-    localStorage.setItem('freegstbill_theme', darkMode ? 'dark' : 'light');
+    localStorage.setItem(THEME_KEY, darkMode ? 'dark' : 'light');
+    // v1.10.88 - Settings -> Appearance has a Dark mode switch too (utils/appLook.js).
+    window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: darkMode }));
     // v1.10.85 - the Windows Setup's window turns its title bar dark too.
     try { window.chrome?.webview?.postMessage(`theme:${darkMode ? 'dark' : 'light'}`); } catch { /* not the Setup's window */ }
   }, [darkMode]);
+
+  // v1.10.88 - the Dark mode switch in Settings -> Appearance.
+  useEffect(() => {
+    const onTheme = (e) => setDarkMode(!!e.detail);
+    window.addEventListener(THEME_EVENT, onTheme);
+    return () => window.removeEventListener(THEME_EVENT, onTheme);
+  }, []);
 
   // Load all saved business profiles
   useEffect(() => {
@@ -463,7 +474,7 @@ function App() {
   const anyHidden = hasHiddenProfiles(allProfiles);
   const openHidden = async () => {
     setShowProfileMenu(false);
-    const pin = await promptAction({ title: 'Open a hidden company', message: 'Type the PIN of the company you want to open.', inputType: 'password', placeholder: '6 or 8 digits', confirmLabel: 'Open' });
+    const pin = await promptAction({ title: 'Open a hidden business', message: 'Type the PIN of the business you want to open.', inputType: 'password', placeholder: '6 or 8 digits', confirmLabel: 'Open' });
     if (!pin) return;
     try {
       const ids = await openHiddenCompanies(pin.trim());
@@ -472,7 +483,7 @@ function App() {
       const first = visibleProfiles(list).find((p) => p.id === ids[0]);
       if (first) await handleSwitchProfile(first);
     } catch (e) {
-      toast(e?.body?.code === 'wait' ? `Too many wrong tries. Wait ${e.body.wait} seconds.` : 'That PIN does not open a company.', 'error');
+      toast(e?.body?.code === 'wait' ? `Too many wrong tries. Wait ${e.body.wait} seconds.` : 'That PIN does not open a business.', 'error');
     }
   };
 
@@ -1013,15 +1024,15 @@ function App() {
                 <Pencil size={13} /> Edit business details
               </button>
               {anyHidden && (
-                <button title="Type a PIN to open a company you have hidden" className="profile-switcher-item profile-switcher-manage" onClick={openHidden}>
-                  Open a hidden company...
+                <button title="Type a PIN to open a business you have hidden" className="profile-switcher-item profile-switcher-manage" onClick={openHidden}>
+                  Open a hidden business...
                 </button>
               )}
-              <button title="Add, switch or remove business profiles in Settings"
+              <button title="Add, switch or remove businesses in Settings"
                 className="profile-switcher-item profile-switcher-manage"
-                onClick={() => { setShowProfileMenu(false); setCurrentView('settings'); }}
+                onClick={() => { setShowProfileMenu(false); openSettingsSection('section-profiles'); }}
               >
-                Manage profiles...
+                Manage businesses...
               </button>
             </div>
           )}
@@ -1158,7 +1169,8 @@ function App() {
           <IncomeTax key={businessKey} />
         )}
         {currentView === 'settings' && (
-          <SettingsView onSaved={(p) => setProfile(p)} />
+          <SettingsView onSaved={(p) => setProfile(p)}
+            onOpenTrash={() => { setCurrentView('dashboard'); spotlight({ text: 'Trash', click: true }); }} />
         )}
         {currentView === 'support' && (
           <SupportView />

@@ -151,6 +151,7 @@ export default function PhoneAccessSettings() {
   return (
     <div>
       {title}
+      <p className="save-note">Saves as you change it.</p>
       <div className="phone-access-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       <p style={{ ...muted, margin: 0 }}>
         Open the app on a phone or tablet on <b>the same Wi-Fi</b> as this PC: make invoices, look up clients and stock. Your books stay on this PC. The connection is encrypted (HTTPS), each device is paired once with a QR code and the app&apos;s PIN, and you can remove any device here. Off: nothing on the network can reach the app.

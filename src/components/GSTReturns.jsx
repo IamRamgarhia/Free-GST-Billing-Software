@@ -978,7 +978,7 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
     }
   });
   if (!profile.gstin) {
-    warnings.push({ type: 'error', msg: 'Your business GSTIN is not set. Go to Settings → Company Details to add it.' });
+    warnings.push({ type: 'error', msg: 'Your business GSTIN is not set. Go to Settings → Business details to add it.' });
   }
   // v1.10.66 (#61) — exports are left out of the GSTR-1 file (see isExportBill).
   // Put first, so the three-message limit on the banner can never hide it.
@@ -1295,7 +1295,7 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
     // v1.10.83 - an invoice in another currency without a rate would go into
     // the HSN summary in dollars as if they were rupees.
     // v1.10.83 (#133) - things the portal refuses the whole file for.
-    if (!profile.gstin) blocked.push('Your business GSTIN is not set (Settings → Company).');
+    if (!profile.gstin) blocked.push('Your business GSTIN is not set (Settings → Business).');
     if (filterMode === 'fy') blocked.push('A GSTR-1 file is for one month (or one quarter if you file quarterly). Choose Month or Quarter above.');
     const noPos = bills.filter(b => (b.data?.client?.gstin || billIsInterstate(b)) && !isExportBill(b)
       && !getStateCode(b.data?.details?.placeOfSupply || b.data?.client?.state || ''));
@@ -2451,7 +2451,7 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
                 </div>
               ) : (
                 <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: 0, textAlign: 'center', padding: '0.75rem' }}>
-                  No invoices with TDS in this period. Enable TDS on an invoice via <em>Customize → TDS</em>.
+                  No invoices with TDS in this period. Enable TDS on an invoice via <em>Customise → TDS</em>.
                 </p>
               )}
             </div>
@@ -2504,7 +2504,7 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
                 </div>
               ) : (
                 <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: 0, textAlign: 'center', padding: '0.75rem' }}>
-                  No invoices with TCS in this period. Enable TCS on an invoice via <em>Customize → TCS</em>.
+                  No invoices with TCS in this period. Enable TCS on an invoice via <em>Customise → TCS</em>.
                 </p>
               )}
             </div>
