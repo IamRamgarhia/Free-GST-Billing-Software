@@ -2081,6 +2081,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     // A new name typed on a box line drops the box factor (it is another item).
     const change = (item) => {
       if (field === 'name' && lineFactor(item) !== 1) return { ...lineInUnit(item, null, item.unit), name: value };
+      // v1.10.87 (review) - a discount typed by hand is the user's (no product mark).
+      if (field === 'discount' || field === 'discountType') return { ...item, [field]: value, discountFromProduct: undefined };
       if (field !== 'unit') return { ...item, [field]: value };
       const p = item.productId && products.find((x) => x.id === item.productId);
       // The client's level price, when the product has one for that level.
@@ -5040,8 +5042,9 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                   {/* v1.10.87 (#237) - these columns and print choices become the defaults new invoices start with. */}
                   <button type="button" className="btn btn-secondary" data-testid="options-for-new"
                     onClick={async () => {
-                      await patchInvoiceDefaults(displayOptionsOf(invoiceOptions));
-                      toast('Saved: new invoices start with these options', 'success');
+                      const saved = await patchInvoiceDefaults(displayOptionsOf(invoiceOptions));
+                      if (saved) toast('Saved: new invoices start with these options', 'success');
+                      else toast('Saved on this computer only: the app could not be reached. Try again when it is running.', 'warning');
                     }}
                     title="New invoices start with these columns, print choices, paper size and design. Not GST, round-off, currency or bank account."
                     style={{ fontSize: '0.72rem', padding: '0.3rem 0.6rem' }}>

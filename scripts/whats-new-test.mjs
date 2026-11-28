@@ -54,5 +54,15 @@ eq(releaseNoteTitles(notes), ['A tidier app: one line', 'Receipts: RCP/26-27/000
 eq(releaseNoteTitles('- ' + 'word '.repeat(40))[0].length <= 121, true, 'A long bullet is cut at about 120 characters');
 eq(releaseNoteTitles('Just a sentence.'), [], 'No list: nothing (the window then shows the text as it is)');
 
+// v1.10.87 - the Update window opens by itself once per opening of the app.
+const { shouldAskToUpdate } = await import('../src/utils/updateNotice.js');
+const upd = { updateAvailable: true, latest: '1.10.88' };
+eq(shouldAskToUpdate(upd, { view: 'dashboard' }), true, 'Update window: opens by itself when a new version is out');
+eq(shouldAskToUpdate(upd, { view: 'new' }), false, '...but never over New Invoice');
+eq(shouldAskToUpdate(upd, { skipped: '1.10.88' }), false, '...nor for a version the person skipped');
+eq(shouldAskToUpdate(upd, { skipped: '1.10.87' }), true, '...a newer version than the skipped one asks again');
+eq(shouldAskToUpdate(upd, { askedThisSession: '1.10.88' }), false, '...once per opening of the app (Remind me later)');
+eq(shouldAskToUpdate({ updateAvailable: false, latest: '1.10.87' }, {}), false, '...and not when the app is up to date');
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

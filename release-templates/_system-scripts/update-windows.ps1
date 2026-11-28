@@ -58,6 +58,11 @@ if (Test-Path $dataDir) {
   foreach ($c in $candidates) {
     try {
       if (-not (Test-Path -LiteralPath $c)) { New-Item -ItemType Directory -Path $c -Force -ErrorAction Stop | Out-Null }
+      # v1.10.87 (review) - it must also take a file (an offline OneDrive folder
+      # exists but cannot be written to).
+      $probe = Join-Path $c ('.fgsb-write-test-' + [Guid]::NewGuid().ToString('N'))
+      Set-Content -LiteralPath $probe -Value 'ok' -ErrorAction Stop
+      Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue
       $backupsHome = $c
       break
     } catch { }

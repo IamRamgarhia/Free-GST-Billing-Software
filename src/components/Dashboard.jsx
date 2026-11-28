@@ -1329,6 +1329,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             totals: data.totals, invoiceType: data.invoiceType, customTerms: data.customTerms,
             customNotes: data.customNotes, extraSections: data.extraSections, options: data.invoiceOptions,
             cancelled: bill.status === 'cancelled', einvoice: bill.einvoice,
+        // v1.10.87 (review) - the Date & time line (#230) prints here too.
+        madeAt: bill.createdAt || null,
           }));
           requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 100)));
         });

@@ -186,8 +186,10 @@ export const saveInvoiceDisplayOptions = async (options) => {
 
 // v1.10.83 - change some invoice defaults (the options a NEW invoice starts
 // with): the browser copy and the server copy, which wins on the invoice screen.
+// v1.10.87 (review) - true when the server copy (the one New Invoice reads)
+// was saved, so "Use these for new invoices" never says Saved when it was not.
 export const patchInvoiceDefaults = async (patch) => {
-  if (!patch || !Object.keys(patch).length) return;
+  if (!patch || !Object.keys(patch).length) return true;
   try {
     const local = JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}');
     localStorage.setItem('freegstbill_invoiceOptions', JSON.stringify({ ...local, ...patch }));
@@ -195,7 +197,9 @@ export const patchInvoiceDefaults = async (patch) => {
   try {
     const server = (await getInvoiceDisplayOptions()) || {};
     await saveInvoiceDisplayOptions({ ...server, ...patch });
+    return true;
   } catch { /* offline: the browser copy above still applies */ }
+  return false;
 };
 
 // ---- Region preference: 'india' | 'international' | 'both' (default 'both') ----

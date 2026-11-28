@@ -86,7 +86,9 @@ export function htmlFirstWords(html, max = 40) {
 // design). Not the money (GST, round-off, TDS / TCS, reverse charge), and not
 // this invoice's own title, currency, bank account, recurring or LUT.
 const LOOK_KEYS = ['pdfStyle', 'accentColor', 'paperSize', 'customPaperWidth', 'customPaperHeight', 'thermalFontSize', 'thermalCompact', 'thermalCutMark', 'declarationText'];
-const MONEY_SHOW_KEYS = ['showGST', 'showRoundOff', 'showTDS', 'showTCS'];
+// v1.10.87 (review) - showPlaceOfSupply follows the document type (a quotation
+// has none), so saving from a quotation must not take it off new tax invoices.
+const MONEY_SHOW_KEYS = ['showGST', 'showRoundOff', 'showTDS', 'showTCS', 'showPlaceOfSupply'];
 export function displayOptionsOf(opts) {
   return Object.fromEntries(Object.entries(opts || {}).filter(([k]) => (k.startsWith('show') && !MONEY_SHOW_KEYS.includes(k)) || LOOK_KEYS.includes(k)));
 }

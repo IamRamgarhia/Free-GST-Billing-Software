@@ -84,7 +84,12 @@ ok(discountCell({ defaultDiscount: 10, defaultDiscountType: 'percent' }) === '10
 ok(same(parseDiscountCell('12.5 %'), { defaultDiscount: 12.5, defaultDiscountType: 'percent' }) && same(parseDiscountCell('₹ 1,000'), { defaultDiscount: 1000, defaultDiscountType: 'fixed' }), 'cell read back: percent and amount', parseDiscountCell('12.5 %'));
 ok(!!parseDiscountCell('abc').error && !!parseDiscountCell('150%').error, 'a bad cell is an error', parseDiscountCell('abc'));
 const discounted = { id: 'p1', name: 'DiceCodes Dice', defaultDiscount: 10, defaultDiscountType: 'percent' };
-ok(same(lineDiscountFromProduct({ discount: 0 }, discounted), { discount: 10, discountType: 'percent' }), 'invoice line: the product discount fills an empty discount', lineDiscountFromProduct({ discount: 0 }, discounted));
+ok(same(lineDiscountFromProduct({ discount: 0 }, discounted), { discount: 10, discountType: 'percent', discountFromProduct: 'p1' }), 'invoice line: the product discount fills an empty discount (marked as from that product)', lineDiscountFromProduct({ discount: 0 }, discounted));
+// v1.10.87 (review) - picking another product on the line: its default replaces the old one, or none clears it.
+const filled = { discount: 10, discountType: 'percent', discountFromProduct: 'p1' };
+ok(same(lineDiscountFromProduct(filled, { id: 'p2', name: 'Plain' }), { discount: 0, discountFromProduct: undefined }), 'invoice line: another product with no default clears the old product discount', lineDiscountFromProduct(filled, { id: 'p2' }));
+ok(lineDiscountFromProduct(filled, { id: 'p3', defaultDiscount: 5, defaultDiscountType: 'fixed' }).discount === 5, 'invoice line: the default of another product replaces it', '');
+ok(same(lineDiscountFromProduct({ discount: 7, discountType: 'percent' }, { id: 'p2' }), {}), 'invoice line: a discount typed by hand stays when the product changes', '');
 ok(same(lineDiscountFromProduct({ discount: 5, discountType: 'fixed' }, discounted), {}), 'invoice line: a typed discount is kept', '');
 ok(same(lineDiscountFromProduct({ discount: '' }, { name: 'Plain' }), {}), 'invoice line: no product discount, nothing changes', '');
 const dcsv = productsCsvToList('Name,Selling Price,Default Discount,GST %\nDiceCodes Dice,100,5%,18\nDiceCodes Box,50,20,18\nDiceCodes Bad,50,lots,18\n', [], []);

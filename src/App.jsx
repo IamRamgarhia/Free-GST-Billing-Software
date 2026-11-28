@@ -8,7 +8,7 @@ import MenuCustomise, { onOpenCustomiseMenu } from './components/MenuCustomise';
 import { hiddenItems } from './utils/menuGroups';
 import { findAttention, menuDots, rollupDot, readFiledMarks, readNewSeen, markNewSeen, NEW_IN } from './utils/attention';
 import { getPrintSettings } from './utils/printSettings';
-import { notifyUpdate, canAskToNotify, askToNotify } from './utils/updateNotice';
+import { notifyUpdate, canAskToNotify, askToNotify, shouldAskToUpdate } from './utils/updateNotice';
 // v1.10.4 — Route-level lazy loading. Prior App.jsx synchronously
 // imported all 12 views (~15k LOC combined), so a first-paint on
 // Dashboard downloaded and parsed GSTReturns (1952), InvoiceGenerator
@@ -149,6 +149,9 @@ function App() {
   // The user can dismiss a specific version (stored in localStorage) so the
   // banner doesn't keep nagging once they've seen it. A NEW version released
   // after that dismissal will re-show the banner.
+  // v1.10.87 - the screen open now, for the update check (it runs in a timer).
+  const currentViewRef = useRef(currentView);
+  currentViewRef.current = currentView;
   const [updateInfo, setUpdateInfo] = useState(null);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [notifyAsked, setNotifyAsked] = useState(false);
@@ -167,6 +170,18 @@ function App() {
         if (!cancelled) setUpdateInfo(data);
         // v1.10.84 - and a Windows notification, once per version (if allowed).
         if (!cancelled && data?.updateAvailable && localStorage.getItem('freegstbill_dismissedUpdate') !== data.latest) notifyUpdate(data.latest);
+        // v1.10.87 (maintainer) - the Update window (new features, Update Now,
+        // Remind me later, Skip this version) opens by itself once per opening
+        // of the app; Skip this version stops it for that version. Never over
+        // New Invoice, so it cannot interrupt typing (the menu button stays).
+        if (!cancelled && shouldAskToUpdate(data, {
+          skipped: localStorage.getItem('freegstbill_dismissedUpdate'),
+          askedThisSession: sessionStorage.getItem('fgsb_updateAsked'),
+          view: currentViewRef.current,
+        })) {
+          try { sessionStorage.setItem('fgsb_updateAsked', data.latest); } catch { /* private mode */ }
+          setShowUpdateModal(true);
+        }
       } catch { /* offline — quietly skip */ }
     };
     // First check ~5 seconds after mount so it doesn't fight the initial load.

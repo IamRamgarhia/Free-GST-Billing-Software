@@ -40,6 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Discount** ("10%" or "50").
 
 ### Changed
+- **The app asks you to update when a new version is out**: the first time you
+  open it after a release, the Update window opens by itself with what is new,
+  **Update Now**, **Remind me later** (asks again next time you open the app)
+  and **Skip this version** (no more asking until the next one). It never opens
+  over New Invoice, so it does not interrupt an invoice you are typing.
 - **The menu button collapses the menu to icons and leaves it so**: it no
   longer pops open over the page when the mouse passes over it. Click the same
   button (or press **Ctrl+B**) to open it again; pointing at an icon shows its
@@ -51,6 +56,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   release, backs up, restarts).
 
 ### Fixed
+- **A product's default discount no longer sticks to a line** when you pick a
+  different product on it: it changes to that product's discount, or goes. A
+  discount you typed yourself always stays. Date & time also prints on PDFs
+  sent from the Invoices list and in Bulk PDF.
 - **Update and Create Backup no longer fail when Documents is missing or moved**
   (#225, "Could not find file 'FreeGSTBill Backups'"): the backup goes to
   Documents, then your own Documents folder, then a backups folder beside the app.

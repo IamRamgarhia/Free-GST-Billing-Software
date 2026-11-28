@@ -337,6 +337,9 @@ export function gstr1Workbook(tables, { gstin = '', fp = '', business = '' } = {
     [],
     ['Table', 'Rows', ...SUMMARY_COLS.map(([label]) => label)],
     ...totals,
+    // v1.10.87 (review) - credit / debit notes are positive here, as on the
+    // portal: each table is its own total, not net sales.
+    ...(sheets.some((s) => /^CDN/.test(s.name)) ? [[], ['CDNR and CDNUR are credit and debit notes, shown as positive values as on the GST portal: each row is the total of that table alone, not net sales.']] : []),
   ];
   return [{ name: 'Summary', rows: summary }, ...sheets];
 }

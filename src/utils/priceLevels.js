@@ -103,8 +103,15 @@ export const parseDiscountCell = (cell) => {
 
 // What a product picked on an invoice line adds to it: its default discount,
 // only while the line has no discount typed yet. {} otherwise.
+// v1.10.87 (review) - a discount the line got from a product is marked
+// (discountFromProduct = that product's id): picking ANOTHER product replaces
+// it with that product's default, or clears it when it has none. A discount
+// typed by hand (no mark) is never touched.
 export const lineDiscountFromProduct = (line, product) => {
-  if (Number(line?.discount) > 0) return {};
+  const auto = line?.discountFromProduct;
+  const typed = Number(line?.discount) > 0 && !auto;
+  if (typed) return {};
   const { defaultDiscount, defaultDiscountType } = productDiscountFields(product?.defaultDiscount, product?.defaultDiscountType);
-  return defaultDiscount ? { discount: defaultDiscount, discountType: defaultDiscountType } : {};
+  if (defaultDiscount) return { discount: defaultDiscount, discountType: defaultDiscountType, discountFromProduct: product?.id || true };
+  return auto ? { discount: 0, discountFromProduct: undefined } : {};
 };
