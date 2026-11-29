@@ -833,6 +833,8 @@ export const stockEffect = (items, invoiceType, status) => {
   const out = {};
   if (!sign) return out;
   for (const it of items || []) {
+    // Older credit notes implicitly returned every line to sellable stock.
+    if (invoiceType === 'credit-note' && (it?.returnCondition ?? 'Good') !== 'Good') continue;
     const q = baseQty(it); // #148 - in the product's base unit
     if (!it?.productId || !q) continue;
     out[it.productId] = Math.round(((out[it.productId] || 0) + sign * q) * 1000) / 1000;

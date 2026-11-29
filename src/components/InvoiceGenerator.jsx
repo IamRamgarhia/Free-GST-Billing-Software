@@ -5492,6 +5492,19 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 onBatchPick={pickLineBatch}
               />
             ))}
+            {invoiceType === 'credit-note' && items.some(item => !item.isCharge) && (
+              <fieldset>
+                <legend>Returned item condition</legend>
+                {items.filter(item => !item.isCharge).map((item, index) => (
+                  <label key={item.id} className="form-label">{item.name || `Item ${index + 1}`}
+                    <select className="form-input" value={item.returnCondition ?? 'Good'}
+                      onChange={event => handleItemChange(item.id, 'returnCondition', event.target.value)}>
+                      {['Good', 'Damaged', 'Wrong Item', 'Used', 'Missing', 'Lost'].map(condition => <option key={condition}>{condition}</option>)}
+                    </select>
+                  </label>
+                ))}
+              </fieldset>
+            )}
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
               {/* v1.10.86 - a clearer Add Item, under the rows. */}
               <button title="Add a new item line to the invoice" type="button" className="btn btn-secondary add-item-btn" onClick={addItem}><Plus size={18} /> Add Item</button>

@@ -56,4 +56,11 @@ ok(a.data.stockApplied.p1 === -2 && !a.data.details.originalInvoiceRef, 'the inv
 ok(stockEffect(draft.data.items, 'credit-note', '').p1 === 2, 'saved, it puts the 2 back');
 ok(stockEffect([{ ...draft.data.items[0], quantity: 1 }], 'credit-note', '').p1 === 1, 'a partial return puts back 1');
 
+for (const condition of ['Damaged', 'Wrong Item', 'Used', 'Missing', 'Lost']) {
+  const lines = [
+    { productId: 'p1', quantity: 2, returnCondition: condition },
+    { productId: 'p1', quantity: 1, returnCondition: 'Good' },
+  ];
+  ok(stockEffect(lines, 'credit-note', '').p1 === 1, `${condition} does not increase sellable stock`);
+}
 console.log(`scan-return-test: ${passed} passed, 0 failed`);
