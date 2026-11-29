@@ -77,6 +77,15 @@ console.log('\n[LUT] E-Way Bill');
 {
   const t = totalsFor(sezClient, { isLUT: true });
   const ewb = generateEWayBillJSON(profile, sezClient, { invoiceNumber: 'INV-1', invoiceDate: '2026-10-29' }, items, t, 'tax-invoice', {});
+  const warehouse = { ...profile, useWarehouse: true, warehouseAddress: 'Depot Road', warehouseCity: 'Chennai', warehouseState: 'Tamil Nadu', warehousePin: '600001' };
+  const exportBill = seller => generateEWayBillJSON(seller, sezClient, {}, items, t, 'tax-invoice').billLists[0];
+  const shipped = exportBill(warehouse);
+  eq([shipped.transactionType, shipped.fromGstin, shipped.fromStateCode, shipped.actFromStateCode, shipped.fromAddr1, shipped.fromPlace, shipped.fromPincode],
+    [3, profile.gstin, 29, 33, 'Depot Road', 'Chennai', 600001], 'Warehouse supplies dispatch fields while office supplies billing identity');
+  eq(exportBill({ ...warehouse, useWarehouse: false }).fromPincode, 560001, 'Disabling dispatch address restores office PIN');
+  let invalidWarehouse = false;
+  try { exportBill({ ...warehouse, warehousePin: '' }); } catch (e) { invalidWarehouse = e.message.includes('warehouse'); }
+  eq(invalidWarehouse, true, 'Incomplete warehouse blocks export');
   eq([ewb.billLists[0].itemList[0].igstRate, ewb.billLists[0].itemList[0].taxableAmount], [0, 100000], 'Rates are 0 under LUT');
   let msg = '';
   try { generateEWayBillJSON({ ...profile, pin: '' }, sezClient, {}, items, t, 'tax-invoice', {}); } catch (e) { msg = e.message; }

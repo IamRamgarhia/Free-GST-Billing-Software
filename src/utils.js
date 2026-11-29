@@ -1285,7 +1285,14 @@ export const generateEWayBillJSON = (profile, client, details, items, totals, in
     const fromAddr = String(obj?.address || '').match(/\b(\d{6})\b/);
     return fromAddr ? Number(fromAddr[1]) : 0;
   };
-  const fromPincode = extractPin(profile);
+  let dispatch = profile;
+  if (profile.useWarehouse) {
+    dispatch = { address: profile.warehouseAddress?.trim(), city: profile.warehouseCity?.trim(), state: profile.warehouseState, pin: profile.warehousePin };
+    if (!dispatch.address || !dispatch.city || !getStateCode(dispatch.state) || !/^[1-9]\d{5}$/.test(dispatch.pin)) {
+      throw new Error('Complete the warehouse address, city, state and six-digit PIN in Settings before exporting the e-way bill.');
+    }
+  }
+  const fromPincode = extractPin(dispatch);
   const toPincode = extractPin(client);
   if (!fromPincode) throw new Error('Your business PIN code is missing. Add it in Settings → Business → Business details (PIN Code), then click E-Way Bill again.');
   if (!toPincode) throw new Error("The client's PIN code is missing. Fill PIN Code under Billed To on this invoice (or on the client in Clients), then click E-Way Bill again.");
@@ -1325,8 +1332,14 @@ export const generateEWayBillJSON = (profile, client, details, items, totals, in
       docNo: details.invoiceNumber || '',
       docDate: formatDateGST(details.invoiceDate),
       fromGstin: profile.gstin || '',
-      fromAddr1: (profile.address || '').substring(0, 120),
-      fromPlace: profile.city || profile.state || '',
+      ...(profile.useWarehouse && {
+        transactionType: 3,
+        fromTrdName: profile.businessName || '',
+        actFromStateCode: Number(getStateCode(dispatch.state)),
+        actToStateCode: Number(toStateCode) || 0,
+      }),
+      fromAddr1: (dispatch.address || '').substring(0, 120),
+      fromPlace: dispatch.city || dispatch.state || '',
       fromPincode: fromPincode,
       fromStateCode: Number(fromStateCode) || 0,
       toGstin: client.gstin || 'URP',
