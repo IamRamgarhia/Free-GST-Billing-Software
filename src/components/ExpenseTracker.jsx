@@ -1,10 +1,15 @@
 import { useState, useEffect } from 'react';
-import { Wallet, Plus, Edit3, Trash2, Search, X, Save, Calendar, CheckCircle } from 'lucide-react';
+import { Wallet, Plus, Edit3, Trash2, Search, X, Save, Calendar, CheckCircle, Copy } from 'lucide-react';
 import { getAllExpenses, saveExpense, deleteExpense, getProfile } from '../store';
-import { formatCurrency, getFYOptions, belongsToProfile, isUnassignedToBusiness } from '../utils';
+import { formatCurrency, getFYOptions, belongsToProfile, isUnassignedToBusiness, isInterstateSupply } from '../utils';
 import UnassignedBanner from './UnassignedBanner';
 import { toast } from './Toast';
-import { EXPENSE_PAYMENT, expenseStatus, expensePaid, expenseDue } from '../utils/expensePayment';
+import { EXPENSE_PAYMENT, expenseStatus, expensePaid, expenseDue, expenseModeFor, paidModeKeyOf, expenseMarkedPaid, pastVendors } from '../utils/expensePayment';
+// v1.10.88 - the last way paid is offered first; tick boxes, Undo, past vendors.
+import { askPaidMode, lastPaidMode, rememberPaidMode } from './askPaidMode';
+import { toastUndo } from './undoToast';
+import BulkBar, { useTicks, bulkBtn, TickAllTh, TickTd } from './BulkBar';
+import ComboInput from './ComboInput';
 import { confirmAction } from './ConfirmModal';
 import HelpButton from './HelpButton';
 import AccountPicker from './AccountPicker';
@@ -171,6 +176,11 @@ export default function ExpenseTracker() {
   const totalDue = filtered.reduce((s, e) => s + expenseDue(e), 0);
   const { sort, toggle: toggleSort } = useListSort('expenses', Object.keys(SORT_GETTERS));
   const shown = sortRows(payFilter === 'due' ? filtered.filter((e) => expenseDue(e) > 0) : filtered, sort, SORT_GETTERS);
+  // v1.10.88 - tick boxes on the expenses shown, and the bar of bulk actions.
+  const ticks = useTicks(shown);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const vendors = pastVendors(expenses);
+  const vendorNames = vendors.map(v => v.name);
 
   // Mark an Unpaid / Partly paid expense as fully paid.
   const markPaid = async (exp) => {
@@ -182,13 +192,12 @@ export default function ExpenseTracker() {
   };
 
   const openAdd = () => {
-    setForm({ ...emptyForm, date: localToday() });
+    setForm({ ...emptyForm, date: localToday(), paymentMode: expenseModeFor(lastPaidMode()) });
     setEditingId(null);
     setShowForm(true);
   };
 
-  const openEdit = (exp) => {
-    setForm({
+  const formFrom = (exp) => ({
       date: exp.date || '',
       description: exp.description || '',
       category: exp.category || 'Other',
@@ -206,8 +215,17 @@ export default function ExpenseTracker() {
       note: exp.note || '',
       costCentre: exp.costCentre || '',
       costCentreName: exp.costCentreName || '',
-    });
+  });
+  const openEdit = (exp) => {
+    setForm(formFrom(exp));
     setEditingId(exp.id);
+    setShowForm(true);
+  };
+  // v1.10.88 - Duplicate: the same expense dated today, open to change before
+  // saving (this month's rent, salary).
+  const openDuplicate = (exp) => {
+    setForm({ ...formFrom(exp), date: localToday() });
+    setEditingId(null);
     setShowForm(true);
   };
 
@@ -254,6 +272,8 @@ export default function ExpenseTracker() {
         ...centreFields(form.costCentre, form.costCentreName),
       };
       await saveExpense(expense);
+      // v1.10.88 - the way it was paid is offered first next time (as on invoices and receipts).
+      if (form.paymentStatus !== 'unpaid') rememberPaidMode(paidModeKeyOf(form.paymentMode));
       toast(editingId ? 'Expense updated' : 'Expense added', 'success');
       closeForm();
       loadExpenses();
@@ -262,7 +282,12 @@ export default function ExpenseTracker() {
     }
   };
 
-  const handleDelete = async (id) => {
+  // v1.10.88 - Undo saves them again exactly as they were (same id).
+  const restoreExpenses = async (list) => {
+    for (const e of list) await saveExpense(e);
+    loadExpenses();
+  };
+  const handleDelete = async (exp) => {
     if (await confirmAction({
       title: 'Delete this expense?',
       message: 'The row is removed from your expense ledger. Any GST ITC claimed against this bill in past returns stays as filed.',
@@ -270,16 +295,73 @@ export default function ExpenseTracker() {
       tone: 'danger',
     })) {
       try {
-        await deleteExpense(id);
-        toast('Expense deleted', 'success');
+        await deleteExpense(exp.id);
+        toastUndo(`Expense deleted: ${exp.description || exp.category || ''}`, () => restoreExpenses([exp]));
         loadExpenses();
-      } catch {
-        toast('Failed to delete', 'error');
+      } catch (e) {
+        toast(e?.message || 'Failed to delete', 'error');
       }
     }
   };
 
+  // v1.10.88 - the bar's actions on the ticked expenses. Close the books is
+  // checked by the server on every save and delete, as for one expense.
+  const eachOf = async (list, fn) => {
+    const done = [];
+    let firstError = '';
+    for (const e of list) {
+      try { await fn(e); done.push(e); } catch (err) { firstError = firstError || err?.message || ''; }
+    }
+    return { done, failed: list.length - done.length, firstError };
+  };
+  const notAll = (failed, firstError) => (failed ? `; ${failed} could not be${firstError ? `: ${firstError}` : ''}` : '');
+  const bulkMarkPaid = async () => {
+    const sel = ticks.picked.filter(e => expenseDue(e) > 0);
+    if (!sel.length) { toast('The ticked expenses are already paid', 'info'); return; }
+    const mode = await askPaidMode(`How were these ${sel.length} expenses paid?`);
+    if (!mode) return;
+    setBulkBusy(true);
+    const { done, failed, firstError } = await eachOf(sel, e => saveExpense(expenseMarkedPaid(e, mode)));
+    setBulkBusy(false);
+    toast(`${done.length} marked paid${notAll(failed, firstError)}`, failed ? 'warning' : 'success', failed ? 10000 : 3500);
+    ticks.clear();
+    loadExpenses();
+  };
+  const bulkDelete = async () => {
+    const sel = ticks.picked;
+    if (!sel.length) return;
+    if (!await confirmAction({
+      title: `Delete ${sel.length} expense${sel.length !== 1 ? 's' : ''}?`,
+      message: 'They are removed from your expense ledger. Undo on the message that follows brings them back.',
+      confirmLabel: `Delete ${sel.length}`,
+      tone: 'danger',
+    })) return;
+    setBulkBusy(true);
+    const { done, failed, firstError } = await eachOf(sel, e => deleteExpense(e.id));
+    setBulkBusy(false);
+    ticks.clear();
+    loadExpenses();
+    if (!done.length) { toast(firstError || 'Could not delete them', 'error'); return; }
+    toastUndo(`${done.length} expense${done.length !== 1 ? 's' : ''} deleted${notAll(failed, firstError)}`, () => restoreExpenses(done));
+  };
+
   const updateField = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
+
+  // v1.10.88 - a full vendor GSTIN sets Inter-state from the two states, as on
+  // a purchase bill; picking a past vendor fills its category, GST % and GSTIN.
+  const withGstin = (prev, vendorGstin) => {
+    const interstate = isInterstateSupply(vendorGstin, ownerProfile);
+    return interstate === null ? { ...prev, vendorGstin } : { ...prev, vendorGstin, interstate };
+  };
+  const updateVendorGstin = (value) => setForm(prev => withGstin(prev, value));
+  const updateVendor = (value) => setForm(prev => {
+    const v = vendors.find(x => x.name.toLowerCase() === value.trim().toLowerCase());
+    if (!v) return { ...prev, vendorName: value };
+    const next = withGstin({ ...prev, vendorName: value, category: v.category || prev.category, gstPercent: v.gstPercent ? String(v.gstPercent) : prev.gstPercent }, v.gstin || prev.vendorGstin);
+    const base = parseFloat(next.amount) || 0;
+    const pct = parseFloat(next.gstPercent) || 0;
+    return { ...next, gstAmount: base > 0 && pct > 0 ? Math.round(((base * pct) / (100 + pct)) * 100) / 100 : 0 };
+  });
 
   // v1.10.74 - recompute GST from the NEW amount and GST % on every change
   // of either (it used the old amount), and zero it when either is empty/0.
@@ -295,12 +377,15 @@ export default function ExpenseTracker() {
   // first, with a total row; as CSV, Excel or Print / PDF. Same columns as the
   // old CSV, so a CA's sheet keeps working.
   const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
-  const statementRows = filtered.length ? [
-    ...[...filtered].sort((x, y) => String(x.date || '').localeCompare(String(y.date || ''))).map(x => [
+  // v1.10.88 - for any list: the ticked expenses export the same way.
+  const statementRowsFor = (list) => (list.length ? [
+    ...[...list].sort((x, y) => String(x.date || '').localeCompare(String(y.date || ''))).map(x => [
       x.date || '', x.description || '', x.category || '', r2(x.amount), r2(x.gstAmount), Number(x.gstPercent) || 0,
       x.vendorName || '', x.vendorGstin || '', x.invoiceNo || '', x.paymentMode || '', x.interstate ? 'Y' : 'N', x.note || '']),
-    ['Total', '', '', r2(totalAmount), r2(totalGST), '', '', '', '', '', '', ''],
-  ] : [];
+    ['Total', '', '', r2(list.reduce((t, e) => t + (Number(e.amount) || 0), 0)), r2(list.reduce((t, e) => t + (Number(e.gstAmount) || 0), 0)), '', '', '', '', '', '', ''],
+  ] : []);
+  const statementRows = statementRowsFor(filtered);
+  const STATEMENT_HEADERS = ['Date', 'Description', 'Category', 'Amount', 'GST Amount', 'GST %', 'Vendor', 'Vendor GSTIN', 'Invoice No', 'Payment Mode', 'Inter-state', 'Note'];
   const statementPeriod = [
     fyOptions.find(f => f.value === fyFilter)?.label || 'all years',
     categoryFilter !== 'all' ? categoryFilter : '',
@@ -411,13 +496,14 @@ export default function ExpenseTracker() {
               </div>
               <div className="form-group">
                 <label className="form-label">Vendor Name</label>
-                <input type="text" className="form-input" value={form.vendorName}
-                  onChange={e => updateField('vendorName', e.target.value)} placeholder="Optional" />
+                <ComboInput type="text" className="form-input" value={form.vendorName} options={vendorNames} listLabel="Past vendors"
+                  onChange={e => updateVendor(e.target.value)} placeholder="Optional"
+                  title="Type, or pick a past vendor to fill in its category, GST % and GSTIN" />
               </div>
               <div className="form-group">
                 <label className="form-label">Vendor GSTIN</label>
                 <input type="text" className="form-input" value={form.vendorGstin}
-                  onChange={e => updateField('vendorGstin', e.target.value)} placeholder="For ITC claim" maxLength={15} />
+                  onChange={e => updateVendorGstin(e.target.value)} placeholder="For ITC claim" maxLength={15} />
               </div>
               <div className="form-group">
                 <label className="form-label">Invoice / Bill No</label>
@@ -487,9 +573,18 @@ export default function ExpenseTracker() {
           <h3>Expense Records <HelpButton title="Expense Records" doc="expenses#expense-list" size={16} /></h3>
           <TableExport title="Expense statement" filename={`Expenses-${statementPeriod}`} landscape
             subtitle={[ownerProfile?.businessName, statementPeriod].filter(Boolean).join(', ')}
-            headers={['Date', 'Description', 'Category', 'Amount', 'GST Amount', 'GST %', 'Vendor', 'Vendor GSTIN', 'Invoice No', 'Payment Mode', 'Inter-state', 'Note']}
+            headers={STATEMENT_HEADERS}
             rows={statementRows} />
         </div>
+        {/* v1.10.88 - shows while expenses are ticked. */}
+        <BulkBar count={ticks.picked.length} onClear={ticks.clear} doc="expenses#tick-boxes">
+          <button type="button" className="btn btn-secondary" style={bulkBtn} disabled={bulkBusy} onClick={bulkMarkPaid}
+            title="Mark the ticked expenses paid in full (asks how they were paid)"><CheckCircle size={13} /> Mark paid</button>
+          <TableExport title="Expense statement (ticked)" filename="Expenses-ticked" landscape
+            subtitle={ownerProfile?.businessName || ''} headers={STATEMENT_HEADERS} rows={statementRowsFor(ticks.picked)} />
+          <button type="button" className="btn btn-secondary" style={{ ...bulkBtn, color: 'var(--danger)', borderColor: 'var(--danger)' }} disabled={bulkBusy} onClick={bulkDelete}
+            title="Delete the ticked expenses (Undo brings them back)"><Trash2 size={13} /> Delete</button>
+        </BulkBar>
         {shown.length === 0 ? (
           <div className="empty-state">
             <Wallet size={48} />
@@ -501,6 +596,7 @@ export default function ExpenseTracker() {
             <table className="data-table" style={{ minWidth: '800px' }}>
               <thead>
                 <tr>
+                  <TickAllTh ticks={ticks} label="Tick all the expenses shown" />
                   <SortTh col="date" label="Date" sort={sort} onSort={toggleSort} />
                   <SortTh col="description" label="Description" sort={sort} onSort={toggleSort} />
                   <SortTh col="category" label="Category" sort={sort} onSort={toggleSort} />
@@ -515,6 +611,7 @@ export default function ExpenseTracker() {
               <tbody>
                 {shown.map(exp => (
                   <tr key={exp.id}>
+                    <TickTd ticks={ticks} id={exp.id} label={`Tick expense ${exp.description || exp.category || ''}`} />
                     <td className="text-muted">{exp.date ? new Date(exp.date).toLocaleDateString('en-IN') : ''}</td>
                     <td className="font-medium">{exp.description}</td>
                     <td><span className="type-badge">{exp.category}</span></td>
@@ -537,7 +634,8 @@ export default function ExpenseTracker() {
                           <button className="icon-btn icon-btn-green" onClick={() => markPaid(exp)} title="Mark as paid" aria-label="Mark as paid"><CheckCircle size={15} /></button>
                         )}
                         <ActionsMenu label="More actions for this expense" items={[
-                          { label: 'Delete', icon: Trash2, tone: 'danger', onClick: () => handleDelete(exp.id) },
+                          { label: 'Duplicate', icon: Copy, onClick: () => openDuplicate(exp), title: 'A copy dated today, open to change before saving (rent, salary)' },
+                          { label: 'Delete', icon: Trash2, tone: 'danger', onClick: () => handleDelete(exp) },
                         ]} />
                       </div>
                     </td>
@@ -546,7 +644,7 @@ export default function ExpenseTracker() {
               </tbody>
               <tfoot>
                 <tr style={{ fontWeight: 'bold', borderTop: '2px solid var(--border)' }}>
-                  <td colSpan={4}>Total</td>
+                  <td colSpan={5}>Total</td>
                   <td style={{ textAlign: 'right' }}>{formatCurrency(totalAmount)}</td>
                   <td style={{ textAlign: 'right' }}>{formatCurrency(totalGST)}</td>
                   <td></td>
