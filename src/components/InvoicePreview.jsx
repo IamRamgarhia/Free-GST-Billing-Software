@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffe
 import QRCode from 'qrcode';
 import SignatureImages from './SignatureImages';
 import DOMPurify from 'dompurify';
-import { sectionPrint, numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount, htmlHasText, splitNumberedTerms, invoiceOptionOn, DEFAULT_DECLARATION, filledOrderDetails, formatShortDate, isModuleEnabled, getStateCode, COUNTRIES } from '../utils';
+import { sectionPrint, numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount, splitRowsGst, htmlHasText, splitNumberedTerms, invoiceOptionOn, DEFAULT_DECLARATION, filledOrderDetails, formatShortDate, isModuleEnabled, getStateCode, COUNTRIES } from '../utils';
 import { getEnabledModules } from '../store';
 import { getPrintSettings, getLabel, formatCurrencyEx, formatDate, formatDateTime } from '../utils/printSettings';
 import InvoiceGridLayout, { HsnSummaryTable } from './InvoiceGridLayout';
@@ -317,17 +317,26 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     const exTax = inclusive && rateBeforeTax ? 1 + rate / 100 : 1;
     return { discount, taxable, tax, rate, shownRate: typedRate / exTax, shownDiscount: discount / exTax };
   };
+  // v1.10.88 - invoices with the exact split (totals.exactSplit, from
+  // invoiceOptions.gstSplit 2): each row's CGST and SGST / UTGST comes from
+  // splitRowsGst, so the item table and the HSN summary add up to the totals
+  // block to the paisa. Older invoices keep tax / 2 per row, as they printed.
+  // The row's tax is worked out as computeInvoiceTotals does (taxable x rate).
+  const rowGst = totals?.exactSplit && showGST && isIndia && !isInterstate
+    ? splitRowsGst(items.map((item) => { const l = lineCalc(item); return l.tax ? l.taxable * l.rate / 100 : 0; }))
+    : null;
   // HSN/SAC-wise tax summary (Tally's table under the items). A line counts
   // if it has an HSN/SAC or carries tax; untaxed reimbursements without a
   // code (fuel, courier) are left out, as Tally does.
   const hsnRows = (() => {
     const map = new Map();
-    for (const item of items) {
+    for (const [i, item] of items.entries()) {
       const l = lineCalc(item);
       if (!item.hsn && !(l.tax > 0)) continue;
       const k = `${item.hsn || ''}|${l.rate}`;
       const r = map.get(k) || { hsn: item.hsn || '', rate: l.rate, taxable: 0, tax: 0 };
       r.taxable += l.taxable; r.tax += l.tax;
+      if (rowGst) { r.cgst = (r.cgst || 0) + rowGst[i].cgst; r.sgst = (r.sgst || 0) + rowGst[i].sgst; }
       map.set(k, r);
     }
     return [...map.values()];
@@ -1338,6 +1347,8 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             const { discount, taxable: afterDiscount, tax: taxAmount, rate: taxRate, shownRate, shownDiscount } = lineCalc(item);
             const halfRate = taxRate / 2;
             const halfTax = taxAmount / 2;
+            const cgstAmt = rowGst ? rowGst[index].cgst : halfTax; // v1.10.88, see rowGst
+            const sgstAmt = rowGst ? rowGst[index].sgst : halfTax;
             return (
               <tr key={item.id} className={index % 2 === 0 ? 'inv-tr-even' : ''}>
                 <td className="inv-td inv-td-muted">{index + 1}</td>
@@ -1370,9 +1381,9 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                   ) : isIndia ? (
                     <>
                       <td className="inv-td inv-td-center">{halfRate}%</td>
-                      <td className="inv-td inv-td-right">{fmt(halfTax)}</td>
+                      <td className="inv-td inv-td-right">{fmt(cgstAmt)}</td>
                       <td className="inv-td inv-td-center">{halfRate}%</td>
-                      <td className="inv-td inv-td-right">{fmt(halfTax)}</td>
+                      <td className="inv-td inv-td-right">{fmt(sgstAmt)}</td>
                     </>
                   ) : (
                     <>

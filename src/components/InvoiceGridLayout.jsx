@@ -99,6 +99,10 @@ export function HsnSummaryTable({ ctx }) {
   if (!hsnRows.length) return null;
   const sum = (k) => hsnRows.reduce((s, r) => s + r[k], 0);
   const intra = isIndia && !isInterstate;
+  // v1.10.88 - rows carry cgst / sgst on invoices with the exact split
+  // (InvoicePreview rowGst); older invoices print tax / 2 as before.
+  const exact = intra && hsnRows[0].cgst != null;
+  const rowTax = (r) => (exact ? r.cgst + r.sgst : r.tax);
   const sgstName = totals.isIntraUT ? 'UTGST' : 'SGST/UTGST';
   return (
     <table className="inv-hsn-summary" style={{ width: '100%', borderCollapse: 'collapse', marginTop: -1 }}>
@@ -122,22 +126,22 @@ export function HsnSummaryTable({ ctx }) {
             <td style={{ ...cell, ...right }}>{num(r.taxable)}</td>
             {intra ? (
               <>
-                <td style={{ ...cell, ...center }}>{r.rate / 2}%</td><td style={{ ...cell, ...right }}>{num(r.tax / 2)}</td>
-                <td style={{ ...cell, ...center }}>{r.rate / 2}%</td><td style={{ ...cell, ...right }}>{num(r.tax / 2)}</td>
+                <td style={{ ...cell, ...center }}>{r.rate / 2}%</td><td style={{ ...cell, ...right }}>{num(exact ? r.cgst : r.tax / 2)}</td>
+                <td style={{ ...cell, ...center }}>{r.rate / 2}%</td><td style={{ ...cell, ...right }}>{num(exact ? r.sgst : r.tax / 2)}</td>
               </>
             ) : (
               <><td style={{ ...cell, ...center }}>{r.rate}%</td><td style={{ ...cell, ...right }}>{num(r.tax)}</td></>
             )}
-            <td style={{ ...cell, ...right }}>{num(r.tax)}</td>
+            <td style={{ ...cell, ...right }}>{num(rowTax(r))}</td>
           </tr>
         ))}
         <tr {...blockProps} style={{ fontWeight: 700 }}>
           <td style={{ ...cell, ...right }}>Total</td>
           <td style={{ ...cell, ...right }}>{num(sum('taxable'))}</td>
           {intra ? (
-            <><td style={cell} /><td style={{ ...cell, ...right }}>{num(sum('tax') / 2)}</td><td style={cell} /><td style={{ ...cell, ...right }}>{num(sum('tax') / 2)}</td></>
+            <><td style={cell} /><td style={{ ...cell, ...right }}>{num(exact ? sum('cgst') : sum('tax') / 2)}</td><td style={cell} /><td style={{ ...cell, ...right }}>{num(exact ? sum('sgst') : sum('tax') / 2)}</td></>
           ) : (<><td style={cell} /><td style={{ ...cell, ...right }}>{num(sum('tax'))}</td></>)}
-          <td style={{ ...cell, ...right }}>{num(sum('tax'))}</td>
+          <td style={{ ...cell, ...right }}>{num(exact ? sum('cgst') + sum('sgst') : sum('tax'))}</td>
         </tr>
       </tbody>
     </table>

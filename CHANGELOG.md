@@ -206,6 +206,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   invoices print CGST ₹5.01 and SGST ₹5.00. Invoices saved before keep their
   figures, also when opened and saved again. GSTR-1, GSTR-3B and the
   e-invoice file give the same split.
+- **The CGST and SGST columns of the item table and the HSN/SAC summary now add
+  up to the totals, to the paisa.** On new invoices each row's CGST + SGST (or
+  UTGST) is that row's tax, and a row with an odd paisa gives it to CGST and
+  SGST in turn, in every A4/PDF design (Tally and Boxed too). Invoices saved
+  before print exactly as they did.
 
 ---
 

@@ -529,6 +529,8 @@ export function computeInvoiceTotals(opts) {
     totalTaxAmount,
     // Meta flags for the UI
     isInterstate, isIntraUT, isUnionTerritory: isIntraUT,
+    // v1.10.88 - tells the printed invoice to split its rows with splitRowsGst.
+    ...(exactSplit ? { exactSplit: true } : {}),
     taxInclusive: !!(taxInclusive && showGST && !lutZeroRated),
     lutZeroRated,
     warnings, needsProfileFix,
@@ -771,6 +773,25 @@ export const splitLineTax = (item, isInterState, taxInclusive = false, isIntraUT
   const rest = paise / 200 - nudge;
   // 5 UTs without a legislature: CGST + UTGST; the SGST bucket stays zero.
   return { taxable: afterDiscount, cgst: half, sgst: isIntraUT ? 0 : rest, utgst: isIntraUT ? rest : 0, igst: 0, cess };
+};
+
+// v1.10.88 - the printed invoice's per-row CGST and SGST (or UTGST), for
+// invoices with invoiceOptions.gstSplit 2 (totals.exactSplit). taxes: each
+// row's tax in rupees, rounded to the paisa here as computeInvoiceTotals rounds
+// each line. Every row splits into two halves; a row with an odd paisa gives
+// that paisa to CGST and SGST in turn (1st odd row CGST, 2nd SGST, 3rd CGST...).
+// So each row's CGST + SGST is its tax, and the columns add up to the totals
+// block: CGST = half the total tax rounded up, SGST / UTGST the rest. (Giving
+// CGST the odd paisa on every row would put a paisa too many in the CGST
+// column for every second odd row.)
+export const splitRowsGst = (taxes) => {
+  let oddRows = 0;
+  return taxes.map((t) => {
+    const paise = Math.round((Number(t) || 0) * 100);
+    const odd = paise % 2 !== 0;
+    const cgstPaise = Math.floor(paise / 2) + (odd && oddRows++ % 2 === 0 ? 1 : 0);
+    return { tax: paise / 100, cgst: cgstPaise / 100, sgst: (paise - cgstPaise) / 100 };
+  });
 };
 
 // v1.10.76 (#81) - GSTR-3B Table 6: input tax credit set off against output
