@@ -31,7 +31,10 @@ const LIMITS = { id: 80, from: 80, to: 80, note: 300, ownerGstin: 30, ownerName:
 // '' when the entry can be saved, else what to fix, in words for the user.
 export function validateTransfer(t) {
   if (!t || typeof t !== 'object' || Array.isArray(t)) return 'Invalid entry';
-  if (t.id !== undefined && (typeof t.id !== 'string' || !t.id.trim())) return 'Invalid entry';
+  // Ids are only letters, digits, _ and - (the server makes them: trf_...), so the
+  // Close-the-books check and the file it writes use the very same name: an id
+  // with spaces or other signs could be checked as one record and saved as another.
+  if (t.id !== undefined && (typeof t.id !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(t.id))) return 'Invalid entry';
   if (!TRANSFER_KINDS.includes(t.kind)) return 'Choose what kind of entry this is';
   for (const [k, max] of Object.entries(LIMITS)) {
     if (t[k] !== undefined && t[k] !== null && typeof t[k] !== 'string') return 'Invalid entry';
