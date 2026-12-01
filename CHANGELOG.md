@@ -249,8 +249,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Cash...). Record Payment also starts filled with the balance due, with a
   **Full** button, and Mark paid for ticked invoices asks how they were paid
   in the same question.
+- **What the client owes, on New Invoice.** Pick a client who owes you and a
+  small chip under their name says so: **Owes ₹12,400 · 3 unpaid** (the same
+  figure as Outstanding on Clients, opening balance included). Click it for
+  their unpaid invoices (number, date, due date, balance) and their payment
+  history.
+- **Hints under an invoice line.** A product you sold to this client before
+  shows **Last billed to them at ₹Y on 12 Nov · Use** (Use puts that rate on
+  the line). **Stock N** stays under Qty once a product is picked, in red when
+  the line takes more than is in stock (box lines and kits counted right;
+  never blocks saving). A blank HSN box offers up to three codes that match
+  the item's name, to click; nothing is filled in by itself.
+- **Save it to Products asks first.** From an invoice line it now opens a small
+  window with the name, HSN, price, GST % and unit filled in, and asks for the
+  stock in hand and the purchase price (both optional).
+- **Credit days per client.** Client form → **Credit days**, next to Credit
+  limit. Picking that client on New Invoice sets the due date that many days
+  after the invoice date, unless you set the due date yourself.
+- **Undo a removed line.** Removing an invoice line (the bin, or the new
+  **Ctrl + Delete** in that line) shows **Line removed · Undo**; Undo puts it
+  back where it was.
+- **New invoice from the saved message.** After Save or Ctrl + S, the
+  **Invoice saved** message has a **New invoice** button.
 
 ### Changed
+- **Ctrl + Shift + D** copies the invoice line the cursor is in, just below
+  it (it always copied the last line).
 - **The bell's GST filing dates** no longer list Form 26Q and the advance
   tax dates; they are reminders of their own now, shown only when that
   quarter had TDS, or with the Income tax screen on.
@@ -336,6 +360,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   this payment from INV-...?" (yes to start), so the invoice goes back to
   Unpaid or Partly paid, and the message has an **Undo** button that brings
   the receipt and its payment back.
+- **Enter in the Item box now picks the product.** The first suggestion is
+  highlighted as soon as the list shows, so Enter picks it (it did nothing
+  until an arrow key was pressed). Esc closes the list to keep your own name.
 - **The Purchase Bill window was too narrow (#242).** Name and HSN were cut
   off and the Discount box was almost nothing. The window is now wider on a
   computer, and on a small screen each item line goes onto two rows, with

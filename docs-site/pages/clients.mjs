@@ -73,6 +73,7 @@ export default [
   <tr><td>PAN (optional)</td><td>Shown for a client in India when <a href="settings.html#features">TDS &amp; TCS</a> is on. Only needed when you collect TCS from a buyer without a GSTIN (a GSTIN already holds the PAN): without a PAN the TCS rate is higher. See <a href="invoices.html#tcs">TCS</a>.</td></tr>
   <tr><td>SEZ unit / Developer</td><td>India only. See <a href="#client-sez">SEZ clients</a>.</td></tr>
   <tr><td>Credit limit (optional)</td><td>The most they should owe you. See <a href="#credit-limit">Credit limit</a>.</td></tr>
+  <tr><td>Credit days (optional)</td><td>How many days they get to pay. See <a href="#credit-days">Credit days</a>.</td></tr>
   <tr><td>Price level</td><td>Shown only when <a href="settings.html#price-levels">Price levels</a> is on: the price list this client buys at.</td></tr>
   <tr><td>Print preferences (optional)</td><td>Preferred paper size, currency and auto-print for this client. See <a href="#client-print-prefs">Print preferences</a>.</td></tr>
 </table></div>
@@ -128,6 +129,11 @@ export default [
   <li>On the client list, their card shows <b>Over credit limit</b> next to the name while they owe more than the limit.</li>
 </ul>
 <p>What they owe is counted for the business you are working in: unpaid tax invoices, bills of supply and composition bills, less payments, TDS they deducted and credit notes. Quotations, proformas, challans and cancelled invoices are not counted. An invoice in another currency counts at the exchange rate saved on it; one without a rate is left out, and the warning says so ("1 invoice in USD without an exchange rate left out"). On New Invoice, <i>this invoice</i> is what is still due on it: less a payment already recorded on it and any client credit you apply. The card's mark also takes off an advance or overpayment they have with you.</p>
+</section>
+
+<section id="credit-days">
+<h3>Credit days</h3>
+<p>A client who always pays in, say, 30 days: type <b>30</b> in <b>Credit days</b> on the client form, next to Credit limit (1 to 365; blank for none). When you pick them on <a href="invoices.html#details">New Invoice</a>, the <b>Due Date</b> becomes the invoice date plus 30 days. If you already set the due date on that invoice yourself (typed, or with the 7 / 15 / 30 days buttons), it is left as it is. A saved invoice opened again keeps its own due date. The 7 / 15 / 30 days buttons and the due date in <a href="settings.html#new-invoice">New invoice starts with</a> work as before for clients without credit days.</p>
 </section>
 
 <section id="opening-balance">

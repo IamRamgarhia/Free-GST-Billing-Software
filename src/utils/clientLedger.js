@@ -121,6 +121,24 @@ export function clientAccount(clientName, bills, profile, excludeId = null, open
 // What a client owes the active business (clientAccount().owed).
 export const clientOutstanding = (clientName, bills, profile, excludeId = null, opening = 0) => clientAccount(clientName, bills, profile, excludeId, opening).owed;
 
+// v1.10.88 - the client's sales with this business that still have a balance,
+// oldest first: { id, invoiceNumber, invoiceDate, dueDate, balance, currency }
+// (balance in the invoice's own currency). Paid, cancelled, quotations,
+// challans and credit notes are left out. `excludeId`: the invoice being edited.
+export function unpaidInvoices(clientName, bills, profile, excludeId = null) {
+  if (!String(clientName || '').trim()) return [];
+  const out = [];
+  for (const b of bills || []) {
+    if (b.id === excludeId || salesSign(b) !== 1 || !sameName(b.clientName, clientName) || !belongsToProfile(b, profile)) continue;
+    const paid = paidOn(b);
+    if (paymentStatusFor(b, paid) === 'paid') continue;
+    const balance = r2(amountDue(b) - paid);
+    if (balance <= 0.005) continue;
+    out.push({ id: b.id, invoiceNumber: b.invoiceNumber || b.id || '', invoiceDate: b.invoiceDate || '', dueDate: b.data?.details?.dueDate || '', balance, currency: billCurrency(b) });
+  }
+  return out.sort((a, b) => String(a.invoiceDate).localeCompare(String(b.invoiceDate)));
+}
+
 // v1.10.87 (#226) - what the client owes in all when this invoice is sent:
 // this invoice's balance, plus what is still due on their other invoices with
 // this business in the same currency (less credit notes not refunded, as on

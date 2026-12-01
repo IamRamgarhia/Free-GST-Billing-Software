@@ -1201,7 +1201,7 @@ function App() {
           <InvoiceGenerator
             key={editorKey}
             onBack={() => { setEditingBill(null); setCurrentView('dashboard'); }}
-            profile={profile} editingBill={editingBill}
+            onNew={handleNewInvoice} profile={profile} editingBill={editingBill}
           />
         )}
         {/* v1.10.4 — All lazy views under one Suspense boundary. Only the
@@ -1406,14 +1406,16 @@ function App() {
             <table className="kv-list">
               <tbody>
                 {/* v1.10.86 - each one checked in the code: App.jsx (K, /, N, Alt+N, Shift+L)
-                    and InvoiceGenerator.jsx (S, P, Enter, Shift+D, Shift+F). */}
+                    and InvoiceGenerator.jsx (S, P, Enter, Shift+D, Delete, Shift+F). */}
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>K</kbd></td><td>Search or jump to a page (the search box at the top)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>N</kbd></td><td>New invoice (when not typing in a box)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Alt</kbd>&nbsp;+&nbsp;<kbd>N</kbd></td><td>New purchase bill (when not typing in a box)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>S</kbd></td><td>Save the invoice (on New Invoice)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>P</kbd></td><td>Download the PDF (on New Invoice)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Enter</kbd></td><td>Add an item row (on New Invoice)</td></tr>
-                <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Shift</kbd>&nbsp;+&nbsp;<kbd>D</kbd></td><td>Copy the last item row (on New Invoice)</td></tr>
+                <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Shift</kbd>&nbsp;+&nbsp;<kbd>D</kbd></td><td>Copy the item row the cursor is in, just below it (on New Invoice)</td></tr>
+                <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Delete</kbd></td><td>Remove the item row the cursor is in; Undo puts it back (on New Invoice)</td></tr>
+                <tr><td><kbd>Enter</kbd></td><td>In the Item box: pick the highlighted product (on New Invoice)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Shift</kbd>&nbsp;+&nbsp;<kbd>F</kbd></td><td>Hide or show the preview (on New Invoice)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>B</kbd></td><td>Collapse the menu to icons, or open it again</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Shift</kbd>&nbsp;+&nbsp;<kbd>L</kbd></td><td>Lock the app (when a PIN is set)</td></tr>

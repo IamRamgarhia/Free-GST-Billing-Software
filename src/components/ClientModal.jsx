@@ -23,6 +23,8 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
     // and the price level (Settings -> Features -> Price levels).
     creditLimit: '',
     priceLevel: '',
+    // v1.10.88 - optional: a new invoice for them is due this many days after its date.
+    creditDays: '',
     // v1.10.86 (#214) - optional: what they owed you (or paid in advance)
     // when you started; as on 1 April of this financial year unless changed.
     openingBalance: '',
@@ -46,6 +48,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
         preferredCurrency: client.preferredCurrency || '',
         autoPrint: !!client.autoPrint,
         creditLimit: client.creditLimit || '',
+        creditDays: client.creditDays || '',
         priceLevel: client.priceLevel || '',
         openingBalance: client.openingBalance || '',
         openingBalanceDate: client.openingBalanceDate || fyStartDate(localToday()),
@@ -92,7 +95,9 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
   const handleSave = () => {
     if (!form.name.trim()) return;
     const limit = Number(form.creditLimit);
-    onSave({ ...form, creditLimit: Number.isFinite(limit) && limit > 0 ? Math.round(limit * 100) / 100 : '', ...openingFields(form, businessKey, localToday()) });
+    const days = Math.floor(Number(form.creditDays));
+    onSave({ ...form, creditLimit: Number.isFinite(limit) && limit > 0 ? Math.round(limit * 100) / 100 : '',
+      creditDays: days > 0 ? Math.min(days, 365) : '', ...openingFields(form, businessKey, localToday()) });
   };
   const levels = activePriceLevels();
 
@@ -196,8 +201,8 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
             </div>
           )}
 
-          {/* v1.10.85 - credit limit and price level, both optional. */}
-          <div className="form-group" style={{ gridColumn: 'span 2', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem', paddingTop: '0.5rem', borderTop: '1px solid var(--border)', marginTop: '0.5rem' }}>
+          {/* v1.10.85 - credit limit and price level, both optional. v1.10.88 - and credit days. */}
+          <div className="form-group" style={{ gridColumn: 'span 2', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.6rem', paddingTop: '0.5rem', borderTop: '1px solid var(--border)', marginTop: '0.5rem' }}>
             <div>
               <label htmlFor="client-credit-limit" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>
                 Credit limit (optional) <HelpButton title="Credit limit" doc="clients#credit-limit" size={14} />
@@ -206,6 +211,15 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
                 value={form.creditLimit} placeholder="No limit"
                 onChange={e => setForm(prev => ({ ...prev, creditLimit: e.target.value }))}
                 title="New Invoice warns when what they owe plus the new invoice goes over this. It never stops you." />
+            </div>
+            <div>
+              <label htmlFor="client-credit-days" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>
+                Credit days (optional) <HelpButton title="Credit days" doc="clients#credit-days" size={14} />
+              </label>
+              <input id="client-credit-days" type="number" min="0" max="365" step="1" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
+                value={form.creditDays} placeholder="None"
+                onChange={e => setForm(prev => ({ ...prev, creditDays: e.target.value }))}
+                title="A new invoice for this client is due this many days after the invoice date. Blank: the usual due date." />
             </div>
             <PriceLevelSelect levels={levels} value={form.priceLevel} onChange={(v) => setForm(prev => ({ ...prev, priceLevel: v }))} />
           </div>

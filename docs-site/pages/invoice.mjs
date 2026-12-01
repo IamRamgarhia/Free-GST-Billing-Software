@@ -45,7 +45,7 @@ export default [
   <tr><td>${ui('Hide Preview')}</td><td>Hides the preview so the form uses the whole width, handy for long invoices. ${ui('Show Preview')} brings it back. The app remembers your choice in this browser. Save PDF and Print still work while it is hidden.</td></tr>
 </table></div>
 <p>The ${ui('Customise invoice')} button is not in the toolbar: it is in the <a href="#invoice-types">Document type</a> card, under the type.</p>
-<p>While a save, download or print is running, the buttons are greyed out and while the PDF is being made Save PDF reads <b>Generating...</b> with a thin moving bar along its foot. Wait for it to finish. A saved invoice shows a green <i>Invoice saved</i> message at the top right, with a tick that draws itself (no movement if Windows has animations turned off).</p>
+<p>While a save, download or print is running, the buttons are greyed out and while the PDF is being made Save PDF reads <b>Generating...</b> with a thin moving bar along its foot. Wait for it to finish. A saved invoice shows a green <i>Invoice saved</i> message at the top right, with a tick that draws itself (no movement if Windows has animations turned off). After ${ui('Save')} or <kbd>Ctrl</kbd> + <kbd>S</kbd> the message has a ${ui('New invoice')} button, to start the next invoice straight away; if you changed this invoice after saving it, you are asked first.</p>
 </section>
 
 <section id="invoice-types">
@@ -131,6 +131,12 @@ export default [
 <p><strong>Client preferences.</strong> A saved client can carry their own paper size (a custom size too), currency and auto-print setting. When you pick them on a <em>new</em> invoice, those are applied. When you save an invoice for a saved client, the paper size and currency it used become that client's preference, so their next invoice starts the same way.</p>
 </section>
 
+<section id="client-dues">
+<h3>What the client already owes</h3>
+<p>When the client you pick owes your business money, a small yellow chip shows under <b>Client Name</b>: <b>Owes ₹12,400 · 3 unpaid</b>. It is the same figure as <b>Outstanding</b> on their card on the <a href="clients.html#client-list">Clients</a> screen: their unpaid invoices less payments, TDS and credit notes, plus what is left of their <a href="clients.html#opening-balance">opening balance</a>, less any advance. Nothing shows when they owe nothing. When you edit a saved invoice, that invoice is not counted in it.</p>
+<p>Click the chip to see the list: each unpaid invoice with its number, date, due date and the balance left, the opening balance if any, and their <a href="clients.html#payment-history">payment history</a>. <kbd>Esc</kbd> or the ✕ closes it. The chip only shows; it never stops you saving. The <a href="#credit-limit">credit limit warning</a> works as before.</p>
+</section>
+
 <section id="gstin-check">
 <h3>What the GSTIN check tells you</h3>
 <p>When you leave the GSTIN box, the app reads the number. The first two digits are the state code, and the last character is a check character. This works offline, with no GST portal lookup.</p>
@@ -171,7 +177,7 @@ export default [
   <tr><th>Field</th><th>What to know</th></tr>
   <tr><td>Invoice Number</td><td>Filled in with the next number for this type. It is only taken when you first save, so an invoice you abandon does not use up a number. If another invoice took it meanwhile, yours gets the next free number and you are told. You can also type your own number, such as the next page of a paper bill book: a number you type is kept. See <a href="settings.html#invoice-numbers">Invoice number format</a>.</td></tr>
   <tr><td>Invoice Date</td><td>Today, unless you change it. A duplicated or converted invoice starts on today's date too.</td></tr>
-  <tr><td>Due Date</td><td>Blank unless you set it, or as <a href="settings.html#new-invoice">New invoice starts with</a> says. Once it passes, an unpaid invoice shows as <b>Overdue</b> on the Dashboard.</td></tr>
+  <tr><td>Due Date</td><td>Blank unless you set it, or as <a href="settings.html#new-invoice">New invoice starts with</a> says. Picking a client with <a href="clients.html#credit-days">Credit days</a> makes it the invoice date plus those days, unless you already set the due date on this invoice yourself. Once it passes, an unpaid invoice shows as <b>Overdue</b> on the Dashboard.</td></tr>
   <tr><td>Cost centre</td><td>Only when cost centres are turned on. Tags the sale to a branch, project or department for the <a href="reports.html#cost-centres">By cost centre</a> report. It is not printed.</td></tr>
   <tr><td>Place of Supply</td><td>The state where the goods are delivered or the service is supplied. Leave it on <b>Defaults to Client State</b> unless that is a different state from the client's address. The tax split follows it. Not shown for bills of supply, composition bills or delivery challans, or when <b>Place of Supply</b> is turned off under Customise.</td></tr>
   <tr><td>Original Invoice Reference</td><td>Credit notes only: the invoice it is against, such as INV/2025-26/0001. It prints as "Against Invoice".</td></tr>
@@ -251,9 +257,9 @@ export default [
 <p>One row for each thing you are selling. The amount for each row and the totals are worked out for you and shown in the preview.</p>
 <div class="table-wrap"><table>
   <tr><th>Field</th><th>What to know</th></tr>
-  <tr><td>Item</td><td>The item name. Typing searches your <a href="products.html">products</a> by name or HSN and shows up to five, with their HSN and price. Pick one with the mouse, or with <kbd>↓</kbd> <kbd>↑</kbd> and <kbd>Enter</kbd>. Picking fills in the HSN, selling price, unit and GST rate, and links the row to the product so its stock is counted. With <a href="settings.html#price-levels">Price levels</a> on, a client on a level gets the product's price for that level instead, when it has one. You can also type any name that is not a product.</td></tr>
-  <tr><td>HSN/SAC</td><td>The goods (HSN) or services (SAC) code. GST returns need it. For common codes the app knows the usual GST rate since 22 September 2025: from the fourth digit it shows the rate and the item type in green under the box, and if the row's GST is still 18% or 0% it is changed to match. Where the rate depends on the price, size or packing (clothes and shoes up to or above ₹2,500, cars and bikes by engine size, loose or packed food) it shows every possible rate and leaves your GST % alone. Always check it: see <a href="gst-basics.html#which-rate">GST basics: what rate do I charge?</a> Finding your code: see <a href="gst-basics.html#hsn-search">GST basics: HSN and SAC</a>.</td></tr>
-  <tr><td>Qty</td><td>1 to start. Clicking the box selects the number, so typing replaces it. Decimals are fine, such as 2.5 kg. With the unit <b>NA</b> there is no quantity: the box shows "-" and the amount is the rate (for a service such as a setup fee). GSTR-1 reports such a line with unit NA and quantity 0, as the portal expects.</td></tr>
+  <tr><td>Item</td><td>The item name. Typing searches your <a href="products.html">products</a> by name or HSN and shows up to five, with their HSN and price. The first one in the list is highlighted, so <kbd>Enter</kbd> picks it; <kbd>↓</kbd> <kbd>↑</kbd> move the highlight, or click one. To keep the name you typed when it matches a product, press <kbd>Esc</kbd> (or <kbd>↑</kbd> on the first one) and then <kbd>Enter</kbd>. Picking fills in the HSN, selling price, unit and GST rate, and links the row to the product so its stock is counted. With <a href="settings.html#price-levels">Price levels</a> on, a client on a level gets the product's price for that level instead, when it has one. You can also type any name that is not a product.</td></tr>
+  <tr><td>HSN/SAC</td><td>The goods (HSN) or services (SAC) code. GST returns need it. For common codes the app knows the usual GST rate since 22 September 2025: from the fourth digit it shows the rate and the item type in green under the box, and if the row's GST is still 18% or 0% it is changed to match. Where the rate depends on the price, size or packing (clothes and shoes up to or above ₹2,500, cars and bikes by engine size, loose or packed food) it shows every possible rate and leaves your GST % alone. Always check it: see <a href="gst-basics.html#which-rate">GST basics: what rate do I charge?</a> Finding your code: see <a href="gst-basics.html#hsn-search">GST basics: HSN and SAC</a>. While the box is blank, up to three codes whose description matches words of the item name show under it (<b>Maybe 9401 7308</b>); point at one to see what it is, click it to fill it in. Nothing is filled in by itself.</td></tr>
+  <tr><td>Qty</td><td>1 to start. Clicking the box selects the number, so typing replaces it. Decimals are fine, such as 2.5 kg. With the unit <b>NA</b> there is no quantity: the box shows "-" and the amount is the rate (for a service such as a setup fee). GSTR-1 reports such a line with unit NA and quantity 0, as the portal expects. On a row picked from a product whose stock is counted, <b>Stock N</b> shows under the box: the stock left before this invoice (on a box line, in the product's own unit, such as 120 Pcs; for a kit, how many its items make). It turns red when the row takes more than that. It is a warning only; the invoice still saves. Services and products without a stock figure show nothing.</td></tr>
   <tr><td>Unit</td><td>From the list for Goods, Services or Mixed. A new row starts with the unit of the row above. ${ui('＋ Add custom…')} adds your own unit (up to 20 characters), marked ★ and kept in this browser for later invoices; ${ui('− Remove "unit"')} takes one away again. Invoices already made keep the unit they used. <b>NA</b> is for a service with no quantity (see Qty). With <a href="#size-billing">Size billing</a> on, <b>Sq.ft</b> makes the row a size row.</td></tr>
   <tr><td>Batch</td><td>Only with <a href="products.html#batches">Batch and expiry</a> turned on, on a product that tracks batches. Lists its batches with expiry and stock left, and starts on the one that expires first. An expired batch asks before it is sold. If the line (with any other line on the same batch) takes more than the batch has left, a note says <i>Only N left in batch X.</i> The bill still saves.</td></tr>
   <tr><td>MRP</td><td>Only while <a href="invoice-options.html#show-items">MRP column</a> is on under Customise. The product's MRP comes in when you pick it; change it or leave it blank. On a line in the product's <a href="products.html#alternate-units">second unit</a> (Box = 12 Pcs) it is the piece MRP × 12, and back in pieces the piece MRP again; an MRP you typed yourself stays. For information only: it never changes the rate, the GST or the total.</td></tr>
@@ -262,14 +268,21 @@ export default [
   <tr><td>GST %</td><td>0, 0.1, 0.25, 1.5, 3, 5, 18 or 40%, then <b>12% (old)</b> and <b>28% (old)</b> at the end of the list, plus any rates you added in <a href="settings.html#tax-rates">Settings, Invoices, Your own tax rates</a>. ${ui('Custom…')} takes any rate from 0 to 100, up to two decimals. New rows start at 18%. Since 22 September 2025 most goods are at 5%, 18% or 40%; 12% and 28% stay for older invoices. <span id="old-rate-note">On an invoice dated on or after the change, a yellow note under the line says so: 12% on goods from 22 September 2025 ("12% was removed for goods from 22 Sep 2025. Check the rate for this item."), and 28% from 1 February 2026. A line with a SAC code (starting 99) at 12% gets no note, since some services may still be at 12%. The note never stops you saving, and a rate already on a saved product or invoice is never changed.</span> Which rate applies to your item: see <a href="gst-basics.html#which-rate">GST basics: what rate do I charge?</a> Hidden when there is no GST on the invoice. Outside India the label is your country's tax, such as VAT %.</td></tr>
   <tr><td>Cess %</td><td>Compensation cess, for tobacco, cars, coal and the like. Hidden until you turn on <b>GST Cess % column</b> under Customise. From 1 February 2026 compensation cess is nil on all goods (Notification 03/2025): a line with cess on an invoice dated then or later gets a yellow note saying so. It does not stop you saving.</td></tr>
   <tr><td>Amount</td><td>At the right end of each row, under the boxes: the row's amount after its discount, worked out for you (not typed). With GST it reads <b>With GST</b> and includes the row's GST; point at it to see the value before GST and the GST. It is the same figure the totals add up.</td></tr>
-  <tr><td>Bin</td><td>The red bin beside the amount removes the row. The last remaining row cannot be removed.</td></tr>
+  <tr><td>Bin</td><td>The red bin beside the amount removes the row. The last remaining row cannot be removed. A message <b>Line 2 removed</b> shows with ${ui('Undo')}, which puts the row back where it was (while the invoice is open). <kbd>Ctrl</kbd> + <kbd>Delete</kbd> removes the row the cursor is in, the same way.</td></tr>
 </table></div>
 <h3>Buttons under the rows</h3>
 <ul>
   <li>${ui('+ Add description')} under a row opens a box for a longer note, such as a model number, size or what the work covered. It prints under the item name.</li>
   <li>${ui('Add Item')} adds a row and puts the cursor in it. So does pressing <kbd>Enter</kbd> in the last row once it has something in it, or <kbd>Ctrl</kbd> + <kbd>Enter</kbd> anywhere.</li>
-  <li><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd> copies the last row as a new row.</li>
+  <li><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd> copies the row the cursor is in, just below it (the last row when the cursor is in none).</li>
   <li>${ui('Delivery charges')} adds a delivery line: see <a href="#delivery-charges">Delivery charges</a>.</li>
+</ul>
+<h3 id="line-hints">Hints under a row</h3>
+<ul>
+  <li><b>Last billed to them at ₹Y on 12 Nov · Use</b>: under a product you picked, when you have sold it to this client before (same unit and currency). Click ${ui('Use')} to put that rate on the row. Your latest sale to them counts; cancelled invoices and quotations do not.</li>
+  <li><b>Stock N</b> under Qty, red when the row takes more (see Qty above).</li>
+  <li><b>Maybe 9401</b> under a blank HSN box: codes to click (see HSN/SAC above).</li>
+  <li><b>Not in your Products. Save it to Products</b>: under a name that is none of your products. Click it and a small window opens with the name, HSN, selling price, GST % and unit from the row; add the <b>Stock in hand</b> and the <b>Purchase price</b> if you like (both optional; a SAC code saves a service, with no stock), then ${ui('Save product')}. This row is not linked to the new product, so this invoice does not take it out of stock.</li>
 </ul>
 <ol class="steps">
   <li><strong>Type the item</strong>Start typing in <b>Item</b> and pick your product from the list.</li>
@@ -281,6 +294,7 @@ export default [
 <p><b>No product list appears while typing.</b> The product is not saved yet, or its name is spelt differently. Add it on the <a href="products.html#add-product">Products</a> screen, or just type the row by hand.</p>
 <p><b>The GST rate changed by itself.</b> You typed an HSN/SAC code the app knows, and the row was still on 18% or 0%. Pick the right rate from the list.</p>
 <p><b>The green hint shows two or three rates.</b> That item's rate depends on its price, size or packing, so the app does not pick one. Choose the rate that fits your item.</p>
+<p><b>Enter picked a product, but I wanted my own name.</b> Press <kbd>Esc</kbd> to close the list first, then <kbd>Enter</kbd>.</p>
 <p><b>A column such as HSN or Discount is missing.</b> It is turned off under ${ui('Customise')}, in <a href="invoice-options.html#show-items">Items table</a>.</p></div>
 </section>
 
@@ -646,10 +660,11 @@ export default [
   <tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Save (once the invoice has a client and an item; before that the browser's own save window may open, just close it)</td></tr>
   <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>Save and download the PDF (not print)</td></tr>
   <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Add an item row</td></tr>
-  <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd></td><td>Duplicate the last row</td></tr>
+  <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd></td><td>Copy the row the cursor is in, just below it (else the last row)</td></tr>
+  <tr><td><kbd>Ctrl</kbd> + <kbd>Delete</kbd></td><td>Remove the row the cursor is in (the message has Undo)</td></tr>
   <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>Hide or show the preview (remembered, like the <b>Hide Preview</b> button)</td></tr>
   <tr><td><kbd>Enter</kbd> in the last row</td><td>Add a row</td></tr>
-  <tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd></td><td>Pick from the client or product suggestions</td></tr>
+  <tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd></td><td>Pick from the client or product suggestions. In the Item box the first product is already highlighted, so <kbd>Enter</kbd> picks it</td></tr>
   <tr><td><kbd>Esc</kbd></td><td>Close suggestions or a dialog</td></tr>
 </table>
 <p>On a Mac, use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>. More shortcuts: <a href="shortcuts.html">Shortcuts, search and notifications</a>.</p>
