@@ -278,7 +278,8 @@ export const withNextReceiptNo = async (payment, reserve) => {
 // bank statement have the receipt's id, and older ones no receipt number), or
 // the same receipt number. Matching the number only made an edit on the
 // Receipts page add a second payment: the invoice was paid twice.
-export const isReceiptsPayment = (receipt) => (p) => (!!receipt?.id && p?.id === receipt.id)
+// v1.10.88 - or a part of a split receipt (utils/receiptAlloc.js: receiptId).
+export const isReceiptsPayment = (receipt) => (p) => (!!receipt?.id && (p?.id === receipt.id || p?.receiptId === receipt.id))
   || (!!receipt?.receiptNo && p?.receiptNo === receipt.receiptNo);
 
 // A bill's payments with the receipt's payment (`entry`) put in: the one it
