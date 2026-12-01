@@ -573,7 +573,7 @@ function App() {
     try { sessionStorage.setItem('gst_newInvoiceFor', JSON.stringify({ id: client?.id || '', name: client?.name || '' })); } catch { /* storage blocked */ }
     handleNewInvoice();
   };
-  // v1.10.88 - Ctrl+Shift+N and Ctrl+K: a new purchase bill. PurchaseBills
+  // v1.10.88 - Ctrl+Alt+N and Ctrl+K: a new purchase bill. PurchaseBills
   // takes the flag when it opens, or hears the event when Purchases is open
   // already (any other screen, Suppliers too, mounts it afresh: the
   // ErrorBoundary below is keyed by screen). The ref: the keyboard handler
@@ -835,8 +835,10 @@ function App() {
         // v1.10.80 (#98) - lock now; does nothing when no PIN is set.
         e.preventDefault();
         getLockStatus().then((st) => { if (st?.enabled) lockNow(); }).catch(() => {});
-      } else if ((e.key === 'n' || e.key === 'N') && e.shiftKey && !editable) {
+      } else if ((e.key === 'n' || e.key === 'N') && e.altKey && !e.shiftKey && !editable) {
         // v1.10.88 - a new purchase bill (not while typing, like Ctrl+N).
+        // Ctrl+Alt+N: Chrome and Edge keep Ctrl+Shift+N (private window) for
+        // themselves, so a page never sees it.
         e.preventDefault();
         handleNewPurchase();
       } else if ((e.key === 'n' || e.key === 'N') && !editable) {
@@ -1369,11 +1371,11 @@ function App() {
             </div>
             <table className="kv-list">
               <tbody>
-                {/* v1.10.86 - each one checked in the code: App.jsx (K, /, N, Shift+N, Shift+L)
+                {/* v1.10.86 - each one checked in the code: App.jsx (K, /, N, Alt+N, Shift+L)
                     and InvoiceGenerator.jsx (S, P, Enter, Shift+D, Shift+F). */}
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>K</kbd></td><td>Search or jump to a page (the search box at the top)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>N</kbd></td><td>New invoice (when not typing in a box)</td></tr>
-                <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Shift</kbd>&nbsp;+&nbsp;<kbd>N</kbd></td><td>New purchase bill (when not typing in a box)</td></tr>
+                <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Alt</kbd>&nbsp;+&nbsp;<kbd>N</kbd></td><td>New purchase bill (when not typing in a box)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>S</kbd></td><td>Save the invoice (on New Invoice)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>P</kbd></td><td>Download the PDF (on New Invoice)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Enter</kbd></td><td>Add an item row (on New Invoice)</td></tr>

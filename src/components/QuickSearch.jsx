@@ -67,7 +67,7 @@ export default function QuickSearch({
     const acts = [{ label: 'New Invoice', hint: 'Ctrl+N', run: onNewInvoice }];
     // v1.10.88 - the other everyday jobs, when their screen is on.
     const on = (id) => navItems.some((i) => i.id === id);
-    if (on('purchases') && onNewPurchase) acts.push({ label: 'New purchase bill', hint: 'Ctrl+Shift+N', run: onNewPurchase });
+    if (on('purchases') && onNewPurchase) acts.push({ label: 'New purchase bill', hint: 'Ctrl+Alt+N', run: onNewPurchase });
     if (on('receipts') && onRecordPayment) acts.push({ label: 'Record payment (new receipt)', run: onRecordPayment });
     if (on('reports')) acts.push({ label: 'Check my books', run: () => { onView('reports'); spotlight({ text: 'Check my books', click: true }); } });
     navItems.forEach((item) => {

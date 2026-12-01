@@ -203,7 +203,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   computer itself carry on as before.
 - **Suppliers in the menu**, in Stock & buying after Purchases: it opens
   Purchases on its Suppliers tab. It shows when Purchases is on.
-- **Ctrl + Shift + N** opens a new purchase bill from any screen (not while
+- **Ctrl + Alt + N** opens a new purchase bill from any screen (not while
   typing in a box). Quick search (Ctrl + K) also has **New purchase bill**,
   **Record payment (new receipt)** and **Check my books**.
 - **Getting started has a fifth step:** set your cash and bank opening

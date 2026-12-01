@@ -493,7 +493,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
   useEffect(() => {
     twoBRef.current = twoBRef.current || takeTwoBDraft();
   }, []);
-  // v1.10.88 - Ctrl+Shift+N / Ctrl+K: a new bill, once the business and its
+  // v1.10.88 - Ctrl+Alt+N / Ctrl+K: a new bill, once the business and its
   // bills are loaded (the purchase number). A bill being entered is never wiped.
   const [wantNew, setWantNew] = useState(false);
   useEffect(() => {
@@ -505,7 +505,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
   useEffect(() => {
     if (!wantNew || !ownerProfile) return;
     setWantNew(false);
-    if (showForm) { toast('Save or close the bill on screen first, then press Ctrl+Shift+N again.', 'info'); return; }
+    if (showForm) { toast('Save or close the bill on screen first, then press Ctrl+Alt+N again.', 'info'); return; }
     setTab('bills');
     openAdd();
     // openAdd reads the bills loaded with the business.
