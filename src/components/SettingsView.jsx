@@ -38,6 +38,7 @@ import ComboInput from './ComboInput';
 import { TaxRatesSetting, RoundOffSetting } from './InvoiceDefaults';
 import { SETTINGS_TABS, ALL_SECTIONS, tabOf, tabName, sectionsOf, searchSettings } from '../utils/settingsIndex';
 import { spotlight } from '../utils/spotlight';
+import { markBackupCopied } from '../utils/backupReminder';
 
 // v1.10.36 - the tab bar. v1.10.88 - the tabs and their sections are in
 // utils/settingsIndex.js, with the list the Settings search and Ctrl+K use.
@@ -587,6 +588,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
       const a = document.createElement('a');
       a.href = url; a.download = fileName; a.click();
       URL.revokeObjectURL(url);
+      markBackupCopied(localToday()); // v1.10.88 - the bell's backup reminder starts again
 
       // Optional Google Drive copy
       if (exportToDrive) {

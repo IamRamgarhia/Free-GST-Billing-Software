@@ -36,6 +36,10 @@ import ReturnDialog from './ReturnDialog';
 import ReturnsView from './ReturnsView';
 import { returnLines, isReturnNote } from '../utils/returns';
 import { putReorderDraft } from '../utils/reorderDraft';
+// v1.10.88 - Getting started: cash and bank opening balances.
+import { getAllTransfers, getAllCashEntries } from '../store';
+import { moneyAccounts, bookLines } from '../utils/accounts';
+import { accountsWithoutOpening } from '../utils/checkBooks';
 // v1.10.86 - sort by column, Customise Dashboard, remembered and saved filters.
 import { useListSort, sortRows, readJson, writeJson, BLOCKS_KEY, normaliseLayout, takeStartScroll, DASHBOARD_FILTERS_KEY } from '../utils/listPrefs';
 import { SlidersHorizontal, Bookmark, Columns3 } from 'lucide-react';
@@ -233,7 +237,7 @@ const foreignReceiptFields = (input) => {
   };
 };
 
-export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConvert, onOpenProducts, onOpenPurchases, onOpenSettings, onOpenGuide, onOpenSupport, activeProfile }) {
+export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConvert, onOpenProducts, onOpenPurchases, onOpenSettings, onOpenGuide, onOpenSupport, activeProfile, onOpenCashAccounts }) {
   // v1.10.64 — requested (#55, @sangwanmail-eng): "An invoice belonging to one
   // company should not appear under the other."
   //
@@ -445,6 +449,14 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   const [guideDismissed, setGuideDismissed] = useState(() => {
     try { return localStorage.getItem('freegstbill_startedDismissed') === '1'; } catch { return false; }
   });
+  // v1.10.88 - accounts (cash, each bank) still without an opening balance:
+  // null while loading; the step is skipped for good with its own Skip.
+  const OPENING_SKIP_KEY = 'freegstbill_openingStepSkipped';
+  const [openingMissing, setOpeningMissing] = useState(null);
+  const [openingSkipped, setOpeningSkipped] = useState(() => {
+    try { return localStorage.getItem(OPENING_SKIP_KEY) === '1'; } catch { return false; }
+  });
+  const openingStepOn = !!onOpenCashAccounts && isModuleEnabled('cashBook', getEnabledModules());
   const [lowStockProducts, setLowStockProducts] = useState([]);
   const [lowStockLevel, setLowStockLevel] = useState(5);
 
@@ -1526,8 +1538,21 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // each answered from what is actually saved - never from "did you look at
   // this screen". null while the data is still loading, so the card cannot
   // flash up half-ticked; null once it is all done, so it retires itself.
+  useEffect(() => {
+    if (guideDismissed || !openingStepOn || openingSkipped || !profile) return undefined;
+    let live = true;
+    Promise.all([getAllTransfers().catch(() => []), getAllCashEntries().catch(() => [])]).then(([transfers, cashEntries]) => {
+      const mine = (rows) => (rows || []).filter((r) => belongsToProfile(r, profile));
+      const accounts = moneyAccounts(profile);
+      if (live) setOpeningMissing(accountsWithoutOpening(bookLines({ transfers: mine(transfers), cashEntries: mine(cashEntries) }, accounts), accounts).length);
+    });
+    return () => { live = false; };
+  }, [guideDismissed, openingStepOn, openingSkipped, profile]);
+
   const startedSteps = useMemo(() => {
     if (guideDismissed || productCount === null || !profile) return null;
+    const openingDone = openingSkipped || openingMissing === 0;
+    if (openingStepOn && !openingDone && openingMissing === null) return null; // still loading
     const hasBank = !!(profile.paymentAccounts?.length || profile.upiId || profile.accountNumber);
     const steps = [
       { key: 'business', done: !!profile.businessName?.trim(),
@@ -1542,10 +1567,15 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       { key: 'bank', done: hasBank,
         title: 'Add bank details or UPI', hint: 'So clients can pay you, with a UPI QR on the invoice',
         cta: 'Open Settings', go: onOpenSettings },
+      // v1.10.88 - ticks itself once cash and every bank account has one.
+      { key: 'opening', done: openingDone,
+        title: 'Set your cash and bank opening balances', hint: 'What was in cash and in each bank account on the day you started',
+        cta: 'Open', go: onOpenCashAccounts,
+        skip: () => { try { localStorage.setItem(OPENING_SKIP_KEY, '1'); } catch { /* private mode */ } setOpeningSkipped(true); } },
     // v1.10.83 - no products step when Products is switched off (a freelancer).
-    ].filter(s => s.key !== 'products' || isModuleEnabled('inventory', getEnabledModules()));
+    ].filter(s => (s.key !== 'products' || isModuleEnabled('inventory', getEnabledModules())) && (s.key !== 'opening' || openingStepOn));
     return steps.every(s => s.done) ? null : steps;
-  }, [guideDismissed, productCount, profile, allBills.length, onNew, onOpenProducts, onOpenSettings]);
+  }, [guideDismissed, productCount, profile, allBills.length, onNew, onOpenProducts, onOpenSettings, onOpenCashAccounts, openingStepOn, openingSkipped, openingMissing]);
 
   return (
     <div className="dashboard-container dashboard-blocks">
@@ -1624,6 +1654,10 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 <div style={{ fontWeight: 600, fontSize: '0.88rem', color: s.done ? 'var(--text-muted)' : 'var(--text-primary)', textDecoration: s.done ? 'line-through' : 'none' }}>{s.title}</div>
                 {!s.done && <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.1rem' }}>{s.hint}</div>}
               </div>
+              {!s.done && s.skip && (
+                <button title="I do not need this step: hide it" type="button" onClick={s.skip}
+                  style={{ flexShrink: 0, background: 'none', border: 0, padding: '0 0.25rem', fontSize: '0.78rem', color: 'var(--text-muted)', cursor: 'pointer', textDecoration: 'underline' }}>Skip</button>
+              )}
               {!s.done && (
                 <button title={s.title} type="button" className="btn btn-secondary" onClick={s.go}
                   style={{ flexShrink: 0, padding: '0.35rem 0.8rem', fontSize: '0.8rem' }}>{s.cta}</button>

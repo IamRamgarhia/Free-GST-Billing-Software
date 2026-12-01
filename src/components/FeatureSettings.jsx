@@ -203,7 +203,14 @@ export function FeaturesPanel({ features, regionMode }) {
                   <button type="button" className="icon-btn" disabled={stuck(item.id, 1)} onClick={() => move(item.id, 1)}
                     aria-label={`Move ${item.label} down`} title="Move down" style={{ padding: 2 }}><ChevronDown size={16} /></button>
                 </span>
-                {mod && !mod.core ? (
+                {/* v1.10.88 - Suppliers has no switch of its own: it follows Purchases. */}
+                {mod && !mod.core && mod.label !== item.label ? (
+                  <span style={{ fontSize: '0.8rem', flex: 1, minWidth: 0 }}>
+                    <span style={{ fontWeight: 600 }}>{item.label}</span>
+                    <span style={{ ...muted, marginLeft: '0.4rem' }}>(on with {mod.label})</span>
+                    <span style={{ ...muted, display: 'block' }}>{item.help}</span>
+                  </span>
+                ) : mod && !mod.core ? (
                   <Check id={mod.id} label={item.label} help={item.help} modules={draft.modules} onToggle={toggle} note={notes[mod.id]} />
                 ) : (
                   <span style={{ fontSize: '0.8rem', flex: 1, minWidth: 0 }}>

@@ -2166,7 +2166,9 @@ export const isValidUpiId = (s) => /^[\w.-]+@[\w.-]+$/.test(String(s || '').trim
 // DiceCodes branding, and Lock app, which only appears once a PIN is set).
 // `section` is the part of the sidebar: 'main' (top) or 'bottom'.
 export const MENU_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard', module: 'dashboard', core: true, section: 'main', help: 'Your sales, dues and shortcuts at a glance.' },
+  // v1.10.88 - the menu says what the screen holds (the id stays 'dashboard';
+  // the page itself and the window title still say Dashboard).
+  { id: 'dashboard', label: 'Invoices & dashboard', module: 'dashboard', core: true, section: 'main', help: 'Your invoices, sales, dues and shortcuts at a glance.' },
   { id: 'new', label: 'New invoice', module: 'invoicing', core: true, section: 'main', help: 'Tax invoices, quotations, credit notes and challans.' },
   { id: 'clients', label: 'Clients', module: 'clients', core: true, section: 'main', help: 'The people and businesses you bill.' },
   // v1.10.86 - listed in the order of the default menu groups
@@ -2175,6 +2177,11 @@ export const MENU_ITEMS = [
   { id: 'recurring', label: 'Recurring', module: 'recurring', section: 'main', help: 'Invoices that repeat every week, month or year.' },
   { id: 'inventory', label: 'Products', module: 'inventory', section: 'main', help: 'Your product and service list, with stock.' },
   { id: 'purchases', label: 'Purchases', module: 'purchases', section: 'main', help: 'Bills from your suppliers, for stock and input tax credit.' },
+  // v1.10.88 - opens Purchases on its Suppliers tab. It shares the Purchases
+  // switch (the Features list has one switch per module), so it shows when
+  // Purchases is on.
+  { id: 'suppliers', label: 'Suppliers', module: 'purchases', section: 'main', help: 'Your saved suppliers, their bills and what you owe them. Shown when Purchases is on.' },
+  // v1.10.88 - in Money & reports now (utils/menuGroups.js), before Cash & bank.
   { id: 'expenses', label: 'Expenses', module: 'expenses', section: 'main', help: 'Rent, salaries and other running costs.' },
   { id: 'cashbook', label: 'Cash & bank', module: 'cashBook', section: 'main', help: 'Cash in hand and bank accounts: cash in and out, money moved to and from the bank, and the ledger of each account.' },
   { id: 'reports', label: 'Reports', module: 'reports', section: 'main', help: 'Sales, profit and loss, dues and stock reports.' },
@@ -2196,7 +2203,8 @@ export const FEATURE_GROUPS = [
   {
     id: 'menu',
     label: 'Menu',
-    modules: MENU_ITEMS.filter(m => m.module).map(m => ({
+    // One switch per module: Suppliers uses the Purchases one.
+    modules: MENU_ITEMS.filter((m, i, all) => m.module && all.findIndex(x => x.module === m.module) === i).map(m => ({
       id: m.module, label: m.label, help: m.help, core: !!m.core, indiaOnly: !!m.indiaOnly, defaultOn: true,
     })),
   },

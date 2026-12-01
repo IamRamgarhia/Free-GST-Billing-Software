@@ -13,6 +13,7 @@ import ActionsMenu from './ActionsMenu';
 import BulkCsvImport from './BulkCsvImport';
 import UnassignedBanner from './UnassignedBanner';
 import { getPrintSettings } from '../utils/printSettings';
+import { takeNewPurchase, NEW_PURCHASE_EVENT } from '../utils/newPurchase';
 import { toast } from './Toast';
 import { confirmAction, promptAction } from './ConfirmModal';
 import { useCostCentres } from './useCostCentres';
@@ -192,7 +193,9 @@ const purchaseTdsFields = (form, taxable, purchases = [], editingId = null) => {
   };
 };
 
-export default function PurchaseBills({ onOpenGstReturns } = {}) {
+// v1.10.88 - startTab: 'suppliers' when opened from Suppliers in the menu
+// (App remounts the screen when the menu item changes).
+export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } = {}) {
   const [purchases, setPurchases] = useState([]);
   // v1.10.65 (#58 item 3) — the business these records belong to.
   const [ownerProfile, setOwnerProfile] = useState(null);
@@ -229,7 +232,7 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
   const [statusFilter, setStatusFilter] = useState('');
   // v1.10.83 (#112) - purchase orders, when switched on in Settings -> Features.
   const [poEnabled] = useState(() => isModuleEnabled('purchaseOrders', getEnabledModules()));
-  const [tab, setTab] = useState('bills');
+  const [tab, setTab] = useState(startTab);
   const [orders, setOrders] = useState([]);
   // v1.10.85 (#168) - purchase returns, and the bill being returned.
   const [debitNotes, setDebitNotes] = useState([]);
@@ -490,6 +493,24 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
   useEffect(() => {
     twoBRef.current = twoBRef.current || takeTwoBDraft();
   }, []);
+  // v1.10.88 - Ctrl+Shift+N / Ctrl+K: a new bill, once the business and its
+  // bills are loaded (the purchase number). A bill being entered is never wiped.
+  const [wantNew, setWantNew] = useState(false);
+  useEffect(() => {
+    if (takeNewPurchase()) setWantNew(true);
+    const onNew = () => { if (takeNewPurchase()) setWantNew(true); };
+    window.addEventListener(NEW_PURCHASE_EVENT, onNew);
+    return () => window.removeEventListener(NEW_PURCHASE_EVENT, onNew);
+  }, []);
+  useEffect(() => {
+    if (!wantNew || !ownerProfile) return;
+    setWantNew(false);
+    if (showForm) { toast('Save or close the bill on screen first, then press Ctrl+Shift+N again.', 'info'); return; }
+    setTab('bills');
+    openAdd();
+    // openAdd reads the bills loaded with the business.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantNew, ownerProfile]);
   useEffect(() => {
     if (!twoBRef.current || !ownerProfile) return;
     const draft = twoBRef.current;

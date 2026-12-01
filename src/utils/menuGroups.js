@@ -19,11 +19,17 @@
 
 import { MENU_ITEMS } from '../utils.js';
 
+// v1.10.88 - Suppliers after Purchases; Expenses moved to Money & reports.
 export const MENU_GROUPS = [
   { id: 'sales', label: 'Sales', items: ['dashboard', 'new', 'clients', 'receipts', 'recurring'] },
-  { id: 'stock', label: 'Stock & buying', items: ['inventory', 'purchases', 'expenses'] },
-  { id: 'money', label: 'Money & reports', items: ['cashbook', 'reports', 'filing', 'incometax'] },
+  { id: 'stock', label: 'Stock & buying', items: ['inventory', 'purchases', 'suppliers'] },
+  { id: 'money', label: 'Money & reports', items: ['expenses', 'cashbook', 'reports', 'filing', 'incometax'] },
 ];
+// v1.10.88 - a saved menu whose Stock & buying group is still exactly the old
+// default (Products, Purchases, Expenses) was never arranged there by hand:
+// Expenses moves to Money & reports like everyone else's. A group the user
+// did change keeps Expenses where they put it.
+const OLD_STOCK = ['inventory', 'purchases', 'expenses'];
 
 const MARK = 'group:';
 const isMark = (x) => typeof x === 'string' && x.startsWith(MARK);
@@ -67,9 +73,28 @@ export const menuGroups = (order = []) => {
     }
   }
   for (const g of MENU_GROUPS) if (!groups.some(x => x.id === g.id)) groups.push({ id: g.id, items: [] });
-  for (const id of byRank) if (!seen.has(id)) groups.find(g => g.id === defaultGroupOf(id)).items.push(id);
+  const stock = groups.find(g => g.id === 'stock');
+  // Only for an order saved before v1.10.88 (it has no Suppliers in it).
+  if (!saved.includes('suppliers') && stock.items.join() === OLD_STOCK.join()) {
+    stock.items = stock.items.filter(id => id !== 'expenses');
+    seen.delete('expenses');
+  }
+  for (const id of byRank) if (!seen.has(id)) placeNew(groups.find(g => g.id === defaultGroupOf(id)), id);
   return groups.map(g => ({ ...g, label: labelOf(g.id) }));
 };
+
+// An item missing from a saved order (new in this version, or moved back to
+// its default group) goes just after the nearest item before it in its
+// default group, else just before the nearest one after it, else at the end.
+function placeNew(group, id) {
+  const def = MENU_GROUPS.find(g => g.id === group.id).items;
+  const at = def.indexOf(id);
+  const before = def.slice(0, at).reverse().find(x => group.items.includes(x));
+  const after = def.slice(at + 1).find(x => group.items.includes(x));
+  if (before) group.items.splice(group.items.indexOf(before) + 1, 0, id);
+  else if (after) group.items.splice(group.items.indexOf(after), 0, id);
+  else group.items.push(id);
+}
 
 // Groups (+ the other parts in their saved order) back to one saved list.
 const toOrder = (groups, order) => [

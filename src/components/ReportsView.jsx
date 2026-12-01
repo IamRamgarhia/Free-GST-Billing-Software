@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, Wallet, BarChart3, Clock, Search, X, Users, Package, Boxes, Building2, Percent, LayoutDashboard, ArrowLeftRight, Scale } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, BarChart3, Clock, Search, X, Users, Package, Boxes, Building2, Percent, LayoutDashboard, ArrowLeftRight, Scale, ListChecks } from 'lucide-react';
 import { getAllBills, getAllExpenses, getAllProducts, getProfile, getAllPurchases } from '../store';
 import { costOfGoodsSold, costOfGoodsSoldIn } from '../utils/products';
 import { formatCurrency, getFYOptions, belongsToProfile, isCancelledBill, salesSign, parseLocalDate, amountDue } from '../utils';
@@ -20,6 +20,7 @@ import ReportsOverview from './ReportsOverview';
 import MonthItemExport from './MonthItemExport';
 import CashFlowReport from './CashFlowReport';
 import BalanceSheetReport from './BalanceSheetReport';
+import CheckBooks from './CheckBooks';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -47,6 +48,7 @@ const TAB_HELP = {
   tds: ['TDS & TCS', 'reports#tds-tcs'],
   cashflow: ['Cash flow', 'reports#cash-flow'],
   balance: ['Balance sheet', 'reports#balance-sheet'],
+  checks: ['Check my books', 'reports#check-my-books'],
 };
 
 // v1.10.88 - onOpenView(view): opens another screen (App's setCurrentView), for
@@ -287,6 +289,11 @@ export default function ReportsView({ onOpenView } = {}) {
           onClick={() => setActiveTab('balance')} title="Show what the business owns and owes on a date, worked out from your books">
           <Scale size={16} /> Balance sheet
         </button>
+        {/* v1.10.88 - things to fix in the books, each with a button to the place that fixes it. */}
+        <button className={`btn ${activeTab === 'checks' ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setActiveTab('checks')} title="List the gaps in your books to fix: missing HSN codes, client states, opening balances and more">
+          <ListChecks size={16} /> Check my books
+        </button>
         {ccOn && (
           <button className={`btn ${activeTab === 'costcentres' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setActiveTab('costcentres')} title="Show income and spending by cost centre">
@@ -298,7 +305,7 @@ export default function ReportsView({ onOpenView } = {}) {
 
       {/* v1.10.74 - Period + Currency Selector, shared by P&L, Client Analytics
           and Product Performance (they all read the same period/currency). */}
-      {activeTab !== 'overview' && activeTab !== 'aging' && activeTab !== 'party' && activeTab !== 'stock' && activeTab !== 'tds' && activeTab !== 'cashflow' && activeTab !== 'balance' && (
+      {activeTab !== 'overview' && activeTab !== 'aging' && activeTab !== 'party' && activeTab !== 'stock' && activeTab !== 'tds' && activeTab !== 'cashflow' && activeTab !== 'balance' && activeTab !== 'checks' && (
           <div className="glass-panel" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
             <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-end', flexWrap: 'wrap' }}>
               <div className="form-group" style={{ margin: 0 }}>
@@ -499,6 +506,8 @@ export default function ReportsView({ onOpenView } = {}) {
       {activeTab === 'cashflow' && <CashFlowReport businessName={businessName} />}
 
       {activeTab === 'balance' && <BalanceSheetReport businessName={businessName} />}
+
+      {activeTab === 'checks' && <CheckBooks onOpenView={onOpenView} />}
 
       {activeTab === 'aging' && (
         <>
