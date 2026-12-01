@@ -70,6 +70,7 @@ export default [
   <tr><td>GSTIN</td><td>The client's GST number. Leave it blank for an unregistered customer (a B2C sale). For other countries the box asks for their tax number, such as TRN or VAT Number.</td></tr>
   <tr><td>Email</td><td>Used as the "To" address when you email an invoice from the client's account.</td></tr>
   <tr><td>Phone</td><td>Used for WhatsApp. Write it with the country code, such as +91 98765 43210.</td></tr>
+  <tr><td>PAN (optional)</td><td>Shown for a client in India when <a href="settings.html#features">TDS &amp; TCS</a> is on. Only needed when you collect TCS from a buyer without a GSTIN (a GSTIN already holds the PAN): without a PAN the TCS rate is higher. See <a href="invoices.html#tcs">TCS</a>.</td></tr>
   <tr><td>SEZ unit / Developer</td><td>India only. See <a href="#client-sez">SEZ clients</a>.</td></tr>
   <tr><td>Credit limit (optional)</td><td>The most they should owe you. See <a href="#credit-limit">Credit limit</a>.</td></tr>
   <tr><td>Price level</td><td>Shown only when <a href="settings.html#price-levels">Price levels</a> is on: the price list this client buys at.</td></tr>

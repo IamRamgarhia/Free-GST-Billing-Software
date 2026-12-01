@@ -17,6 +17,7 @@
 // Status: Open -> Partly dispatched -> Dispatched -> Invoiced, or Cancelled.
 // Pure: no React, no storage (tested in scripts/sales-order-test.mjs).
 import { isCancelledBill, SALES_INVOICE_TYPES, roundQty, formatShortDate, appliedStock, stockEffect, stockDelta, baseQty, lineFactor } from '../utils.js';
+import { batchKey, batchLineFields } from './batches.js';
 
 export const SO_TYPE = 'sales-order';
 export const SO_STATUS_LABELS = {
@@ -45,9 +46,11 @@ export function orderDocs(order, bills) {
 
 // A document line belongs to the order line with the same line id (lines are
 // copied from the order), else to the first order line of the same name.
+// A line split by batch (orderToInvoice) keeps its order line in `orderLine`.
 const nameKey = (it) => String(it?.name || '').trim().toLowerCase();
 function lineIndex(orderItems, it) {
-  let i = it?.id ? orderItems.findIndex((o) => o?.id && o.id === it.id) : -1;
+  const id = it?.orderLine || it?.id;
+  let i = id ? orderItems.findIndex((o) => o?.id && o.id === id) : -1;
   if (i < 0 && nameKey(it)) i = orderItems.findIndex((o) => nameKey(o) === nameKey(it));
   return i;
 }
@@ -99,12 +102,35 @@ export function orderRemainingItems(order, bills) {
 // (still to send + sent on challans not yet invoiced; never less than those
 // challans carried), plus challan lines that are not on the order. `absorb`
 // = those challans: the invoice takes them over, with the stock they moved.
+// v1.10.88 (#229) - what the challans sent from a batch stays in that batch:
+// the order line is split into one line per batch (and one for the rest), so
+// the invoice takes the goods from the batch the challan took them from.
 export function orderToInvoice(order, bills) {
   const { lines, openChallans } = orderProgress(order, bills);
   const items = order?.data?.items || [];
-  const fromOrder = items
-    .map((it, i) => ({ ...it, quantity: roundQty(Math.max(lines[i].ordered - lines[i].invoiced, lines[i].onChallan) / lineFactor(it)) }))
-    .filter((it) => it.quantity > 0);
+  const sentFrom = (i) => {
+    const byBatch = new Map();
+    for (const c of openChallans) {
+      for (const cl of c.data?.items || []) {
+        if (!batchKey(cl?.batch) || lineIndex(items, cl) !== i) continue;
+        const row = byBatch.get(batchKey(cl.batch)) || { ...batchLineFields(cl), qty: 0 };
+        byBatch.set(batchKey(cl.batch), { ...row, qty: roundQty(row.qty + baseQty(cl)) });
+      }
+    }
+    return [...byBatch.values()];
+  };
+  const fromOrder = items.flatMap((it, i) => {
+    const qty = Math.max(lines[i].ordered - lines[i].invoiced, lines[i].onChallan);
+    const batches = sentFrom(i);
+    const rest = roundQty(qty - batches.reduce((s, b) => s + b.qty, 0));
+    const parts = [...batches, ...(rest > 0 ? [{ qty: rest }] : [])];
+    return parts.map(({ qty: q, ...batch }, n) => ({
+      ...it,
+      ...(n && it.id ? { id: `${it.id}-${n}`, orderLine: it.id } : {}),
+      ...batch,
+      quantity: roundQty(q / lineFactor(it)),
+    }));
+  }).filter((it) => it.quantity > 0);
   const extra = openChallans.flatMap((c) => (c.data?.items || []).filter((it) => lineIndex(items, it) < 0).map((it) => ({ ...it })));
   const stock = {};
   for (const c of openChallans) {

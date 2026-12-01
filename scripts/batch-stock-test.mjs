@@ -6,8 +6,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseExpiry, expiryText, isExpired, daysToExpiry, batchKey, batchMoves, productBatches,
-  pickBatch, lineWithBatch, expiryAlerts, batchLineFields, UNBATCHED,
+  pickBatch, lineWithBatch, expiryAlerts, batchLineFields, UNBATCHED, batchShortfalls,
 } from '../src/utils/batches.js';
+import { dispatchDraft, orderStatus } from '../src/utils/salesOrders.js';
 import { purchaseStockPlan } from '../src/utils/purchaseStock.js';
 import { debitNoteFromBill } from '../src/utils/debitNotes.js';
 
@@ -146,4 +147,48 @@ test('a new item bought with a batch tracks batches; a return keeps the batch', 
   assert.equal(plainPlan.writes[0].trackBatches, undefined);
   const dn = debitNoteFromBill(purchases[0], [], { 0: 2 }, { date: '2026-11-20' });
   assert.deepEqual(batchLineFields(dn.items[0]), { batch: 'B1', expiry: '2027-06' });
+});
+
+// v1.10.88 - a gentle warning when a line takes more than its batch has left.
+test('over-selling a batch gives "Only N left in batch X."', () => {
+  const list = productBatches(stocked, batchMoves({ ...docs, excludeBillId: 'INV-1' })); // b2 11, B1 13, Unbatched 10
+  const rowsOf = (id) => (id === 'p1' ? list : null);
+  assert.deepEqual(batchShortfalls([{ id: 'a', productId: 'p1', quantity: 11, batch: 'B2' }], rowsOf), {});
+  assert.deepEqual(batchShortfalls([{ id: 'a', productId: 'p1', quantity: 12, batch: 'B2' }], rowsOf), { a: 'Only 11 left in batch b2.' });
+  // Two lines on the same batch count together; another product is left alone.
+  assert.deepEqual(batchShortfalls([
+    { id: 'a', productId: 'p1', quantity: 8, batch: 'B1' }, { id: 'b', productId: 'p1', quantity: 6, batch: 'b1' },
+    { id: 'c', productId: 'p9', quantity: 99 },
+  ], rowsOf), { a: 'Only 13 left in batch B1.', b: 'Only 13 left in batch B1.' });
+  // Alternate unit: 2 boxes of 6 = 12 > 10 Unbatched.
+  assert.deepEqual(batchShortfalls([{ id: 'a', productId: 'p1', quantity: 2, unitFactor: 6, batch: '' }], rowsOf), { a: `Only 10 left in ${UNBATCHED}.` });
+  // A batch not in the list (or emptied) has 0 left.
+  assert.deepEqual(batchShortfalls([{ id: 'a', productId: 'p1', quantity: 1, batch: 'ZZ' }], rowsOf), { a: 'Only 0 left in batch ZZ.' });
+});
+
+test('a sales order invoiced after its challans keeps the challan batches', () => {
+  const order = { id: 'so1', invoiceNumber: 'SO-1', invoiceType: 'sales-order', invoiceDate: '2026-11-01', status: 'unpaid',
+    data: { items: [{ id: 'l1', name: 'Paracetamol 500', productId: 'p1', quantity: 10 }, { id: 'l2', name: 'Cough syrup', productId: 'p2', quantity: 2 }] } };
+  const dc = { id: 'dc1', invoiceNumber: 'DC-1', invoiceType: 'delivery-challan', invoiceDate: '2026-11-05', status: 'unpaid',
+    data: { details: { salesOrderNo: 'SO-1' }, items: [
+      { id: 'l1', name: 'Paracetamol 500', productId: 'p1', quantity: 4, batch: 'B1', expiry: '2027-06' },
+      { id: 'l1', name: 'Paracetamol 500', productId: 'p1', quantity: 3, batch: 'b2', expiry: '2027-01' },
+    ], stockApplied: { p1: -7 } } };
+  const draft = dispatchDraft(order, [dc], 'tax-invoice');
+  // 4 from B1 and 3 from b2 stay in their batches; the 3 still to send are a line of their own.
+  assert.deepEqual(draft.data.items.map((i) => [i.id, i.quantity, i.batch || '', i.expiry || '']),
+    [['l1', 4, 'B1', '2027-06'], ['l1-1', 3, 'b2', '2027-01'], ['l1-2', 3, '', ''], ['l2', 2, '', '']]);
+  // Stock is not moved twice: the invoice takes over the challan's 7.
+  assert.deepEqual([draft._absorb, draft.data.stockApplied], [['dc1'], { p1: -7 }]);
+  // Once saved (challan record emptied), the batches stand as the challan left them.
+  const inv = { id: 'inv9', invoiceType: 'tax-invoice', invoiceDate: '2026-11-06', status: 'unpaid',
+    data: { items: draft.data.items, stockApplied: { p1: -10, p2: -2 } } };
+  const before = batchMoves({ ...docs, bills: [...docs.bills, dc] });
+  const after = batchMoves({ ...docs, bills: [...docs.bills, { ...dc, convertedTo: 'inv9', data: { ...dc.data, stockApplied: {} } }, inv] });
+  assert.deepEqual([...after.byProduct.get('p1').entries()].map(([k, r]) => [k, r.qty]),
+    [...before.byProduct.get('p1').entries()].map(([k, r]) => [k, r.qty]));
+  // The split lines still count against their order line.
+  assert.equal(orderStatus(order, [{ ...dc, convertedTo: 'inv9' }, { ...inv, data: { ...inv.data, details: { salesOrderNo: 'SO-1' } } }]), 'invoiced');
+  // The editor counts back what the absorbed challan took (list of bills to leave out).
+  assert.equal(batchMoves({ ...docs, bills: [...docs.bills, dc], excludeBillId: ['so1', 'dc1'] }).byProduct.get('p1').get('B1').qty, 13);
 });

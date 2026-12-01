@@ -68,12 +68,15 @@ export const batchLineFields = (it) => ({
 // `asOf` (YYYY-MM-DD) counts only documents dated on or before it (the stock
 // report). `excludeBillId` leaves out the invoice being edited, so its lines
 // see the stock they can take; `held` is what that bill did to each product.
+// It may be a list: an invoice that takes over a sales order's challans
+// leaves out those challans too.
 export function batchMoves({ products = [], bills = [], purchases = [], debitNotes = [], asOf = '', excludeBillId = null } = {}) {
   const tracked = (products || []).filter(tracksBatches);
   const ids = new Set(tracked.map((p) => p.id));
   const byProduct = new Map();
   const held = new Map();
   const after = (date) => asOf && (!date || String(date).slice(0, 10) > asOf);
+  const skip = new Set([].concat(excludeBillId ?? []).filter(Boolean));
   const add = (pid, it, qty, fromPurchase) => {
     const key = batchKey(it.batch);
     if (!key || !qty) return;
@@ -108,7 +111,7 @@ export function batchMoves({ products = [], bills = [], purchases = [], debitNot
   for (const b of bills || []) {
     if (!b?.data || after(b.invoiceDate)) continue;
     const applied = appliedStock(b);
-    if (excludeBillId && b.id === excludeBillId) {
+    if (skip.has(b.id)) {
       for (const [pid, q] of Object.entries(applied)) if (ids.has(pid)) held.set(pid, roundQty((held.get(pid) || 0) + (Number(q) || 0)));
       continue;
     }
@@ -161,6 +164,25 @@ export const lineWithBatch = (line, row) => {
   const next = { ...line, batch: row && !row.unbatched ? row.batch : '', expiry: row && !row.unbatched ? row.expiry || '' : '' };
   return row && Number(row.mrp) > 0 ? { ...next, mrp: Number(row.mrp) } : next;
 };
+
+// v1.10.88 - a gentle warning (never a block) when a sale or challan takes
+// more from a batch than it has left: { lineId: 'Only 3 left in batch B12.' }.
+// `rowsOf(productId)` gives productBatches with this bill counted back (null
+// for a product without batches). Lines of the bill on the same batch count
+// together, in the base unit (2 boxes of 10 = 20).
+export function batchShortfalls(items, rowsOf) {
+  const keyOf = (it) => `${it.productId}|${batchKey(it.batch)}`;
+  const lines = (items || []).filter((it) => it?.productId && baseQty(it) > 0 && rowsOf(it.productId));
+  const taken = new Map();
+  for (const it of lines) taken.set(keyOf(it), roundQty((taken.get(keyOf(it)) || 0) + baseQty(it)));
+  const out = {};
+  for (const it of lines) {
+    const row = rowsOf(it.productId).find((r) => r.key === batchKey(it.batch));
+    const left = Math.max(0, row ? row.qty : 0);
+    if (taken.get(keyOf(it)) > left) out[it.id] = `Only ${left} left in ${batchKey(it.batch) ? `batch ${row?.batch || clean(it.batch)}` : UNBATCHED}.`;
+  }
+  return out;
+}
 
 // The bell: batches with stock left that expire within `days`, and those
 // already expired. Soonest first.

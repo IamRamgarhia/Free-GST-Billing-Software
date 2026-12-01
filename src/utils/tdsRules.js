@@ -54,6 +54,24 @@ export const noPanRate = (code, rate) => {
   return Math.max(Number(rate) || 0, floor);
 };
 
+// v1.10.88 (#180) - TCS on a sales invoice when the buyer has no valid PAN:
+// "the higher of ... twice the rate specified ... or ... 5%", "not exceeding
+// 20%" - 2025 Act s.397(2)(b)(ii) (1961 Act s.206CC), not changed by the
+// Finance Act 2026; checked on the CBDT site (.../w/section-397-6), 1 Dec 2026.
+// Only the Income-tax Act's TCS (section 394 rows): GST's TCS (CGST 52) and a
+// custom rate are left as typed. s.397(2)(d): not for a non-resident without
+// a permanent establishment in India, so only buyers in India get it.
+export const noPanTcsRate = (rate) => Math.min(20, Math.max(2 * (Number(rate) || 0), 5));
+export const tcsNoPanApplies = (code) => /^394-/.test(String(code || ''));
+// The buyer's PAN: typed on the client, else read from their GSTIN.
+export const clientPan = (client = {}) => panOfForm({ supplierPan: client?.pan, supplierGstin: client?.gstin });
+// { noPan, rate } for an invoice's TCS: the higher rate when the section is
+// one s.397(2) covers and the buyer (in India) has no valid PAN.
+export const tcsRateFor = ({ section, usualRate, client } = {}) => {
+  const noPan = tcsNoPanApplies(section) && (client?.country || 'India') === 'India' && !validPan(clientPan(client));
+  return { noPan, rate: noPan ? noPanTcsRate(usualRate) : Number(usualRate) || 0 };
+};
+
 // Section and rate for a payment: { section, rate, usualRate, noPan }, or
 // null for an unknown kind. Before 1 April 2026 the 1961 Act's section for
 // the same payment (its `old` code) and that list's rate.

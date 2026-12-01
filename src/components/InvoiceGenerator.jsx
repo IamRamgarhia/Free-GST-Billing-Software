@@ -13,7 +13,8 @@ import { confirmAction, promptAction } from './ConfirmModal';
 // v1.10.88 (#229) - Batch and expiry (Settings -> Features); nothing shows while it is off.
 import { useBatchDocs, batchesOn } from './useBatchStock';
 import { BatchSelect } from './BatchFields';
-import { batchMoves, productBatches, pickBatch, lineWithBatch, tracksBatches, isExpired, expiryText } from '../utils/batches';
+import { batchMoves, productBatches, pickBatch, lineWithBatch, tracksBatches, isExpired, expiryText, batchShortfalls } from '../utils/batches';
+import { tcsRateFor, tcsNoPanApplies, noPanTcsRate } from '../utils/tdsRules';
 import { useCostCentres } from './useCostCentres';
 import { CostCentreSelect } from './CostCentrePicker';
 import { centreFields } from '../utils/costCentres';
@@ -564,7 +565,7 @@ const LineItem = memo(function LineItem({
   onFieldChange, onSelectProduct, onSetProductSearch,
   onAddCustomUnit, onRemoveCustomUnit, onRemove, clampNonNeg,
   isLastRow, onAddRow, isOnlyRow, onSizeChange, sizeLines, onRftChange, notInProducts, onSaveAsProduct,
-  lineAmount, lineTax, batchRows, batchAll, onBatchPick, rateNote, showCondition,
+  lineAmount, lineTax, batchRows, batchAll, onBatchPick, batchWarn, rateNote, showCondition,
 }) {
   // v1.10.37 — Keyboard shortcut: Enter on any input inside the LAST
   // row adds a new row. Muscle-memory for POS users — reported: "if
@@ -713,6 +714,11 @@ const LineItem = memo(function LineItem({
           <label className="form-label">Batch</label>
           <BatchSelect rows={batchRows} value={item.batch} allBatches={batchAll}
             onPick={(row) => onBatchPick(item.id, row)} ariaLabel={`Batch of ${item.name || 'this line'}`} />
+          {/* v1.10.88 - more than the batch has left: a warning, the bill still saves. */}
+          {batchWarn && (
+            <small className="line-item-batch-warn" role="status" title="This bill takes more than the stock shows for this batch. Check the batch, or save anyway."
+              style={{ display: 'block', marginTop: '0.2rem', fontSize: '0.7rem', color: 'var(--warn-text, #b45309)' }}>⚠ {batchWarn}</small>
+          )}
         </div>
       )}
       {/* #240 - on a credit note, whether the returned goods go back into stock. */}
@@ -1255,7 +1261,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
   const { on: batchOn, docs: batchDocs, reload: reloadBatches } = useBatchDocs();
   const batchRows = useMemo(() => {
     if (!batchOn || !batchDocs) return null;
-    const own = savedId.current || (editingBill?._convertToType ? editingBill.id : null);
+    // v1.10.88 - "Invoice the rest" of a sales order takes over its challans (_absorb).
+    const own = savedId.current || (editingBill?._convertToType ? [editingBill.id, ...(editingBill._absorb || [])] : null);
     const moves = batchMoves({ ...batchDocs, products, excludeBillId: own });
     return new Map(products.filter(tracksBatches).map((p) => [p.id, productBatches(p, moves)]));
   }, [batchOn, batchDocs, products, editingBill]);
@@ -1966,6 +1973,22 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     // Also after the options load or change (a draft, the saved display options).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tdsList, savedInvoice, invoiceOptions.tdsSection, invoiceOptions.tcsSection]);
+  // v1.10.88 (#180) - TCS without the buyer's PAN: the higher rate of
+  // s.397(2)(b)(ii) (utils/tdsRules.js), set when the section or the client
+  // changes on an invoice not yet saved. A rate typed in by hand (neither the
+  // usual nor the higher one) is kept; so is one typed after this ran.
+  const tcsUsualRate = tcsList.find((s) => s.code === invoiceOptions.tcsSection)?.rate;
+  const tcsRule = tcsRateFor({ section: invoiceOptions.tcsSection, usualRate: tcsUsualRate, client });
+  const tcsNoPan = !!invoiceOptions.showTCS && tcsRule.noPan;
+  useEffect(() => {
+    if (savedInvoice || !invoiceOptions.showTCS || tcsUsualRate === undefined || !tcsNoPanApplies(invoiceOptions.tcsSection)) return;
+    setInvoiceOptions((prev) => {
+      const cur = Number(prev.tcsRate);
+      const auto = cur === Number(tcsUsualRate) || cur === noPanTcsRate(tcsUsualRate);
+      return auto && cur !== tcsRule.rate ? { ...prev, tcsRate: tcsRule.rate } : prev;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedInvoice, invoiceOptions.showTCS, invoiceOptions.tcsSection, tcsUsualRate, tcsRule.noPan]);
 
   const setExchangeRate = (v) => setInvoiceOptions(prev => ({
     ...prev, exchangeRate: v,
@@ -2178,6 +2201,10 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     setProductSearch({ itemId: null, query: '' });
     showDiscountFor(product);
   }, [countryTaxRates, clientLevel, batchRows]);
+  // v1.10.88 - "Only N left in batch X." under a sale or challan line that
+  // takes more than its batch has (this bill counted back). Never blocks.
+  const batchWarnings = useMemo(() => (batchRows && [...SALES_INVOICE_TYPES, 'delivery-challan'].includes(invoiceType)
+    ? batchShortfalls(items, (id) => batchRows.get(id)) : {}), [batchRows, invoiceType, items]);
   // v1.10.88 (#229) - a batch picked by hand; an expired one needs a yes
   // (except on a credit note: expired goods can come back).
   const pickLineBatch = useCallback(async (itemId, row) => {
@@ -2349,6 +2376,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
       phone: cli.phone || '',
       isSEZ: !!cli.isSEZ,
       isDeemedExport: !!cli.isDeemedExport,
+      ...(cli.pan ? { pan: cli.pan } : {}), // v1.10.88 - TCS without a PAN (s.397(2))
     });
     setSelectedClientId(cli.id);
     setShowClientSuggestions(false);
@@ -2455,6 +2483,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
       phone: data.phone || '',
       isSEZ: !!data.isSEZ,
       isDeemedExport: !!data.isDeemedExport,
+      ...(data.pan ? { pan: data.pan } : {}), // v1.10.88 - TCS without a PAN (s.397(2))
     });
     // v1.10.83 - a new client abroad gets their currency on a new invoice.
     if (!editingSaved) setCurrency(currencyForClient(data, profile, { preferred: data.preferredCurrency, lastForeign: invoiceOptions.lastForeignCurrency }));
@@ -4769,9 +4798,16 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                         </select>
                         <input type="number" step="any" min="0" max="100" className="form-input"
                           value={invoiceOptions.tcsRate}
+                          title="TCS rate in %. Filled in from the section; type a different rate if yours is not the same."
                           onChange={(e) => setInvoiceOptions(prev => ({ ...prev, tcsRate: e.target.value }))}
                           placeholder="Rate %" />
                       </div>
+                    )}
+                    {tcsNoPan && (
+                      <p className="tcs-no-pan-note" style={{ margin: '0.4rem 0 0', fontSize: '0.75rem' }}
+                        title="The buyer has no PAN on their client details or GSTIN, so TCS is twice the usual rate, at least 5% and at most 20%. Add their PAN to the client and the usual rate comes back. You can still type a rate.">
+                        No PAN: higher TCS rate (s.397(2), old 206CC): {tcsRule.rate}%.
+                      </p>
                     )}
                   </div>
                 )}
@@ -5520,6 +5556,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 batchRows={batchRows && item.productId ? batchRows.get(item.productId) || null : null}
                 batchAll={invoiceType === 'credit-note'}
                 onBatchPick={pickLineBatch}
+                batchWarn={batchWarnings[item.id] || ''}
                 showCondition={invoiceType === 'credit-note' && !item.isCharge && !!item.productId}
               />
             ))}

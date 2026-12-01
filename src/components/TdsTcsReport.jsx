@@ -168,7 +168,7 @@ export default function TdsTcsReport({ bills, businessName, onBillsChanged }) {
       <div className="glass-panel" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
           <h3 style={{ margin: 0, fontSize: '1rem' }}>TCS you collected<HelpButton title="TCS you collected" doc="reports#tcs-collected" size={16} /></h3>
-          <TableExport title="TCS collected" filename={`TCS-collected-${periodLabel}`} subtitle={subtitle} landscape headers={listHeaders} rows={tcs.map(listRow)} />
+          <TableExport title="TCS collected" filename={`TCS-collected-${periodLabel}`} subtitle={subtitle} landscape headers={listHeaders} rows={tcs.map((r) => listRow(r.noPan ? { ...r, pan: r.pan ? `${r.pan} (not valid)` : 'No PAN' } : r))} />
         </div>
         <p className="text-muted" style={{ margin: '0 0 0.75rem', fontSize: '0.8rem' }}>Tax you added to sales invoices and collected from buyers. You deposit it with the government and report it in your TCS return (Form 27EQ).</p>
         {tcs.length === 0 ? (
@@ -181,7 +181,10 @@ export default function TdsTcsReport({ bills, businessName, onBillsChanged }) {
                 {tcs.map((r) => (
                   <tr key={r.id}>
                     <td className="text-muted">{fmtDate(r.date)}</td><td><span className="invoice-badge">{r.invoiceNumber}</span></td>
-                    <td className="font-medium">{r.party || '—'}</td><td style={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{r.pan || '—'}</td>
+                    <td className="font-medium">{r.party || '—'}</td>
+                    {/* v1.10.88 (#180) - no valid PAN: TCS was at the higher rate (s.397(2), old 206CC). */}
+                    <td style={{ fontFamily: 'monospace', fontSize: '0.75rem', color: r.noPan ? 'var(--danger)' : undefined }}
+                      title={r.noPan ? 'No valid PAN for this buyer: TCS is at the higher rate (s.397(2), old 206CC)' : undefined}>{r.noPan ? (r.pan ? `${r.pan} (not valid)` : 'No PAN') : (r.pan || '—')}</td>
                     <td>{r.section}</td><td style={right}>{r.rate}%</td><td style={right}>{formatCurrency(r.taxable)}</td><td style={{ ...right, fontWeight: 700 }}>{formatCurrency(r.amount)}</td>
                   </tr>
                 ))}
