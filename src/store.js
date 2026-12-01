@@ -302,6 +302,22 @@ export const setMenuDots = (on) => {
   try { localStorage.setItem(MENU_DOTS_KEY, on ? '1' : '0'); } catch { /* ignore */ }
   menuChanged();
 };
+// v1.10.88 - Settings -> Features -> Reminders: the switches the user changed,
+// { kind: true | false }; the rest keep their default (utils/attention.js
+// reminderOn). This computer only; mirrored like the red dots switch.
+const REMINDERS_KEY = 'gst_reminders';
+export const getReminderSwitches = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem(REMINDERS_KEY) || '{}');
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  } catch { return {}; }
+};
+export const setReminderSwitch = (kind, on) => {
+  const next = { ...getReminderSwitches(), [kind]: !!on };
+  try { localStorage.setItem(REMINDERS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  menuChanged(); // the bell's count and the dots follow at once
+  return next;
+};
 
 // v1.10.85 - the names of the price levels (Settings -> Features -> Price
 // levels): three strings, '' = level not used. One per PC like the switches,

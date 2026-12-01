@@ -61,6 +61,10 @@ import { startView } from './utils/listPrefs';
 import { NEW_PURCHASE_KEY, NEW_PURCHASE_EVENT } from './utils/newPurchase';
 import { backupReminder, readBackupCopy, snoozeBackupReminder } from './utils/backupReminder';
 import BackupReminder from './components/BackupReminder';
+// v1.10.88 - more reminders in the bell, each with a switch in Settings -> Features -> Reminders.
+import { findReminders, reminderSignatures, reminderOn, MORE_KINDS } from './utils/attention';
+import { getAllClients, getAllReceipts, getAllBankStatements, getReminderSwitches } from './store';
+import ReminderNotices from './components/ReminderNotices';
 import HelpButton from './components/HelpButton';
 import GearMenu from './components/GearMenu';
 import LockButton from './components/LockButton';
@@ -251,11 +255,16 @@ function App() {
     recurringDue: notifications.recurringDue.map(t => `${t.id}:${t.nextDate}`).sort().join('|'),
     expiring: notifications.expiring.map(r => `${r.productId}:${r.batch}:${r.qty}`).sort().join('|'),
     expired: notifications.expired.map(r => `${r.productId}:${r.batch}:${r.qty}`).sort().join('|'),
+    ...reminderSignatures(notifications), // v1.10.88
   }), [notifications]);
 
   // A section counts toward the badge only when it has content AND that
   // content is not the exact thing the user already dismissed.
-  const isLive = (key) => !!notifSignatures[key] && dismissed[key] !== notifSignatures[key];
+  // v1.10.88 - and its kind is switched on (Settings -> Features -> Reminders);
+  // the red dots use this too.
+  const reminderSwitches = getReminderSwitches();
+  const modulesNow = getEnabledModules();
+  const isLive = (key) => reminderOn(key, reminderSwitches, modulesNow) && !!notifSignatures[key] && dismissed[key] !== notifSignatures[key];
 
   const notifTotal = (isLive('overdue') ? notifications.overdue.length : 0)
     + (isLive('dueSoon') ? notifications.dueSoon.length : 0)
@@ -265,11 +274,12 @@ function App() {
     + (isLive('recurringDue') ? notifications.recurringDue.length : 0)
     + (isLive('expiring') ? notifications.expiring.length : 0)
     + (isLive('expired') ? notifications.expired.length : 0)
-    + (notifications.backup ? 1 : 0);
+    + (notifications.backup ? 1 : 0)
+    + MORE_KINDS.reduce((n, k) => n + (isLive(k) ? notifications[k].length : 0), 0);
 
   // How many sections are currently showing something that could be cleared.
   // v1.10.88 - the backup reminder is quieted for 7 days instead (utils/backupReminder.js).
-  const dismissableCount = ['overdue', 'dueSoon', 'lowStock', 'filings', 'autoFire', 'recurringDue', 'expiring', 'expired']
+  const dismissableCount = ['overdue', 'dueSoon', 'lowStock', 'filings', 'autoFire', 'recurringDue', 'expiring', 'expired', ...MORE_KINDS]
     .filter(isLive).length + (notifications.backup ? 1 : 0);
   const clearBackupNote = () => setNotifications(n => ({ ...n, backup: null }));
 
@@ -299,6 +309,15 @@ function App() {
         ]);
         const batches = batchesOn()
           ? { purchases: await getAllPurchases().catch(() => []), debitNotes: await getAllDebitNotes().catch(() => []) } : null;
+        // v1.10.88 - what the newer reminders need, read only for the kinds switched on.
+        const modules = getEnabledModules();
+        const want = (k) => reminderOn(k, getReminderSwitches(), modules);
+        const [purchases, clients, receipts, statements] = await Promise.all([
+          batches?.purchases || (want('tdsDeposit') || want('tdsReturn') ? getAllPurchases().catch(() => []) : []),
+          want('creditLimit') ? getAllClients().catch(() => []) : [],
+          want('creditLimit') ? getAllReceipts().catch(() => []) : [],
+          want('bankLines') && isModuleEnabled('cashBook', modules) ? getAllBankStatements().catch(() => []) : [],
+        ]);
         if (cancelled) return;
         // Local dates: toISOString() is UTC (yesterday in India until 05:30),
         // while the server stamps lastRecurringAutoFire with its local date.
@@ -319,8 +338,10 @@ function App() {
           }
         } catch { /* fine */ }
         // v1.10.88 - no backup copy off this computer for 7 days.
-        const backup = backupReminder(readBackupCopy(today), today);
-        setNotifications({ overdue, dueSoon, lowStock, filings, autoFire, recurringDue, expiring, expired, expiryDays: Number(stockAlertCfg?.expiryDays ?? 90), backup });
+        // (v1.10.88 - unless switched off in Settings -> Features -> Reminders.)
+        const backup = want('backup') ? backupReminder(readBackupCopy(today), today) : null;
+        const more = findReminders({ bills, templates, clients, receipts, purchases, statements, modules, profile: prof });
+        setNotifications({ overdue, dueSoon, lowStock, filings, autoFire, recurringDue, expiring, expired, expiryDays: Number(stockAlertCfg?.expiryDays ?? 90), backup, ...more });
       } catch { /* offline / server down — leave previous counts */ }
     };
     compute();
@@ -1339,6 +1360,10 @@ function App() {
                 <ExpiryNotices expiring={notifications.expiring} expired={notifications.expired} days={notifications.expiryDays}
                   showExpiring={isLive('expiring')} showExpired={isLive('expired')}
                   onOpen={() => { setShowNotifs(false); setCurrentView('inventory'); }} />
+                {/* v1.10.88 - the newer reminders; `tab`: a tab or folder there, clicked by its name. */}
+                <ReminderNotices att={notifications} live={isLive}
+                  onGo={(view, tab) => { setShowNotifs(false); setCurrentView(view); if (tab) spotlight({ text: tab, click: true }); }}
+                  onSettings={(id) => { setShowNotifs(false); openSettingsSection(id); }} />
                 {notifications.backup && (
                   <BackupReminder reminder={notifications.backup} onDone={clearBackupNote}
                     onOpenBackups={() => { setShowNotifs(false); openSettingsSection('section-backups'); }} />

@@ -22,6 +22,7 @@ import BooksLockSettings from './BooksLockSettings';
 import AppLockSettings from './AppLockSettings';
 import PrivacyInternet from './PrivacyInternet';
 import AppearanceSettings from './AppearanceSettings';
+import ReminderSettings from './ReminderSettings';
 import PhoneAccessSettings from './PhoneAccessSettings';
 import CostCentreSettings from './CostCentreSettings';
 import { BusinessTypePanel, FeaturesPanel, useFeatureDraft } from './FeatureSettings';
@@ -55,6 +56,7 @@ const SETTINGS_TAB_DOCS = {
   'section-stock': 'settings#stock', 'section-region': 'settings#region', 'section-lock': 'settings#lock', 'section-phone': 'phone', 'section-privacy': 'security#offline-mode',
   'section-backups': 'backup#automatic-backups', 'section-books': 'backup#close-books', 'section-cloud': 'settings#google-drive', 'section-data': 'backup#export-import',
   'section-updates': 'settings#updates', 'section-app': 'settings#restart', 'section-backupzip': 'backup#backup-zip', 'section-appearance': 'settings#appearance',
+  'section-reminders': 'settings#reminders',
 };
 
 export default function SettingsView({ onSaved, onOpenTrash }) {
@@ -1085,6 +1087,11 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
             <Save size={16} /> {stockAlertsSaving ? 'Saving…' : 'Save'}
           </button>
         </div>
+      </div>
+
+      {/* v1.10.88 - a switch for each kind of reminder in the bell. */}
+      <div id="section-reminders" className="glass-panel p-6 mb-6" style={{ order: 6 }}>
+        <ReminderSettings />
       </div>
 
       {/* ---- Thermal Printer Settings ---- */}
