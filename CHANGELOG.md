@@ -80,6 +80,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on, each line starts on the batch that expires first and is not expired. If
   one batch does not have enough, the line is split across the next batches;
   what is left stays Unbatched. The order still counts every line.
+- **Total incl. GST column (#253).** Customise invoice → Items table →
+  **Total incl. GST column** (off to start) prints each line's price with its
+  GST and cess after the Amount column, in every A4/PDF design, so buyers see
+  what one line really costs. The taxable Amount and the GST stay on the bill.
 - **Batch running short.** When a sale or delivery challan takes more than
   the chosen batch (or Unbatched stock) has left, the line says "Only N left
   in batch X." The bill still saves.

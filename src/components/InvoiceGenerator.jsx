@@ -4976,6 +4976,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     ['showDiscount', 'Discount column'],
                     ['showTaxColumns', 'Tax % columns (rate and tax on each line; GST is still charged)'],
                     ['showCess', 'GST Cess % column (India — tobacco/auto/coal)'],
+                    // v1.10.88 (#253) - printed only while GST is shown; the Amount (taxable) column stays.
+                    ['showTotalInclGst', 'Total incl. GST column', "Adds each item's full price with GST, so buyers see what one line really costs. Taxable value and GST stay on the bill."],
                   ]},
                   { group: 'Totals', items: [
                     ['showSubtotal', 'Subtotal row'],
