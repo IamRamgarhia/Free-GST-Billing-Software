@@ -99,6 +99,7 @@ export default [
 <section id="warnings">
 <h3>The red and amber warning boxes</h3>
 <p>The app checks the period's invoices and shows problems before you file. The <b>red box</b> is for problems that make the return wrong or that the portal rejects. The <b>amber box</b> is for things worth fixing. Each box shows the first three messages; fix them and the next ones appear (the amber box also says "+N more").</p>
+<p>${ui('See all (N)')} at the end of a box opens a window listing every one of its messages, each with the invoice number and an ${ui('Open')} button that opens that invoice to fix it. When an item has no HSN/SAC code, ${ui('Fix HSN in Products')} at the top opens Products in <a href="products.html#bulk-edit">Bulk edit</a>, to type the missing codes on the products so future invoices have them (the invoice itself still needs the code on its line: use Open). Esc, the ${ui('✕')} or a click outside closes the window.</p>
 <div class="table-wrap"><table>
   <tr><th>Message</th><th>What to do</th></tr>
   <tr><td>"<b>N export invoice(s) (…) are in Table 6A of the GSTR-1 file.</b> For goods, add the shipping bill number, date and port code on the portal after uploading"</td><td>Nothing is wrong with the invoices. After uploading the file, open Table 6A on the portal and add each export of goods' shipping bill number, date and port code (services need none). See <a href="#exports">Exports</a>.</td></tr>

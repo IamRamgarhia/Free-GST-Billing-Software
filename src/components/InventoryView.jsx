@@ -13,6 +13,7 @@ import { confirmAction } from './ConfirmModal';
 import HelpButton from './HelpButton';
 import PageHeader, { BarButton } from './PageHeader';
 import ProductBulkEdit from './ProductBulkEdit';
+import { takeBulkEdit } from '../utils/openBulkEdit';
 import TableExport from './TableExport';
 import ProductUpdateImport from './ProductUpdateImport';
 import BarcodeLabels from './BarcodeLabels';
@@ -62,7 +63,8 @@ export default function InventoryView({ onOpenPurchases }) {
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState('');
   // v1.10.77 (#85) - edit many products at once (see ProductBulkEdit).
-  const [bulkEdit, setBulkEdit] = useState(false);
+  // v1.10.88 - or straight away, from GST Returns -> Fix HSN in Products.
+  const [bulkEdit, setBulkEdit] = useState(takeBulkEdit);
   // v1.10.84 (#177) - tick products, then delete them in one go.
   const [picked, setPicked] = useState(() => new Set());
   const [showForm, setShowForm] = useState(false);

@@ -226,6 +226,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Getting started has a fifth step:** set your cash and bank opening
   balances. It ticks itself once cash and every bank account have one, opens
   Cash & bank → Accounts, and has a Skip.
+- **Undo after a delete.** Deleting a purchase bill, an expense, a cash book
+  entry, or a move or opening balance in Cash & bank shows a message with
+  **Undo** for about ten seconds. It brings the record back exactly as it was;
+  a purchase bill comes back with its payments, and its quantities go back
+  into stock.
+- **Tick boxes on Purchases and Expenses.** Tick rows (or all the rows shown)
+  and a bar offers **Mark paid** (asks once how they were paid, the last way
+  first), **Print / PDF, Excel and CSV** of the ticked rows, and **Delete**
+  (with Undo). Closed books are respected as for one row.
+- **Save a supplier from the bill.** A supplier name on a purchase bill that is
+  not saved yet shows **Save … as a supplier**: one click saves it with the
+  GSTIN and address typed.
+- **Expenses:** the Vendor box lists past vendors, and picking one fills its
+  category, GST % and GSTIN; a full GSTIN sets Inter-state by itself.
+  **Duplicate** (in the row's ⋯ menu) opens a copy dated today, for this
+  month's rent or salary. Payment Mode starts on the way you paid last time.
+- **Recurring invoices: Generate all due** makes every due invoice in one go,
+  then lists them with Print and WhatsApp for each.
+- **GST Returns: See all.** The red and amber boxes have **See all (N)**: a
+  window with every problem, the invoice it is on and **Open** to fix it, and
+  **Fix HSN in Products** (opens Products in Bulk edit) for missing HSN codes.
 
 - **Settle oldest first.** One payment for several invoices: on a payment
   receipt, type the client, leave Against Invoice empty and tick **Settle

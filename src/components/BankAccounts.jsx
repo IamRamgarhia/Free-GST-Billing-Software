@@ -12,6 +12,7 @@ import { validateTransfer } from '../utils/transfers';
 import { periodRange } from '../utils/cashBook';
 import { useMoneyBook } from './useMoneyBook';
 import { toast } from './Toast';
+import { toastUndo } from './undoToast';
 import { confirmAction } from './ConfirmModal';
 import HelpButton from './HelpButton';
 import PageHeader from './PageHeader';
@@ -198,7 +199,8 @@ export default function BankAccounts({ tabs, onOpenView }) {
     try {
       await deleteTransfer(t.id);
       patch('transfers', (prev) => prev.filter((x) => x.id !== t.id));
-      toast('Deleted', 'success');
+      // v1.10.88 - Undo saves it again as it was (same id).
+      toastUndo(`${t.kind === 'opening' ? 'Opening balance' : 'Entry'} of ${formatCurrency(Math.abs(t.amount))} deleted`, async () => saved((await saveTransfer(t)) || t));
       return true;
     } catch {
       toast('Could not delete. Try again.', 'error');

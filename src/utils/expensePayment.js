@@ -26,3 +26,25 @@ export function expensePaid(e) {
 
 // What is still owed.
 export const expenseDue = (e) => r2((Number(e?.amount) || 0) - expensePaid(e));
+
+// v1.10.88 - the expense form's Payment Mode list uses words ('Bank Transfer');
+// "How was it paid?" (components/askPaidMode.js) answers with keys ('bank-transfer').
+const MODE_WORDS = { cash: 'Cash', upi: 'UPI', 'bank-transfer': 'Bank Transfer', cheque: 'Cheque', card: 'Card', other: 'Other' };
+export const expenseModeFor = (key) => MODE_WORDS[key] || 'Bank Transfer';
+
+// v1.10.88 - an expense marked paid in full, paid the way given (a key).
+export const expenseMarkedPaid = (e, key) => ({ ...e, paymentStatus: 'paid', paidAmount: Number(e?.amount) || 0, paymentMode: expenseModeFor(key) });
+
+// v1.10.88 - vendors on past expenses, the latest expense's details first:
+// name, category, GST % and GSTIN, for the Vendor box's suggestions.
+export function pastVendors(expenses) {
+  const seen = new Map();
+  const newest = [...(expenses || [])].sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')));
+  for (const e of newest) {
+    const name = String(e?.vendorName || '').trim();
+    const key = name.toLowerCase();
+    if (!name || seen.has(key)) continue;
+    seen.set(key, { name, category: e.category || '', gstPercent: Number(e.gstPercent) || 0, gstin: String(e.vendorGstin || '').trim() });
+  }
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+}

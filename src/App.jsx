@@ -1241,7 +1241,7 @@ function App() {
           <ReportsView key={businessKey} onOpenView={setCurrentView} />
         )}
         {currentView === 'filing' && (
-          <GSTReturns key={businessKey} onOpenPurchases={() => setCurrentView('purchases')} />
+          <GSTReturns key={businessKey} onOpenPurchases={() => setCurrentView('purchases')} onOpenInvoice={handleEditInvoice} onOpenProducts={() => setCurrentView('inventory')} />
         )}
         {currentView === 'incometax' && (
           <IncomeTax key={businessKey} />

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
-import { ShoppingCart, Plus, Edit3, Trash2, Search, X, Save, Download, Wand2, Eye, ClipboardList, IndianRupee, RotateCcw, FileText } from 'lucide-react';
+import { ShoppingCart, Plus, Edit3, Trash2, Search, X, Save, Download, Wand2, Eye, ClipboardList, IndianRupee, RotateCcw, FileText, CheckCircle, UserPlus } from 'lucide-react';
 import HelpButton from './HelpButton';
 import PageHeader, { BarButton } from './PageHeader';
 import { getAllPurchases, savePurchase, deletePurchase, getAllProducts, saveProduct, getProfile, getEnabledModules, getAllPurchaseOrders, savePurchaseOrder, getNextPoNumber, getAllDebitNotes, saveDebitNote } from '../store';
@@ -23,6 +23,9 @@ import { PURCHASE_STATUS_LABEL, OVERPAY_SLACK, purchaseStatus, purchaseBalance, 
 import PurchasePaymentModal from './PurchasePaymentModal';
 import DebitNotesList, { ReturnToSupplierModal } from './DebitNotes';
 import { askPaidMode } from './askPaidMode';
+// v1.10.88 - Undo after a delete, and tick boxes with a bar of bulk actions.
+import { toastUndo } from './undoToast';
+import BulkBar, { useTicks, bulkBtn, TickAllTh, TickTd } from './BulkBar';
 import { withReturns, returnableLines, debitNoteTotals, editProblem, notesToRestamp } from '../utils/debitNotes';
 // v1.10.85 (#137, #158) - barcodes: labels for a bill, and a scanned code in
 // the item name box. Kept to these imports, one state, one button, one modal
@@ -58,11 +61,11 @@ import { productKey, findLineProduct, purchaseStockPlan, purchaseStockReversal, 
 // v1.10.87 (#194) - our own purchase number (PUR/26-27/0001) beside the
 // supplier's bill number, the duplicate bill warning, and saved suppliers.
 import { Users } from 'lucide-react';
-import { getAllSuppliers } from '../store';
+import { getAllSuppliers, saveSupplier } from '../store';
 import { getStateCode, COUNTRIES } from '../utils';
 import { orderRates, rateLabel, rateTitle } from '../utils/gstRateRules';
 import { nextVoucherNumber, findDuplicateBill, mergeSuppliers } from '../utils/purchaseNumbers';
-import SuppliersTab from './SuppliersTab';
+import SuppliersTab, { gstinState } from './SuppliersTab';
 // v1.10.88 (#229) - Batch and expiry (Settings -> Features); nothing shows while it is off.
 import { batchesOn } from './useBatchStock';
 import { ExpiryInput } from './BatchFields';
@@ -398,6 +401,9 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
 
   const { sort, toggle: toggleSort } = useListSort('purchases', Object.keys(SORT_GETTERS));
   const sortedPurchases = sortRows(filtered, sort, SORT_GETTERS);
+  // v1.10.88 - tick boxes on the bills shown, and the bar of bulk actions.
+  const ticks = useTicks(sortedPurchases);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const openingOwed = suppliers.reduce((t, s) => t + Math.max(0, supplierOpeningDue(s)), 0);
   const totalStats = filtered.reduce((acc, p) => {
@@ -1009,14 +1015,50 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
 
   // Take a deleted bill's quantities back out of product stock.
   // Matches products the same way saving does: productId, then name.
-  const revertPurchaseStock = async (bill) => {
+  // v1.10.88 - sign -1 puts them back in (Undo after a delete): the exact
+  // reverse of the delete, on the products' stock as it is now.
+  const revertPurchaseStock = async (bill, sign = 1) => {
     const products = await getAllProducts();
     const minus = purchaseStockReversal(products, bill?.items);
     await Promise.all(Object.entries(minus).map(([pid, qty]) => {
       const prod = products.find(p => p.id === pid);
-      return saveProduct({ ...prod, stock: roundQty((Number(prod.stock) || 0) + qty) });
+      return saveProduct({ ...prod, stock: roundQty((Number(prod.stock) || 0) + sign * qty) });
     }));
   };
+
+  // v1.10.88 - delete bills (no confirm here), one at a time so two stock
+  // updates never race. Returns { gone: [{ bill, stockOk }], failed, firstError }.
+  const deleteBills = async (bills) => {
+    const gone = [];
+    let failed = 0, firstError = '';
+    for (const bill of bills) {
+      try {
+        await deletePurchase(bill.id);
+      } catch (e) {
+        failed += 1;
+        firstError = firstError || e?.message || '';
+        continue;
+      }
+      // The bill's quantities were added to stock when it was saved, so
+      // deleting it takes them back out.
+      let stockOk = true;
+      try { await revertPurchaseStock(bill); } catch (e) { stockOk = false; console.warn('Stock revert failed', e); }
+      gone.push({ bill, stockOk });
+    }
+    return { gone, failed, firstError };
+  };
+  // Undo: each bill saved again exactly as it was (same id, its payments with
+  // it), and the stock the delete took out put back - only where the delete
+  // did take it out.
+  const restoreBills = async (gone) => {
+    for (const { bill, stockOk } of gone) {
+      await savePurchase(bill);
+      if (stockOk) await revertPurchaseStock(bill, -1);
+    }
+    loadPurchases();
+    loadProducts();
+  };
+  const billLabel = (b) => b.voucherNumber || b.invoiceNumber || 'Purchase';
 
   const handleDelete = async (id) => {
     // A bill's payments are kept only on the bill, so they go with it.
@@ -1036,19 +1078,69 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
       confirmLabel: 'Delete',
       tone: 'danger',
     })) {
-      try {
-        const bill = purchases.find(p => p.id === id);
-        await deletePurchase(id);
-        // The confirm above promises this: the bill's quantities were added to
-        // stock when it was saved, so deleting it takes them back out.
-        let stockOk = true;
-        try { await revertPurchaseStock(bill); } catch (e) { stockOk = false; console.warn('Stock revert failed', e); }
-        toast(stockOk ? 'Purchase deleted' : 'Purchase deleted, but its stock could not be taken out of Products', stockOk ? 'success' : 'warning');
-        loadPurchases();
-      } catch {
-        toast('Failed to delete', 'error');
-      }
+      const { gone } = await deleteBills([target]);
+      if (!gone.length) { toast('Failed to delete', 'error'); return; }
+      if (gone[0].stockOk) toastUndo(`Purchase ${billLabel(target)} deleted`, () => restoreBills(gone));
+      else toast('Purchase deleted, but its stock could not be taken out of Products', 'warning');
+      loadPurchases();
     }
+  };
+
+  // v1.10.88 - the bar's actions on the ticked bills. Close the books is
+  // checked by the server on every save and delete, as for one bill: a bill
+  // in a closed month is counted as not done, with the reason.
+  const doneToast = (done, failed, firstError, what) => {
+    if (failed) toast(`${done} ${what}, ${failed} could not be${firstError ? `: ${firstError}` : ''}`, 'warning', 10000);
+    else toast(`${done} ${what}`, 'success');
+  };
+  const bulkMarkPaid = async () => {
+    const sel = ticks.picked.filter(p => purchaseStatus(p) !== 'Paid');
+    if (!sel.length) { toast('The ticked bills are already paid', 'info'); return; }
+    // One answer for all of them: how they were paid (the last way offered first).
+    let mode = 'other';
+    if (sel.some(p => purchasePaymentDue(p) > 0.005)) {
+      mode = await askPaidMode(`How were these ${sel.length} bills paid?`);
+      if (!mode) return;
+    }
+    setBulkBusy(true);
+    let failed = 0, firstError = '';
+    for (const p of sel) {
+      try { await savePurchase(markPurchasePaid(p, localToday(), new Date(), mode)); }
+      catch (e) { failed += 1; firstError = firstError || e?.message || ''; }
+    }
+    setBulkBusy(false);
+    doneToast(sel.length - failed, failed, firstError, 'marked paid');
+    ticks.clear();
+    loadPurchases();
+  };
+  const bulkDelete = async () => {
+    const withDn = ticks.picked.filter(p => debitNotes.some(dn => dn.purchaseId === p.id));
+    const sel = ticks.picked.filter(p => !withDn.includes(p));
+    if (!sel.length) { toast('The ticked bills have debit notes. Delete those on the Returns tab first.', 'warning', 8000); return; }
+    const paid = sel.filter(hasPurchasePayments).length;
+    if (!await confirmAction({
+      title: `Delete ${sel.length} purchase bill${sel.length !== 1 ? 's' : ''}?`,
+      message: [
+        'Stock for their products is taken back out.',
+        paid ? `${paid} of them ${paid === 1 ? 'has payments, which are' : 'have payments, which are'} deleted with them and leave the Cash book.` : '',
+        withDn.length ? `${withDn.length} with a debit note ${withDn.length === 1 ? 'is' : 'are'} left as ${withDn.length === 1 ? 'it is' : 'they are'}.` : '',
+        'Undo on the message that follows brings them back.',
+      ].filter(Boolean).join(' '),
+      confirmLabel: `Delete ${sel.length}`,
+      tone: 'danger',
+    })) return;
+    setBulkBusy(true);
+    const { gone, failed, firstError } = await deleteBills(sel);
+    setBulkBusy(false);
+    ticks.clear();
+    loadPurchases();
+    if (!gone.length) { toast(firstError || 'Could not delete them', 'error'); return; }
+    const noStock = gone.filter(g => !g.stockOk).length;
+    toastUndo([
+      `${gone.length} purchase bill${gone.length !== 1 ? 's' : ''} deleted`,
+      failed ? `${failed} could not be${firstError ? `: ${firstError}` : ''}` : '',
+      noStock ? `the stock of ${noStock} could not be taken out of Products` : '',
+    ].filter(Boolean).join('; '), () => restoreBills(gone));
   };
 
   // v1.10.50 — reported (#39, @sangwanmail-eng): "In add purchase option
@@ -1163,6 +1255,28 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
   const unitNames = getAllUnits().map(u => u.label);
 
   const updateField = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
+
+  // v1.10.88 - the Supplier box holds a name that is not a saved supplier:
+  // "Save <name> as a supplier" saves it with the GSTIN and address typed (the
+  // state from the GSTIN), as the Suppliers tab would.
+  const typedSupplier = String(form.supplierName || '').trim();
+  const unsavedSupplier = showForm && typedSupplier
+    && !suppliers.some(s => String(s.name || '').trim().toLowerCase() === typedSupplier.toLowerCase()) ? typedSupplier : '';
+  const saveAsSupplier = async () => {
+    const gstin = String(form.supplierGstin || '').trim().toUpperCase();
+    if (gstin && !gstinState(gstin)) { toast('This GSTIN does not look right (15 characters, the last one a check character). Look for a typo, or clear it to save the supplier without it.', 'warning'); return; }
+    try {
+      const saved = await saveSupplier({
+        name: typedSupplier, gstin, address: String(form.supplierAddress || '').trim(),
+        phone: '', email: '', state: gstinState(gstin),
+        ownerGstin: ownerProfile?.gstin || '', ownerName: ownerProfile?.businessName || '',
+      });
+      setSuppliers(prev => [...prev, saved]);
+      toast(`${typedSupplier} saved as a supplier`, 'success');
+    } catch {
+      toast('Could not save the supplier', 'error');
+    }
+  };
 
   // v1.10.76 (#82) - a full supplier GSTIN sets "Inter-state" from the two
   // states, the way sales invoices already work it out. The box stays
@@ -1300,10 +1414,11 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
   // a total row. v1.10.74 columns kept: Cess and Inter-state; Tax never
   // included cess.
   const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
-  const registerRows = (() => {
-    if (!filtered.length) return [];
+  // v1.10.88 - for any list of bills: the ticked ones export the same way.
+  const registerRowsFor = (list) => {
+    if (!list.length) return [];
     const sum = { taxable: 0, cgst: 0, sgst: 0, igst: 0, cess: 0, roundOff: 0, finalTotal: 0, paid: 0, balance: 0 };
-    const rows = [...filtered].sort((x, y) => String(x.date || '').localeCompare(String(y.date || ''))).map(p => {
+    const rows = [...list].sort((x, y) => String(x.date || '').localeCompare(String(y.date || ''))).map(p => {
       const t = { ...calcPurchaseTotal(p.items, !!p.applyRoundOff), paid: purchasePaid(p), balance: purchaseBalance(p) };
       Object.assign(t, splitPurchaseTax(t.tax, !!p.interstate));
       for (const k of Object.keys(sum)) sum[k] += Number(t[k]) || 0;
@@ -1311,7 +1426,9 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
         p.interstate ? 'Y' : 'N', p.reverseCharge ? 'Y' : 'N', r2(t.roundOff), r2(t.finalTotal), r2(t.paid), r2(t.balance), PURCHASE_STATUS_LABEL[purchaseStatus(p)], p.note || ''];
     });
     return [...rows, ['Total', '', '', '', r2(sum.taxable), r2(sum.cgst), r2(sum.sgst), r2(sum.igst), r2(sum.cess), '', '', r2(sum.roundOff), r2(sum.finalTotal), r2(sum.paid), r2(sum.balance), '', '']];
-  })();
+  };
+  const registerRows = registerRowsFor(filtered);
+  const REGISTER_HEADERS = ['Date', 'Supplier', 'GSTIN', 'Invoice No', 'Taxable Amount', 'CGST', 'SGST', 'IGST', 'Cess', 'Inter-state', 'Reverse charge', 'Round-off', 'Total', 'Paid', 'Balance due', 'Status', 'Note'];
 
   const isPo = form.kind === 'po';
   const batchOn = batchesOn(); // v1.10.88 (#229)
@@ -1656,6 +1773,13 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
                   options={supplierOptions}
                   onChange={e => updateSupplierName(e.target.value)}
                   placeholder={supplierChoices.length ? 'Type or pick a supplier' : 'Vendor / Supplier name'} />
+                {/* v1.10.88 - a name that is not a saved supplier: save it, with what is typed. */}
+                {unsavedSupplier && (
+                  <button type="button" className="link-btn" onClick={saveAsSupplier} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginTop: '0.3rem', fontSize: '0.78rem' }}
+                    title="Save this supplier with the GSTIN and address typed here, so the next bill can pick it">
+                    <UserPlus size={13} /> Save {unsavedSupplier} as a supplier
+                  </button>
+                )}
               </div>
               <div className="form-group">
                 <label className="form-label">Supplier GSTIN</label>
@@ -2039,9 +2163,18 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
           )}
           <TableExport title="Purchase register" filename="Purchases" landscape
             subtitle={ownerProfile?.businessName || ''}
-            headers={['Date', 'Supplier', 'GSTIN', 'Invoice No', 'Taxable Amount', 'CGST', 'SGST', 'IGST', 'Cess', 'Inter-state', 'Reverse charge', 'Round-off', 'Total', 'Paid', 'Balance due', 'Status', 'Note']}
+            headers={REGISTER_HEADERS}
             rows={registerRows} />
         </div>
+        {/* v1.10.88 - shows while bills are ticked. */}
+        <BulkBar count={ticks.picked.length} onClear={ticks.clear} doc="purchases#tick-boxes">
+          <button type="button" className="btn btn-secondary" style={bulkBtn} disabled={bulkBusy} onClick={bulkMarkPaid}
+            title="Record a payment for the balance on each ticked bill (asks how they were paid)"><CheckCircle size={13} /> Mark paid</button>
+          <TableExport title="Purchase register (ticked bills)" filename="Purchases-ticked" landscape
+            subtitle={ownerProfile?.businessName || ''} headers={REGISTER_HEADERS} rows={registerRowsFor(ticks.picked)} />
+          <button type="button" className="btn btn-secondary" style={{ ...bulkBtn, color: 'var(--danger)', borderColor: 'var(--danger)' }} disabled={bulkBusy} onClick={bulkDelete}
+            title="Delete the ticked bills and take their stock back out (Undo brings them back)"><Trash2 size={13} /> Delete</button>
+        </BulkBar>
         {filtered.length === 0 ? (
           <div className="empty-state">
             <ShoppingCart size={48} />
@@ -2053,6 +2186,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
             <table className="data-table" style={{ minWidth: '800px' }}>
               <thead>
                 <tr>
+                  <TickAllTh ticks={ticks} label="Tick all the bills shown" />
                   <SortTh col="date" label="Date" sort={sort} onSort={toggleSort} />
                   <SortTh col="supplier" label="Supplier" sort={sort} onSort={toggleSort} />
                   <th>GSTIN</th>
@@ -2072,6 +2206,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
                   const bal = purchaseBalance(p);
                   return (
                     <tr key={p.id}>
+                      <TickTd ticks={ticks} id={p.id} label={`Tick bill ${p.invoiceNumber}`} />
                       <td className="text-muted">{p.date ? new Date(p.date).toLocaleDateString('en-IN') : ''}</td>
                       <td className="font-medium">{p.supplierName}</td>
                       <td className="text-muted" style={{ fontSize: '0.78rem' }}>{p.supplierGstin || '-'}</td>
@@ -2119,7 +2254,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
               </tbody>
               <tfoot>
                 <tr style={{ fontWeight: 'bold', borderTop: '2px solid var(--border)' }}>
-                  <td colSpan={4}>Total</td>
+                  <td colSpan={5}>Total</td>
                   <td style={{ textAlign: 'right' }}>{formatCurrency(totalStats.taxable)}</td>
                   <td style={{ textAlign: 'right' }}>{formatCurrency(totalStats.tax)}</td>
                   <td style={{ textAlign: 'right' }}>{formatCurrency(totalStats.total)}</td>

@@ -13,6 +13,7 @@ import { liveLines, CASH } from '../utils/accounts';
 import { useMoneyBook } from './useMoneyBook';
 import BankAccounts from './BankAccounts';
 import { toast } from './Toast';
+import { toastUndo } from './undoToast';
 import { confirmAction } from './ConfirmModal';
 import HelpButton from './HelpButton';
 import PageHeader from './PageHeader';
@@ -205,7 +206,11 @@ function CashBookMain({ tabs, onOpenView, onOpenAccounts }) {
     try {
       await deleteCashEntry(entry.id);
       patch('cashEntries', (prev) => prev.filter((x) => x.id !== entry.id));
-      toast('Entry deleted', 'success');
+      // v1.10.88 - Undo saves it again as it was (same id).
+      toastUndo(`Cash entry of ${formatCurrency(entry.amount)} deleted`, async () => {
+        const back = await saveCashEntry(entry);
+        patch('cashEntries', (prev) => [...prev.filter((x) => x.id !== entry.id), back || entry]);
+      });
       return true;
     } catch {
       toast('Could not delete the entry. Try again.', 'error');
