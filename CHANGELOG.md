@@ -137,6 +137,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   EAN-13, which retail chains expect. Other codes still print as Code 128.
   Scanning works as before. GST law does not require barcodes; if you sell
   through retail chains, get GS1 India codes and type them in.
+- **Online orders: returns and RTO (#239, part 1).** For Amazon, Flipkart,
+  Meesho and courier sellers; off to start (Settings → Features → Invoice
+  screen). Scan a returned parcel's label (or type its order ID or AWB) on the
+  Dashboard and click **RTO / return**: choose RTO or Customer return, how many
+  of each item came back (never more than sold, less earlier returns) and its
+  condition. **Make credit note** opens the credit note linked to the invoice;
+  only Good items go back into stock, and nothing goes into Purchases. A new
+  **Returns** tab on the Dashboard lists them by period, type and claim, with
+  RTO and customer return counts and value, the value not Good, claim money
+  received and the loss, by product and by marketplace / courier, and the open
+  claims with days pending (Print / PDF, Excel, CSV). **Claim** keeps the
+  claim's status (To be filed, Filed, Approved, Rejected), ticket ID, amounts,
+  dates and the packing / unboxing video link; it never changes the credit
+  note's GST or stock.
 
 ### Changed
 - **GST rate lists:** 1.5% is in the list now. 12% and 28% move to the end,

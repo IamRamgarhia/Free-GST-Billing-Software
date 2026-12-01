@@ -209,6 +209,33 @@ export default [
 </table>
 <p>When a credit note against the invoice is already made, the card says so, such as <b>Credit note CN/2026-27/0001 already made</b>, with a button to open it, so the same return is not entered twice.</p>
 <p>After you press Enter the search text stays selected, so the next scan replaces it. Invoices from a <a href="#csv">Flipkart orders report</a>, or any import with order ID and AWB columns, carry these codes; for your own invoices, type the order ID and AWB in the invoice's <a href="invoices.html#order-details">order details</a>. The card shows only for an exact code of one invoice; part of a code, or a code on several invoices, just filters the list as usual. Stock comes back only for items picked from your products (or imported with <b>Take sold quantities out of product stock</b> ticked).</p>
+<p>Sell online? Turn on <a href="#returns-and-rto">Online orders: returns and RTO</a>: the button becomes ${ui('RTO / return')} and asks what came back and in what condition.</p>
+</section>
+
+<section id="returns-and-rto">
+<h2>Online orders: returns and RTO</h2>
+<p>For Amazon, Flipkart, Meesho and courier orders. It is off to start: turn on <b>Online orders: returns and RTO</b> in <a href="settings.html#features-inside-screens">Settings → Features</a> (under Invoice screen) and save. Turned off, nothing of it shows; returns already entered stay saved as the credit notes they are.</p>
+<h3>Recording a returned parcel</h3>
+<ol>
+  <li><strong>Find the invoice</strong>Scan the parcel's label, or type its order ID or AWB, in the Invoices search, as in <a href="#scan-a-return">Scan a return</a>. The card shows the invoice.</li>
+  <li><strong>Click ${ui('RTO / return')}</strong>The Return window opens. Choose <b>RTO</b> (the courier could not deliver it and brought it back) or <b>Customer return</b> (the customer received it and sent it back).</li>
+  <li><strong>Say what came back</strong>For each item: how many came back (it starts at all that is left; 0 for an item that did not come back) and its <b>Condition</b>: Good, Damaged, Wrong item, Used, Missing or Lost. You cannot enter more than was sold, less what earlier credit notes against this invoice already returned (the <b>Sold</b> column shows both).</li>
+  <li><strong>Click ${ui('Make credit note')}</strong>The credit note opens on the invoice screen, filled in and linked to the invoice (Original Invoice Reference). Check it and ${ui('Save')}. It is an ordinary credit note: its GST comes off your sales and GSTR-1 as always, only <b>Good</b> items go back into stock, and nothing is entered in Purchases.</li>
+</ol>
+<p>A rupee discount on a line or on the whole bill is cut down in proportion for a part return. While some items are still left to return, the card keeps the ${ui('RTO / return')} button beside the credit note already made, so a second parcel of the same order can be entered later.</p>
+<h3>The Returns tab</h3>
+<p>A <b>Returns</b> tab beside Invoices on the Dashboard lists every RTO and customer return. Pick the period (by credit note date), <b>RTO and customer returns</b> or one of them, and a claim status. The boxes at the top show, for the period:</p>
+<table>
+  <tr><th>Box</th><th>What it is</th></tr>
+  <tr><td>RTOs, Customer returns</td><td>How many, and their credit note value (GST included).</td></tr>
+  <tr><td>Not Good</td><td>The value of items that came back damaged, wrong, used, missing or lost: they did not go back into stock.</td></tr>
+  <tr><td>Claims received</td><td>Money the marketplace or courier paid on claims.</td></tr>
+  <tr><td>Loss</td><td>Not Good less Claims received.</td></tr>
+  <tr><td>Open claims</td><td>Claims to be filed, filed with no answer yet, or approved but not fully paid.</td></tr>
+</table>
+<p>Each row has ${ui('Open')} (the credit note) and ${ui('Claim')}. Under the list, <b>By product</b>, <b>By marketplace / courier</b> (the invoice's <b>Dispatched Through</b>, such as Flipkart for an imported Flipkart order) and <b>Open claims</b> (oldest first, with the days pending) open with a click. Every table has ${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')}.</p>
+<h3>Claims</h3>
+<p>A return with any item not in Good condition needs a claim; it starts as <b>To be filed</b>. ${ui('Claim')} opens the claim: <b>Status</b> (To be filed, Filed, Approved, Rejected), <b>Marketplace / courier</b>, <b>Ticket ID</b>, <b>Claim amount</b> (it starts at the Not Good value), <b>Amount received</b>, <b>Filed on</b>, <b>Settled on</b> and a <b>Note</b> for the packing or unboxing video link and photos. Days pending count from Filed on, or from the credit note's date until it is filed; over 30 days shows in red. Saving a claim never changes the credit note, its GST or the stock, and works in a closed period too.</p>
 </section>
 
 <section id="columns">

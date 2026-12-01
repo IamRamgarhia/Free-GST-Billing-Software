@@ -6,7 +6,10 @@ import { formatCurrency, formatShortDate } from '../utils';
 // invoice number, matched exactly by findScannedInvoice) belongs to, above the
 // Dashboard list: Open it, or make its credit note. When a credit note against
 // it is already made, that is said instead, with Open.
-export default function ScanReturnCard({ found, onOpen, onReturn }) {
+// v1.10.88 (#239) - with "Online orders: returns and RTO" on (rto), the button
+// is RTO / return (it opens the Return window) and stays while items are left
+// to return (moreLeft), beside Open for the credit note already made.
+export default function ScanReturnCard({ found, onOpen, onReturn, rto = false, moreLeft = false }) {
   const { bill, creditNotes } = found;
   const d = bill.data?.details || {};
   const codes = [d.buyerOrderNo && `Order ${d.buyerOrderNo}`, d.dispatchDocNo && `AWB ${d.dispatchDocNo}`].filter(Boolean).join(' · ');
@@ -27,9 +30,9 @@ export default function ScanReturnCard({ found, onOpen, onReturn }) {
       </div>
       <div className="scan-return-actions">
         <button type="button" className="btn btn-secondary" onClick={() => onOpen(bill)} title={`Open invoice ${bill.invoiceNumber}`}><Eye size={14} /> Open</button>
-        {cn
-          ? <button type="button" className="btn btn-secondary" onClick={() => onOpen(cn)} title={`Open credit note ${cn.invoiceNumber}`}><Eye size={14} /> Open {cn.invoiceNumber}</button>
-          : <button type="button" className="btn btn-primary" onClick={() => onReturn(bill)} title="Make a credit note for this returned invoice"><Undo2 size={14} /> Return / credit note</button>}
+        {cn && <button type="button" className="btn btn-secondary" onClick={() => onOpen(cn)} title={`Open credit note ${cn.invoiceNumber}`}><Eye size={14} /> Open {cn.invoiceNumber}</button>}
+        {rto ? (moreLeft && <button type="button" className="btn btn-primary" onClick={() => onReturn(bill)} title="RTO or customer return: choose the items that came back and their condition"><Undo2 size={14} /> RTO / return</button>)
+          : !cn && <button type="button" className="btn btn-primary" onClick={() => onReturn(bill)} title="Make a credit note for this returned invoice"><Undo2 size={14} /> Return / credit note</button>}
       </div>
     </div>
   );

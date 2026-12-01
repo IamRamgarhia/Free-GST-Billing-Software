@@ -10,7 +10,8 @@ import { useEffect, useRef } from 'react';
 import { X, Save, Trash2 } from 'lucide-react';
 import HelpButton from './HelpButton';
 
-export default function EditDialog({ title, help, onClose, onSave, onDelete, deleteLabel = 'Delete', saving, children }) {
+// v1.10.88 - saveLabel / saveTitle: a window whose button does more than save (Make credit note).
+export default function EditDialog({ title, help, onClose, onSave, onDelete, deleteLabel = 'Delete', saveLabel = 'Save', saveTitle = 'Save your changes', saving, children }) {
   const boxRef = useRef(null);
   const closeRef = useRef(onClose);
   const downOnOverlay = useRef(false);
@@ -49,7 +50,7 @@ export default function EditDialog({ title, help, onClose, onSave, onDelete, del
           ) : <span />}
           <div className="ed-actions">
             <button title="Close without saving" type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-            <button title={saving ? 'Saving…' : 'Save your changes'} type="submit" className="btn btn-primary" disabled={saving}><Save size={15} /> Save</button>
+            <button title={saving ? 'Saving…' : saveTitle} type="submit" className="btn btn-primary" disabled={saving}><Save size={15} /> {saveLabel}</button>
           </div>
         </div>
       </form>

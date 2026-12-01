@@ -47,6 +47,7 @@ import { priceForLevel, lineDiscountFromProduct } from '../utils/priceLevels';
 import { findSavedClient, paidTowards, clientKey, clientTotalDue, openingDue } from '../utils/clientLedger';
 import { START_KEY, lastInvoiceType, rememberInvoiceType, startTypeFor, startDueDate, startTaxRate, startPaidMode, startOptionsPatch, htmlLineCount, htmlFirstWords, displayOptionsOf } from '../utils/invoiceStart';
 import { orderRates, rateLabel, rateTitle, lineRateNote } from '../utils/gstRateRules';
+import { RETURN_CONDITIONS, RETURN_CONDITION_TIP } from '../utils/returns';
 import CreditLimitWarning from './CreditLimitWarning';
 import { useInvoiceCards, InvoiceCard } from './InvoiceCards';
 
@@ -555,8 +556,7 @@ function RftFields({ item, sizeLines, onRftChange, clampNonNeg }) {
 
 // #240 - a credit-note line's return condition. Stored values as #240 saves
 // them; only Good goes back into stock (stockEffect in utils.js).
-const RETURN_CONDITIONS = [['Good', 'Good'], ['Damaged', 'Damaged'], ['Wrong Item', 'Wrong item'], ['Used', 'Used'], ['Missing', 'Missing'], ['Lost', 'Lost']];
-const RETURN_CONDITION_TIP = 'Good items go back into stock. Damaged, wrong, used, missing or lost items are credited without going back into stock.';
+// v1.10.88 (#239) - the list lives in utils/returns.js (imported above), shared with the Return window.
 
 const LineItem = memo(function LineItem({
   item, invoiceOptions, showGST, taxLabel,
