@@ -106,13 +106,13 @@ export default [
 
 <section id="remind-all">
 <h3>Send Payment Reminders</h3>
-<p>${ui('Remind All')} on the red banner opens this window. It lists every overdue invoice on its own line: the client, the invoice number, the balance still owed in red (or <b>Overpaid ₹…</b> in blue if the client paid too much), and the client's phone number when one is saved.</p>
+<p>${ui('Remind All')} on the red banner opens this window. A client with several overdue invoices gets <b>one</b> message listing them all, not one message per invoice. The window shows one client at a time: <b>Client 1 of 4</b>, their name and phone, the total they owe, and the message.</p>
 <ol class="steps">
-  <li><strong>Pick a client</strong>Click ${ui('Remind')} on their line.</li>
-  <li><strong>WhatsApp opens</strong>In a new tab, with the client's chat and a polite message already written, such as "Hi Sharma Traders, this is a gentle reminder that Invoice INV/0012 for ₹11,800 was due on 5/9/2026. Kindly arrange the payment at your earliest convenience. Thank you! - Your Business".</li>
-  <li><strong>Send it</strong>Check the message and press send in WhatsApp. Come back to the app tab and click ${ui('Remind')} for the next client.</li>
+  <li><strong>Check the message</strong>For example: "Hi Sharma Traders, this is a gentle reminder that a balance of ₹18,500 is pending with us: - Invoice INV/0012: ₹11,800 (due 12 days ago) - Invoice INV/0019: ₹6,700 ... Thank you! - Your Business". The oldest invoice comes first; more than five are summed up as "and 2 more".</li>
+  <li><strong>Send it</strong>Click ${ui('Send on WhatsApp')}. WhatsApp opens in a new tab with the client's chat and the message written. Press send there.</li>
+  <li><strong>Next client</strong>Come back to the app tab and click ${ui('Next')}. On the last client there is no Next; click ${ui('Close')}.</li>
 </ol>
-<p>The message suits the situation: if part is paid, it asks for the <b>balance</b> and mentions the invoice total; if the due date has passed, it gives the due date. An invoice with nothing left to pay is not sent a reminder (you see "This invoice has no outstanding balance — no reminder to send"). ${ui('Close')} closes the window.</p>
+<p>To remind only some invoices, tick them in the list and click ${ui('Send reminders')} in the blue bar (see <a href="#bulk">Ticking several invoices</a>): the same window opens with those invoices, grouped by client. Invoices with nothing left to pay, quotations and challans are left out. An invoice in another currency (an export in US dollars, say) goes in its own message in that currency.</p>
 <p>The phone number comes from the invoice, or else from the saved client with the same name in <a href="clients.html#client-form">Clients</a>. If there is none, WhatsApp opens without a contact and you choose the chat yourself.</p>
 <div class="note tip"><strong>Something wrong?</strong>
 <p>WhatsApp says the phone number is invalid? Save the client's phone with the country code, such as <code>+91 98765 43210</code> or <code>919876543210</code>. Nothing opens? Your browser blocked the new tab: allow pop-ups for the app (see <a href="troubleshooting.html#print-blocked">Print does nothing</a>, step 1). On a computer, WhatsApp Web or WhatsApp Desktop must be logged in.</p></div>
@@ -285,9 +285,9 @@ export default [
 <p>When a client pays you, by UPI, bank transfer, cash or cheque, record it against the invoice. The status then changes for you, a receipt is made, and the payment appears in <a href="receipts.html#receipt-list">Receipts</a>, the client's <a href="clients.html#ledger">account</a> and <a href="reports.html#outstanding">Outstanding</a>.</p>
 <ol class="steps">
   <li><strong>Open it</strong>Click the green ${ui('₹')} button on the invoice's row. The <b>Record Payment</b> window opens. Its top line shows the invoice number, the <b>Total</b>, what is <b>Paid</b> so far, and the <b>Balance</b> (in red while something is owed, green when nothing is).</li>
-  <li><strong>Amount Received</strong>Type the amount received. The box shows the balance as a hint; for a full payment, type that amount.</li>
+  <li><strong>Amount Received</strong>It starts filled with the balance still owed. For a part payment, type what was actually received. ${ui('Full')} beside it puts the balance back.</li>
   <li><strong>Payment Date</strong>Today to start. Change it if the money came on another day.</li>
-  <li><strong>Payment Mode</strong>Bank Transfer (to start), UPI, Cash, Cheque, Card or Other.</li>
+  <li><strong>Payment Mode</strong>Bank Transfer, UPI, Cash, Cheque, Card or Other. It starts on the mode of the last payment you recorded (on any screen), so you rarely need to change it.</li>
   <li><strong>Note (optional)</strong>The UTR or UPI transaction ID, the cheque number, or anything that helps you match it later.</li>
   <li><strong>Record it</strong>Click ${ui('Record Payment')}. You see "Payment of ₹… recorded", the status becomes Partial or Paid, and the <a href="#receipt">payment receipt</a> opens, ready to print.</li>
 </ol>
@@ -297,7 +297,7 @@ export default [
 <p><b>Cancelled invoice.</b> A cancelled invoice cannot take a payment: you see "This invoice is cancelled. Change its status back before recording a payment." Undo the cancel first. On a cancelled or converted document that already has payments, the ${ui('₹')} button is called <b>Payment history</b> and opens the same window so you can see, reprint or fix them.</p>
 <figure><img src="assets/img/app-payment.png" alt="Recording the rest of a part-paid invoice. The earlier payment is under Payment History." loading="lazy"><figcaption>Recording the rest of a part-paid invoice. The earlier payment is under Payment History.</figcaption></figure>
 <div class="note tip"><strong>Something wrong?</strong>
-<p>"Enter a positive payment amount": the amount is empty, zero or not a number. A message "Reconciled 1 orphaned payment…" when the Dashboard opens means a receipt saved earlier had lost its link to the invoice; the app put the payment back on the invoice for you, and nothing else is needed. To record one payment that covers several invoices, record it on each invoice for its share.</p></div>
+<p>"Enter a positive payment amount": the amount is empty, zero or not a number. A message "Reconciled 1 orphaned payment…" when the Dashboard opens means a receipt saved earlier had lost its link to the invoice; the app put the payment back on the invoice for you, and nothing else is needed. To record one payment that covers several invoices, use ${ui('Receive payment')} at the top of the Dashboard: it opens a <a href="receipts.html#new-receipt">payment receipt</a> right here, where <a href="receipts.html#settle-oldest">Settle oldest first</a> shares one amount over the client's unpaid invoices, oldest first.</p></div>
 </section>
 
 <section id="payment-foreign">
@@ -486,7 +486,8 @@ export default [
 <p>Tick the box at the start of each row, or the box in the header to tick every row in the list as filtered. For a set of dates, such as one month, fill in <b>From</b> and <b>To</b> under ${ui('Dates & more')} first, then tick the header box. A blue bar appears above the list with how many are ticked, such as <b>3 selected</b>, and these buttons:</p>
 <table>
   <tr><th>Button</th><th>What it does</th></tr>
-  <tr><td>${ui('Mark paid')}, ${ui('Mark unpaid')}, ${ui('Mark overdue')}</td><td>Change them all, after asking. Mark paid records a payment for each balance (note "Marked paid (bulk)"); Mark unpaid takes such payments back, as the <a href="#status">status dropdown</a> does. Only tax invoices, bills of supply and composition bills change; ticked quotations or challans are left alone. Marking a cancelled invoice as anything brings it back and takes its stock out again.</td></tr>
+  <tr><td>${ui('Mark paid')}, ${ui('Mark unpaid')}, ${ui('Mark overdue')}</td><td>Change them all, after asking. Mark paid records a payment for each balance (note "Marked paid (bulk)"), and its question also asks how they were paid (the last mode you used is chosen; Cash also goes into the Cash book), so there is one question, not two. Mark unpaid takes such payments back, as the <a href="#status">status dropdown</a> does. Only tax invoices, bills of supply and composition bills change; ticked quotations or challans are left alone. Marking a cancelled invoice as anything brings it back and takes its stock out again.</td></tr>
+  <tr><td>${ui('Send reminders')}</td><td>A WhatsApp payment reminder for the ticked invoices, one message per client, a client at a time. See <a href="#remind-all">Send Payment Reminders</a>.</td></tr>
   <tr><td>${ui('Export JSON')}</td><td>Saves the ticked invoices to one file, such as <code>freegstbill-bills-3-2026-10-31.json</code>, which can be brought back with <a href="backup.html#export-import">Import</a> in Settings, Backup.</td></tr>
   <tr><td>${ui('One merged PDF')}</td><td>Combines the ticked invoices into one PDF, one invoice per page, useful for your CA or for filing. Works like the <a href="#quick-print">Print menu</a>.</td></tr>
   <tr><td>${ui('Separate PDFs (ZIP)')}</td><td>One PDF file per ticked invoice, named by its invoice number (such as <code>INV-0012.pdf</code>), downloaded together in one ZIP, such as <code>invoices-26-2026-10-31.zip</code>. Open the ZIP to get the files.</td></tr>

@@ -127,7 +127,8 @@ export default [
 <p>Click the <b>Search…</b> box at the top of every screen (in a narrow window or on a phone, the magnifying glass at the top), or press <kbd>Ctrl</kbd> + <kbd>K</kbd> anywhere, even while typing, and start typing. You can:</p>
 <ul>
   <li>go to any screen, or start a new invoice or a new purchase bill;</li>
-  <li>${ui('Record payment (new receipt)')}: opens Receipts with a new receipt, for money you received;</li>
+  <li>${ui('Record payment (new receipt)')}: opens a <a href="receipts.html#new-receipt">new payment receipt</a> over the screen you are on, for money you received;</li>
+  <li>${ui('New client')}: the client form over the screen you are on; ${ui('New expense')}: opens Expenses with the Add Expense form open; ${ui('Cash in / out (cash book entry)')}: opens the Cash book with its new entry form outlined;</li>
   <li>${ui('Check my books')}: opens <a href="reports.html#check-my-books">Check my books</a> in Reports;</li>
   <li>open an invoice by its number or client;</li>
   <li>find a client by name or GSTIN, or a product by name or HSN, which opens their list;</li>
