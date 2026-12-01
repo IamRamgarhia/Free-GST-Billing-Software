@@ -41,6 +41,7 @@ import { WhatsNewAfterUpdate, SEEN_KEY as WHATS_NEW_SEEN_KEY } from './component
 const SettingsView = lazy(() => import('./components/SettingsView'));
 // v1.10.86 - loaded on first Ctrl+K (it carries the How do I… list and the help index).
 const QuickSearch = lazy(() => import('./components/QuickSearch'));
+const QuickAdd = lazy(() => import('./components/QuickAdd'));
 const ClientsView = lazy(() => import('./components/ClientsView'));
 const InventoryView = lazy(() => import('./components/InventoryView'));
 const ReportsView = lazy(() => import('./components/ReportsView'));
@@ -362,6 +363,9 @@ function App() {
   // components/QuickSearch.jsx; it reads invoices, clients and products each
   // time it opens.
   const [showPalette, setShowPalette] = useState(false);
+  // v1.10.88 - a window over the current screen (components/QuickAdd.jsx):
+  // { kind: 'receipt', clientName } or { kind: 'client' }.
+  const [quickAdd, setQuickAdd] = useState(null);
   const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
 
   // v1.10.69 - see runUpdateNow() in store.js for why this is no longer a link.
@@ -605,20 +609,18 @@ function App() {
     if (currentViewRef.current === 'purchases') window.dispatchEvent(new Event(NEW_PURCHASE_EVENT));
     else setCurrentView('purchases');
   };
-  // v1.10.88 - Ctrl+K "Record payment": the new receipt form on Receipts.
-  const handleRecordPayment = () => {
-    setCurrentView('receipts');
-    spotlight({ text: 'New Receipt', click: true });
-  };
+  // v1.10.88 - Ctrl+K "Record payment" (and Clients' "Record payment"): the
+  // new receipt window over the screen you are on.
+  const handleRecordPayment = () => setQuickAdd({ kind: 'receipt' });
+  // v1.10.88 - Ctrl+K: Expenses and the Cash book open with their form ready.
+  const handleNewExpense = () => { setCurrentView('expenses'); spotlight({ text: 'Add Expense', click: true }); };
+  const handleCashEntry = () => { setCurrentView('cashbook'); spotlight({ id: 'cash-amount' }); };
   // v1.10.88 - Cash & bank -> Accounts (Getting started, Check my books).
   const openCashAccounts = () => {
     setCurrentView('cashbook');
     spotlight({ text: 'Accounts', click: true });
   };
-  const handleRecordPaymentFor = (clientName) => {
-    try { sessionStorage.setItem('gst_receiptFor', clientName || ''); } catch { /* storage blocked */ }
-    setCurrentView('receipts');
-  };
+  const handleRecordPaymentFor = (clientName) => setQuickAdd({ kind: 'receipt', clientName: clientName || '' });
 
   const handleEditInvoice = (bill) => {
     setEditorKey((k) => k + 1);
@@ -1381,8 +1383,15 @@ function App() {
             navItems={navItems} topIds={topIds} updateInfo={updateInfo}
             onNewInvoice={handleNewInvoice} onEditInvoice={handleEditInvoice} onView={setCurrentView}
             onNewPurchase={handleNewPurchase} onRecordPayment={handleRecordPayment}
+            onNewClient={() => setQuickAdd({ kind: 'client' })} onNewExpense={handleNewExpense} onCashEntry={handleCashEntry}
             onSettings={openSettingsSection} onDarkMode={() => setDarkMode(d => !d)}
             onShortcuts={() => setShowShortcutsHelp(true)} onUpdate={() => setShowUpdateModal(true)} onOpenDocs={openDocs} />
+        </Suspense>
+      )}
+
+      {quickAdd && (
+        <Suspense fallback={null}>
+          <QuickAdd open={quickAdd} profile={profile} onClose={() => setQuickAdd(null)} />
         </Suspense>
       )}
 

@@ -13,9 +13,11 @@ import HelpButton from './HelpButton';
 import AccountPicker from './AccountPicker';
 import { toast } from './Toast';
 import { confirmAction } from './ConfirmModal';
+import { lastPaidMode, rememberPaidMode } from './askPaidMode';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
-const blankFor = (bill) => ({ amount: String(purchasePaymentDue(bill) || ''), date: localToday(), mode: 'bank-transfer', reference: '', note: '', accountId: '' });
+// v1.10.88 - starts on the way the last payment was made (askPaidMode.js).
+const blankFor = (bill) => ({ amount: String(purchasePaymentDue(bill) || ''), date: localToday(), mode: lastPaidMode(), reference: '', note: '', accountId: '' });
 
 export default function PurchasePaymentModal({ purchase, onClose, onChanged }) {
   const [bill, setBill] = useState(purchase);
@@ -61,6 +63,7 @@ export default function PurchasePaymentModal({ purchase, onClose, onChanged }) {
     const next = editIdx !== null ? payments.map((x, i) => (i === editIdx ? entry : x)) : [...payments, entry];
     const updated = await persist(next);
     if (!updated) return;
+    rememberPaidMode(entry.mode);
     const left = purchasePaymentDue(updated);
     if (editIdx !== null) {
       toast('Payment updated', 'success');
