@@ -11,6 +11,7 @@ import { purposeCodeText } from '../utils/purposeCodes';
 import { sizeLabel, sizePieces, lineSqft, sizeHasDims, rftLabel } from '../utils/glass';
 import { fitItemTable } from '../utils/invoiceFit';
 import { batchNote, expiryText, BATCH_MODULE } from '../utils/batches';
+import { clientPan, validPan } from '../utils/tdsRules';
 
 // v1.10.36 — Optional `previewOnly` prop suppresses the internal
 // `id="invoice-preview"`. The parent's on-screen preview keeps the id
@@ -138,6 +139,11 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   const showReverseChargeLine = isIndia && showGST && (invoiceType === 'tax-invoice' || invoiceType === 'credit-note')
     && (!!options.reverseCharge || opt('showReverseChargeLine'));
   const reverseChargeText = options.reverseCharge ? 'Yes' : 'No';
+  // v1.10.88 (#180) - 2025 Act s.397(2)(h): with TCS collected, the buyer's
+  // PAN goes on the bill ("not given" explains the higher no-PAN rate).
+  // Empty on every bill without TCS, so those print exactly as before.
+  const tcsPanText = Number(totals?.tcsAmount) > 0
+    ? `PAN: ${validPan(clientPan(client)) ? clientPan(client) : 'not given'}` : null;
   // v1.10.83 - Rule 46 endorsement on an export / SEZ invoice: under LUT
   // (no IGST, with the LUT's ARN) or on payment of IGST. '' otherwise.
   // v1.10.84 - Customize → "Export / LUT declaration" can hide it (on unless turned off).
@@ -325,6 +331,19 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   const rowGst = totals?.exactSplit && showGST && isIndia && !isInterstate
     ? splitRowsGst(items.map((item) => { const l = lineCalc(item); return l.tax ? l.taxable * l.rate / 100 : 0; }))
     : null;
+  // v1.10.88 (#253) - "Total incl. GST" column, off unless chosen: the line's
+  // taxable value + its GST (rowGst's exact CGST + SGST when the invoice has
+  // them) + cess, each rounded as computeInvoiceTotals rounds them. Not with
+  // reverse charge, where the buyer pays the GST, not the bill.
+  const showTotalInclGst = showGST && opt('showTotalInclGst', false) && !options.reverseCharge;
+  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  const lineInclGst = (item, i) => {
+    const l = lineCalc(item);
+    const tax = rowGst ? rowGst[i].cgst + rowGst[i].sgst : l.tax;
+    const cess = totals.lutZeroRated ? 0 : l.taxable * (Number(item.cessPercent) || 0) / 100;
+    return r2(r2(l.taxable) + r2(tax) + r2(cess));
+  };
+  const inclTh = (rowSpan) => showTotalInclGst && <th className="inv-th inv-th-right" rowSpan={rowSpan}>Total incl. GST</th>;
   // HSN/SAC-wise tax summary (Tally's table under the items). A line counts
   // if it has an HSN/SAC or carries tax; untaxed reimbursements without a
   // code (fuel, courier) are left out, as Tally does.
@@ -490,6 +509,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             {showState && client?.state && <p>{client.state}</p>}
             {showClientAddress && clientAbroad && <p>{clientCountry}</p>}
             {showGSTIN && client?.gstin && <p>{clientTaxIdLabel}: <strong>{client.gstin}</strong></p>}
+            {tcsPanText && <p>{tcsPanText}</p>}
             {showClientEmail && client?.email && <p>{client.email}</p>}
             {showClientPhone && client?.phone && <p>Ph: {client.phone}</p>}
           </div>
@@ -739,6 +759,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             </div>
           )}
           {client?.gstin && <div>{cap(`${clientTaxIdLabel}: ${client.gstin}`)}</div>}
+          {tcsPanText && <div>{cap(tcsPanText)}</div>}
           {client?.phone && <div>{cap('Ph: ' + client.phone)}</div>}
         </div>
 
@@ -1160,6 +1181,8 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     words: (n) => (currencySymbol === 'INR' ? `INR ${numberToWords(n)}` : amountInWords(n)),
     shortDate: formatShortDate,
     madeAtText, // v1.10.87 (#230)
+    tcsPanText, // v1.10.88 (#180) - buyer's PAN when TCS is collected
+    lineInclGst, // v1.10.88 (#253) - its value per line (t.inclGst)
     rowDensity: _ps.rowDensity, // v1.10.88 (#246) - Print & PDF -> Row spacing
     isServices: (options.invoiceMode || 'goods') === 'services',
     docLabel: ({ quotation: 'Quotation', proforma: 'Proforma', 'credit-note': 'Credit Note', 'delivery-challan': 'Challan', 'sales-order': 'Sales Order' })[invoiceType] || 'Invoice',
@@ -1176,6 +1199,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
       clientAddress: showClientAddress, clientPhone: showClientPhone, clientEmail: showClientEmail,
       placeOfSupply: showPlaceOfSupply, invoiceNumber: showInvoiceNumber, invoiceDate: showInvoiceDate, dueDate: showDueDate,
       hsn: showHSN, itemQty: showItemQty, itemUnit: showItemUnit, rate: showRateColumn, mrp: showMRP,
+      inclGst: showTotalInclGst, // v1.10.88 (#253) - Total incl. GST column
       batch: showBatch, // v1.10.88 (#229) - Batch and Exp. columns
     },
   } : null;
@@ -1272,6 +1296,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                   {hasAnyDiscount && <th className="inv-th inv-th-right" rowSpan="2">Disc.</th>}
                   <th className="inv-th inv-th-center" colSpan="2" style={{ borderBottom: '1px solid #cbd5e1' }}>IGST</th>
                   <th className="inv-th inv-th-right" rowSpan="2">Amount</th>
+                  {inclTh(2)}
                 </tr>
                 <tr>
                   <th className="inv-th inv-th-center">%</th>
@@ -1294,6 +1319,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                   <th className="inv-th inv-th-center" colSpan="2" style={{ borderBottom: '1px solid #cbd5e1' }}>CGST</th>
                   <th className="inv-th inv-th-center" colSpan="2" style={{ borderBottom: '1px solid #cbd5e1' }}>{totals.isIntraUT ? 'UTGST' : 'SGST'}</th>
                   <th className="inv-th inv-th-right" rowSpan="2">Amount</th>
+                  {inclTh(2)}
                 </tr>
                 <tr>
                   <th className="inv-th inv-th-center">%</th>
@@ -1318,6 +1344,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                   {hasAnyDiscount && <th className="inv-th inv-th-right" rowSpan="2">Disc.</th>}
                   <th className="inv-th inv-th-center" colSpan="2" style={{ borderBottom: '1px solid #cbd5e1' }}>{taxLabel}</th>
                   <th className="inv-th inv-th-right" rowSpan="2">Amount</th>
+                  {inclTh(2)}
                 </tr>
                 <tr>
                   <th className="inv-th inv-th-center">%</th>
@@ -1338,6 +1365,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
               {showRateColumn && <th className="inv-th inv-th-right">Rate</th>}
               {hasAnyDiscount && <th className="inv-th inv-th-right">Disc.</th>}
               <th className="inv-th inv-th-right">Amount</th>
+              {inclTh()}
             </tr>
           )}
         </thead>
@@ -1393,6 +1421,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                   )
                 )}
                 <td className="inv-td inv-td-right inv-td-amount">{fmt(afterDiscount)}</td>
+                {showTotalInclGst && <td className="inv-td inv-td-right">{fmt(lineInclGst(item, index))}</td>}
               </tr>
             );
           })}

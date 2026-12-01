@@ -13,7 +13,7 @@ import { confirmAction, promptAction } from './ConfirmModal';
 // v1.10.88 (#229) - Batch and expiry (Settings -> Features); nothing shows while it is off.
 import { useBatchDocs, batchesOn } from './useBatchStock';
 import { BatchSelect } from './BatchFields';
-import { batchMoves, productBatches, pickBatch, lineWithBatch, tracksBatches, isExpired, expiryText, batchShortfalls } from '../utils/batches';
+import { batchMoves, productBatches, pickBatch, lineWithBatch, tracksBatches, isExpired, expiryText, batchShortfalls, splitByBatch } from '../utils/batches';
 import { tcsRateFor, tcsNoPanApplies, noPanTcsRate } from '../utils/tdsRules';
 import { useCostCentres } from './useCostCentres';
 import { CostCentreSelect } from './CostCentrePicker';
@@ -1266,6 +1266,15 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     const moves = batchMoves({ ...batchDocs, products, excludeBillId: own });
     return new Map(products.filter(tracksBatches).map((p) => [p.id, productBatches(p, moves)]));
   }, [batchOn, batchDocs, products, editingBill]);
+  // v1.10.88 (#229) - Make delivery challan from a sales order: the lines start
+  // on the batches that expire first (split when one does not hold it all),
+  // once the batch stock has loaded. Not for a restored draft.
+  const challanBatched = useRef(!!draft);
+  useEffect(() => {
+    if (challanBatched.current || !batchRows?.size || editingBill?._convertToType !== 'delivery-challan' || !salesOrderOf(editingBill)) return;
+    challanBatched.current = true;
+    setItems((prev) => splitByBatch(prev, (id) => batchRows.get(id)));
+  }, [batchRows, editingBill]);
   // The last number the editor filled in by itself (a peek), so it knows which
   // number it may replace when the business turns out to be another (#95).
   const peekedNumber = useRef(null);
@@ -4967,6 +4976,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     ['showDiscount', 'Discount column'],
                     ['showTaxColumns', 'Tax % columns (rate and tax on each line; GST is still charged)'],
                     ['showCess', 'GST Cess % column (India — tobacco/auto/coal)'],
+                    // v1.10.88 (#253) - printed only while GST is shown; the Amount (taxable) column stays.
+                    ['showTotalInclGst', 'Total incl. GST column', "Adds each item's full price with GST, so buyers see what one line really costs. Taxable value and GST stay on the bill."],
                   ]},
                   { group: 'Totals', items: [
                     ['showSubtotal', 'Subtotal row'],

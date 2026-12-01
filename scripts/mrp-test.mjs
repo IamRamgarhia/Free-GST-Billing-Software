@@ -65,6 +65,7 @@ console.log('\n[#189] MRP column is off unless chosen');
 eq(invoiceOptionOn({}, 'showMRP'), false, 'unset: off (old invoices print no MRP)');
 eq(invoiceOptionOn({ showMRP: true }, 'showMRP'), true, 'chosen: on');
 eq(invoiceOptionOn({ pdfStyle: 'tally' }, 'showMRP'), false, 'off in the Tally design too');
+eq(invoiceOptionOn({}, 'showTotalInclGst'), false, '#253 Total incl. GST: off unless chosen (old invoices print as before)');
 
 console.log('\n[#189] MRP never changes the totals');
 {

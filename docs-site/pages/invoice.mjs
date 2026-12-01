@@ -408,6 +408,7 @@ export default [
 </table></div>
 <p>Income-tax TCS is worked out on the amount including GST. An invoice dated before 1 April 2026 shows the 1961 Act's list (CGST 52, 206C(1) and Custom). TCS on sale of goods (206C(1H)) was removed from 1 April 2025 and has no place in the 2025 Act; invoices already made with it keep it, greyed out in the list. The TCS prints as its own line, for example <b>TCS (394(1) Sl. 4 @ 2%)</b>, and is added to the total.</p>
 <p><b>Buyer without a PAN.</b> For a section 394 row, when the client has no GSTIN and no <a href="clients.html#client-form">PAN</a> saved (or the PAN is not valid), the rate goes up by itself to the higher rate of section 397(2)(b)(ii) of the 2025 Act (old 206CC): twice the usual rate, at least 5% and at most 20%. Scrap at 2% becomes 5%; a motor vehicle at 1% becomes 5%. A note under the boxes says <i>No PAN: higher TCS rate (s.397(2), old 206CC)</i>. Add the PAN to the client and the usual rate comes back. You can still type any rate. GST TCS (CGST 52), a custom rate and clients outside India are not changed. A saved invoice keeps the rate it was saved with.</p>
+<p><b>Buyer's PAN on the bill.</b> An invoice with TCS prints the buyer's PAN under their name and address (the client's PAN, else the one in their GSTIN), or <b>PAN: not given</b>, as section 397(2)(h) asks; invoices without TCS do not show it.</p>
 </section>
 
 <section id="tds">
@@ -820,7 +821,7 @@ export default [
   <tr><td><a href="#show-header">Header &amp; branding</a></td><td>Logo, Business name, Business address, Business phone, Business email, Business state, Tax ID (GSTIN/VAT/etc.)</td><td></td></tr>
   <tr><td><a href="#show-client">Client / Bill-to</a></td><td>Client address, Client phone, Client email, Place of Supply</td><td></td></tr>
   <tr><td><a href="#show-meta">Invoice meta</a></td><td>Invoice number, Invoice date, Due date, Date &amp; time it was made</td><td>Date &amp; time is off to start.</td></tr>
-  <tr><td><a href="#show-items">Items table</a></td><td>HSN/SAC column, Qty column, Unit suffix (next to Qty), MRP column, Rate column, Discount column, Tax % columns, GST Cess % column</td><td>MRP, GST Cess</td></tr>
+  <tr><td><a href="#show-items">Items table</a></td><td>HSN/SAC column, Qty column, Unit suffix (next to Qty), MRP column, Rate column, Discount column, Tax % columns, GST Cess % column, Total incl. GST column</td><td>MRP, GST Cess, Total incl. GST</td></tr>
   <tr><td><a href="#show-totals">Totals</a></td><td>Subtotal row, Amount in words, Round-off line, HSN/SAC tax summary table, Tax amount in words</td><td>The HSN summary and tax in words are on only in Tally style. Round-off follows <a href="settings.html#round-off">Print &amp; PDF</a> (on for new installs).</td></tr>
   <tr><td><a href="invoices.html#reverse-charge">Compliance flags (India)</a></td><td>Reverse Charge applies (Section 9(3)/9(4)) — recipient pays GST, Reverse charge line</td><td>Reverse Charge</td></tr>
   <tr><td><a href="#show-footer">Footer</a></td><td>Bank details, "Pay via" account label, UPI QR (rupee invoices), Signature block, "Authorized Signatory" caption, Terms &amp; Conditions, Notes / Remarks, system-generated note, Declaration, "Customer's Seal and Signature" box</td><td>"Pay via" label, system-generated note. Declaration and the seal box are on only in Tally style.</td></tr>
@@ -871,6 +872,7 @@ export default [
   <tr><td>Tax % columns</td><td>Hides the GST rate and tax amount on each line. GST is still charged: CGST/SGST or IGST still print in the totals. (Until v1.10.84 this switch was called "Tax % column" and turned GST off; that is now <b>Charge GST on this invoice</b>, below.)</td></tr>
   <tr><td>Charge GST on this invoice (group Tax)</td><td>Untick it and no GST is charged at all: the tax columns and tax rows disappear, and the GST % box goes from the form. Bill of Supply, Composition and Delivery Challan turn it off for you.</td></tr>
   <tr><td>GST Cess % column</td><td>Off to start. Turning it <em>on</em> adds a Cess % box to each row of the form. The printed invoice shows cess as one line in the totals.</td></tr>
+  <tr><td>Total incl. GST column</td><td>Off to start (#253). Turning it <em>on</em> prints a <b>Total incl. GST</b> column after Amount in Classic, Modern, Minimal, Corporate, Minimalist, Boxed grid and Tally style: each line's taxable value plus its GST and cess, so buyers see what one line really costs. The Amount (taxable value) column and the GST columns and totals stay, as Rule 46 needs them. Printed only while GST is charged, and not with reverse charge (the buyer pays that GST). Thermal receipts do not show it.</td></tr>
 </table></div>
 </section>
 
@@ -1051,7 +1053,7 @@ export default [
 
 <section id="not-on-receipts">
 <h2>What a receipt leaves out</h2>
-<p>To fit a narrow roll, receipts do not print: terms and conditions, the signature and stamp, extra pages, the due date, place of supply, client address, TCS, TDS, whole-bill discount lines, the exchange rate, watermarks, the reverse charge and composition notices, or the PDF style and colour. The custom invoice title is not used either.</p>
+<p>To fit a narrow roll, receipts do not print: terms and conditions, the signature and stamp, extra pages, the due date, place of supply, client address, TDS, whole-bill discount lines, the exchange rate, watermarks, the reverse charge and composition notices, or the PDF style and colour. The custom invoice title is not used either.</p>
 <p>If you need any of these, print that invoice on A4 or A5 instead.</p>
 </section>
 

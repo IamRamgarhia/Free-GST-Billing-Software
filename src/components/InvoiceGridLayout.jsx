@@ -216,6 +216,7 @@ function PartyBlock({ ctx, heading, party, withContact }) {
       {withContact && t.clientAddress && ctx.clientAbroad && <div>{ctx.clientCountry}</div>}
       {t.gstin && party.gstin && <div>{withContact && ctx.clientAbroad ? ctx.clientTaxIdLabel : `${sellerCC.taxIdLabel || 'GSTIN'}/UIN`} : <strong>{party.gstin}</strong></div>}
       {t.state && party.state && <div>State Name : {stateWithCode(party.state)}</div>}
+      {withContact && ctx.tcsPanText && <div>{ctx.tcsPanText}</div>}
       {withContact && t.clientPhone && party.phone && <div>Ph: {party.phone}</div>}
       {withContact && t.clientEmail && party.email && <div>E-Mail : {party.email}</div>}
     </div>
@@ -318,6 +319,7 @@ function TallyLayout({ ctx }) {
             {perCol && <th style={th}>per</th>}
             {ctx.hasAnyDiscount && <th style={th}>Disc.</th>}
             <th style={th}>Amount</th>
+            {t.inclGst && <th style={th}>Total incl. GST</th>}
           </tr>
         </thead>
         <tbody>
@@ -339,6 +341,7 @@ function TallyLayout({ ctx }) {
                 {perCol && <td style={{ ...vc, ...center }}>{item.unit || ''}</td>}
                 {ctx.hasAnyDiscount && <td style={{ ...vc, ...right }}>{l.discount > 0 ? num(l.shownDiscount) : ''}</td>}
                 <td style={{ ...vc, ...right }}><strong>{num(l.taxable)}</strong></td>
+                {t.inclGst && <td style={{ ...vc, ...right }}>{num(ctx.lineInclGst(item, i))}</td>}
               </tr>
             );
           })}
@@ -346,6 +349,7 @@ function TallyLayout({ ctx }) {
           <tr>
             <td style={vc} /><td style={vc} />{blank(colCount - 3)}
             <td style={{ ...vc, ...right, borderTop: B }}>{num(printedSubtotal(totals) - (totals.totalDiscount || 0))}</td>
+            {t.inclGst && <td style={vc} />}
           </tr>
           {rows.map(([k, v]) => (
             <tr key={k}>
@@ -353,12 +357,13 @@ function TallyLayout({ ctx }) {
               <td style={{ ...vc, ...right, fontStyle: 'italic', fontWeight: 700 }}>{k}</td>
               {blank(colCount - 3)}
               <td style={{ ...vc, ...right, fontWeight: 700 }}>{v < 0 ? `(-)${num(-v)}` : num(v)}</td>
+              {t.inclGst && <td style={vc} />}
             </tr>
           ))}
           {/* data-pdf-spacer: the PDF trims this padding if it alone would
               push the footer onto a second page (#88). */}
           {spacer > 0 && (
-            <tr data-pdf-spacer="stretch">{blank(colCount, spacer)}</tr>
+            <tr data-pdf-spacer="stretch">{blank(colCount + (t.inclGst ? 1 : 0), spacer)}</tr>
           )}
           <tr style={{ fontWeight: 800 }}>
             <td style={cell} />
@@ -371,6 +376,7 @@ function TallyLayout({ ctx }) {
             {perCol && <td style={cell} />}
             {ctx.hasAnyDiscount && <td style={cell} />}
             <td style={{ ...cell, ...right, fontSize: '1.08em' }}>{fmt(totals.total)}</td>
+            {t.inclGst && <td style={cell} />}
           </tr>
         </tbody>
       </table>
@@ -443,7 +449,7 @@ function BoxedLayout({ ctx }) {
   const filler = Math.max(0, BOXED_MIN_ROWS - items.length);
   // v1.10.83 - the UNIT column goes with the unit option.
   const unitCol = t.itemQty && t.itemUnit;
-  const colCount = 3 + (t.hsn ? 1 : 0) + (t.batch ? 2 : 0) + (t.itemQty ? 1 : 0) + (unitCol ? 1 : 0) + (t.mrp ? 1 : 0) + (t.rate ? 1 : 0) + (ctx.hasAnyDiscount ? 1 : 0);
+  const colCount = 3 + (t.hsn ? 1 : 0) + (t.batch ? 2 : 0) + (t.itemQty ? 1 : 0) + (unitCol ? 1 : 0) + (t.mrp ? 1 : 0) + (t.rate ? 1 : 0) + (ctx.hasAnyDiscount ? 1 : 0) + (t.inclGst ? 1 : 0);
   const shipTo = ctx.shipTo;
 
   return (
@@ -497,7 +503,8 @@ function BoxedLayout({ ctx }) {
               {t.mrp && <th style={th}>MRP</th>}
               {t.rate && <th style={th}>Rate</th>}
               {ctx.hasAnyDiscount && <th style={th}>Disc.</th>}
-              <th style={{ ...th, borderRight: 'none' }}>Amount</th>
+              <th style={{ ...th, ...(t.inclGst ? {} : { borderRight: 'none' }) }}>Amount</th>
+              {t.inclGst && <th style={{ ...th, borderRight: 'none' }}>Total incl. GST</th>}
             </tr>
           </thead>
           <tbody>
@@ -518,7 +525,8 @@ function BoxedLayout({ ctx }) {
                   {t.mrp && <td style={{ ...cell, ...right }}>{Number(item.mrp) > 0 ? num(Number(item.mrp)) : ''}</td>}
                   {t.rate && <td style={{ ...cell, ...right }}>{num(l.shownRate)}</td>}
                   {ctx.hasAnyDiscount && <td style={{ ...cell, ...right }}>{l.discount > 0 ? num(l.shownDiscount) : ''}</td>}
-                  <td style={{ ...cell, ...right, borderRight: 'none' }}>{num(l.taxable)}</td>
+                  <td style={{ ...cell, ...right, ...(t.inclGst ? {} : { borderRight: 'none' }) }}>{num(l.taxable)}</td>
+                  {t.inclGst && <td style={{ ...cell, ...right, borderRight: 'none' }}>{num(ctx.lineInclGst(item, i))}</td>}
                 </tr>
               );
             })}

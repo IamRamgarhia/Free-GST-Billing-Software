@@ -13,7 +13,7 @@
 // A line keeps `batch` (as typed) and `expiry` ('YYYY-MM', the month printed
 // on the pack); a purchase line may keep `mrp` too. Pure: no React, no
 // storage (tested in scripts/batch-stock-test.mjs).
-import { appliedStock, baseQty, roundQty, toLocalIsoDate } from '../utils.js';
+import { appliedStock, baseQty, lineFactor, roundQty, toLocalIsoDate } from '../utils.js';
 import { findLineProduct } from './purchaseStock.js';
 
 export const BATCH_MODULE = 'batches';
@@ -164,6 +164,38 @@ export const lineWithBatch = (line, row) => {
   const next = { ...line, batch: row && !row.unbatched ? row.batch : '', expiry: row && !row.unbatched ? row.expiry || '' : '' };
   return row && Number(row.mrp) > 0 ? { ...next, mrp: Number(row.mrp) } : next;
 };
+
+// v1.10.88 (#229) - a delivery challan made from a sales order: each line of
+// a batch-tracked product with no batch yet starts on the batch that expires
+// first (pickBatch's rule: stock left, not expired), split across the next
+// ones when it does not hold it all; whatever no batch holds stays Unbatched.
+// A split line keeps its order line (orderLine) so the order adds up.
+// `rowsOf(productId)` gives productBatches (null for a product without).
+export function splitByBatch(items, rowsOf, today = toLocalIsoDate(new Date())) {
+  const used = new Map(); // two lines of one product share its batches
+  return (items || []).flatMap((it) => {
+    const rows = it?.productId && !batchKey(it.batch) ? rowsOf(it.productId) : null;
+    if (!rows) return [it];
+    let left = baseQty(it);
+    const parts = [];
+    for (const r of rows) {
+      const k = `${it.productId}|${r.key}`;
+      const free = roundQty(r.qty - (used.get(k) || 0));
+      if (left <= 0 || r.unbatched || !(free > 0) || isExpired(r.expiry, today)) continue;
+      const q = Math.min(left, free);
+      used.set(k, roundQty((used.get(k) || 0) + q));
+      parts.push([r, q]);
+      left = roundQty(left - q);
+    }
+    if (!parts.length) return [it];
+    if (left > 0) parts.push([null, left]);
+    return parts.map(([r, q], n) => ({
+      ...lineWithBatch(it, r),
+      ...(n && it.id ? { id: `${it.id}-${n}`, orderLine: it.orderLine || it.id } : {}),
+      quantity: roundQty(q / lineFactor(it)),
+    }));
+  });
+}
 
 // v1.10.88 - a gentle warning (never a block) when a sale or challan takes
 // more from a batch than it has left: { lineId: 'Only 3 left in batch B12.' }.
