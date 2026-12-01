@@ -1615,7 +1615,6 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             </>
           )}
         </>}
-        primary={<button title="Start a new invoice" className="btn btn-primary" onClick={onNew}><Plus size={18} /> New Invoice</button>}
       />
 
       {/* v1.10.69 - a new user used to land here on "No invoices yet." and
@@ -1822,7 +1821,9 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       {blockOn('list') && <div className="glass-panel" ref={listRef} style={{ ...blockOrder('list'), scrollMarginTop: '0.5rem' }}>
         <div className="table-header"><h3>Invoices <HelpButton title="Finding an invoice" doc="dashboard#invoice-list" size={16} /></h3></div>
         {/* v1.10.84 (maintainer) - folders on top: active invoices, cancelled ones, and the Trash. */}
-        <div className="invoice-folders" role="tablist" aria-label="Invoice folders" style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', margin: '0.75rem 0 0.25rem', padding: '0 1.25rem' }}>
+        {/* v1.10.88 (maintainer) - New Invoice sits at the end of this row instead of the top bar. */}
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', margin: '0.75rem 0 0.25rem', padding: '0 1.25rem' }}>
+        <div className="invoice-folders" role="tablist" aria-label="Invoice folders" style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
           {[
             ['invoices', 'Invoices', bills.length - cancelledCount - (soOn ? orderCount : 0), <FileText size={14} />],
             ...(soOn ? [['orders', 'Sales orders', orderCount, <ClipboardList size={14} />]] : []),
@@ -1843,6 +1844,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
               </button>
             );
           })}
+        </div>
+        <button type="button" title="Start a new invoice (Ctrl+N)" className="btn btn-primary" style={{ marginLeft: 'auto' }} onClick={onNew}><Plus size={18} /> New Invoice</button>
         </div>
         <div className="filters-bar dash-filters">
           <div className="search-box">

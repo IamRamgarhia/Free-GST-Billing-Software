@@ -211,6 +211,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Cash & bank → Accounts, and has a Skip.
 
 ### Changed
+- **New Invoice on the Dashboard** now sits at the right end of the
+  Invoices / Cancelled / Trash row, above the list, instead of in the top bar.
 - **Menu.** **Expenses** moved from Stock & buying to
   **Money & reports**, just above Cash & bank. A menu you arranged yourself
   keeps your order: if you had not changed Stock & buying, Expenses moves
