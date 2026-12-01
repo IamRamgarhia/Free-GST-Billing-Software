@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
-import { ShoppingCart, Plus, Edit3, Trash2, Search, X, Save, Download, Wand2, Eye, ClipboardList, IndianRupee, RotateCcw, FileText, CheckCircle, UserPlus } from 'lucide-react';
+import { ShoppingCart, Plus, Edit3, Trash2, Search, X, Save, Download, Wand2, Eye, ClipboardList, IndianRupee, RotateCcw, FileText, CheckCircle, UserPlus, ArrowLeft } from 'lucide-react';
 import HelpButton from './HelpButton';
 import PageHeader, { BarButton } from './PageHeader';
 import { getAllPurchases, savePurchase, deletePurchase, getAllProducts, saveProduct, getProfile, getEnabledModules, getAllPurchaseOrders, savePurchaseOrder, getNextPoNumber, getAllDebitNotes, saveDebitNote } from '../store';
@@ -253,13 +253,27 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
     previewedVoucherRef.current = nextVoucherNumber(purchases, date);
     return previewedVoucherRef.current;
   };
+  // v1.10.88 (#255) - the bill (or order) opens as a full page. Every way in
+  // comes through here: the form as it opened is kept, so leaving asks only
+  // when something was changed. The PO number filled in a moment later is not
+  // a change.
+  const formStartRef = useRef('');
+  const formRef = useRef(form);
+  formRef.current = form;
+  const formSnap = (f) => JSON.stringify({ ...f, poNumber: f.poNumber === previewedPoRef.current ? '' : f.poNumber });
+  const openForm = (next, id = null) => {
+    setForm(next);
+    setEditingId(id);
+    setShowForm(true);
+    formStartRef.current = formSnap(next);
+    requestAnimationFrame(() => document.querySelector('.main-content')?.scrollTo?.(0, 0));
+  };
   const applyOCR = (extracted) => {
     // v1.10.35 — Now consumes the richer payload from BillOCR:
     // extracted.items[] with name/hsn/qty/rate/taxPercent/amount, and
     // extracted.taxBreakdown with cgst/sgst/igst/cess. Falls back to
     // the old single-line-from-grand-total behaviour only if no line
     // items were detected at all.
-    setEditingId(null);
     let items;
     if (Array.isArray(extracted.items) && extracted.items.length > 0) {
       // Trust the OCR-extracted line items. Strip the internal match
@@ -285,7 +299,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
     // another state, so open the form with Inter-state ticked.
     const tb = extracted.taxBreakdown || {};
     const date = extracted.date || localToday();
-    setForm({
+    openForm({
       ...emptyForm,
       date,
       supplierName: extracted.supplierName || '',
@@ -295,7 +309,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
       items,
       interstate: Number(tb.igst) > 0 && !Number(tb.cgst),
     });
-    setShowForm(true);
+    setShowOCR(false);
     const msg = Array.isArray(extracted.items) && extracted.items.length > 0
       ? `OCR loaded ${extracted.items.length} line item${extracted.items.length === 1 ? '' : 's'} — review HSN + tax rates before saving.`
       : 'OCR values loaded — please review, then break the total into line items with correct GST.';
@@ -418,13 +432,11 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
 
   const openAdd = () => {
     const date = localToday();
-    setForm({ ...emptyForm, date, voucherNumber: freshVoucher(date), items: [{ ...emptyItem }] });
-    setEditingId(null);
-    setShowForm(true);
+    openForm({ ...emptyForm, date, voucherNumber: freshVoucher(date), items: [{ ...emptyItem }] });
   };
 
   const openEdit = (purchase) => {
-    setForm({
+    openForm({
       date: purchase.date || '',
       supplierName: purchase.supplierName || '',
       supplierAddress: purchase.supplierAddress || '',
@@ -455,9 +467,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
       supplierPan: purchase.supplierPan || '',
       billDiscountValue: purchase.billDiscountValue || '',
       billDiscountType: purchase.billDiscountType === 'percent' ? 'percent' : 'fixed',
-    });
-    setEditingId(purchase.id);
-    setShowForm(true);
+    }, purchase.id);
   };
 
   // v1.10.83 (#112) - a new purchase order, blank or copied from `from`
@@ -465,7 +475,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
   const openNewPo = async (from = null) => {
     const date = localToday();
     previewedPoRef.current = '';
-    setForm({
+    openForm({
       ...emptyForm,
       kind: 'po',
       date,
@@ -478,8 +488,6 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
       } : {}),
       items: from?.items?.length ? from.items.map(i => ({ ...i })) : [{ ...emptyItem }],
     });
-    setEditingId(null);
-    setShowForm(true);
     try {
       const next = await getNextPoNumber({ peek: true, businessKey: businessKeyOf(ownerProfile), date });
       previewedPoRef.current = next;
@@ -523,9 +531,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
     twoBRef.current = null;
     setTab('bills');
     const date = draft.date || localToday();
-    setForm({ ...emptyForm, ...draft, date, voucherNumber: freshVoucher(date), items: draft.items.map(i => ({ ...i })), from2b: true });
-    setEditingId(null);
-    setShowForm(true);
+    openForm({ ...emptyForm, ...draft, date, voucherNumber: freshVoucher(date), items: draft.items.map(i => ({ ...i })), from2b: true });
     // Runs when the business (and its bills, loaded with it) is known.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ownerProfile]);
@@ -541,7 +547,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
   }, [ownerProfile]);
 
   const openEditPo = (po) => {
-    setForm({
+    openForm({
       ...emptyForm,
       kind: 'po',
       date: po.date || '',
@@ -555,18 +561,14 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
       costCentre: po.costCentre || '',
       costCentreName: po.costCentreName || '',
       items: po.items?.length ? po.items.map(i => ({ ...i })) : [{ ...emptyItem }],
-    });
-    setEditingId(po.id);
-    setShowForm(true);
+    }, po.id);
   };
 
   // Convert to purchase bill: the bill form, filled with what is still to
   // come on the order. Stock moves only when that bill is saved.
   const openBillFromPo = (po) => {
     const date = localToday();
-    setForm({ ...emptyForm, date, ...billFormFromPo(po, purchases), voucherNumber: freshVoucher(date) });
-    setEditingId(null);
-    setShowForm(true);
+    openForm({ ...emptyForm, date, ...billFormFromPo(po, purchases), voucherNumber: freshVoucher(date) });
   };
 
   const cancelPo = async (po) => {
@@ -656,7 +658,64 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
     setShowForm(false);
     setEditingId(null);
     setForm({ ...emptyForm, items: [{ ...emptyItem }] });
+    formStartRef.current = '';
   };
+  // #255 - leaving the page (Back, Cancel, Esc, a menu item) asks first when
+  // something was changed since it opened.
+  const formDirty = () => !!formStartRef.current && formSnap(formRef.current) !== formStartRef.current;
+  const confirmLeave = async () => !formDirty() || confirmAction({
+    title: 'Leave without saving?',
+    message: `This ${formRef.current.kind === 'po' ? 'purchase order' : 'bill'} has changes that are not saved yet. Leaving now loses them.`,
+    confirmLabel: 'Leave without saving',
+    cancelLabel: 'Stay here',
+    tone: 'warning',
+  });
+  const leaveForm = async () => { if (await confirmLeave()) closeForm(); };
+  // Ctrl+S saves; Esc leaves (asking first when changed) unless a window or
+  // an open list is on top, which Esc closes instead. Closing the browser tab,
+  // or picking another page in the menu, asks first too.
+  const formKeysRef = useRef(null);
+  formKeysRef.current = { save: () => handleSave(), leave: leaveForm, dirty: formDirty, confirm: confirmLeave };
+  useEffect(() => {
+    if (!showForm) return undefined;
+    const keys = () => formKeysRef.current;
+    const onKey = (e) => {
+      if (document.querySelector('.modal-overlay')) return;
+      // An open suggestion list takes its own Esc (and stops it here).
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
+        keys().leave();
+      } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        keys().save();
+      }
+    };
+    const onUnload = (e) => {
+      if (!keys().dirty()) return undefined;
+      e.preventDefault();
+      e.returnValue = '';
+      return '';
+    };
+    let navOk = false;
+    const onNav = async (e) => {
+      const btn = e.target.closest?.('.sidebar .nav-btn');
+      if (!btn || navOk || btn.classList.contains('nav-btn-active') || !keys().dirty()) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!await keys().confirm()) return;
+      navOk = true;
+      btn.click();
+      navOk = false;
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('beforeunload', onUnload);
+    document.addEventListener('click', onNav, true);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('beforeunload', onUnload);
+      document.removeEventListener('click', onNav, true);
+    };
+  }, [showForm]);
 
   // v1.10.29 — reported: "option to view as pdf give it that will be
   // better". Generates a simple one-page purchase-bill PDF with header,
@@ -813,7 +872,15 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
     }
   };
 
+  // #255 - one save at a time: Ctrl+S pressed twice (or Save clicked while
+  // saving) never saves the same new bill twice.
+  const savingRef = useRef(false);
   const handleSave = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    try { await saveForm(); } finally { savingRef.current = false; }
+  };
+  const saveForm = async () => {
     if (form.kind === 'po') return handleSavePo();
     const from2b = !!form.from2b && !editingId; // v1.10.86 - (#175) back to GSTR-2B once saved
     if (!form.supplierName.trim()) { toast('Supplier name is required', 'warning'); return; }
@@ -885,10 +952,11 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
         // v1.10.85 (#171, #160) - a discount and serial numbers only when given.
         ...lineDiscountFields(i),
         ...(String(i.serialNo || '').trim() ? { serialNo: String(i.serialNo).trim() } : {}),
-        // v1.10.88 (#229) - batch no., expiry (YYYY-MM) and the batch's MRP, only when given.
+        // v1.10.88 (#229) - batch no. and expiry (YYYY-MM), only when given.
         // A line moved to a product that keeps no batches drops them.
         ...(batchKept(i) ? batchLineFields(i) : {}),
-        ...(batchKept(i) && String(i.batch || '').trim() && Number(i.mrp) > 0 ? { mrp: Number(i.mrp) } : {}),
+        // #255 - the MRP, on any line (with a batch no. it is that batch's MRP).
+        ...(Number(i.mrp) > 0 ? { mrp: Number(i.mrp) } : {}),
         // v1.10.85 (#148) - bought in the product's second unit (Box = 12).
         ...altLineFields(i),
       })), billDisc, billDiscType);
@@ -967,7 +1035,9 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
       try {
         if (!plan) throw new Error('no products');
         await Promise.all(plan.writes.map(p => saveProduct(p)));
-        toast(editingId ? 'Purchase updated' : from2b ? 'Purchase added. Back to GSTR-2B.' : 'Purchase added — items synced to Products', 'success');
+        // #255 - an MRP typed on a line that differs from its product's is now the product's.
+        const mrpNote = plan.mrpUpdated.length ? ` MRP updated in Products for ${plan.mrpUpdated.join(', ')}.` : '';
+        toast((editingId ? 'Purchase updated.' : from2b ? 'Purchase added. Back to GSTR-2B.' : 'Purchase added — items synced to Products.') + mrpNote, 'success', mrpNote ? 6000 : undefined);
       } catch (e) {
         console.warn('Products auto-sync from purchase failed (non-fatal):', e);
         toast('Purchase saved, but updating stock in Products failed - check them there', 'warning');
@@ -1227,6 +1297,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
         taxPercent: Number(pr.taxPercent) || 0,
         cessPercent: Number(pr.cessPercent) || 0,
         unit: String(pr.unit || '').trim(),
+        mrp: Number(pr.mrp) > 0 ? Number(pr.mrp) : '', // #255
       });
     }
 
@@ -1243,6 +1314,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
             taxPercent: Number(it.taxPercent) || 0,
             cessPercent: Number(it.cessPercent) || 0,
             unit: String(it.unit || '').trim(),
+            mrp: Number(it.mrp) > 0 ? Number(it.mrp) : '',
           });
         }
       }
@@ -1370,6 +1442,8 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
         if (isOursToReplace(cur.cessPercent, last.cessPercent)) cur.cessPercent = match.cessPercent;
         // v1.10.83 (#112) - unit only on a purchase order; bills have no unit field.
         if (prev.kind === 'po' && isOursToReplace(cur.unit, last.unit)) cur.unit = match.unit;
+        // #255 - the product's MRP on a bill line (replaced on re-picking, kept once typed).
+        if (prev.kind !== 'po' && isOursToReplace(cur.mrp, last.mrp)) cur.mrp = match.mrp;
         // Remember exactly what we just wrote, so the next re-selection can
         // tell our values apart from the user's.
         cur._auto = {
@@ -1378,6 +1452,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
           taxPercent: cur.taxPercent,
           cessPercent: match.cessPercent,
           unit: match.unit,
+          mrp: match.mrp,
         };
       }
       items[index] = cur;
@@ -1436,6 +1511,483 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
   const fromPoNumber = form.fromPo ? orders.find(o => o.id === form.fromPo)?.poNumber : '';
   const formTotals = calcPurchaseTotal(withBillDiscount(form.items, isPo ? 0 : form.billDiscountValue, form.billDiscountType), !isPo && form.applyRoundOff);
   const formTds = !isPo && form.tdsOn ? purchaseTdsFields(form, formTotals.taxable, purchases, editingId).tdsAmount : 0;
+
+  // v1.10.88 (#255) - adding or editing a bill (or an order) is a page of its
+  // own, like New Invoice: the list and its windows make way for it. Back,
+  // Cancel and Esc ask first when something was changed.
+  if (showForm) {
+    const rcmTax = !isPo && form.reverseCharge ? formTotals.tax + formTotals.cess : 0;
+    const payable = formTotals.finalTotal - formTds - rcmTax;
+    // Part paid already: what is left after this bill's payments (and returns).
+    const balanceDue = hasPurchasePayments(editingBill)
+      ? purchaseBalance({ ...editingBill, items: withBillDiscount(form.items, form.billDiscountValue, form.billDiscountType), applyRoundOff: !!form.applyRoundOff, reverseCharge: !!form.reverseCharge, tdsAmount: formTds })
+      : null;
+    const pageTitle = isPo ? (editingId ? 'Edit purchase order' : 'New purchase order') : (editingId ? 'Edit purchase bill' : 'New purchase bill');
+    return (
+      <div className="dashboard-container purchase-page">
+        <PageHeader
+          title={pageTitle}
+          help={{ title: 'Purchases', doc: isPo ? 'purchases#new-po' : (fromPoNumber && !editingId) ? 'purchases#convert-po' : 'purchases#add-purchase' }}
+          subtitle={isPo ? 'An order to send to a supplier' : 'A bill you got from a supplier: its GST is your input tax credit, its items go into stock'}
+          extras={<button type="button" className="btn btn-secondary purchase-back" onClick={leaveForm}
+            title="Back to the list of purchases (asks first if you changed something)"><ArrowLeft size={16} /> Back</button>}
+        />
+        {/* v1.10.86 - (#175) filled in from GSTR-2B. */}
+        {!isPo && form.from2b && !editingId && (
+          <div className="notice notice-info twob-draft-note" style={{ display: 'block', marginBottom: '0.75rem', fontSize: '0.8rem', lineHeight: 1.5 }}>
+            Filled in from GSTR-2B: one line per GST rate. Check it and Save. To add the goods to stock, change each line to your item name, quantity and rate; lines left as &quot;(from GSTR-2B)&quot; are not added to Products.
+          </div>
+        )}
+        {/* v1.10.83 (#112) - a bill made from a purchase order. */}
+        {!isPo && fromPoNumber && (
+          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '0 0 0.75rem' }}>
+            From purchase order <strong>{fromPoNumber}</strong>. Type the supplier's bill number, and change quantities to what actually came.
+          </p>
+        )}
+        <section className="glass-panel purchase-section">
+          <h2 className="purchase-section-title">{isPo ? 'Supplier and order' : 'Supplier and bill'}</h2>
+          <div className="grid grid-cols-2 gap-4 purchase-head-grid">
+            <div className="form-group">
+              <label className="form-label">{isPo ? 'PO date *' : 'Date *'}</label>
+              {/* v1.10.87 (#194) - a new bill's purchase no. follows its date's financial year. */}
+              <input type="date" className="form-input" value={form.date} onChange={e => {
+                const date = e.target.value;
+                const follow = !isPo && !editingId && form.voucherNumber === previewedVoucherRef.current;
+                const voucher = follow ? { voucherNumber: freshVoucher(date) } : {};
+                setForm(prev => ({ ...prev, date, ...voucher }));
+              }} />
+            </div>
+            {isPo ? (
+              <div className="form-group">
+                <label className="form-label">Expected delivery</label>
+                <input type="date" className="form-input" value={form.expectedDate} onChange={e => updateField('expectedDate', e.target.value)} />
+              </div>
+            ) : (
+            <div className="form-group">
+              <label className="form-label">Payment Status <HelpButton title="Paying suppliers" doc="purchases#payment-status" size={13} /></label>
+              {/* v1.10.83 (#123) - with payments recorded, they decide the
+                  status: change them from the ₹ button in the list. A part
+                  payment needs its amount, so Partly paid is not offered here
+                  (an old bill already Partial keeps it). */}
+              {hasPurchasePayments(editingBill) ? (
+                <div className="form-input" style={{ background: 'var(--bg-secondary)', fontSize: '0.85rem' }}>
+                  {PURCHASE_STATUS_LABEL[purchaseStatus(editingBill)]} · {editingBill.payments.length} payment{editingBill.payments.length === 1 ? '' : 's'} (₹ button in the list)
+                </div>
+              ) : (
+                <select className="form-input" value={form.paymentStatus} onChange={e => updateField('paymentStatus', e.target.value)}>
+                  {PAYMENT_STATUSES.filter(s => s !== 'Partial' || form.paymentStatus === 'Partial').map(s => <option key={s} value={s}>{PURCHASE_STATUS_LABEL[s]}</option>)}
+                </select>
+              )}
+            </div>
+            )}
+            <div className="form-group">
+              <label className="form-label">Supplier Name *</label>
+              {/* v1.10.50 (#39) — recall previously used suppliers; a
+                  supplier not yet in the history must still be typeable.
+                  v1.10.86 - the app's own list (ComboInput) in place of the
+                  browser's <datalist>. Still the name only (#40: Firefox
+                  showed a datalist label INSTEAD of the value); the GSTIN is
+                  filled in on picking anyway. */}
+              {/* v1.10.87 (#194) - saved suppliers first (Suppliers tab), then past ones. */}
+              <ComboInput type="text" className="form-input" value={form.supplierName} listId="fgsb-supplier-history" listLabel="Suppliers"
+                options={supplierOptions}
+                onChange={e => updateSupplierName(e.target.value)}
+                placeholder={supplierChoices.length ? 'Type or pick a supplier' : 'Vendor / Supplier name'} />
+              {/* v1.10.88 - a name that is not a saved supplier: save it, with what is typed. */}
+              {unsavedSupplier && (
+                <button type="button" className="link-btn" onClick={saveAsSupplier} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginTop: '0.3rem', fontSize: '0.78rem' }}
+                  title="Save this supplier with the GSTIN and address typed here, so the next bill can pick it">
+                  <UserPlus size={13} /> Save {unsavedSupplier} as a supplier
+                </button>
+              )}
+            </div>
+            <div className="form-group">
+              <label className="form-label">Supplier GSTIN</label>
+              <input type="text" className="form-input" value={form.supplierGstin}
+                onChange={e => updateSupplierGstin(e.target.value)} placeholder="15-digit GSTIN" maxLength={15} />
+            </div>
+            {/* v1.10.29 — Supplier address for the PDF. Optional; full width row. */}
+            <div className="form-group" style={{ gridColumn: 'span 2' }}>
+              <label className="form-label">Supplier Address (optional)</label>
+              <input type="text" className="form-input" value={form.supplierAddress || ''}
+                onChange={e => updateField('supplierAddress', e.target.value)}
+                placeholder={isPo ? 'Street, City, State — printed on the PO' : 'Street, City, State — printed on the Purchase Bill PDF'} />
+            </div>
+            {isPo ? (<>
+              <div className="form-group">
+                <label className="form-label">PO number *</label>
+                <input type="text" className="form-input" value={form.poNumber}
+                  onChange={e => updateField('poNumber', e.target.value)} placeholder="PO/26-27/0001" />
+              </div>
+              <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                <label className="form-label">Notes / terms (optional)</label>
+                <textarea className="form-input" rows={3} value={form.note}
+                  onChange={e => updateField('note', e.target.value)} placeholder="Delivery address, payment terms, packing..." />
+              </div>
+            </>) : (<>
+            {/* v1.10.87 (#194) - the supplier's number (GST returns use it) and ours. */}
+            <div className="form-group">
+              <label className="form-label" htmlFor="purchase-supplier-bill-no">Supplier bill no. *</label>
+              <input id="purchase-supplier-bill-no" type="text" className="form-input" value={form.invoiceNumber}
+                onChange={e => updateField('invoiceNumber', e.target.value)} placeholder="As printed on their bill" />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="purchase-voucher-no">Purchase no. <HelpButton title="Purchase number" doc="purchases#purchase-number" size={13} /></label>
+              <input id="purchase-voucher-no" type="text" className="form-input" value={form.voucherNumber || ''}
+                onChange={e => updateField('voucherNumber', e.target.value)} placeholder={editingId ? 'None (saved before purchase numbers)' : 'PUR/26-27/0001'} />
+            </div>
+            <div className="form-group" style={{ gridColumn: 'span 2' }}>
+              <label className="form-label">Note (optional)</label>
+              <input type="text" className="form-input" value={form.note}
+                onChange={e => updateField('note', e.target.value)} placeholder="Any note..." />
+            </div>
+            </>)}
+            {ccOn && (
+              <div className="form-group">
+                <label className="form-label" htmlFor="cost-centre">Cost centre</label>
+                <CostCentreSelect centres={centres} value={form.costCentre} name={form.costCentreName}
+                  onChange={(id, name) => setForm(prev => ({ ...prev, costCentre: id, costCentreName: name }))} />
+              </div>
+            )}
+            <div className="form-group" style={{ gridColumn: 'span 2' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', cursor: 'pointer' }}>
+                <input type="checkbox" checked={!!form.interstate}
+                  onChange={e => updateField('interstate', e.target.checked)}
+                  style={{ width: 16, height: 16, accentColor: 'var(--primary)' }} />
+                <span>
+                  <strong>Inter-state purchase</strong> — supplier charged IGST (different state)
+                  <span style={{ color: '#94a3b8', fontSize: '0.72rem', display: 'block' }}>
+                    Routes ITC to IGST in GSTR-3B instead of CGST + SGST. Tip: first 2 digits of supplier GSTIN = their state code.
+                  </span>
+                </span>
+              </label>
+            </div>
+            {/* v1.10.86 - reverse charge: you pay this bill's GST to the government. */}
+            {!isPo && (
+              <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', cursor: 'pointer' }}>
+                  <input type="checkbox" className="purchase-rcm" checked={!!form.reverseCharge}
+                    onChange={e => updateField('reverseCharge', e.target.checked)}
+                    style={{ width: 16, height: 16, accentColor: 'var(--primary)' }} />
+                  <span>
+                    <strong>Reverse charge</strong> — you pay this GST to the government, not the supplier
+                    <span style={{ color: '#94a3b8', fontSize: '0.72rem', display: 'block' }}>
+                      For example a transporter (GTA), an advocate, or goods the law puts under reverse charge. GSTR-3B shows the tax in 3.1(d), paid in cash, and as credit in 4(A)(3). The supplier is owed the bill without GST.
+                    </span>
+                  </span>
+                </label>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="glass-panel purchase-section">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+            <h2 className="purchase-section-title" style={{ margin: 0 }}>Items <HelpButton title="Items on the bill" doc="purchases#purchase-items" size={16} /></h2>
+            {/* v1.10.85 (#171, #160) - extra columns, off until wanted. */}
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.78rem', cursor: 'pointer', color: 'var(--text-muted)' }}>
+              <input type="checkbox" checked={showDiscountCol} disabled={showDiscountCol && !lineCols.discount}
+                onChange={() => toggleLineCol('discount')} style={{ accentColor: 'var(--primary)' }} /> Discount column
+            </label>
+            {!isPo && (
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.78rem', cursor: 'pointer', color: 'var(--text-muted)' }}>
+                <input type="checkbox" checked={showSerialCol} disabled={showSerialCol && !lineCols.serial}
+                  onChange={() => toggleLineCol('serial')} style={{ accentColor: 'var(--primary)' }} /> Serial No. column
+              </label>
+            )}
+          </div>
+          {/* #242 - each box keeps a readable width; a narrow page wraps the
+              line onto two rows, and then every line shows its labels. */}
+          <div className="purchase-items">
+              {form.items.map((item, idx) => (
+                <div key={idx} data-focus-key={item._focusKey} className={`purchase-item-row${idx ? ' pi-later' : ''}`}>
+                  <div className="pi-line">
+                    <div className="form-group pi-name">
+                      <label className="form-label">Name</label>
+                      {/* v1.10.50 (#39) — recall previously purchased items along
+                          with their HSN, rate and tax rates. v1.10.86 - in the
+                          app's own list (ComboInput); the name only, as above. */}
+                      <ComboInput type="text" className="form-input" value={item.name}
+                        listId="fgsb-item-history" listLabel="Previous items" options={itemNames}
+                        onChange={e => updateItemName(idx, e.target.value)}
+                        // #137 barcodes - a scanned (or typed) barcode + Enter puts in its product.
+                        // Only with Barcodes on, and not when a product is called exactly what was typed.
+                        onKeyDown={e => {
+                          if (e.key !== 'Enter' || !isModuleEnabled('barcodes', getEnabledModules())) return;
+                          const typed = (item.name || '').trim().toLowerCase();
+                          const hit = !products.some(pr => productKey(pr.name) === productKey(typed)) && findByBarcode(products, item.name);
+                          if (hit) { e.preventDefault(); updateItemName(idx, hit.name); }
+                        }}
+                        placeholder={itemHistory.length ? 'Type or pick a previous item' : 'Item name'} />
+                      {/* v1.10.86 (#199) - say when saving makes a new product, or which product a renamed line still is. */}
+                      {!isPo && (() => {
+                        const hint = lineProductHint(products, item);
+                        if (!hint) return null;
+                        return (
+                          <div className="not-in-products text-muted" style={{ fontSize: '0.72rem', marginTop: 2 }}>
+                            {hint.kind === 'new' ? 'New product: added to Products when you save. To use one you have, pick it from the list.' : (
+                              <>Stock goes to {hint.product.name}.{' '}
+                                <button type="button" className="link-btn" style={{ fontSize: '0.72rem' }} title="Don't add this line's stock to that product; save it as a new product"
+                                  onClick={() => setForm(prev => ({ ...prev, items: prev.items.map((x, i) => {
+                                    if (i !== idx) return x;
+                                    const { productId: _drop, ...rest } = x;
+                                    return rest;
+                                  }) }))}>Make it a new product</button></>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                    <div className="form-group pi-hsn">
+                      <label className="form-label">HSN</label>
+                      <input type="text" className="form-input" value={item.hsn}
+                        title="HSN or SAC code of this item (up to 8 digits)"
+                        onChange={e => updateItem(idx, 'hsn', e.target.value)} placeholder="HSN" />
+                    </div>
+                    <div className="form-group pi-qty">
+                      <label className="form-label">Qty</label>
+                      {/* v1.6.8 (P2 #30): decimal quantity for 2.5 kg / 0.5 hr / etc. */}
+                      {/* v1.10.69 - requested (#71 item 2, @sangwanmail-eng): the
+                          number fields here now select their contents on focus, as
+                          the invoice screen has since v1.10.67. Without it, typing
+                          into a field showing 0 gave you 018 rather than 18. */}
+                      <input type="number" className="form-input" value={item.quantity} min="0" step="any"
+                        onFocus={e => e.target.select()}
+                        onChange={e => updateItem(idx, 'quantity', e.target.value)} />
+                    </div>
+                    {(() => {
+                      // v1.10.85 (#148) - a product with a second unit: pick Pcs or Box.
+                      const linked = findLineProduct(products, item); // v1.10.86 (#199)
+                      const altProduct = hasAltUnit(linked) ? linked : null;
+                      if (altProduct) {
+                        return (
+                          <div className="form-group pi-unit">
+                            <label className="form-label">Unit</label>
+                            <select className="form-input" aria-label={`Unit of ${item.name}`} value={lineFactor(item) !== 1 ? altProduct.altUnit : (altProduct.unit || 'Nos')}
+                              onChange={e => { const unit = e.target.value; setForm(prev => ({ ...prev, items: prev.items.map((x, i) => (i === idx ? lineInUnit(x, altProduct, unit, { kind: 'purchase' }) : x)) })); }}>
+                              <option value={altProduct.unit || 'Nos'}>{altProduct.unit || 'Nos'}</option>
+                              <option value={altProduct.altUnit}>{altProduct.altUnit} of {Number(altProduct.altFactor)}</option>
+                            </select>
+                          </div>
+                        );
+                      }
+                      return isPo && (
+                        <div className="form-group pi-unit">
+                          <label className="form-label">Unit</label>
+                          <ComboInput type="text" className="form-input" value={item.unit || ''} options={unitNames} listLabel="Units"
+                            onChange={e => updateItem(idx, 'unit', e.target.value)} placeholder="Nos" />
+                        </div>
+                      );
+                    })()}
+                    <div className="form-group pi-rate">
+                      <label className="form-label">Rate</label>
+                      <input type="number" className="form-input" value={item.rate} min="0" step="any"
+                        onFocus={e => e.target.select()}
+                        onChange={e => updateItem(idx, 'rate', e.target.value)} />
+                    </div>
+                    {/* #255 - the MRP printed on the item, on every bill line (not on an order).
+                        Saved with the line; the product's MRP follows when it differs.
+                        With a batch no. it is that batch's MRP. */}
+                    {!isPo && (
+                      <div className="form-group pi-mrp">
+                        <label className="form-label" htmlFor={`mrp-${idx}`}>MRP</label>
+                        <input id={`mrp-${idx}`} type="number" className="form-input" value={item.mrp ?? ''} min="0" step="any" placeholder="Optional"
+                          title="MRP printed on one piece (optional). Saving puts it on the product in Products when it is different; with a batch no. it is that batch's MRP."
+                          onFocus={e => e.target.select()} onChange={e => updateItem(idx, 'mrp', e.target.value)} />
+                      </div>
+                    )}
+                    {/* v1.10.85 (#171) - a discount off the line, % or an amount, before GST. */}
+                    {showDiscountCol && (
+                      <div className="form-group pi-discount">
+                        <label className="form-label">Discount</label>
+                        <div style={{ display: 'flex', gap: 4 }}>
+                          <input type="number" className="form-input" value={item.discount ?? ''} min="0" step="any" placeholder="0"
+                            aria-label={`Discount on line ${idx + 1}`} style={{ flex: 1, minWidth: 60 }}
+                            title="Discount off this line, before GST"
+                            onFocus={e => e.target.select()}
+                            onChange={e => updateItem(idx, 'discount', e.target.value)} />
+                          <select className="form-input" value={item.discountType === 'percent' ? 'percent' : 'fixed'} style={{ flex: '0 0 56px', padding: '0 0.3rem' }}
+                            title="Discount as a percent of the line, or an amount in rupees"
+                            aria-label={`Discount type on line ${idx + 1}`} onChange={e => updateItem(idx, 'discountType', e.target.value)}>
+                            <option value="percent">%</option>
+                            <option value="fixed">₹</option>
+                          </select>
+                        </div>
+                      </div>
+                    )}
+                    <div className="form-group pi-tax">
+                      <label className="form-label">GST %</label>
+                      {/* v1.6.8 (P2 #29): "Other…" for jeweller 3% / diamond 0.25% /
+                           agriculture 0.1% and any bespoke rate. */}
+                      <select className="form-input" title="GST rate on this line. 12% and 28% are old rates, kept for older bills." value={
+                        PURCHASE_RATES.includes(Number(item.taxPercent)) && String(item.taxPercent) !== '' ? String(Number(item.taxPercent)) : '__custom__'
+                      } onChange={async e => {
+                        if (e.target.value === '__custom__') {
+                          const v = await promptAction({
+                            title: 'Custom tax rate',
+                            message: 'Enter a GST rate between 0% and 100% (up to 2 decimals).',
+                            defaultValue: String(item.taxPercent || 0),
+                            placeholder: 'e.g. 7.5',
+                            inputType: 'number',
+                            confirmLabel: 'Apply rate',
+                          });
+                          const n = parseFloat(v);
+                          if (Number.isFinite(n) && n >= 0 && n <= 100) updateItem(idx, 'taxPercent', n);
+                        } else {
+                          updateItem(idx, 'taxPercent', e.target.value);
+                        }
+                      }}>
+                        {PURCHASE_RATES.map((r) => <option key={r} value={String(r)} title={rateTitle(r)}>{rateLabel(r)}</option>)}
+                        <option value="__custom__">Other…{PURCHASE_RATES.includes(Number(item.taxPercent)) && String(item.taxPercent) !== '' ? '' : ` (${item.taxPercent}%)`}</option>
+                      </select>
+                    </div>
+                    <div className="form-group pi-cess">
+                      <label className="form-label" title="Compensation Cess — for tobacco, aerated, motor vehicles, coal, etc.">Cess %</label>
+                      <input type="number" className="form-input" value={item.cessPercent ?? 0} min="0" step="any"
+                        onFocus={e => e.target.select()}
+                        onChange={e => updateItem(idx, 'cessPercent', e.target.value)} />
+                    </div>
+                    {/* #255 - what the line comes to: quantity x rate less its discount, before GST. */}
+                    <div className="form-group pi-amount">
+                      <span className="form-label">Amount</span>
+                      <div className="pi-amount-val" title="Quantity x rate, less this line's discount, before GST">
+                        {formatCurrency(purchaseLineTax({ ...item, billDiscShare: 0 }).amount)}
+                      </div>
+                    </div>
+                    <div className="pi-remove">
+                      {form.items.length > 1 && (
+                        <button className="icon-btn icon-btn-red" onClick={() => removeItem(idx)} title="Remove this line" aria-label={`Remove line ${idx + 1}`}><Trash2 size={15} /></button>
+                      )}
+                    </div>
+                  </div>
+                  {/* v1.10.85 (#160) - the serial number / IMEI of each piece. */}
+                  {showSerialCol && !isPo && (
+                    <div className="form-group pi-extra">
+                      <label className="form-label">Serial No. / IMEI</label>
+                      <input type="text" className="form-input" value={item.serialNo || ''} maxLength={2000}
+                        aria-label={`Serial numbers on line ${idx + 1}`} placeholder="One per piece, separated by commas"
+                        onChange={e => updateItem(idx, 'serialNo', e.target.value)} />
+                    </div>
+                  )}
+                  {/* v1.10.88 (#229) - batch no. and expiry for a product that tracks batches (or a new one); its MRP is the line's MRP box (#255). */}
+                  {batchOn && !isPo && (() => {
+                    const linked = findLineProduct(products, item);
+                    if (linked ? !tracksBatches(linked) : !String(item.name || '').trim()) return null;
+                    return (
+                      <div className="purchase-batch-row pi-extra" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <div className="form-group" style={{ flex: 1, minWidth: 120, margin: 0 }}>
+                          <label className="form-label" htmlFor={`batch-${idx}`}>Batch no.</label>
+                          <input id={`batch-${idx}`} type="text" className="form-input" value={item.batch || ''} maxLength={40} placeholder="As on the pack"
+                            onChange={e => updateItem(idx, 'batch', e.target.value)} />
+                        </div>
+                        <div className="form-group" style={{ flex: 0.8, minWidth: 100, margin: 0 }}>
+                          <label className="form-label" htmlFor={`expiry-${idx}`}>Expiry</label>
+                          <ExpiryInput id={`expiry-${idx}`} value={item.expiry} onChange={v => updateItem(idx, 'expiry', v)} />
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              ))}
+          </div>
+          <button className="btn btn-secondary" title="Add another item line to this bill" style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem', marginTop: '0.25rem' }}
+            onClick={addItem}><Plus size={14} /> Add Item</button>
+
+          {/* v1.10.86 - a discount on the whole bill, before GST: shared over
+              the items, GST on what is left (as a trade discount on invoices). */}
+          {!isPo && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: '0.75rem', flexWrap: 'wrap' }}>
+              <label htmlFor="bill-discount" style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Discount on whole bill <HelpButton title="Discount on the whole bill" doc="purchases#bill-discount" size={14} /></label>
+              <input id="bill-discount" type="number" min="0" step="any" className="form-input" style={{ width: 110 }} placeholder="0"
+                value={form.billDiscountValue} onFocus={e => e.target.select()}
+                onChange={e => updateField('billDiscountValue', e.target.value)} />
+              <select className="form-input" aria-label="Discount on whole bill: amount or percent" style={{ width: 72, paddingLeft: '0.7rem', paddingRight: '1.8rem' }}
+                value={form.billDiscountType} onChange={e => updateField('billDiscountType', e.target.value)}>
+                <option value="fixed">₹</option>
+                <option value="percent">%</option>
+              </select>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>Before GST: shared over the items, GST on what is left.</span>
+            </div>
+          )}
+
+        </section>
+
+        {!isPo && (
+          <section className="glass-panel purchase-section">
+            <h2 className="purchase-section-title">TDS and round-off</h2>
+            <div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8rem', cursor: 'pointer' }}>
+                  {/* v1.10.85 (#180) - ticking TDS on a bill dated from 1 April 2026 moves an old section to its 2025 place. */}
+                  <input type="checkbox" checked={!!form.tdsOn} onChange={e => {
+                    const on = e.target.checked;
+                    const moved = on && tdsSectionsFor(form.date) === TDS_SECTIONS_2025 ? movedSection(form.tdsSection, form.tdsRate, 'tds') : null;
+                    setForm(prev => ({ ...prev, tdsOn: on, ...(moved ? { tdsSection: moved.section, tdsRate: moved.rate } : {}) }));
+                  }}
+                    style={{ width: 14, height: 14, accentColor: 'var(--primary)' }} />
+                  <span><strong>TDS deducted</strong> — you keep back income-tax TDS from this supplier's payment and deposit it yourself</span>
+                  <HelpButton title="TDS on a purchase bill" doc="purchases#purchase-tds" size={14} />
+                </label>
+                {form.tdsOn && (
+                  <PurchaseTdsFields form={form} setForm={setForm} taxable={formTotals.taxable} purchases={purchases} editingId={editingId} />
+                )}
+            </div>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem', cursor: 'pointer', marginTop: '0.6rem', color: '#475569' }}>
+              <input type="checkbox" checked={!!form.applyRoundOff}
+                onChange={e => updateField('applyRoundOff', e.target.checked)}
+                style={{ width: 14, height: 14, accentColor: 'var(--primary)' }} />
+              <span>
+                <strong>Apply round-off</strong> — round the grand total to the nearest rupee.
+                Use when the supplier's bill is rounded (e.g. ₹1,234.56 → ₹1,235). Off by default —
+                most suppliers' totals already match what's calculated from line items.
+              </span>
+            </label>
+          </section>
+        )}
+
+        {/* #255 - the totals and the buttons stay at the bottom of the screen. */}
+        <div className="purchase-page-foot">
+          <div className="purchase-foot-sums">
+            {formTotals.billDiscount > 0.005 && (
+              <span>Discount on bill <strong>-{formatCurrency(formTotals.billDiscount)}</strong></span>
+            )}
+            <span>Taxable <strong>{formatCurrency(formTotals.taxable)}</strong></span>
+            {/* v1.10.83 (#117) - the split as filed, not one tax figure. */}
+            {form.interstate ? (
+              <span>IGST <strong>{formatCurrency(formTotals.tax)}</strong></span>
+            ) : (
+              <>
+                <span>CGST <strong>{formatCurrency(splitPurchaseTax(formTotals.tax, false).cgst)}</strong></span>
+                <span>SGST <strong>{formatCurrency(splitPurchaseTax(formTotals.tax, false).sgst)}</strong></span>
+              </>
+            )}
+            {formTotals.cess > 0 && <span>Cess <strong>{formatCurrency(formTotals.cess)}</strong></span>}
+            {/* v1.10.74 - hide when there is nothing to round, like View/PDF. */}
+            {form.applyRoundOff && Math.abs(formTotals.roundOff) > 0.005 && (
+              <span>Round-off <strong>{(formTotals.roundOff >= 0 ? '+' : '') + formatCurrency(formTotals.roundOff)}</strong></span>
+            )}
+            {(formTds > 0 || rcmTax > 0) && <span>Bill total <strong>{formatCurrency(formTotals.finalTotal)}</strong></span>}
+            {rcmTax > 0 && <span>Less GST you pay (reverse charge) <strong>{formatCurrency(rcmTax)}</strong></span>}
+            {formTds > 0 && <span>Less TDS <strong>{formatCurrency(formTds)}</strong></span>}
+          </div>
+          <div className="purchase-foot-end">
+            <div className="purchase-foot-total"
+              title={isPo ? 'What this order comes to, with GST' : 'What you pay the supplier for this bill: the total with GST, less TDS and reverse-charge GST'}>
+              <span>{isPo ? 'Order total' : 'Total payable'}</span>
+              <strong>{formatCurrency(isPo ? formTotals.finalTotal : payable)}</strong>
+              {balanceDue !== null && (
+                <small title="Still to pay after the payments recorded on this bill (and goods returned)">Balance due {formatCurrency(balanceDue)}</small>
+              )}
+            </div>
+            <button className="btn btn-secondary" onClick={leaveForm} title="Close without saving (asks first if you changed something)">Cancel</button>
+            <button className="btn btn-primary" onClick={handleSave}
+              title={(editingId ? 'Save the changes' : isPo ? 'Save this purchase order' : 'Save this bill and add its items to stock') + ' (Ctrl+S)'}>
+              <Save size={16} /> {editingId ? 'Update' : 'Save'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="dashboard-container">
@@ -1707,446 +2259,6 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
       </div>
 
       </>)}
-
-      {/* Add/Edit Modal */}
-      {showForm && (
-        <div className="modal-overlay" onClick={closeForm}>
-          {/* #242 - wider on a desktop so an item line fits on one row (index.css .purchase-form). */}
-          <div className="modal-content purchase-form" onClick={e => e.stopPropagation()}>
-            <h3 className="section-title">{isPo ? (editingId ? 'Edit purchase order' : 'New purchase order') : (editingId ? 'Edit Purchase Bill' : 'Add Purchase Bill')} <HelpButton title="Purchases" doc={isPo ? 'purchases#new-po' : (fromPoNumber && !editingId) ? 'purchases#convert-po' : 'purchases#add-purchase'} size={16} style={{ marginLeft: 6 }} /></h3>
-            {/* v1.10.86 - (#175) filled in from GSTR-2B. */}
-            {!isPo && form.from2b && !editingId && (
-              <div className="notice notice-info twob-draft-note" style={{ display: 'block', marginBottom: '0.75rem', fontSize: '0.8rem', lineHeight: 1.5 }}>
-                Filled in from GSTR-2B: one line per GST rate. Check it and Save. To add the goods to stock, change each line to your item name, quantity and rate; lines left as &quot;(from GSTR-2B)&quot; are not added to Products.
-              </div>
-            )}
-            {/* v1.10.83 (#112) - a bill made from a purchase order. */}
-            {!isPo && fromPoNumber && (
-              <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '0 0 0.75rem' }}>
-                From purchase order <strong>{fromPoNumber}</strong>. Type the supplier's bill number, and change quantities to what actually came.
-              </p>
-            )}
-            <div className="grid grid-cols-2 gap-4 purchase-head-grid">
-              <div className="form-group">
-                <label className="form-label">{isPo ? 'PO date *' : 'Date *'}</label>
-                {/* v1.10.87 (#194) - a new bill's purchase no. follows its date's financial year. */}
-                <input type="date" className="form-input" value={form.date} onChange={e => {
-                  const date = e.target.value;
-                  const follow = !isPo && !editingId && form.voucherNumber === previewedVoucherRef.current;
-                  const voucher = follow ? { voucherNumber: freshVoucher(date) } : {};
-                  setForm(prev => ({ ...prev, date, ...voucher }));
-                }} />
-              </div>
-              {isPo ? (
-                <div className="form-group">
-                  <label className="form-label">Expected delivery</label>
-                  <input type="date" className="form-input" value={form.expectedDate} onChange={e => updateField('expectedDate', e.target.value)} />
-                </div>
-              ) : (
-              <div className="form-group">
-                <label className="form-label">Payment Status <HelpButton title="Paying suppliers" doc="purchases#payment-status" size={13} /></label>
-                {/* v1.10.83 (#123) - with payments recorded, they decide the
-                    status: change them from the ₹ button in the list. A part
-                    payment needs its amount, so Partly paid is not offered here
-                    (an old bill already Partial keeps it). */}
-                {hasPurchasePayments(editingBill) ? (
-                  <div className="form-input" style={{ background: 'var(--bg-secondary)', fontSize: '0.85rem' }}>
-                    {PURCHASE_STATUS_LABEL[purchaseStatus(editingBill)]} · {editingBill.payments.length} payment{editingBill.payments.length === 1 ? '' : 's'} (₹ button in the list)
-                  </div>
-                ) : (
-                  <select className="form-input" value={form.paymentStatus} onChange={e => updateField('paymentStatus', e.target.value)}>
-                    {PAYMENT_STATUSES.filter(s => s !== 'Partial' || form.paymentStatus === 'Partial').map(s => <option key={s} value={s}>{PURCHASE_STATUS_LABEL[s]}</option>)}
-                  </select>
-                )}
-              </div>
-              )}
-              <div className="form-group">
-                <label className="form-label">Supplier Name *</label>
-                {/* v1.10.50 (#39) — recall previously used suppliers; a
-                    supplier not yet in the history must still be typeable.
-                    v1.10.86 - the app's own list (ComboInput) in place of the
-                    browser's <datalist>. Still the name only (#40: Firefox
-                    showed a datalist label INSTEAD of the value); the GSTIN is
-                    filled in on picking anyway. */}
-                {/* v1.10.87 (#194) - saved suppliers first (Suppliers tab), then past ones. */}
-                <ComboInput type="text" className="form-input" value={form.supplierName} listId="fgsb-supplier-history" listLabel="Suppliers"
-                  options={supplierOptions}
-                  onChange={e => updateSupplierName(e.target.value)}
-                  placeholder={supplierChoices.length ? 'Type or pick a supplier' : 'Vendor / Supplier name'} />
-                {/* v1.10.88 - a name that is not a saved supplier: save it, with what is typed. */}
-                {unsavedSupplier && (
-                  <button type="button" className="link-btn" onClick={saveAsSupplier} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginTop: '0.3rem', fontSize: '0.78rem' }}
-                    title="Save this supplier with the GSTIN and address typed here, so the next bill can pick it">
-                    <UserPlus size={13} /> Save {unsavedSupplier} as a supplier
-                  </button>
-                )}
-              </div>
-              <div className="form-group">
-                <label className="form-label">Supplier GSTIN</label>
-                <input type="text" className="form-input" value={form.supplierGstin}
-                  onChange={e => updateSupplierGstin(e.target.value)} placeholder="15-digit GSTIN" maxLength={15} />
-              </div>
-              {/* v1.10.29 — Supplier address for the PDF. Optional; full width row. */}
-              <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                <label className="form-label">Supplier Address (optional)</label>
-                <input type="text" className="form-input" value={form.supplierAddress || ''}
-                  onChange={e => updateField('supplierAddress', e.target.value)}
-                  placeholder={isPo ? 'Street, City, State — printed on the PO' : 'Street, City, State — printed on the Purchase Bill PDF'} />
-              </div>
-              {isPo ? (<>
-                <div className="form-group">
-                  <label className="form-label">PO number *</label>
-                  <input type="text" className="form-input" value={form.poNumber}
-                    onChange={e => updateField('poNumber', e.target.value)} placeholder="PO/26-27/0001" />
-                </div>
-                <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                  <label className="form-label">Notes / terms (optional)</label>
-                  <textarea className="form-input" rows={3} value={form.note}
-                    onChange={e => updateField('note', e.target.value)} placeholder="Delivery address, payment terms, packing..." />
-                </div>
-              </>) : (<>
-              {/* v1.10.87 (#194) - the supplier's number (GST returns use it) and ours. */}
-              <div className="form-group">
-                <label className="form-label" htmlFor="purchase-supplier-bill-no">Supplier bill no. *</label>
-                <input id="purchase-supplier-bill-no" type="text" className="form-input" value={form.invoiceNumber}
-                  onChange={e => updateField('invoiceNumber', e.target.value)} placeholder="As printed on their bill" />
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="purchase-voucher-no">Purchase no. <HelpButton title="Purchase number" doc="purchases#purchase-number" size={13} /></label>
-                <input id="purchase-voucher-no" type="text" className="form-input" value={form.voucherNumber || ''}
-                  onChange={e => updateField('voucherNumber', e.target.value)} placeholder={editingId ? 'None (saved before purchase numbers)' : 'PUR/26-27/0001'} />
-              </div>
-              <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                <label className="form-label">Note (optional)</label>
-                <input type="text" className="form-input" value={form.note}
-                  onChange={e => updateField('note', e.target.value)} placeholder="Any note..." />
-              </div>
-              </>)}
-              {ccOn && (
-                <div className="form-group">
-                  <label className="form-label" htmlFor="cost-centre">Cost centre</label>
-                  <CostCentreSelect centres={centres} value={form.costCentre} name={form.costCentreName}
-                    onChange={(id, name) => setForm(prev => ({ ...prev, costCentre: id, costCentreName: name }))} />
-                </div>
-              )}
-              <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={!!form.interstate}
-                    onChange={e => updateField('interstate', e.target.checked)}
-                    style={{ width: 16, height: 16, accentColor: 'var(--primary)' }} />
-                  <span>
-                    <strong>Inter-state purchase</strong> — supplier charged IGST (different state)
-                    <span style={{ color: '#94a3b8', fontSize: '0.72rem', display: 'block' }}>
-                      Routes ITC to IGST in GSTR-3B instead of CGST + SGST. Tip: first 2 digits of supplier GSTIN = their state code.
-                    </span>
-                  </span>
-                </label>
-              </div>
-              {/* v1.10.86 - reverse charge: you pay this bill's GST to the government. */}
-              {!isPo && (
-                <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', cursor: 'pointer' }}>
-                    <input type="checkbox" className="purchase-rcm" checked={!!form.reverseCharge}
-                      onChange={e => updateField('reverseCharge', e.target.checked)}
-                      style={{ width: 16, height: 16, accentColor: 'var(--primary)' }} />
-                    <span>
-                      <strong>Reverse charge</strong> — you pay this GST to the government, not the supplier
-                      <span style={{ color: '#94a3b8', fontSize: '0.72rem', display: 'block' }}>
-                        For example a transporter (GTA), an advocate, or goods the law puts under reverse charge. GSTR-3B shows the tax in 3.1(d), paid in cash, and as credit in 4(A)(3). The supplier is owed the bill without GST.
-                      </span>
-                    </span>
-                  </label>
-                </div>
-              )}
-            </div>
-
-            {/* Items */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginTop: '1rem', marginBottom: '0.5rem' }}>
-              <h4 style={{ margin: 0, fontWeight: 600, fontSize: '0.9rem' }}>Items <HelpButton title="Items on the bill" doc="purchases#purchase-items" size={16} /></h4>
-              {/* v1.10.85 (#171, #160) - extra columns, off until wanted. */}
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.78rem', cursor: 'pointer', color: 'var(--text-muted)' }}>
-                <input type="checkbox" checked={showDiscountCol} disabled={showDiscountCol && !lineCols.discount}
-                  onChange={() => toggleLineCol('discount')} style={{ accentColor: 'var(--primary)' }} /> Discount column
-              </label>
-              {!isPo && (
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.78rem', cursor: 'pointer', color: 'var(--text-muted)' }}>
-                  <input type="checkbox" checked={showSerialCol} disabled={showSerialCol && !lineCols.serial}
-                    onChange={() => toggleLineCol('serial')} style={{ accentColor: 'var(--primary)' }} /> Serial No. column
-                </label>
-              )}
-            </div>
-            {/* #242 - each box keeps a readable width; a narrow window wraps the
-                line onto two rows, and then every line shows its labels. */}
-            <div className="purchase-items">
-            {form.items.map((item, idx) => (
-              <div key={idx} data-focus-key={item._focusKey} className={`purchase-item-row${idx ? ' pi-later' : ''}`}>
-                <div className="form-group pi-name">
-                  <label className="form-label">Name</label>
-                  {/* v1.10.50 (#39) — recall previously purchased items along
-                      with their HSN, rate and tax rates. v1.10.86 - in the
-                      app's own list (ComboInput); the name only, as above. */}
-                  <ComboInput type="text" className="form-input" value={item.name}
-                    listId="fgsb-item-history" listLabel="Previous items" options={itemNames}
-                    onChange={e => updateItemName(idx, e.target.value)}
-                    // #137 barcodes - a scanned (or typed) barcode + Enter puts in its product.
-                    // Only with Barcodes on, and not when a product is called exactly what was typed.
-                    onKeyDown={e => {
-                      if (e.key !== 'Enter' || !isModuleEnabled('barcodes', getEnabledModules())) return;
-                      const typed = (item.name || '').trim().toLowerCase();
-                      const hit = !products.some(pr => productKey(pr.name) === productKey(typed)) && findByBarcode(products, item.name);
-                      if (hit) { e.preventDefault(); updateItemName(idx, hit.name); }
-                    }}
-                    placeholder={itemHistory.length ? 'Type or pick a previous item' : 'Item name'} />
-                  {/* v1.10.86 (#199) - say when saving makes a new product, or which product a renamed line still is. */}
-                  {!isPo && (() => {
-                    const hint = lineProductHint(products, item);
-                    if (!hint) return null;
-                    return (
-                      <div className="not-in-products text-muted" style={{ fontSize: '0.72rem', marginTop: 2 }}>
-                        {hint.kind === 'new' ? 'New product: added to Products when you save. To use one you have, pick it from the list.' : (
-                          <>Stock goes to {hint.product.name}.{' '}
-                            <button type="button" className="link-btn" style={{ fontSize: '0.72rem' }} title="Don't add this line's stock to that product; save it as a new product"
-                              onClick={() => setForm(prev => ({ ...prev, items: prev.items.map((x, i) => {
-                                if (i !== idx) return x;
-                                const { productId: _drop, ...rest } = x;
-                                return rest;
-                              }) }))}>Make it a new product</button></>
-                        )}
-                      </div>
-                    );
-                  })()}
-                </div>
-                <div className="form-group pi-hsn">
-                  <label className="form-label">HSN</label>
-                  <input type="text" className="form-input" value={item.hsn}
-                    title="HSN or SAC code of this item (up to 8 digits)"
-                    onChange={e => updateItem(idx, 'hsn', e.target.value)} placeholder="HSN" />
-                </div>
-                <div className="form-group pi-qty">
-                  <label className="form-label">Qty</label>
-                  {/* v1.6.8 (P2 #30): decimal quantity for 2.5 kg / 0.5 hr / etc. */}
-                  {/* v1.10.69 - requested (#71 item 2, @sangwanmail-eng): the
-                      number fields here now select their contents on focus, as
-                      the invoice screen has since v1.10.67. Without it, typing
-                      into a field showing 0 gave you 018 rather than 18. */}
-                  <input type="number" className="form-input" value={item.quantity} min="0" step="any"
-                    onFocus={e => e.target.select()}
-                    onChange={e => updateItem(idx, 'quantity', e.target.value)} />
-                </div>
-                {(() => {
-                  // v1.10.85 (#148) - a product with a second unit: pick Pcs or Box.
-                  const linked = findLineProduct(products, item); // v1.10.86 (#199)
-                  const altProduct = hasAltUnit(linked) ? linked : null;
-                  if (altProduct) {
-                    return (
-                      <div className="form-group pi-unit">
-                        <label className="form-label">Unit</label>
-                        <select className="form-input" aria-label={`Unit of ${item.name}`} value={lineFactor(item) !== 1 ? altProduct.altUnit : (altProduct.unit || 'Nos')}
-                          onChange={e => { const unit = e.target.value; setForm(prev => ({ ...prev, items: prev.items.map((x, i) => (i === idx ? lineInUnit(x, altProduct, unit, { kind: 'purchase' }) : x)) })); }}>
-                          <option value={altProduct.unit || 'Nos'}>{altProduct.unit || 'Nos'}</option>
-                          <option value={altProduct.altUnit}>{altProduct.altUnit} of {Number(altProduct.altFactor)}</option>
-                        </select>
-                      </div>
-                    );
-                  }
-                  return isPo && (
-                    <div className="form-group pi-unit">
-                      <label className="form-label">Unit</label>
-                      <ComboInput type="text" className="form-input" value={item.unit || ''} options={unitNames} listLabel="Units"
-                        onChange={e => updateItem(idx, 'unit', e.target.value)} placeholder="Nos" />
-                    </div>
-                  );
-                })()}
-                <div className="form-group pi-rate">
-                  <label className="form-label">Rate</label>
-                  <input type="number" className="form-input" value={item.rate} min="0" step="any"
-                    onFocus={e => e.target.select()}
-                    onChange={e => updateItem(idx, 'rate', e.target.value)} />
-                </div>
-                {/* v1.10.85 (#171) - a discount off the line, % or an amount, before GST. */}
-                {showDiscountCol && (
-                  <div className="form-group pi-discount">
-                    <label className="form-label">Discount</label>
-                    <div style={{ display: 'flex', gap: 4 }}>
-                      <input type="number" className="form-input" value={item.discount ?? ''} min="0" step="any" placeholder="0"
-                        aria-label={`Discount on line ${idx + 1}`} style={{ flex: 1, minWidth: 60 }}
-                        title="Discount off this line, before GST"
-                        onFocus={e => e.target.select()}
-                        onChange={e => updateItem(idx, 'discount', e.target.value)} />
-                      <select className="form-input" value={item.discountType === 'percent' ? 'percent' : 'fixed'} style={{ flex: '0 0 56px', padding: '0 0.3rem' }}
-                        title="Discount as a percent of the line, or an amount in rupees"
-                        aria-label={`Discount type on line ${idx + 1}`} onChange={e => updateItem(idx, 'discountType', e.target.value)}>
-                        <option value="percent">%</option>
-                        <option value="fixed">₹</option>
-                      </select>
-                    </div>
-                  </div>
-                )}
-                <div className="form-group pi-tax">
-                  <label className="form-label">Tax %</label>
-                  {/* v1.6.8 (P2 #29): "Other…" for jeweller 3% / diamond 0.25% /
-                       agriculture 0.1% and any bespoke rate. */}
-                  <select className="form-input" title="GST rate on this line. 12% and 28% are old rates, kept for older bills." value={
-                    PURCHASE_RATES.includes(Number(item.taxPercent)) && String(item.taxPercent) !== '' ? String(Number(item.taxPercent)) : '__custom__'
-                  } onChange={async e => {
-                    if (e.target.value === '__custom__') {
-                      const v = await promptAction({
-                        title: 'Custom tax rate',
-                        message: 'Enter a GST rate between 0% and 100% (up to 2 decimals).',
-                        defaultValue: String(item.taxPercent || 0),
-                        placeholder: 'e.g. 7.5',
-                        inputType: 'number',
-                        confirmLabel: 'Apply rate',
-                      });
-                      const n = parseFloat(v);
-                      if (Number.isFinite(n) && n >= 0 && n <= 100) updateItem(idx, 'taxPercent', n);
-                    } else {
-                      updateItem(idx, 'taxPercent', e.target.value);
-                    }
-                  }}>
-                    {PURCHASE_RATES.map((r) => <option key={r} value={String(r)} title={rateTitle(r)}>{rateLabel(r)}</option>)}
-                    <option value="__custom__">Other…{PURCHASE_RATES.includes(Number(item.taxPercent)) && String(item.taxPercent) !== '' ? '' : ` (${item.taxPercent}%)`}</option>
-                  </select>
-                </div>
-                <div className="form-group pi-cess">
-                  <label className="form-label" title="Compensation Cess — for tobacco, aerated, motor vehicles, coal, etc.">Cess %</label>
-                  <input type="number" className="form-input" value={item.cessPercent ?? 0} min="0" step="any"
-                    onFocus={e => e.target.select()}
-                    onChange={e => updateItem(idx, 'cessPercent', e.target.value)} />
-                </div>
-                {/* v1.10.85 (#160) - the serial number / IMEI of each piece. */}
-                {showSerialCol && !isPo && (
-                  <div className="form-group pi-full">
-                    <label className="form-label">Serial No. / IMEI</label>
-                    <input type="text" className="form-input" value={item.serialNo || ''} maxLength={2000}
-                      aria-label={`Serial numbers on line ${idx + 1}`} placeholder="One per piece, separated by commas"
-                      onChange={e => updateItem(idx, 'serialNo', e.target.value)} />
-                  </div>
-                )}
-                {/* v1.10.88 (#229) - batch no., expiry and MRP for a product that tracks batches (or a new one). */}
-                {batchOn && !isPo && (() => {
-                  const linked = findLineProduct(products, item);
-                  if (linked ? !tracksBatches(linked) : !String(item.name || '').trim()) return null;
-                  return (
-                    <div className="purchase-batch-row" style={{ flex: '1 1 100%', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <div className="form-group" style={{ flex: 1, minWidth: 120, margin: 0 }}>
-                        <label className="form-label" htmlFor={`batch-${idx}`}>Batch no.</label>
-                        <input id={`batch-${idx}`} type="text" className="form-input" value={item.batch || ''} maxLength={40} placeholder="As on the pack"
-                          onChange={e => updateItem(idx, 'batch', e.target.value)} />
-                      </div>
-                      <div className="form-group" style={{ flex: 0.8, minWidth: 100, margin: 0 }}>
-                        <label className="form-label" htmlFor={`expiry-${idx}`}>Expiry</label>
-                        <ExpiryInput id={`expiry-${idx}`} value={item.expiry} onChange={v => updateItem(idx, 'expiry', v)} />
-                      </div>
-                      <div className="form-group" style={{ flex: 0.8, minWidth: 100, margin: 0 }}>
-                        <label className="form-label" htmlFor={`batch-mrp-${idx}`}>MRP (optional)</label>
-                        <input id={`batch-mrp-${idx}`} type="number" className="form-input" value={item.mrp ?? ''} min="0" step="any" placeholder="0.00"
-                          title="The MRP printed on this batch. Invoices that take this batch use it."
-                          onFocus={e => e.target.select()} onChange={e => updateItem(idx, 'mrp', e.target.value)} />
-                      </div>
-                    </div>
-                  );
-                })()}
-                <div className="pi-remove">
-                  {form.items.length > 1 && (
-                    <button className="icon-btn icon-btn-red" onClick={() => removeItem(idx)} title="Remove this line" aria-label={`Remove line ${idx + 1}`}><Trash2 size={15} /></button>
-                  )}
-                </div>
-              </div>
-            ))}
-            </div>
-            <button className="btn btn-secondary" title="Add another item line to this bill" style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem', marginTop: '0.25rem' }}
-              onClick={addItem}><Plus size={14} /> Add Item</button>
-
-            {/* v1.10.86 - a discount on the whole bill, before GST: shared over
-                the items, GST on what is left (as a trade discount on invoices). */}
-            {!isPo && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: '0.75rem', flexWrap: 'wrap' }}>
-                <label htmlFor="bill-discount" style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Discount on whole bill <HelpButton title="Discount on the whole bill" doc="purchases#bill-discount" size={14} /></label>
-                <input id="bill-discount" type="number" min="0" step="any" className="form-input" style={{ width: 110 }} placeholder="0"
-                  value={form.billDiscountValue} onFocus={e => e.target.select()}
-                  onChange={e => updateField('billDiscountValue', e.target.value)} />
-                <select className="form-input" aria-label="Discount on whole bill: amount or percent" style={{ width: 72, paddingLeft: '0.7rem', paddingRight: '1.8rem' }}
-                  value={form.billDiscountType} onChange={e => updateField('billDiscountType', e.target.value)}>
-                  <option value="fixed">₹</option>
-                  <option value="percent">%</option>
-                </select>
-                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>Before GST: shared over the items, GST on what is left.</span>
-              </div>
-            )}
-
-            <div style={{ marginTop: '1rem', padding: '0.75rem', background: 'var(--bg-secondary)', borderRadius: 8, fontSize: '0.85rem' }}>
-              <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                {formTotals.billDiscount > 0.005 && (
-                  <span>Discount on bill: <strong>-{formatCurrency(formTotals.billDiscount)}</strong></span>
-                )}
-                <span>Taxable: <strong>{formatCurrency(formTotals.taxable)}</strong></span>
-                {/* v1.10.83 (#117) - the split as filed, not one tax figure. */}
-                {form.interstate ? (
-                  <span>IGST: <strong>{formatCurrency(formTotals.tax)}</strong></span>
-                ) : (
-                  <>
-                    <span>CGST: <strong>{formatCurrency(splitPurchaseTax(formTotals.tax, false).cgst)}</strong></span>
-                    <span>SGST: <strong>{formatCurrency(splitPurchaseTax(formTotals.tax, false).sgst)}</strong></span>
-                  </>
-                )}
-                {formTotals.cess > 0 && (
-                  <span>Cess: <strong>{formatCurrency(formTotals.cess)}</strong></span>
-                )}
-                {/* v1.10.74 - hide when there is nothing to round, like View/PDF. */}
-                {form.applyRoundOff && Math.abs(formTotals.roundOff) > 0.005 && (
-                  <span style={{ color: '#475569' }}>
-                    Round-off: <strong>{(formTotals.roundOff >= 0 ? '+' : '') + formatCurrency(formTotals.roundOff)}</strong>
-                  </span>
-                )}
-                <span>Total: <strong>{formatCurrency(formTotals.finalTotal)}</strong></span>
-                {(formTds > 0 || (!isPo && form.reverseCharge)) && (
-                  <>
-                    {!isPo && form.reverseCharge && <span>Less GST you pay (reverse charge): <strong>{formatCurrency(formTotals.tax + formTotals.cess)}</strong></span>}
-                    {formTds > 0 && <span>Less TDS: <strong>{formatCurrency(formTds)}</strong></span>}
-                    <span>Paid to supplier: <strong>{formatCurrency(formTotals.finalTotal - formTds - (!isPo && form.reverseCharge ? formTotals.tax + formTotals.cess : 0))}</strong></span>
-                  </>
-                )}
-              </div>
-              {!isPo && (
-                <div style={{ marginTop: '0.6rem' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8rem', cursor: 'pointer' }}>
-                    {/* v1.10.85 (#180) - ticking TDS on a bill dated from 1 April 2026 moves an old section to its 2025 place. */}
-                    <input type="checkbox" checked={!!form.tdsOn} onChange={e => {
-                      const on = e.target.checked;
-                      const moved = on && tdsSectionsFor(form.date) === TDS_SECTIONS_2025 ? movedSection(form.tdsSection, form.tdsRate, 'tds') : null;
-                      setForm(prev => ({ ...prev, tdsOn: on, ...(moved ? { tdsSection: moved.section, tdsRate: moved.rate } : {}) }));
-                    }}
-                      style={{ width: 14, height: 14, accentColor: 'var(--primary)' }} />
-                    <span><strong>TDS deducted</strong> — you keep back income-tax TDS from this supplier's payment and deposit it yourself</span>
-                    <HelpButton title="TDS on a purchase bill" doc="purchases#purchase-tds" size={14} />
-                  </label>
-                  {form.tdsOn && (
-                    <PurchaseTdsFields form={form} setForm={setForm} taxable={formTotals.taxable} purchases={purchases} editingId={editingId} />
-                  )}
-                </div>
-              )}
-              {!isPo && (
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem', cursor: 'pointer', marginTop: '0.6rem', color: '#475569' }}>
-                <input type="checkbox" checked={!!form.applyRoundOff}
-                  onChange={e => updateField('applyRoundOff', e.target.checked)}
-                  style={{ width: 14, height: 14, accentColor: 'var(--primary)' }} />
-                <span>
-                  <strong>Apply round-off</strong> — round the grand total to the nearest rupee.
-                  Use when the supplier's bill is rounded (e.g. ₹1,234.56 → ₹1,235). Off by default —
-                  most suppliers' totals already match what's calculated from line items.
-                </span>
-              </label>
-              )}
-            </div>
-
-            <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={closeForm} title="Close without saving">Cancel</button>
-              <button className="btn btn-primary" onClick={handleSave} title={editingId ? 'Save the changes to this bill' : 'Save this bill and add its items to stock'}><Save size={16} /> {editingId ? 'Update' : 'Save'}</button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Purchase Table */}
       {tab === 'bills' && (

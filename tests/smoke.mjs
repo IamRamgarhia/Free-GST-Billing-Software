@@ -268,7 +268,7 @@ try {
   const item = page.locator('input[data-list="fgsb-item-history"]').first();
   const rowVals = () => page.evaluate(() => {
     const el = document.querySelector('input[data-list="fgsb-item-history"]');
-    const wrap = el.closest('div[style*="flex"]')?.parentElement;
+    const wrap = el.closest('.purchase-item-row'); // v1.10.88 (#255) - the item line on the purchase page
     return [...(wrap?.querySelectorAll('input.form-input') || [])].map((i) => i.value);
   });
 
@@ -308,8 +308,11 @@ try {
 
   // v1.10.86 - the supplier box is the app's own dropdown (ComboInput): the
   // first Esc closes its open list, the next one the purchase form.
-  for (let i = 0; i < 3 && await page.locator('.modal-content').filter({ hasText: 'Add Purchase Bill' }).count(); i++) {
-    await page.keyboard.press('Escape');
+  // v1.10.88 (#255) - the form is a page now; Esc on a changed bill asks first.
+  for (let i = 0; i < 4 && await page.locator('.purchase-page').count(); i++) {
+    const leave = page.getByRole('button', { name: 'Leave without saving' });
+    if (await leave.count()) await leave.first().click();
+    else await page.keyboard.press('Escape');
     await sleep(600);
   }
 
@@ -1761,6 +1764,12 @@ try {
     // selectionStart is null on <input type=number>, so ask what a user sees.
     check(`#71.2 typing in ${label} replaces what was there`, now === '7', `was "${was}", got "${now}"`);
   }
+  // v1.10.88 (#255) - the bill is a page: leave it (it asks, as it was changed) so the list shows again.
+  await page.getByRole('button', { name: /^Cancel$/ }).first().click().catch(() => {});
+  await sleep(300);
+  const leave71 = page.getByRole('button', { name: 'Leave without saving' });
+  if (await leave71.count()) await leave71.first().click();
+  await sleep(300);
 
   // 3. The Status column is a dropdown that saves, like the Dashboard.
   await openView('Purchases');
@@ -3089,7 +3098,7 @@ try {
     await sleep(800);
     await page.locator('tr', { hasText: 'SMK-2B-86' }).getByRole('button', { name: 'Add as purchase bill' }).click();
     await sleep(2500);
-    const form86 = page.locator('.modal-content').filter({ hasText: 'Add Purchase Bill' });
+    const form86 = page.locator('.purchase-page'); // v1.10.88 (#255) - a page, not a window
     const vals86 = await form86.locator('input').evaluateAll((els) => els.map((e) => e.value));
     check('v86 #175 Add as purchase bill opens the form filled in from 2B (supplier, GSTIN, number, date, one line at 18%)',
       ['Smoke 2B Supplier', '27AAAAA0000A1Z5', 'SMK-2B-86', today, 'Purchase at 18% GST (from GSTR-2B)', '1000'].every((v) => vals86.includes(v)), JSON.stringify(vals86).slice(0, 240));
