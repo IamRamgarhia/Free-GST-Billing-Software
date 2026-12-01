@@ -552,6 +552,11 @@ function RftFields({ item, sizeLines, onRftChange, clampNonNeg }) {
   );
 }
 
+// #240 - a credit-note line's return condition. Stored values as #240 saves
+// them; only Good goes back into stock (stockEffect in utils.js).
+const RETURN_CONDITIONS = [['Good', 'Good'], ['Damaged', 'Damaged'], ['Wrong Item', 'Wrong item'], ['Used', 'Used'], ['Missing', 'Missing'], ['Lost', 'Lost']];
+const RETURN_CONDITION_TIP = 'Good items go back into stock. Damaged, wrong, used, missing or lost items are credited without going back into stock.';
+
 const LineItem = memo(function LineItem({
   item, invoiceOptions, showGST, taxLabel,
   units, countryTaxRates, filterUnitsByMode, invoiceMode,
@@ -559,7 +564,7 @@ const LineItem = memo(function LineItem({
   onFieldChange, onSelectProduct, onSetProductSearch,
   onAddCustomUnit, onRemoveCustomUnit, onRemove, clampNonNeg,
   isLastRow, onAddRow, isOnlyRow, onSizeChange, sizeLines, onRftChange, notInProducts, onSaveAsProduct,
-  lineAmount, lineTax, batchRows, batchAll, onBatchPick, rateNote,
+  lineAmount, lineTax, batchRows, batchAll, onBatchPick, rateNote, showCondition,
 }) {
   // v1.10.37 — Keyboard shortcut: Enter on any input inside the LAST
   // row adds a new row. Muscle-memory for POS users — reported: "if
@@ -708,6 +713,17 @@ const LineItem = memo(function LineItem({
           <label className="form-label">Batch</label>
           <BatchSelect rows={batchRows} value={item.batch} allBatches={batchAll}
             onPick={(row) => onBatchPick(item.id, row)} ariaLabel={`Batch of ${item.name || 'this line'}`} />
+        </div>
+      )}
+      {/* #240 - on a credit note, whether the returned goods go back into stock. */}
+      {showCondition && (
+        <div className="line-item-field" style={{ flex: 1, minWidth: 110 }}>
+          <label className="form-label">Condition</label>
+          <select className="form-input line-item-condition" value={item.returnCondition ?? 'Good'}
+            title={RETURN_CONDITION_TIP} aria-label={`Condition of ${item.name || 'this line'}`}
+            onChange={(e) => onFieldChange(item.id, 'returnCondition', e.target.value)}>
+            {RETURN_CONDITIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
         </div>
       )}
       <div className="line-item-field" style={{ flex: 1.2 }}>
@@ -4243,7 +4259,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     // and where; uncaught, the click used to do nothing at all.
     let ewb;
     try {
-      ewb = generateEWayBillJSON(profile, client, details, billItems, totals, invoiceType, { taxInclusive });
+      ewb = generateEWayBillJSON(profile, client, details, billItems, totals, invoiceType, { taxInclusive, dispatchFrom: details.dispatchFrom });
     } catch (err) {
       toast(err.message || 'Could not make the E-Way Bill file', 'warning', 8000);
       return;
@@ -4470,9 +4486,21 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
             <MessageCircle size={18} /> WhatsApp
           </button>
           {ewayOn && (invoiceType === 'tax-invoice' || invoiceType === 'delivery-challan') && (
-            <button className="btn btn-secondary" onClick={exportEWayBill} disabled={saving} title="Download E-Way Bill JSON for NIC portal upload">
-              <Truck size={18} /> E-Way Bill
-            </button>
+            <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+              {/* #241 - with a godown in Settings, this bill's goods can still leave from the office. Kept with the invoice. */}
+              {profile?.useWarehouse && (
+                <select className="form-input" aria-label="Dispatch from" style={{ width: 'auto', fontSize: '0.82rem' }}
+                  value={details.dispatchFrom === 'office' ? 'office' : 'godown'}
+                  onChange={(e) => setDetails({ ...details, dispatchFrom: e.target.value })}
+                  title="Where the goods on this bill leave from. The e-way bill file uses that address as Dispatch From.">
+                  <option value="godown">Dispatch from: Godown{profile.warehouseCity ? ` (${profile.warehouseCity})` : ''}</option>
+                  <option value="office">Dispatch from: Office</option>
+                </select>
+              )}
+              <button className="btn btn-secondary" onClick={exportEWayBill} disabled={saving} title="Download E-Way Bill JSON for NIC portal upload">
+                <Truck size={18} /> E-Way Bill
+              </button>
+            </span>
           )}
           {einvoiceOn && (invoiceType === 'tax-invoice' || invoiceType === 'credit-note') && (
             <button className="btn btn-secondary" onClick={() => setShowEinvoice({ saved: !!savedId.current })} disabled={saving}
@@ -5490,21 +5518,9 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 batchRows={batchRows && item.productId ? batchRows.get(item.productId) || null : null}
                 batchAll={invoiceType === 'credit-note'}
                 onBatchPick={pickLineBatch}
+                showCondition={invoiceType === 'credit-note' && !item.isCharge && !!item.productId}
               />
             ))}
-            {invoiceType === 'credit-note' && items.some(item => !item.isCharge) && (
-              <fieldset>
-                <legend>Returned item condition</legend>
-                {items.filter(item => !item.isCharge).map((item, index) => (
-                  <label key={item.id} className="form-label">{item.name || `Item ${index + 1}`}
-                    <select className="form-input" value={item.returnCondition ?? 'Good'}
-                      onChange={event => handleItemChange(item.id, 'returnCondition', event.target.value)}>
-                      {['Good', 'Damaged', 'Wrong Item', 'Used', 'Missing', 'Lost'].map(condition => <option key={condition}>{condition}</option>)}
-                    </select>
-                  </label>
-                ))}
-              </fieldset>
-            )}
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
               {/* v1.10.86 - a clearer Add Item, under the rows. */}
               <button title="Add a new item line to the invoice" type="button" className="btn btn-secondary add-item-btn" onClick={addItem}><Plus size={18} /> Add Item</button>

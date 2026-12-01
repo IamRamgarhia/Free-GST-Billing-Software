@@ -593,7 +593,6 @@ export default [
 
 <section id="eway-bill">
 <h2>E-way bill</h2>
-<p>If goods leave from a godown, open Settings, find <b>E-way bill dispatch address</b> under your company details, and enable the separate warehouse address. Enter its street address, city, state and PIN, then save the profile. E-way bill exports use the warehouse as Dispatch From and your registered office as Bill From.</p>
 <p>An e-way bill is generally needed when goods worth more than ₹50,000 are moved. For tax invoices and delivery challans, ${ui('E-Way Bill')} downloads a file, such as <code>EWB-INV-2026-27-0001.json</code>, in the format the NIC e-way bill portal accepts. Upload it there with its JSON upload option instead of typing everything again. The app makes the file; the e-way bill number itself comes from the portal (see <a href="limitations.html#eway-generation">what the app does not do</a>).</p>
 <ol class="steps">
   <li><strong>Turn it on</strong>The button shows only while <b>E-way bill</b> is on in <a href="settings.html#features">Settings, Features</a>.</li>
@@ -601,9 +600,11 @@ export default [
   <li><strong>Click E-Way Bill</strong>The file downloads, and a message says <i>E-Way Bill JSON downloaded</i>.</li>
   <li><strong>Upload it on the portal</strong>Add the vehicle and transporter details there if the portal asks.</li>
 </ol>
+<p><b>Goods leaving from a godown.</b> Open <a href="settings.html#company-details">Settings → Business → Business details</a>, tick <b>Goods leave from a separate godown</b> under <b>E-way bill dispatch address</b>, fill in the godown's address, city, PIN code and state, and save. The file then shows your business and GSTIN as Bill From and the godown as Dispatch From. Beside ${ui('E-Way Bill')} a small list, <b>Dispatch from: Godown</b> or <b>Dispatch from: Office</b>, picks where this bill's goods leave from. It starts on Godown and is kept with the invoice.</p>
+<p><b>Goods going to another address.</b> When <a href="#ship-to">Ship to</a> is filled in on the invoice, the file sends the goods there (its PIN code is needed), while the client and GSTIN in Billed To stay the buyer.</p>
 <div class="note tip"><strong>Something wrong?</strong>
 <p><b>"Set your GSTIN in Settings first"</b>: your own GSTIN is missing in <a href="settings.html#company-details">Settings</a>. <b>"Add at least one item with a quantity and rate first."</b>: the invoice has no real item yet.</p>
-<p><b>"Your business PIN code is missing"</b> or <b>"The client's PIN code is missing"</b>: the file needs both 6-digit PIN codes. Yours is in <a href="settings.html#company-details">Settings, Business details</a>; the client's is <b>PIN Code</b> under Billed To on the invoice (or on the client in Clients). Fill it in and click again. The file uses the client's billing address, not the Ship to address, so check the delivery details on the portal.</p></div>
+<p><b>"Your business PIN code is missing"</b> or <b>"The client's PIN code is missing"</b>: the file needs both 6-digit PIN codes. Yours is in <a href="settings.html#company-details">Settings, Business details</a>; the client's is <b>PIN Code</b> under Billed To on the invoice (or on the client in Clients). Fill it in and click again. With <b>Ship to</b> filled in, the PIN needed is <b>Shipping PIN</b> under Ship to. <b>"Complete the godown address…"</b>: fill in the godown in Settings, or pick <b>Dispatch from: Office</b> for this bill.</p></div>
 </section>
 
 <section id="autosave">
@@ -668,7 +669,8 @@ export default [
   <li><strong>Start a new invoice</strong>Choose <b>Credit Note</b> as the type.</li>
   <li><strong>Point it at the original</strong>In <b>Original Invoice Reference</b>, enter the number of the invoice it corrects.</li>
   <li><strong>Enter what is being credited</strong>Add the returned items, or the price difference, with the same GST rates as the original.</li>
-  <li><strong>Save</strong>Its total is subtracted from your sales on the Dashboard, returned goods go back into stock, and it goes into GSTR-1 as a credit note.</li>
+  <li><strong>Say what came back</strong>Each item line picked from your products has a <b>Condition</b> list: <b>Good</b> (to start), <b>Damaged</b>, <b>Wrong item</b>, <b>Used</b>, <b>Missing</b> or <b>Lost</b>. Only Good items go back into stock (and into their batch). The others are credited to the client in full but do not come back into stock, as they cannot be sold again.</li>
+  <li><strong>Save</strong>Its total is subtracted from your sales on the Dashboard, the Good items go back into stock, and it goes into GSTR-1 as a credit note.</li>
 </ol>
 <p><b>Quicker, for a return:</b> on the Dashboard, type or scan the invoice number, order ID or AWB in the Invoices search and click ${ui('Return / credit note')} on the invoice it finds. The credit note opens with the client, items, quantities, rates and order details of the invoice, and the invoice already in <b>Original Invoice Reference</b>. Lower a quantity for a part return, then ${ui('Save')}. See <a href="dashboard.html#scan-a-return">Scan a return</a>.</p>
 </section>

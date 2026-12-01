@@ -1570,7 +1570,8 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
       {/* Add/Edit Modal */}
       {showForm && (
         <div className="modal-overlay" onClick={closeForm}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '720px' }}>
+          {/* #242 - wider on a desktop so an item line fits on one row (index.css .purchase-form). */}
+          <div className="modal-content purchase-form" onClick={e => e.stopPropagation()}>
             <h3 className="section-title">{isPo ? (editingId ? 'Edit purchase order' : 'New purchase order') : (editingId ? 'Edit Purchase Bill' : 'Add Purchase Bill')} <HelpButton title="Purchases" doc={isPo ? 'purchases#new-po' : (fromPoNumber && !editingId) ? 'purchases#convert-po' : 'purchases#add-purchase'} size={16} style={{ marginLeft: 6 }} /></h3>
             {/* v1.10.86 - (#175) filled in from GSTR-2B. */}
             {!isPo && form.from2b && !editingId && (
@@ -1726,10 +1727,13 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                 </label>
               )}
             </div>
+            {/* #242 - each box keeps a readable width; a narrow window wraps the
+                line onto two rows, and then every line shows its labels. */}
+            <div className="purchase-items">
             {form.items.map((item, idx) => (
-              <div key={idx} data-focus-key={item._focusKey} style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-                <div className="form-group" style={{ flex: isPo ? 1.2 : 2, margin: 0 }}>
-                  {idx === 0 && <label className="form-label">Name</label>}
+              <div key={idx} data-focus-key={item._focusKey} className={`purchase-item-row${idx ? ' pi-later' : ''}`}>
+                <div className="form-group pi-name">
+                  <label className="form-label">Name</label>
                   {/* v1.10.50 (#39) — recall previously purchased items along
                       with their HSN, rate and tax rates. v1.10.86 - in the
                       app's own list (ComboInput); the name only, as above. */}
@@ -1764,13 +1768,14 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                     );
                   })()}
                 </div>
-                <div className="form-group" style={{ flex: isPo ? 0.8 : 1, margin: 0 }}>
-                  {idx === 0 && <label className="form-label">HSN</label>}
+                <div className="form-group pi-hsn">
+                  <label className="form-label">HSN</label>
                   <input type="text" className="form-input" value={item.hsn}
+                    title="HSN or SAC code of this item (up to 8 digits)"
                     onChange={e => updateItem(idx, 'hsn', e.target.value)} placeholder="HSN" />
                 </div>
-                <div className="form-group" style={{ flex: isPo ? 0.9 : 0.7, margin: 0 }}>
-                  {idx === 0 && <label className="form-label">Qty</label>}
+                <div className="form-group pi-qty">
+                  <label className="form-label">Qty</label>
                   {/* v1.6.8 (P2 #30): decimal quantity for 2.5 kg / 0.5 hr / etc. */}
                   {/* v1.10.69 - requested (#71 item 2, @sangwanmail-eng): the
                       number fields here now select their contents on focus, as
@@ -1786,8 +1791,8 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                   const altProduct = hasAltUnit(linked) ? linked : null;
                   if (altProduct) {
                     return (
-                      <div className="form-group" style={{ flex: 0.8, margin: 0 }}>
-                        {idx === 0 && <label className="form-label">Unit</label>}
+                      <div className="form-group pi-unit">
+                        <label className="form-label">Unit</label>
                         <select className="form-input" aria-label={`Unit of ${item.name}`} value={lineFactor(item) !== 1 ? altProduct.altUnit : (altProduct.unit || 'Nos')}
                           onChange={e => { const unit = e.target.value; setForm(prev => ({ ...prev, items: prev.items.map((x, i) => (i === idx ? lineInUnit(x, altProduct, unit, { kind: 'purchase' }) : x)) })); }}>
                           <option value={altProduct.unit || 'Nos'}>{altProduct.unit || 'Nos'}</option>
@@ -1797,29 +1802,31 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                     );
                   }
                   return isPo && (
-                    <div className="form-group" style={{ flex: 0.8, margin: 0 }}>
-                      {idx === 0 && <label className="form-label">Unit</label>}
+                    <div className="form-group pi-unit">
+                      <label className="form-label">Unit</label>
                       <ComboInput type="text" className="form-input" value={item.unit || ''} options={unitNames} listLabel="Units"
                         onChange={e => updateItem(idx, 'unit', e.target.value)} placeholder="Nos" />
                     </div>
                   );
                 })()}
-                <div className="form-group" style={{ flex: 1, margin: 0 }}>
-                  {idx === 0 && <label className="form-label">Rate</label>}
+                <div className="form-group pi-rate">
+                  <label className="form-label">Rate</label>
                   <input type="number" className="form-input" value={item.rate} min="0" step="any"
                     onFocus={e => e.target.select()}
                     onChange={e => updateItem(idx, 'rate', e.target.value)} />
                 </div>
                 {/* v1.10.85 (#171) - a discount off the line, % or an amount, before GST. */}
                 {showDiscountCol && (
-                  <div className="form-group" style={{ flex: 1, margin: 0 }}>
-                    {idx === 0 && <label className="form-label">Discount</label>}
-                    <div style={{ display: 'flex', gap: 2 }}>
+                  <div className="form-group pi-discount">
+                    <label className="form-label">Discount</label>
+                    <div style={{ display: 'flex', gap: 4 }}>
                       <input type="number" className="form-input" value={item.discount ?? ''} min="0" step="any" placeholder="0"
-                        aria-label={`Discount on line ${idx + 1}`} style={{ minWidth: 0 }}
+                        aria-label={`Discount on line ${idx + 1}`} style={{ flex: 1, minWidth: 60 }}
+                        title="Discount off this line, before GST"
                         onFocus={e => e.target.select()}
                         onChange={e => updateItem(idx, 'discount', e.target.value)} />
-                      <select className="form-input" value={item.discountType === 'percent' ? 'percent' : 'fixed'} style={{ width: 52, padding: '0 0.2rem' }}
+                      <select className="form-input" value={item.discountType === 'percent' ? 'percent' : 'fixed'} style={{ flex: '0 0 56px', padding: '0 0.3rem' }}
+                        title="Discount as a percent of the line, or an amount in rupees"
                         aria-label={`Discount type on line ${idx + 1}`} onChange={e => updateItem(idx, 'discountType', e.target.value)}>
                         <option value="percent">%</option>
                         <option value="fixed">₹</option>
@@ -1827,8 +1834,8 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                     </div>
                   </div>
                 )}
-                <div className="form-group" style={{ flex: isPo ? 0.95 : 0.75, margin: 0 }}>
-                  {idx === 0 && <label className="form-label">Tax %</label>}
+                <div className="form-group pi-tax">
+                  <label className="form-label">Tax %</label>
                   {/* v1.6.8 (P2 #29): "Other…" for jeweller 3% / diamond 0.25% /
                        agriculture 0.1% and any bespoke rate. */}
                   <select className="form-input" title="GST rate on this line. 12% and 28% are old rates, kept for older bills." value={
@@ -1853,16 +1860,16 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                     <option value="__custom__">Other…{PURCHASE_RATES.includes(Number(item.taxPercent)) && String(item.taxPercent) !== '' ? '' : ` (${item.taxPercent}%)`}</option>
                   </select>
                 </div>
-                <div className="form-group" style={{ flex: 0.7, margin: 0 }}>
-                  {idx === 0 && <label className="form-label" title="Compensation Cess — for tobacco, aerated, motor vehicles, coal, etc.">Cess %</label>}
+                <div className="form-group pi-cess">
+                  <label className="form-label" title="Compensation Cess — for tobacco, aerated, motor vehicles, coal, etc.">Cess %</label>
                   <input type="number" className="form-input" value={item.cessPercent ?? 0} min="0" step="any"
                     onFocus={e => e.target.select()}
                     onChange={e => updateItem(idx, 'cessPercent', e.target.value)} />
                 </div>
                 {/* v1.10.85 (#160) - the serial number / IMEI of each piece. */}
                 {showSerialCol && !isPo && (
-                  <div className="form-group" style={{ flex: '1 1 100%', margin: 0 }}>
-                    {idx === 0 && <label className="form-label">Serial No. / IMEI</label>}
+                  <div className="form-group pi-full">
+                    <label className="form-label">Serial No. / IMEI</label>
                     <input type="text" className="form-input" value={item.serialNo || ''} maxLength={2000}
                       aria-label={`Serial numbers on line ${idx + 1}`} placeholder="One per piece, separated by commas"
                       onChange={e => updateItem(idx, 'serialNo', e.target.value)} />
@@ -1892,13 +1899,14 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
                     </div>
                   );
                 })()}
-                <div style={{ flex: '0 0 auto', marginBottom: idx === 0 ? 0 : 0 }}>
+                <div className="pi-remove">
                   {form.items.length > 1 && (
-                    <button className="icon-btn icon-btn-red" onClick={() => removeItem(idx)} title="Remove"><Trash2 size={15} /></button>
+                    <button className="icon-btn icon-btn-red" onClick={() => removeItem(idx)} title="Remove this line" aria-label={`Remove line ${idx + 1}`}><Trash2 size={15} /></button>
                   )}
                 </div>
               </div>
             ))}
+            </div>
             <button className="btn btn-secondary" title="Add another item line to this bill" style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem', marginTop: '0.25rem' }}
               onClick={addItem}><Plus size={14} /> Add Item</button>
 

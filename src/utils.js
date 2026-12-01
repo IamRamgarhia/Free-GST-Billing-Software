@@ -1287,17 +1287,34 @@ export const generateEWayBillJSON = (profile, client, details, items, totals, in
     const fromAddr = String(obj?.address || '').match(/\b(\d{6})\b/);
     return fromAddr ? Number(fromAddr[1]) : 0;
   };
+  // #241 - goods can leave from a godown (Settings -> Business details) and go
+  // to a ship-to address (the invoice's Ship to). The NIC transactionType:
+  // 1 Regular, 2 Bill To - Ship To, 3 Bill From - Dispatch From, 4 both. The
+  // from/to state codes stay the GSTIN parties'; actFrom/actToStateCode are
+  // where the goods really move. opts.dispatchFrom 'office' skips the godown
+  // for this one bill (the E-Way Bill choice beside the button).
+  const useGodown = !!profile.useWarehouse && opts.dispatchFrom !== 'office';
   let dispatch = profile;
-  if (profile.useWarehouse) {
+  if (useGodown) {
     dispatch = { address: profile.warehouseAddress?.trim(), city: profile.warehouseCity?.trim(), state: profile.warehouseState, pin: profile.warehousePin };
     if (!dispatch.address || !dispatch.city || !getStateCode(dispatch.state) || !/^[1-9]\d{5}$/.test(dispatch.pin)) {
-      throw new Error('Complete the warehouse address, city, state and six-digit PIN in Settings before exporting the e-way bill.');
+      throw new Error('Complete the godown address, city, state and six-digit PIN in Settings → Business → Business details, or pick Dispatch from: Office, then click E-Way Bill again.');
     }
   }
+  const shipTo = details?.shipToSameAsBilling === false
+    && (details.shippingAddress || details.shippingCity || details.shippingState)
+    ? { address: details.shippingAddress || '', city: details.shippingCity || '', state: details.shippingState || client.state, pin: details.shippingPin }
+    : null;
+  const deliver = shipTo || client;
   const fromPincode = extractPin(dispatch);
-  const toPincode = extractPin(client);
+  const toPincode = extractPin(deliver);
   if (!fromPincode) throw new Error('Your business PIN code is missing. Add it in Settings → Business → Business details (PIN Code), then click E-Way Bill again.');
-  if (!toPincode) throw new Error("The client's PIN code is missing. Fill PIN Code under Billed To on this invoice (or on the client in Clients), then click E-Way Bill again.");
+  if (!toPincode) {
+    throw new Error(shipTo
+      ? 'The shipping PIN code is missing. Fill Shipping PIN under Ship to on this invoice, then click E-Way Bill again.'
+      : "The client's PIN code is missing. Fill PIN Code under Billed To on this invoice (or on the client in Clients), then click E-Way Bill again.");
+  }
+  const actToStateCode = Number(shipTo ? getStateCode(shipTo.state || client.gstin) : toStateCode) || 0;
 
   const itemList = items.map((item, idx) => {
     // v1.10.1 — back-calculate taxable when the invoice is MRP-inclusive.
@@ -1333,22 +1350,21 @@ export const generateEWayBillJSON = (profile, client, details, items, totals, in
       docType: invoiceType === 'delivery-challan' ? 'CHL' : 'INV',
       docNo: details.invoiceNumber || '',
       docDate: formatDateGST(details.invoiceDate),
+      transactionType: useGodown ? (shipTo ? 4 : 3) : (shipTo ? 2 : 1),
       fromGstin: profile.gstin || '',
-      ...(profile.useWarehouse && {
-        transactionType: 3,
-        fromTrdName: profile.businessName || '',
-        actFromStateCode: Number(getStateCode(dispatch.state)),
-        actToStateCode: Number(toStateCode) || 0,
-      }),
+      fromTrdName: profile.businessName || '',
       fromAddr1: (dispatch.address || '').substring(0, 120),
       fromPlace: dispatch.city || dispatch.state || '',
       fromPincode: fromPincode,
       fromStateCode: Number(fromStateCode) || 0,
+      actFromStateCode: Number(useGodown ? getStateCode(dispatch.state) : fromStateCode) || 0,
       toGstin: client.gstin || 'URP',
-      toAddr1: (client.address || '').substring(0, 120),
-      toPlace: client.city || client.state || '',
+      toTrdName: client.name || '',
+      toAddr1: (deliver.address || '').substring(0, 120),
+      toPlace: deliver.city || deliver.state || '',
       toPincode: toPincode,
       toStateCode: Number(toStateCode) || 0,
+      actToStateCode,
       // v1.10.1 — When tax-inclusive, subtotal is MRP-inclusive; the
       // pre-tax totalValue must back out the embedded tax. Prefer
       // totals.taxableAmount which computeInvoiceTotals fills correctly
