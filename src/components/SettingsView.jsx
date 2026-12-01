@@ -1189,6 +1189,22 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                 <label className="form-label">Address</label>
                 <textarea rows="2" name="address" className="form-input" value={profile.address} onChange={handleChange} />
               </div>
+              {(profile.country || 'India') === 'India' && (
+                <fieldset className="form-group full-width">
+                  <legend>E-way bill dispatch address</legend>
+                  <label><input type="checkbox" checked={!!profile.useWarehouse}
+                    onChange={e => setProfile({ ...profile, useWarehouse: e.target.checked })} /> Dispatch goods from a separate warehouse</label>
+                  {profile.useWarehouse && <>
+                    <label>Warehouse address<textarea className="form-input" name="warehouseAddress" value={profile.warehouseAddress || ''} onChange={handleChange} /></label>
+                    <label>City<input className="form-input" name="warehouseCity" value={profile.warehouseCity || ''} onChange={handleChange} /></label>
+                    <label>PIN code<input className="form-input" name="warehousePin" inputMode="numeric" maxLength={6} value={profile.warehousePin || ''} onChange={handleChange} /></label>
+                    <label>State<select className="form-input" name="warehouseState" value={profile.warehouseState || ''} onChange={handleChange}>
+                      <option value="">Select state</option>
+                      {getStatesForCountry('India').map(state => <option key={state}>{state}</option>)}
+                    </select></label>
+                  </>}
+                </fieldset>
+              )}
               <div className="form-group">
                 <label className="form-label">City</label>
                 <input type="text" name="city" className="form-input" value={profile.city || ''} onChange={handleChange} placeholder="e.g. Mumbai" />

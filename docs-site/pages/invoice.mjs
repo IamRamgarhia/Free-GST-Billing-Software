@@ -593,6 +593,7 @@ export default [
 
 <section id="eway-bill">
 <h2>E-way bill</h2>
+<p>If goods leave from a godown, open Settings, find <b>E-way bill dispatch address</b> under your company details, and enable the separate warehouse address. Enter its street address, city, state and PIN, then save the profile. E-way bill exports use the warehouse as Dispatch From and your registered office as Bill From.</p>
 <p>An e-way bill is generally needed when goods worth more than ₹50,000 are moved. For tax invoices and delivery challans, ${ui('E-Way Bill')} downloads a file, such as <code>EWB-INV-2026-27-0001.json</code>, in the format the NIC e-way bill portal accepts. Upload it there with its JSON upload option instead of typing everything again. The app makes the file; the e-way bill number itself comes from the portal (see <a href="limitations.html#eway-generation">what the app does not do</a>).</p>
 <ol class="steps">
   <li><strong>Turn it on</strong>The button shows only while <b>E-way bill</b> is on in <a href="settings.html#features">Settings, Features</a>.</li>
