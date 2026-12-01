@@ -1189,22 +1189,6 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                 <label className="form-label">Address</label>
                 <textarea rows="2" name="address" className="form-input" value={profile.address} onChange={handleChange} />
               </div>
-              {(profile.country || 'India') === 'India' && (
-                <fieldset className="form-group full-width">
-                  <legend>E-way bill dispatch address</legend>
-                  <label><input type="checkbox" checked={!!profile.useWarehouse}
-                    onChange={e => setProfile({ ...profile, useWarehouse: e.target.checked })} /> Dispatch goods from a separate warehouse</label>
-                  {profile.useWarehouse && <>
-                    <label>Warehouse address<textarea className="form-input" name="warehouseAddress" value={profile.warehouseAddress || ''} onChange={handleChange} /></label>
-                    <label>City<input className="form-input" name="warehouseCity" value={profile.warehouseCity || ''} onChange={handleChange} /></label>
-                    <label>PIN code<input className="form-input" name="warehousePin" inputMode="numeric" maxLength={6} value={profile.warehousePin || ''} onChange={handleChange} /></label>
-                    <label>State<select className="form-input" name="warehouseState" value={profile.warehouseState || ''} onChange={handleChange}>
-                      <option value="">Select state</option>
-                      {getStatesForCountry('India').map(state => <option key={state}>{state}</option>)}
-                    </select></label>
-                  </>}
-                </fieldset>
-              )}
               <div className="form-group">
                 <label className="form-label">City</label>
                 <input type="text" name="city" className="form-input" value={profile.city || ''} onChange={handleChange} placeholder="e.g. Mumbai" />
@@ -1258,6 +1242,51 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                 <label className="form-label">Phone</label>
                 <input type="text" name="phone" className="form-input" value={profile.phone} onChange={handleChange} />
               </div>
+              {/* #241 - a godown the goods leave from, for e-way bills (Dispatch From). */}
+              {(profile.country || 'India') === 'India' && (
+                <div id="godown" className="form-group full-width" style={{ background: 'var(--bg-secondary)', padding: '0.85rem 1rem', borderRadius: 8, border: '1px solid var(--border)' }}>
+                  <label className="form-label" style={{ marginBottom: 6 }}>E-way bill dispatch address <HelpButton title="E-way bill dispatch address" doc="invoices#eway-bill" size={16} style={{ marginLeft: 6 }} /></label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: 8 }}
+                    title="Tick when goods leave from a godown and not from the address above. E-way bills then show the godown as Dispatch From.">
+                    <input type="checkbox" id="use-warehouse" name="useWarehouse"
+                      checked={!!profile.useWarehouse}
+                      onChange={(e) => setProfile(p => ({ ...p, useWarehouse: e.target.checked }))} />
+                    <label htmlFor="use-warehouse" style={{ fontSize: '0.82rem', margin: 0 }}>
+                      Goods leave from a separate godown
+                    </label>
+                  </div>
+                  <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', margin: '0 0 0.6rem' }}>
+                    The e-way bill file shows this business and GSTIN as Bill From, and the godown as Dispatch From. You can still pick Office for one bill beside the E-Way Bill button.
+                  </p>
+                  {profile.useWarehouse && (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.6rem' }}>
+                      <div style={{ gridColumn: '1 / -1' }}>
+                        <label className="form-label" htmlFor="warehouse-address" style={{ fontSize: '0.72rem' }}>Godown address</label>
+                        <textarea id="warehouse-address" rows="2" name="warehouseAddress" className="form-input" value={profile.warehouseAddress || ''} onChange={handleChange}
+                          title="Street address of the godown the goods leave from" />
+                      </div>
+                      <div>
+                        <label className="form-label" htmlFor="warehouse-city" style={{ fontSize: '0.72rem' }}>City</label>
+                        <input id="warehouse-city" type="text" name="warehouseCity" className="form-input" value={profile.warehouseCity || ''} onChange={handleChange}
+                          title="City of the godown" />
+                      </div>
+                      <div>
+                        <label className="form-label" htmlFor="warehouse-pin" style={{ fontSize: '0.72rem' }}>PIN code</label>
+                        <input id="warehouse-pin" type="text" name="warehousePin" className="form-input" inputMode="numeric" maxLength={6} value={profile.warehousePin || ''} onChange={handleChange}
+                          placeholder="6 digits" title="Six-digit PIN code of the godown" />
+                      </div>
+                      <div>
+                        <label className="form-label" htmlFor="warehouse-state" style={{ fontSize: '0.72rem' }}>State</label>
+                        <select id="warehouse-state" name="warehouseState" className="form-input" value={profile.warehouseState || ''} onChange={handleChange}
+                          title="State of the godown (the e-way bill's actual from state)">
+                          <option value="">Select state</option>
+                          {getStatesForCountry('India').map(state => <option key={state} value={state}>{state}</option>)}
+                        </select>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
               {/* v1.10.43 — GST-specific fields: AATO band + turnover
                   numbers. Drive the GSTR-1 export's HSN digit-length
                   gate (the gt/cur_gt turnover boxes were removed in v1.10.83;

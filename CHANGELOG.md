@@ -86,6 +86,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from 22 Sep 2025, and compensation cess is nil on all goods from 1 Feb 2026.
   The GSTR-1 checks list invoices with cess from 1 Feb 2026 too. Nothing is
   blocked, and no saved rate is changed.
+- **Returned item condition on credit notes (#240).** Each item line of a
+  credit note has a small **Condition** list: Good, Damaged, Wrong item, Used,
+  Missing or Lost. Good items go back into stock (and into their batch); the
+  others are credited to the client but do not go back into stock. Credit
+  notes saved before count as Good, as they always did.
+- **E-way bill from a godown (#241).** In Settings → Business → Business
+  details, tick **Goods leave from a separate godown** and fill in its
+  address. The e-way bill file then shows the godown as Dispatch From. Beside
+  the E-Way Bill button, **Dispatch from: Godown / Office** picks it for each
+  bill. When the invoice has a **Ship to** address, the file sends the goods
+  there, with the buyer still the Billed To client.
 
 ### Changed
 - **GST rate lists:** 1.5% is in the list now. 12% and 28% move to the end,
@@ -145,6 +156,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still prints as before, and you can move it to Branding or remove it.
 
 ### Fixed
+- **The Purchase Bill window was too narrow (#242).** Name and HSN were cut
+  off and the Discount box was almost nothing. The window is now wider on a
+  computer, and on a small screen each item line goes onto two rows, with
+  its labels, instead of squeezing the boxes.
+- **E-way bill file:** every bill now carries its transaction type (Regular,
+  Bill To - Ship To, Bill From - Dispatch From, or both) and the states the
+  goods really move from and to, as the e-way bill portal expects.
+- **Credit note with a batch:** a damaged or lost return no longer adds to
+  the batch it came from.
 - **GSTR-1 file: no invoice is refused for its value any more.** The portal
   refuses an invoice or note whose taxable value plus GST is more than its
   value. That happened when the total was rounded down (B2C Large, exports,

@@ -77,6 +77,19 @@ test('an edited sale moves only the difference; a deleted one puts its batch bac
     [['b2', '2027-01', 11], ['B1', '2027-06', 9], [UNBATCHED, '', 10]]);
 });
 
+test('a credit note puts back only its Good lines into their batch (#240)', () => {
+  // 1 Good back into B2, 2 Damaged credited only: the product got +1, so B2 gets +1.
+  const mixed = { ...creditNote, data: { items: [
+    { productId: 'p1', quantity: 1, batch: 'B2', returnCondition: 'Good' },
+    { productId: 'p1', quantity: 2, batch: 'B2', returnCondition: 'Damaged' },
+  ], stockApplied: { p1: 1 } } };
+  assert.deepEqual(rows(stocked, batchMoves({ ...docs, bills: [sale, mixed, cancelled, quote] })),
+    [['b2', '2027-01', 7], ['B1', '2027-06', 13], [UNBATCHED, '', 10]]);
+  const lost = { ...creditNote, data: { items: [{ productId: 'p1', quantity: 1, batch: 'B2', returnCondition: 'Lost' }], stockApplied: {} } };
+  assert.deepEqual(rows({ ...stocked, stock: 29 }, batchMoves({ ...docs, products: [{ ...stocked, stock: 29 }], bills: [sale, lost] })),
+    [['b2', '2027-01', 6], ['B1', '2027-06', 13], [UNBATCHED, '', 10]]);
+});
+
 test('a deleted purchase bill takes its batches out', () => {
   assert.deepEqual(rows({ ...para, stock: 5 }, batchMoves({ ...docs, products: [{ ...para, stock: 5 }], purchases: [] })),
     [['B1', '', -2], ['B2', '', -3], [UNBATCHED, '', 10]]);

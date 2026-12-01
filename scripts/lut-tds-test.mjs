@@ -84,8 +84,28 @@ console.log('\n[LUT] E-Way Bill');
     [3, profile.gstin, 29, 33, 'Depot Road', 'Chennai', 600001], 'Warehouse supplies dispatch fields while office supplies billing identity');
   eq(exportBill({ ...warehouse, useWarehouse: false }).fromPincode, 560001, 'Disabling dispatch address restores office PIN');
   let invalidWarehouse = false;
-  try { exportBill({ ...warehouse, warehousePin: '' }); } catch (e) { invalidWarehouse = e.message.includes('warehouse'); }
+  try { exportBill({ ...warehouse, warehousePin: '' }); } catch (e) { invalidWarehouse = e.message.includes('godown'); }
   eq(invalidWarehouse, true, 'Incomplete warehouse blocks export');
+  // NIC wants transactionType and the actual from/to state codes on every bill.
+  const plain = ewb.billLists[0];
+  eq([plain.transactionType, plain.actFromStateCode, plain.actToStateCode, plain.fromStateCode, plain.toStateCode], [1, 29, 29, 29, 29], 'No godown, no ship-to: Regular (1), actual states = bill states');
+  eq([shipped.transactionType, shipped.actToStateCode], [3, 29], 'Godown: Bill From - Dispatch From (3)');
+  // The E-Way Bill choice: Office for this one bill, even with a godown set up.
+  const office = generateEWayBillJSON(warehouse, sezClient, {}, items, t, 'tax-invoice', { dispatchFrom: 'office' }).billLists[0];
+  eq([office.transactionType, office.fromPincode, office.actFromStateCode, office.fromPlace], [1, 560001, 29, 'Karnataka'], 'Dispatch from Office: Regular (1) from the office PIN');
+  eq(generateEWayBillJSON(warehouse, sezClient, {}, items, t, 'tax-invoice', { dispatchFrom: 'godown' }).billLists[0].transactionType, 3, 'Dispatch from Godown: 3');
+  eq(generateEWayBillJSON({ ...warehouse, warehousePin: '' }, sezClient, {}, items, t, 'tax-invoice', { dispatchFrom: 'office' }).billLists[0].fromPincode, 560001, 'Office ignores an incomplete godown');
+  // Ship to another address: the goods go there; the bill-to GSTIN and state stay.
+  const shipDetails = { shipToSameAsBilling: false, shippingAddress: 'Site 4, MIDC', shippingCity: 'Pune', shippingPin: '411001', shippingState: 'Maharashtra' };
+  const toSite = generateEWayBillJSON(profile, sezClient, shipDetails, items, t, 'tax-invoice').billLists[0];
+  eq([toSite.transactionType, toSite.toGstin, toSite.toStateCode, toSite.actToStateCode, toSite.toAddr1, toSite.toPlace, toSite.toPincode],
+    [2, sezClient.gstin, 29, 27, 'Site 4, MIDC', 'Pune', 411001], 'Ship-to: Bill To - Ship To (2)');
+  eq(generateEWayBillJSON(warehouse, sezClient, shipDetails, items, t, 'tax-invoice').billLists[0].transactionType, 4, 'Godown and ship-to: Combination (4)');
+  eq(generateEWayBillJSON(profile, sezClient, { ...shipDetails, shippingState: '' }, items, t, 'tax-invoice').billLists[0].actToStateCode, 29, 'A blank shipping state is the billing state');
+  eq(generateEWayBillJSON(profile, sezClient, { ...shipDetails, shipToSameAsBilling: true }, items, t, 'tax-invoice').billLists[0].transactionType, 1, 'Ship to same as bill-to: Regular');
+  let shipMsg = '';
+  try { generateEWayBillJSON(profile, sezClient, { ...shipDetails, shippingPin: '' }, items, t, 'tax-invoice'); } catch (e) { shipMsg = e.message; }
+  eq(shipMsg.includes('Shipping PIN'), true, 'A missing shipping PIN says where to fill it');
   eq([ewb.billLists[0].itemList[0].igstRate, ewb.billLists[0].itemList[0].taxableAmount], [0, 100000], 'Rates are 0 under LUT');
   let msg = '';
   try { generateEWayBillJSON({ ...profile, pin: '' }, sezClient, {}, items, t, 'tax-invoice', {}); } catch (e) { msg = e.message; }

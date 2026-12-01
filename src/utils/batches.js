@@ -99,6 +99,9 @@ export function batchMoves({ products = [], bills = [], purchases = [], debitNot
   const fromRecord = (items, applied, onLine) => {
     for (const it of items || []) {
       const change = Number(applied[it?.productId]) || 0;
+      // #240 - a damaged, wrong, used, missing or lost return goes back to no
+      // batch (stockEffect leaves it out); only credit notes put stock back.
+      if (change > 0 && (it?.returnCondition ?? 'Good') !== 'Good') continue;
       if (ids.has(it?.productId) && change) onLine(it, Math.sign(change) * baseQty(it));
     }
   };

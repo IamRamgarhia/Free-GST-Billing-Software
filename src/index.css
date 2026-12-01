@@ -1709,6 +1709,34 @@ th[aria-sort="descending"] .th-sort::after { content: "\25BC"; opacity: 1; font-
   box-shadow: 0 20px 60px rgba(0,0,0,0.2);
 }
 
+/* #242 - the Add / Edit purchase bill (and purchase order) window. At 720px
+   the item line squeezed Name and HSN and left Discount ~0 wide. Wider on a
+   desktop (90% of the screen, up to 1100px), and each box keeps a readable
+   width (flex-basis: Name, an 8-digit HSN, Discount with its ₹/% list): a
+   narrower window wraps the line onto two rows instead of shrinking boxes. */
+.modal-content.purchase-form { max-width: 1100px; }
+.purchase-items { container-type: inline-size; }
+.purchase-item-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; margin-bottom: 0.5rem; }
+.purchase-item-row > .form-group { margin: 0; min-width: 0; }
+.purchase-item-row > .pi-name { flex: 3 1 200px; }
+.purchase-item-row > .pi-hsn { flex: 1 1 100px; }
+.purchase-item-row > .pi-qty { flex: 0.7 1 70px; }
+.purchase-item-row > .pi-unit { flex: 0.9 1 90px; }
+.purchase-item-row > .pi-rate { flex: 1 1 90px; }
+.purchase-item-row > .pi-discount { flex: 1.3 1 130px; }
+.purchase-item-row > .pi-tax { flex: 1 1 104px; }
+.purchase-item-row > .pi-cess { flex: 0.6 1 64px; }
+.purchase-item-row > .pi-full { flex: 1 1 100%; }
+.purchase-item-row > .pi-remove { flex: 0 0 auto; }
+/* One row per line: labels only over the first line, as before. */
+@container (min-width: 960px) {
+  .purchase-item-row.pi-later > .form-group > .form-label { display: none; }
+}
+/* Wrapped onto two rows: every line keeps its labels, with a rule between lines. */
+@container (max-width: 959.98px) {
+  .purchase-item-row { padding-bottom: 0.6rem; border-bottom: 1px dashed var(--border); }
+}
+
 /* Payment History */
 .payment-history {
   display: flex;
