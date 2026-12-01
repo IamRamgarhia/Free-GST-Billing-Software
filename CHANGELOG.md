@@ -97,6 +97,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the E-Way Bill button, **Dispatch from: Godown / Office** picks it for each
   bill. When the invoice has a **Ship to** address, the file sends the goods
   there, with the buyer still the Billed To client.
+- **Row spacing for A4 and A5 invoices (#246).** Print & PDF → Invoice design
+  → Row spacing: Compact, Normal or Roomy. Compact puts the item rows closer
+  together, so more items fit on a page and you use less paper. It works in
+  every layout, Boxed grid and Tally style too, on screen, in the PDF and on
+  paper. Normal looks exactly as before. (It was "Row density", lower down the
+  tab; your choice is kept.)
+- **Reverse charge line can be hidden (#246).** Customise invoice →
+  Compliance flags → Reverse charge line. Untick it and "Reverse Charge: No"
+  is left off the invoice; an invoice under reverse charge always prints
+  "Reverse Charge: Yes". GST Rule 46(p) asks a tax invoice to say whether
+  reverse charge applies, so hide it only if your CA agrees.
+- **EAN-13 barcodes on labels (#137).** A product code of exactly 13 digits
+  with a correct check digit (a GS1 code, as on branded goods) now prints as
+  EAN-13, which retail chains expect. Other codes still print as Code 128.
+  Scanning works as before. GST law does not require barcodes; if you sell
+  through retail chains, get GS1 India codes and type them in.
 
 ### Changed
 - **GST rate lists:** 1.5% is in the list now. 12% and 28% move to the end,

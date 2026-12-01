@@ -5,7 +5,8 @@
 // Run: `node scripts/barcode-test.mjs`
 
 import { CODE128_PATTERNS, code128Values, code128Modules, code128Svg, barcodeProblem, findByBarcode, nextInternalCode,
-  addScannedLine, labelQtysFromBill, labelSheetHtml, LABEL_LAYOUTS, mrpOf, moduleWidthMm, barsWidthMm, codeFitsLabel } from '../src/utils/barcode.js';
+  addScannedLine, labelQtysFromBill, labelSheetHtml, LABEL_LAYOUTS, mrpOf, moduleWidthMm, barsWidthMm, codeFitsLabel,
+  isEan13, ean13Modules, barcodeSvg, barcodeDigits } from '../src/utils/barcode.js';
 import { productsCsvToList } from '../src/utils/listCsv.js';
 
 let passed = 0, failed = 0;
@@ -59,8 +60,33 @@ eq(/width="25.146mm"/.test(code128Svg('20000001', 0.254)), true, 'with a bar wid
 console.log('\n[Code 128] Bar width in whole printer dots, and what fits a label');
 eq(moduleWidthMm('20000001', barsWidthMm('a4-65')), { x: 0.254, modules: 99, fits: true }, '38 x 21 mm label: 2 dots (0.254 mm) a bar');
 eq(moduleWidthMm('20000001', 60).x, 0.381, 'a wide label: at most 3 dots (0.381 mm)');
-eq([codeFitsLabel('8901234567890', 'a4-65'), codeFitsLabel('8901234567890', 'a4-40')], [false, true], 'a 13-digit code is too long for 38 mm (warned), fine on 48 mm');
+eq([codeFitsLabel('8901234567891', 'a4-65'), codeFitsLabel('8901234567891', 'a4-40')], [false, true], 'a 13-digit code that is not EAN-13 (Code 128) is too long for 38 mm (warned), fine on 48 mm');
 eq(codeFitsLabel('₹1', 'a4-65'), false, 'a code that cannot be drawn does not fit');
+
+console.log('\n[EAN-13] A valid 13-digit GS1 code prints as EAN-13 (v1.10.88, #137)');
+eq([isEan13('4006381333931'), isEan13('8901234567890')], [true, true], 'check digit right: 4006381333931 (1), 8901234567890 (0)');
+eq([isEan13('4006381333932'), isEan13('400638133393'), isEan13('40063813339310'), isEan13('400638133393A'), isEan13('')], [false, false, false, false, false],
+  'a wrong check digit, 12 or 14 digits, a letter, or blank is not EAN-13');
+// First digit 4 = L G L L G G for 0 0 6 3 8 1; then R for 3 3 3 9 3 1 (patterns from the GS1 tables).
+eq(ean13Modules('4006381333931'), '101'
+  + '0001101' + '0100111' + '0101111' + '0111101' + '0001001' + '0110011'
+  + '01010'
+  + '1000010' + '1000010' + '1000010' + '1110100' + '1000010' + '1100110'
+  + '101', '4006381333931 module for module: guard, LGLLGG, centre, RRRRRR, guard');
+eq(ean13Modules('8901234567890').length, 95, '95 modules');
+const eanSvg = barcodeSvg('4006381333931');
+eq(/viewBox="0 0 113 10"/.test(eanSvg), true, 'width: 11 quiet + 95 + 7 quiet = 113 modules');
+eq([(eanSvg.match(/M\d+ 0h\d+v(9|10)h-\d+z/g) || []).length, (eanSvg.match(/v10h/g) || []).length], [30, 6],
+  '30 bars (2 per digit, 6 in the guards); the 6 guard bars run lower');
+eq(eanSvg.includes('M11 0h1v10h-1z'), true, 'the first guard bar starts after the 11-module quiet zone');
+eq(/width="28.702mm"/.test(barcodeSvg('4006381333931', 0.254)), true, 'with a bar width: 113 modules x 0.254 mm');
+eq(barcodeSvg('4006381333932'), code128Svg('4006381333932'), 'a wrong check digit falls back to Code 128');
+eq(barcodeSvg('20000001'), code128Svg('20000001'), "the shop's own codes stay Code 128");
+eq([barcodeDigits('4006381333931'), barcodeDigits('4006381333932')], ['4 006381 333931', '4006381333932'], 'digits under the bars: EAN-13 grouped, others as typed');
+eq(moduleWidthMm('4006381333931', barsWidthMm('a4-65')), { x: 0.254, modules: 113, fits: true }, 'EAN-13 fits a 38 mm label at 2 dots a bar');
+eq(codeFitsLabel('8901234567890', 'a4-65'), true, 'so a real GS1 code is no longer warned as too long for 38 mm');
+const eanSheet = labelSheetHtml([{ name: 'DiceCodes Chocolate', code: '4006381333931' }], 'a4-65');
+eq([/viewBox="0 0 113 10"/.test(eanSheet), eanSheet.includes('4 006381 333931')], [true, true], 'the label sheet draws it as EAN-13 with its digits');
 
 console.log('\n[Products] A barcode is optional and each product has its own');
 const products = [

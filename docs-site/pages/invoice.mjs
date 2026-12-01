@@ -370,6 +370,7 @@ export default [
   <li><strong>Check the preview</strong>The invoice now says <i>Reverse Charge: Yes</i> and prints a notice that the recipient pays the GST.</li>
 </ol>
 <p>The GST is still shown, so the buyer knows how much to pay, but it is <strong>not added to the total</strong>: the total is the taxable value only, and cess is not collected either. Every tax invoice and credit note prints Reverse Charge Yes or No, as the rules require.</p>
+<p id="reverse-charge-line"><b>Reverse charge line</b>, in the same group, is on to start. Untick it and the line <i>Reverse Charge: No</i> is left off; an invoice under reverse charge still prints <i>Reverse Charge: Yes</i>, whatever the tick. GST Rule 46(p) asks a tax invoice to say whether reverse charge applies, so hide it only if your CA agrees.</p>
 <div class="note warn"><strong>It is remembered</strong>
 <p>Like every Customise option, the tick carries over to your next new invoice. Untick it when you are done.</p></div>
 </section>
@@ -820,7 +821,7 @@ export default [
   <tr><td><a href="#show-meta">Invoice meta</a></td><td>Invoice number, Invoice date, Due date, Date &amp; time it was made</td><td>Date &amp; time is off to start.</td></tr>
   <tr><td><a href="#show-items">Items table</a></td><td>HSN/SAC column, Qty column, Unit suffix (next to Qty), MRP column, Rate column, Discount column, Tax % columns, GST Cess % column</td><td>MRP, GST Cess</td></tr>
   <tr><td><a href="#show-totals">Totals</a></td><td>Subtotal row, Amount in words, Round-off line, HSN/SAC tax summary table, Tax amount in words</td><td>The HSN summary and tax in words are on only in Tally style. Round-off follows <a href="settings.html#round-off">Print &amp; PDF</a> (on for new installs).</td></tr>
-  <tr><td><a href="invoices.html#reverse-charge">Compliance flags (India)</a></td><td>Reverse Charge applies (Section 9(3)/9(4)) — recipient pays GST</td><td>Reverse Charge</td></tr>
+  <tr><td><a href="invoices.html#reverse-charge">Compliance flags (India)</a></td><td>Reverse Charge applies (Section 9(3)/9(4)) — recipient pays GST, Reverse charge line</td><td>Reverse Charge</td></tr>
   <tr><td><a href="#show-footer">Footer</a></td><td>Bank details, "Pay via" account label, UPI QR (rupee invoices), Signature block, "Authorized Signatory" caption, Terms &amp; Conditions, Notes / Remarks, system-generated note, Declaration, "Customer's Seal and Signature" box</td><td>"Pay via" label, system-generated note. Declaration and the seal box are on only in Tally style.</td></tr>
 </table></div>
 <p>Between Compliance flags and Footer sits the <a href="#paper-size">Paper / print size</a> list.</p>

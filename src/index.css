@@ -2401,6 +2401,12 @@ a:focus-visible {
 .invoice-preview-container[data-row-density="comfortable"] .inv-table td { padding: 12px 14px !important; line-height: 1.6 !important; }
 .invoice-preview-container[data-row-density="comfortable"] .inv-parties,
 .invoice-preview-container[data-row-density="comfortable"] .inv-section { padding: 20px 24px !important; }
+/* v1.10.88 (#246) - Boxed grid and Tally style keep their own side padding;
+   Row spacing changes only the height of their item rows (Compact used to
+   make Tally's 3px rows 4px). Same weight as the rules above, so these win;
+   before data-table-fit, which must still narrow the sides when it steps in. */
+.invoice-preview-container[data-row-density="compact"] .grid-items :is(th, td) { padding: 1px 6px !important; line-height: 1.2 !important; }
+.invoice-preview-container[data-row-density="comfortable"] .grid-items :is(th, td) { padding: 6px 6px !important; line-height: 1.5 !important; }
 
 /* v1.9.2 — user-configurable colours via CSS custom properties.
    PrintSettings sets --pdf-primary-text etc. on the container; these

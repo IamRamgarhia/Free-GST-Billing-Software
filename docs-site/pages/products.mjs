@@ -294,7 +294,8 @@ Demo Printing service,Service,998912,Page,,5,,,18,,Sample service row - a servic
   <tr><td>A4 sheet, 24 labels (64 x 34 mm)</td><td>3 across, 8 down</td></tr>
   <tr><td>Thermal roll, 50 x 25 mm</td><td>A label printer: one label per page. Choose the 50 x 25 mm label size in the printer's own settings too.</td></tr>
 </table></div>
-<p>Each label shows the business name and price if chosen, the item name, the barcode (Code 128, which every scanner reads) and its digits under it.</p>
+<p>Each label shows the business name and price if chosen, the item name, the barcode and its digits under it. A code of exactly 13 digits whose last digit is a correct GS1 check digit (the code on branded goods) prints as <b>EAN-13</b>; every other code prints as Code 128. Every scanner reads both, and both scan as the same digits.</p>
+<p id="barcode-law">GST law does not require barcodes. The app's own codes (Make one) are Code 128, for your own shop. If you sell through retail chains or supermarkets, they will ask for GS1 codes: get them from GS1 India and type them into each product's <b>Barcode</b> box, and the app prints them as EAN-13.</p>
 <div class="note tip"><strong>Labels a little off the sheet?</strong><p>Print one sheet on plain paper first and hold it against a label sheet. If it is shifted or smaller, the print window's scale is not 100% or its margins are not None.</p></div>
 </section>
 

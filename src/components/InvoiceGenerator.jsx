@@ -4941,6 +4941,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                   ]},
                   { group: 'Compliance flags (India)', items: [
                     ['reverseCharge', 'Reverse Charge applies (Section 9(3)/9(4)) — recipient pays GST'],
+                    // v1.10.88 (#246) - hides "Reverse Charge: No" only; Yes always prints.
+                    ['showReverseChargeLine', 'Reverse charge line ("Reverse Charge: No"; Yes always prints)', 'GST Rule 46(p) asks a tax invoice to say whether reverse charge applies. Hide only if your CA agrees.'],
                   ]},
                   // Paper-size selector rendered outside the checkbox-grid pattern
                   // — see the block below the .map(). Adding a group marker here
@@ -5072,13 +5074,13 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     <div key={section.group} style={{ marginBottom: '0.6rem' }}>
                       <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.3rem' }}>{section.group} <HelpButton title={section.group} doc={OPTION_GROUP_HELP[section.group]} size={16} /></div>
                       <div className="options-grid">
-                        {section.items.map(([key, label]) => {
+                        {section.items.map(([key, label, hint]) => {
                           // These default to OFF; everything else defaults to ON.
                           // v1.10.70 - showSystemGeneratedNote added: without it the box
                           // showed ticked while the invoice printed no note.
                           const checked = invoiceOptionOn(invoiceOptions, key);
                           return (
-                            <label key={key} className="option-toggle">
+                            <label key={key} className="option-toggle" title={hint}>
                               <input type="checkbox" checked={checked} onChange={() => toggleOption(key)} />
                               <span>{label}</span>
                             </label>

@@ -133,7 +133,10 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   // whether tax is payable on reverse charge. The notice under the totals only
   // appears for "Yes", so an ordinary invoice never said "No" at all. Credit
   // notes carry the same flag, which GSTR-1 reports for them.
-  const showReverseChargeLine = isIndia && showGST && (invoiceType === 'tax-invoice' || invoiceType === 'credit-note');
+  // v1.10.88 (#246) - Customise -> "Reverse charge line" (on unless turned
+  // off) hides the line only while it would say No; Yes always prints.
+  const showReverseChargeLine = isIndia && showGST && (invoiceType === 'tax-invoice' || invoiceType === 'credit-note')
+    && (!!options.reverseCharge || opt('showReverseChargeLine'));
   const reverseChargeText = options.reverseCharge ? 'Yes' : 'No';
   // v1.10.83 - Rule 46 endorsement on an export / SEZ invoice: under LUT
   // (no IGST, with the LUT's ARN) or on payment of IGST. '' otherwise.
@@ -1148,6 +1151,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     words: (n) => (currencySymbol === 'INR' ? `INR ${numberToWords(n)}` : amountInWords(n)),
     shortDate: formatShortDate,
     madeAtText, // v1.10.87 (#230)
+    rowDensity: _ps.rowDensity, // v1.10.88 (#246) - Print & PDF -> Row spacing
     isServices: (options.invoiceMode || 'goods') === 'services',
     docLabel: ({ quotation: 'Quotation', proforma: 'Proforma', 'credit-note': 'Credit Note', 'delivery-challan': 'Challan', 'sales-order': 'Sales Order' })[invoiceType] || 'Invoice',
     placeOfSupply: placeOfSupplyText, clientAbroad, clientCountry, clientTaxIdLabel, paymentLink, purposeCode,
