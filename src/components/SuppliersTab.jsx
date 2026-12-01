@@ -22,7 +22,7 @@ const blankForm = (s = {}) => ({ ...EMPTY, ...s, openingBalanceDate: s.openingBa
 const showDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN') : '');
 
 // The state a GSTIN is registered in, or '' (short, mistyped or unknown code).
-const gstinState = (gstin) => {
+export const gstinState = (gstin) => {
   const d = decodeGstin(gstin);
   return d?.checksumOk && d.state ? d.state : '';
 };
