@@ -196,8 +196,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   support card comes up once a week instead of every day; **Not now** hides it
   for the day and **Hide for 30 days** for a month. Right after your first
   GSTR-1 file, your 100th invoice, a backup restored or the books closed, a
-  one-time thank-you shows instead (each only once). On Support & About, **Star
-  it on GitHub** now stands out on a soft yellow background.
+  one-time thank-you shows instead (each only once), with **Share on
+  WhatsApp**. On Support & About, **Star it on GitHub** now stands out on a
+  soft yellow background.
+- **The "star on GitHub" line is now a weekly window.** Once a week, the first
+  time the app opens in the morning, a small window asks for a star on GitHub
+  or support by UPI, with **Share on WhatsApp**, **Already did ✓** (stops the
+  star part; a support note then comes monthly) and **Later**. Never on your
+  first day, over another window, or on a paired phone, and on that day the
+  Dashboard's support card waits. The What's new slides for this update start
+  with a thank-you to the supporters who made bank & cash accounts and the
+  balance sheet possible.
 - **GST rate lists:** 1.5% is in the list now. 12% and 28% move to the end,
   marked "(old)" (rest the mouse on them to see the date they went). On
   invoices, New invoice starts with, and purchase bills.

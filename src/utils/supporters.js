@@ -4,6 +4,13 @@
 // GitHub updates every copy, no release needed. It comes from the internet, so
 // everything in it is checked before it is shown (parseSupporters).
 
+export const REPO_URL = 'https://github.com/IamRamgarhia/Free-GST-Billing-Software';
+// v1.10.88 - one share message for every "Share on WhatsApp" / "Tell another
+// business" button on the support asks (Support & About, the weekly ask, the
+// thank-you cards).
+export const SHARE_TEXT = `I make my GST invoices with Free GST Billing Software. It's free, works offline and keeps data on your own computer: ${REPO_URL}`;
+export const WHATSAPP_SHARE_URL = `https://wa.me/?text=${encodeURIComponent(SHARE_TEXT)}`;
+
 export const SUPPORTERS_URL = 'https://raw.githubusercontent.com/IamRamgarhia/Free-GST-Billing-Software/main/supporters.json';
 
 // The note UPI apps fill in when the QR is scanned, so the maintainer can see

@@ -128,7 +128,7 @@ export default [
 <section id="whats-new">
 <h2>What's new</h2>
 <p>The <b>What's new</b> card in the app lists the last six updates, read from the changelog that comes with your copy of the app. The newest is open; click any version number to open or close it. Each shows its date and only the main titles of what changed, under headings such as <i>Added</i> and <i>Fixed</i> (at most eight under each; the rest are counted). <b>Read the full notes</b> opens that version's complete notes on GitHub.</p>
-<p><b>After an update</b>, the first time the app opens it shows a small window with the main news of the new version in three or four slides: what is new first, then what was fixed. Use ${ui('Next')} and ${ui('Back')} (or the arrow keys), or the dots to jump; ${ui('Skip')} or <kbd>Esc</kbd> closes it. The last slide has ${ui('Read the full notes')}, which opens the notes on GitHub, and ${ui('Done')}. It is shown once per update, never on a new install (the welcome screens are shown there), and not while the app is locked. ${ui("See what's new")} next to the What's new title shows the slides again.</p>
+<p><b>After an update</b>, the first time the app opens it shows a small window with the main news of the new version in three or four slides: what is new first, then what was fixed. Some updates start with a thank-you slide (1.10.88: bank &amp; cash accounts and the balance sheet were the supporters' goal), with ${ui('Support the next update')}, which opens this page. Use ${ui('Next')} and ${ui('Back')} (or the arrow keys), or the dots to jump; ${ui('Skip')} or <kbd>Esc</kbd> closes it. The last slide has ${ui('Read the full notes')}, which opens the notes on GitHub, and ${ui('Done')}. It is shown once per update, never on a new install (the welcome screens are shown there), and not while the app is locked. ${ui("See what's new")} next to the What's new title shows the slides again.</p>
 <p>The card shows what <b>your</b> copy contains. If it stops at an older version, you have not updated yet: see <a href="update.html#in-app">Updating the app</a>. The <b>full changelog</b> link has every version since the first, and <b>GitHub Releases</b> has the downloads. If the card is missing, the changelog file could not be read; the ${ui('Changelog')} button above opens it on GitHub.</p>
 </section>
 
@@ -153,9 +153,9 @@ ${SERVICES.map(([t, d]) => `  <div class="service"><strong>${t}</strong><span>${
   <li><a href="troubleshooting.html#problem-log">Problem log</a></li>
   <li><a href="#services">Work with DiceCodes</a></li>
 </ul>
-<p>See <a href="shortcuts.html#support">Getting around</a> for the thank-you card and the GitHub star note.</p>
+<p>See <a href="shortcuts.html#support">Getting around</a> for the thank-you card and the weekly "star or support" window.</p>
 <h3 id="support-card-when">When the Dashboard asks for support</h3>
-<p>Once the business has 10 invoices, the Dashboard shows a small <a href="dashboard.html#support-card">support card</a> once a week (not every day); ${ui('Not now')} hides it for the rest of that day and ${ui('Hide for 30 days')} for a month. Right after a big moment (your first GSTR-1 file downloaded, your 100th invoice, a backup restored, or the books closed for a period) a one-time thank-you takes its place that day; each of these shows only once, and ${ui('Not now')} closes it for good.</p>
+<p>Once the business has 10 invoices, the Dashboard shows a small <a href="dashboard.html#support-card">support card</a> once a week (not every day); ${ui('Not now')} hides it for the rest of that day and ${ui('Hide for 30 days')} for a month. Right after a big moment (your first GSTR-1 file downloaded, your 100th invoice, a backup restored, or the books closed for a period) a one-time thank-you takes its place that day; each of these shows only once, and ${ui('Not now')} closes it for good. Once a week, on a morning, a small window also asks for a star on GitHub or support by UPI (see <a href="shortcuts.html#support">Getting around</a>); on that day neither card shows, so there is only one ask a day.</p>
 </section>
 `,
 },

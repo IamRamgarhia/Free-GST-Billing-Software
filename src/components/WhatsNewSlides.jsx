@@ -11,7 +11,7 @@
 // browser like any other: it sees the slides once, unless the PC's "seen" was
 // restored to it from the data folder first (the key is mirrored).
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles, Wrench, RefreshCw, ShieldCheck, BookOpen, X } from 'lucide-react';
+import { Sparkles, Wrench, RefreshCw, ShieldCheck, BookOpen, X, Heart } from 'lucide-react';
 import { parseChangelog, whatsNewSlides, shouldShowWhatsNew } from '../utils/changelog';
 import { getPrintSettings } from '../utils/printSettings';
 import { APP_VERSION } from '../utils/problemLog';
@@ -20,6 +20,13 @@ export const SEEN_KEY = 'freegstbill_lastSeenVersion';
 const REPO = 'https://github.com/IamRamgarhia/Free-GST-Billing-Software';
 const notesUrl = (version) => `${REPO}/releases/tag/v${encodeURIComponent(version)}`;
 
+// v1.10.88 - a thank-you slide for a version, written here (the CHANGELOG
+// slides are built from its titles only). Shown first, with a button to
+// Support & About when the app can open it.
+const THANKS = {
+  '1.10.88': "Bank & cash accounts and the balance sheet were our supporters' goal. Thank you to everyone who chipped in: it's free for everyone today.",
+};
+
 const LOOK = {
   added: { Icon: Sparkles, heading: 'New in this update' },
   fixed: { Icon: Wrench, heading: 'Fixed' },
@@ -27,9 +34,10 @@ const LOOK = {
   security: { Icon: ShieldCheck, heading: 'Safer' },
 };
 
-export default function WhatsNewSlides({ entry, onClose }) {
+export default function WhatsNewSlides({ entry, onClose, onOpenSupport }) {
   const { slides, more } = whatsNewSlides(entry);
-  const all = [...slides, { kind: 'end' }];
+  const thanks = THANKS[entry.version];
+  const all = [...(thanks ? [{ kind: 'thanks', text: thanks }] : []), ...slides, { kind: 'end' }];
   const [at, setAt] = useState(0);
   const last = at === all.length - 1;
   const boxRef = useRef(null);
@@ -48,7 +56,7 @@ export default function WhatsNewSlides({ entry, onClose }) {
 
   const slide = all[at];
   const look = LOOK[slide.kind] || { Icon: Sparkles, heading: slide.title };
-  const Icon = slide.kind === 'end' ? BookOpen : look.Icon;
+  const Icon = slide.kind === 'end' ? BookOpen : slide.kind === 'thanks' ? Heart : look.Icon;
 
   return (
     <div className="modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -60,7 +68,18 @@ export default function WhatsNewSlides({ entry, onClose }) {
         </div>
         <div key={at} className="wns-slide" id="wns-body" aria-live="polite">
           <span className="wns-icon" aria-hidden="true"><Icon size={26} /></span>
-          {slide.kind === 'end' ? (
+          {slide.kind === 'thanks' ? (
+            <>
+              <h2 id="wns-title" className="wns-title">Thank you</h2>
+              <p className="wns-text">{slide.text}</p>
+              {onOpenSupport && (
+                <p className="wns-text">
+                  <button type="button" className="btn btn-primary" onClick={() => { onClose(); onOpenSupport(); }}
+                    title="Open Support & About to support the next update by UPI, any amount">Support the next update</button>
+                </p>
+              )}
+            </>
+          ) : slide.kind === 'end' ? (
             <>
               <h2 id="wns-title" className="wns-title">That&apos;s the main news</h2>
               <p className="wns-text">
@@ -103,7 +122,7 @@ const getSeen = () => { try { return localStorage.getItem(SEEN_KEY); } catch { r
 const setSeen = (v) => { try { localStorage.setItem(SEEN_KEY, v); } catch { /* private window */ } };
 
 // Mounted once in App. Fetches the notes only when they are to be shown.
-export function WhatsNewAfterUpdate({ blocked }) {
+export function WhatsNewAfterUpdate({ blocked, onOpenSupport }) {
   const [entry, setEntry] = useState(null);
   useEffect(() => {
     const seen = getSeen();
@@ -125,5 +144,5 @@ export function WhatsNewAfterUpdate({ blocked }) {
     return () => { live = false; };
   }, []);
   if (!entry || blocked) return null;
-  return <WhatsNewSlides entry={entry} onClose={() => { setSeen(APP_VERSION); setEntry(null); }} />;
+  return <WhatsNewSlides entry={entry} onOpenSupport={onOpenSupport} onClose={() => { setSeen(APP_VERSION); setEntry(null); }} />;
 }
