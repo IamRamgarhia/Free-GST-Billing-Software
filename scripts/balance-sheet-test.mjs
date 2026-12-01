@@ -120,3 +120,22 @@ test('a supplier opening balance (#238) and what was paid against it', () => {
   assert.equal(bs.difference, 0);
   assert.equal(amounts(sheet('2026-11-01', recs).liabilities)['What you owe suppliers'], 1000, 'before the payment');
 });
+
+test('client opening balances (#214): what is left of them, and advances owed back', () => {
+  const recs = {
+    products: [], purchases: [], expenses: [], cashEntries: [], transfers: [], bills: [], suppliers: [],
+    clients: [
+      { id: 'c1', name: 'Mehta', openingBalance: 1000, openingBalanceDate: '2026-04-01', openingBalanceType: 'receivable' },
+      { id: 'c2', name: 'Sharma', openingBalance: 300, openingBalanceDate: '2026-04-01', openingBalanceType: 'advance' },
+    ],
+    // Paid 400 of Mehta's opening balance in cash, on no invoice.
+    receipts: [{ id: 'r1', receiptNo: 'RCP-1', clientName: 'Mehta', amount: 400, date: '2026-11-07', paymentMode: 'Cash' }],
+  };
+  const bs = sheet('2026-11-30', recs);
+  assert.equal(amounts(bs.assets)['Cash in hand'], 400);
+  assert.equal(amounts(bs.assets)['What clients owe you'], 600);
+  assert.equal(amounts(bs.liabilities)['Client advances and credit notes not refunded'], 300, 'the advance only: the receipt paid the opening balance');
+  assert.equal(amounts(bs.fromRecords)['Client balances you started with'], 700);
+  assert.equal(bs.difference, 0);
+  assert.equal(amounts(sheet('2026-11-01', recs).assets)['What clients owe you'], 1000, 'before the receipt');
+});
