@@ -15,7 +15,7 @@ export default [
 <p>From top to bottom:</p>
 <ul>
   <li><strong>Your business</strong>. Click the name for <b>Edit business details</b> and, if you have more than one business, to <a href="#switch-business">switch</a>. The pencil beside it opens <a href="#menu-groups">Customise menu</a>.</li>
-  <li><strong>The screens</strong>, in three groups: <b>Sales</b> (Invoices &amp; dashboard, New Invoice, Clients, Receipts, Recurring), <b>Stock &amp; buying</b> (Products, Purchases, Suppliers) and <b>Money &amp; reports</b> (Expenses, Cash &amp; bank, Reports, GST Returns, Income Tax). <b>Invoices &amp; dashboard</b> opens the <a href="dashboard.html">Dashboard</a>, with your invoice list. <b>Suppliers</b> opens Purchases on its <a href="purchases.html#suppliers">Suppliers</a> tab; it shows when Purchases is on. Features you <a href="settings.html#features">turn off</a> disappear from here; a group with nothing left in it is not shown.</li>
+  <li><strong>The screens</strong>, in three groups: <b>Sales</b> (Dashboard, New Invoice, Clients, Receipts, Recurring), <b>Stock &amp; buying</b> (Products, Purchases, Suppliers) and <b>Money &amp; reports</b> (Expenses, Cash &amp; bank, Reports, GST Returns, Income Tax). <b>Dashboard</b> opens the <a href="dashboard.html">Dashboard</a>, with your invoice list. <b>Suppliers</b> opens Purchases on its <a href="purchases.html#suppliers">Suppliers</a> tab; it shows when Purchases is on. Features you <a href="settings.html#features">turn off</a> disappear from here; a group with nothing left in it is not shown.</li>
   <li><strong>Update to v…</strong>, when a new version is out.</li>
   <li>Arranged your menu before version 1.10.88? If you had not changed the <b>Stock &amp; buying</b> group, Expenses moves to <b>Money &amp; reports</b> by itself. If you had, Expenses stays where you put it; move it in <a href="#menu-groups">Customise menu</a> if you like. Suppliers appears just after Purchases.</li>
   <li><a href="#support"><strong>Support &amp; About</strong></a> and <strong>Settings</strong>. Updating, backup ZIPs, restarting and stopping the app are in Settings (<a href="settings.html#updates">App &amp; updates</a> and <a href="backup.html#backup-zip">Data &amp; Backups</a>); the Control Panel moved there in version 1.10.86.</li>
@@ -45,7 +45,7 @@ export default [
 <p>A small red dot on a menu item means something there needs you. Point at it (or at the item) to read why, for example "2 overdue invoices". A number in the dot says how many.</p>
 <div class="table-wrap"><table>
   <tr><th>Item</th><th>The dot means</th><th>It goes away when</th></tr>
-  <tr><td><b>Invoices &amp; dashboard</b></td><td>Invoices whose due date has passed and are not fully paid (the same ones as the bell's <b>overdue invoices</b>).</td><td>You record the payment.</td></tr>
+  <tr><td><b>Dashboard</b></td><td>Invoices whose due date has passed and are not fully paid (the same ones as the bell's <b>overdue invoices</b>).</td><td>You record the payment.</td></tr>
   <tr><td><b>Recurring</b></td><td>Recurring invoices the app made today, or a template that is due and was not made yet (the app was off).</td><td>The next day, or once the invoice is made (${ui('Generate Now')}).</td></tr>
   <tr><td><b>Products</b></td><td>Products at or below your low-stock limit.</td><td>You add stock, or turn stock alerts off in <a href="settings.html#stock">Settings</a>.</td></tr>
   <tr><td><b>GST Returns</b></td><td>A return due in the next 10 days. Point at it to see which and when.</td><td>The date passes, or you mark that month's GSTR-1 / GSTR-3B <b>Filed</b> on GST Returns.</td></tr>
@@ -64,7 +64,7 @@ export default [
   <li>${ui('↑')} and ${ui('↓')} move an item or a whole group. At the top or bottom of a group an item moves on into the next group.</li>
   <li>Or drag the grip (⋮⋮) at the left of an item or a group, with the mouse or a finger. A blue line shows where it will go; drop an item into another group to move it there.</li>
   <li>The <b>Open</b> switch beside a group's name sets whether it is open or closed in the menu.</li>
-  <li>The switch on an item takes it out of the menu, or puts it back. This only changes the menu: the screen stays on, and quick search (<kbd>Ctrl</kbd> + <kbd>K</kbd>) still opens it. Invoices &amp; dashboard, New Invoice, Clients, Support &amp; About and Settings say <b>Always shown</b>.</li>
+  <li>The switch on an item takes it out of the menu, or puts it back. This only changes the menu: the screen stays on, and quick search (<kbd>Ctrl</kbd> + <kbd>K</kbd>) still opens it. Dashboard, New Invoice, Clients, Support &amp; About and Settings say <b>Always shown</b>.</li>
   <li>An item greyed out with <b>Off in Settings → Features</b> is a feature that is switched off. Click the link to turn it on in <a href="settings.html#features">Settings → Features</a>.</li>
   <li>${ui('Reset menu')} puts back the three groups in the usual order, opens them all and shows every item. ${ui('Done')}, ${ui('✕')} or <kbd>Esc</kbd> closes the window.</li>
 </ul>

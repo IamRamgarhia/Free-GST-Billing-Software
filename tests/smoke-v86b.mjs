@@ -51,7 +51,7 @@ export async function runV86bChecks({ page, check, sleep }) {
     await sleep(2000);
   };
   // Screens load their data when they mount, so leave and come back.
-  const reopenView = async (label) => { await openView(label === 'Clients' ? 'Invoices & dashboard' : 'Clients'); await openView(label); };
+  const reopenView = async (label) => { await openView(label === 'Clients' ? 'Dashboard' : 'Clients'); await openView(label); };
   const money = (t) => Number(String(t).replace(/[^0-9.-]/g, ''));
   // A check that throws is a failed check, not a stopped suite.
   const guarded = async (name, fn) => {
@@ -94,7 +94,7 @@ export async function runV86bChecks({ page, check, sleep }) {
   // ---- #202 one receipt series ---------------------------------------------
   await guarded('v86 #202 a payment recorded on the Dashboard gets an RCP-series receipt number', async () => {
     await post('/api/bills', bill('smoketest-rcp-bill', 'SMK-RCP-202', 'Smoke Receipt Client'));
-    await reopenView('Invoices & dashboard');
+    await reopenView('Dashboard');
     // The Dashboard remembers its filters: an earlier step's filter must not hide this bill.
     const showAll = page.getByTestId('filters-bar').getByRole('button', { name: 'Show all' });
     if (await showAll.count()) { await showAll.click(); await sleep(400); }

@@ -669,9 +669,9 @@ function App() {
   // v1.10.83 - order, labels and switches come from MENU_ITEMS (utils.js);
   // only the icons and click handlers live here.
   const NAV_EXTRAS = {
-    // v1.10.88 - the menu says "Invoices & dashboard"; the page and the window
+    // v1.10.88 - the menu says "Dashboard" (maintainer kept the short name); the page and the window
     // title keep "Dashboard" (`title`), as the page header does.
-    dashboard: { icon: Home, label: 'Invoices & dashboard', title: 'Dashboard' },
+    dashboard: { icon: Home, label: 'Dashboard', title: 'Dashboard' },
     new: { icon: Plus, label: 'New Invoice', onClick: handleNewInvoice },
     clients: { icon: Users, label: 'Clients' },
     inventory: { icon: Package, label: 'Products' },

@@ -15,8 +15,8 @@
 // scripts/howto-test.mjs checks every view, section, text and guide link.
 
 export const VIEW_LABELS = {
-  // v1.10.88 - the menu's names: "Invoices & dashboard", and Suppliers.
-  dashboard: 'Invoices & dashboard', new: 'New Invoice', clients: 'Clients', inventory: 'Products',
+  // v1.10.88 - the menu's names: "Dashboard", and Suppliers.
+  dashboard: 'Dashboard', new: 'New Invoice', clients: 'Clients', inventory: 'Products',
   expenses: 'Expenses', purchases: 'Purchases', suppliers: 'Suppliers', recurring: 'Recurring', receipts: 'Receipts',
   cashbook: 'Cash & bank', reports: 'Reports', filing: 'GST Returns', incometax: 'Income Tax',
   settings: 'Settings', support: 'Support & About',

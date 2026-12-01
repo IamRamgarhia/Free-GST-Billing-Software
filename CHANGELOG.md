@@ -211,8 +211,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Cash & bank → Accounts, and has a Skip.
 
 ### Changed
-- **Menu names.** Dashboard is now **Invoices & dashboard** in the menu (the
-  page is still called Dashboard). **Expenses** moved from Stock & buying to
+- **Menu.** **Expenses** moved from Stock & buying to
   **Money & reports**, just above Cash & bank. A menu you arranged yourself
   keeps your order: if you had not changed Stock & buying, Expenses moves
   for you; if you had, it stays where you put it.

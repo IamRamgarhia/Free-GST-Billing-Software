@@ -10,7 +10,7 @@ export default [
   body: `
 <section id="header">
 <h2>At the top</h2>
-<p>The Dashboard is the first screen you see. In the menu it is called <b>Invoices &amp; dashboard</b>. It lists every invoice of the business selected in the sidebar, with the totals above and the actions on each row. If you run more than one business, <a href="shortcuts.html#switch-business">switch business</a> in the sidebar and the Dashboard shows only that business's invoices straight away. An old invoice that cannot be matched to any business is shown under every business, so nothing is ever hidden.</p>
+<p>The Dashboard is the first screen you see. It lists every invoice of the business selected in the sidebar, with the totals above and the actions on each row. If you run more than one business, <a href="shortcuts.html#switch-business">switch business</a> in the sidebar and the Dashboard shows only that business's invoices straight away. An old invoice that cannot be matched to any business is shown under every business, so nothing is ever hidden.</p>
 <p>The count beside the title (for example <b>42 invoices</b>) is every document of that business: tax invoices, quotations, proformas, challans, credit notes and cancelled invoices too. The screen's buttons: ${ui('?')} sits beside the title, ${ui('Lock')} and ${ui('New Invoice')} at the top right, and the others at the top of the <a href="shortcuts.html#gear-menu">gear menu</a>, with their names:</p>
 <table>
   <tr><th>Button</th><th>What it does</th></tr>
