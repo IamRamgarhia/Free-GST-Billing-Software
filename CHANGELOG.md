@@ -227,6 +227,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   balances. It ticks itself once cash and every bank account have one, opens
   Cash & bank → Accounts, and has a Skip.
 
+- **Settle oldest first.** One payment for several invoices: on a payment
+  receipt, type the client, leave Against Invoice empty and tick **Settle
+  oldest first**. The money pays their opening balance first, then their
+  unpaid invoices from the oldest; each invoice gets its share as a payment
+  with the same receipt number, and anything more stays as their credit.
+  Editing or deleting the receipt changes all its invoices together.
+- **The payment receipt opens where you are.** **Record payment** on a
+  client's card, **Record payment** in quick search (Ctrl + K) and the new
+  **Receive payment** button on the Dashboard open the receipt window over
+  the screen you are on, instead of switching to Receipts.
+- **Quick search (Ctrl + K) quick adds:** **New client** opens the client
+  form over the current screen; **New expense** opens Expenses with the form
+  open; **Cash in / out** opens the Cash book at its new entry form.
+- **Remind All by client.** A client with several overdue invoices gets one
+  WhatsApp message listing them all, a client at a time with **Next**.
+  Tick invoices on the Dashboard and **Send reminders** does the same for
+  just those.
+- **Payments remember how you were paid.** Record Payment, Receipts and
+  Record payment to supplier start on the mode of your last payment (UPI,
+  Cash...). Record Payment also starts filled with the balance due, with a
+  **Full** button, and Mark paid for ticked invoices asks how they were paid
+  in the same question.
+
 ### Changed
 - **The bell's GST filing dates** no longer list Form 26Q and the advance
   tax dates; they are reminders of their own now, shown only when that
@@ -309,6 +332,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still prints as before, and you can move it to Branding or remove it.
 
 ### Fixed
+- **Deleting a receipt left its invoice Paid.** It now asks "Also remove
+  this payment from INV-...?" (yes to start), so the invoice goes back to
+  Unpaid or Partly paid, and the message has an **Undo** button that brings
+  the receipt and its payment back.
 - **The Purchase Bill window was too narrow (#242).** Name and HSN were cut
   off and the Discount box was almost nothing. The window is now wider on a
   computer, and on a small screen each item line goes onto two rows, with

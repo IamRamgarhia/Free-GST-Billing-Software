@@ -105,7 +105,10 @@ export function linkedMoneyLines({ bills = [], receipts = [], expenses = [], pur
     if (r) paired.set(r, bill);
     return !!r;
   };
-  const payments = bills.flatMap((bill) => (bill?.payments || bill?.data?.payments || []).map((p) => [bill, p]));
+  // v1.10.88 - the parts of a split receipt on its invoices are that receipt's line.
+  const receiptIds = new Set(receipts.map((r) => r.id));
+  const payments = bills.flatMap((bill) => (bill?.payments || bill?.data?.payments || []).map((p) => [bill, p]))
+    .filter(([, p]) => !(p.receiptId && receiptIds.has(p.receiptId)));
   const unpaired = payments.filter((x) => !pair(strongMatch)(x)).filter((x) => !pair(weakMatch)(x));
   const shownOn = (bill) => bill?.data?.invoiceOptions?.selectedAccountId || '';
   // A paired payment is shown once, as its receipt. An unpaired payment is
@@ -134,7 +137,7 @@ export function linkedMoneyLines({ bills = [], receipts = [], expenses = [], pur
     lines.push({
       key: `receipt:${r.id}`,
       source: 'receipt', view: 'receipts',
-      label: [`Receipt ${r.receiptNo || ''}`.trim(), r.againstInvoice].filter(Boolean).join(' · '),
+      label: [`Receipt ${r.receiptNo || ''}`.trim(), r.againstInvoice || (r.allocations || []).map((a) => a.invoiceNo).join(', ')].filter(Boolean).join(' · '),
       type: 'in', kind: 'sale', date: r.date || '', amount: r2(r.amount),
       name: r.clientName || '', note: r.note || '', category: '', at: r.recordedAt || '',
       mode: r.paymentMode || '', accountId: r.accountId || '', billAccount: shownOn(paired.get(r)), foreign: false,

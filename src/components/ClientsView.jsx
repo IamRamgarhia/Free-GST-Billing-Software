@@ -35,6 +35,8 @@ function getAccentRGB() {
   return [30, 64, 175];
 }
 import ClientModal from './ClientModal';
+import { RECEIPTS_CHANGED_EVENT } from '../utils/receiptAlloc';
+import { CLIENTS_CHANGED_EVENT } from './QuickAdd';
 import CsvListImport from './CsvListImport';
 import { clientsCsvToList, CLIENTS_SAMPLE } from '../utils/listCsv';
 // v1.10.86 - the client cards' "Sort by", remembered in this browser.
@@ -99,6 +101,11 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
 
   useEffect(() => {
     loadData();
+    // v1.10.88 - a receipt or client saved in a window over this screen (Record payment, Ctrl+K).
+    const events = [RECEIPTS_CHANGED_EVENT, CLIENTS_CHANGED_EVENT];
+    events.forEach((e) => window.addEventListener(e, loadData));
+    return () => events.forEach((e) => window.removeEventListener(e, loadData));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Client Statement PDF — feature A from v1.6.7 audit ("#1 daily ask when
