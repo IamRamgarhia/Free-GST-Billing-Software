@@ -293,7 +293,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **New invoice from the saved message.** After Save or Ctrl + S, the
   **Invoice saved** message has a **New invoice** button.
 
+- **MRP on every purchase bill line (#255).** Each line has an optional
+  **MRP** box (not only with Batch and expiry; with a batch no. it is that
+  batch's MRP). Picking a product fills in its MRP. When the MRP you type
+  differs from the product's, saving changes the product's MRP in Products,
+  and the message says for which products.
+- **Purchase CSV: MRP and discounts (#255).** The purchase import reads
+  optional **MRP**, **Discount Percent** and **Discount Amount** columns
+  (also Disc %, Discount %, Discount, Disc Amt...). The discount comes off the
+  line before GST, as on the purchase bill; the product's purchase price is
+  the price after it. The template and Export all as CSV have the new columns.
+
 ### Changed
+- **The purchase bill is a full page (#255).** Adding or editing a purchase
+  bill (or a purchase order) opens on its own page, like New Invoice, instead
+  of a small window: Supplier and bill, Items, and TDS and round-off, with
+  room to read every box. Back sits next to the title; Cancel and Save are in
+  a bar along the bottom of the screen. Ctrl + S saves, and Back, Cancel, Esc
+  or another menu item asks first when you changed something. Every way in
+  still opens it: Add Purchase Bill, the pencil, Ctrl + Alt + N, Quick
+  search, GSTR-2B's Add as purchase bill, Import from image, and a purchase
+  order's Convert to purchase bill.
+- **Clear amounts on a purchase bill (#255).** Each item line shows its
+  **Amount** (quantity x rate less its discount, before GST). The bar at the
+  bottom shows Taxable, CGST and SGST (or IGST), Cess, Round-off and a large
+  **Total payable**, with **Balance due** when the bill is part paid. The
+  GST rate column is now called **GST %**.
 - **Ctrl + Shift + D** copies the invoice line the cursor is in, just below
   it (it always copied the last line).
 - **The bell's GST filing dates** no longer list Form 26Q and the advance

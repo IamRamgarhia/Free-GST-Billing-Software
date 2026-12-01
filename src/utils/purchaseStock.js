@@ -33,15 +33,23 @@ const stocked = (it) => it?.name && !isTwoBPlaceholder(it.name); // #175 - a 2B 
 // bill). Returns the lines with productId on each matched or new product, and
 // the products to write (stock moved by what changed, new ones created).
 // `newId` makes the id for a new product (the server keeps an id it is given).
+// v1.10.88 (#255) - a line's MRP becomes its product's MRP when it differs.
+// An edit only does so for an MRP changed on the bill, so saving an old bill
+// again never puts back an MRP changed since in Products. `mrpUpdated` names
+// the products whose MRP changed (for the message after saving).
 export function purchaseStockPlan(products, lines, priorLines = [], newId) {
   const byId = new Map((products || []).map((p) => [p.id, p]));
   const delta = new Map();
   const add = (id, q) => delta.set(id, (delta.get(id) || 0) + q);
+  const priorMrp = new Set();
   // What the bill had added before the edit, per product.
   for (const it of (priorLines || []).filter(stocked)) {
     const prod = findLineProduct(products, it);
     if (prod) add(prod.id, -baseQty(it));
+    if (prod && Number(it.mrp) > 0) priorMrp.add(`${prod.id}|${Number(it.mrp)}`);
   }
+  const mrpOf = (it) => (Number(it?.mrp) > 0 ? Number(it.mrp) : 0);
+  const mrpUpdated = new Map(); // product id -> name
   const updates = new Map();
   const created = new Map(); // key -> new product
   const items = (lines || []).map((it) => {
@@ -50,12 +58,16 @@ export function purchaseStockPlan(products, lines, priorLines = [], newId) {
     const prod = findLineProduct(products, it);
     if (prod) {
       add(prod.id, qty);
+      const mrp = mrpOf(it);
+      const newMrp = mrp && mrp !== Number(prod.mrp) && !priorMrp.has(`${prod.id}|${mrp}`);
+      if (newMrp) mrpUpdated.set(prod.id, prod.name);
       updates.set(prod.id, {
         ...(updates.get(prod.id) || prod),
         purchasePrice: purchaseUnitCost(it) / lineFactor(it), // v1.10.85 (#171) after its discount; #148 per base unit
         hsn: prod.hsn || it.hsn,
         taxPercent: prod.taxPercent || it.taxPercent,
         cessPercent: prod.cessPercent || it.cessPercent || 0,
+        ...(newMrp ? { mrp } : {}),
       });
       return { ...it, productId: prod.id };
     }
@@ -69,6 +81,7 @@ export function purchaseStockPlan(products, lines, priorLines = [], newId) {
         purchasePrice: purchaseUnitCost(it), sellingPrice: it.rate, rate: it.rate,
         taxPercent: it.taxPercent || 0, cessPercent: it.cessPercent || 0, unit: it.unit || 'Nos',
         stock: roundQty(qty), description: '',
+        ...(mrpOf(it) ? { mrp: mrpOf(it) } : {}), // #255
         // v1.10.88 (#229) - a new item bought with a batch no. tracks batches.
         ...(String(it.batch ?? '').trim() ? { trackBatches: true } : {}),
       };
@@ -80,7 +93,7 @@ export function purchaseStockPlan(products, lines, priorLines = [], newId) {
   // Not clamped at 0: sales may take stock below zero, and clamping made a
   // purchase edit and its undo leave different stock.
   const writes = [...updates.values()].map((p) => ({ ...p, stock: roundQty((Number(byId.get(p.id).stock) || 0) + (delta.get(p.id) || 0)) }));
-  return { items, writes: [...writes, ...created.values()] };
+  return { items, writes: [...writes, ...created.values()], mrpUpdated: [...mrpUpdated.values()] };
 }
 
 // What deleting a bill takes back out of stock: { productId: -qty }.

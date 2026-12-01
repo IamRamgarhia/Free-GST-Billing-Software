@@ -132,7 +132,7 @@ export async function runV86bChecks({ page, check, sleep }) {
     await reopenView('Purchases');
     await page.getByRole('button', { name: /Add Purchase Bill/ }).first().click();
     await sleep(1000);
-    const form = page.locator('.modal-content').filter({ hasText: 'Add Purchase Bill' });
+    const form = page.locator('.purchase-page'); // v1.10.88 (#255) - the bill is a page, not a window
     await form.locator('.form-group').filter({ hasText: 'Supplier Name *' }).locator('input').fill('Smoke PP Supplier');
     await form.locator('.form-group').filter({ hasText: 'Supplier bill no. *' }).locator('input').fill('SMK-PP-199');
     const name = form.locator('input[data-list="fgsb-item-history"]').first();
@@ -155,7 +155,7 @@ export async function runV86bChecks({ page, check, sleep }) {
     await reopenView('Purchases');
     await page.getByRole('button', { name: 'Edit SMK-PP-199' }).first().click();
     await sleep(1000);
-    const edit = page.locator('.modal-content').filter({ hasText: 'Edit Purchase Bill' });
+    const edit = page.locator('.purchase-page');
     await edit.locator('input[data-list="fgsb-item-history"]').first().fill('Smoke  PP Marker Blue');
     await sleep(400);
     await edit.getByRole('button', { name: /^Update$/ }).click();

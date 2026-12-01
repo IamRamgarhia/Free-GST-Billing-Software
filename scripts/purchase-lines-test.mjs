@@ -244,6 +244,17 @@ console.log('\n[#199] One product per item from Purchases');
   eq(purchaseStockReversal(afterAdd, saved), { p_pen: -5, prod_new1: -5 }, 'Deleting the bill takes each product back out by productId');
   eq(purchaseStockReversal(products, oldBill), { p_pen: -4 }, '...and an old bill by name');
 
+  // v1.10.88 (#255) - a line's MRP becomes its product's MRP when different.
+  const withMrp = [{ ...pen, mrp: 10 }, paper];
+  const m1 = purchaseStockPlan(withMrp, [{ name: 'Blue Pen', quantity: 1, rate: 5, mrp: 12 }, { name: 'Marker', quantity: 1, rate: 20, mrp: 35 }], [], newId);
+  eq([m1.writes.find((p) => p.id === 'p_pen').mrp, m1.writes.find((p) => p.name === 'Marker').mrp, m1.mrpUpdated], [12, 35, ['Blue Pen']], 'MRP 12 on a line: the product\'s MRP 10 becomes 12; a new product gets its MRP; only the changed one is named');
+  const m2 = purchaseStockPlan(withMrp, [{ name: 'Blue Pen', quantity: 1, rate: 5, mrp: 10 }, { name: 'A4 Paper', quantity: 1, rate: 200 }], [], newId);
+  eq([m2.writes.find((p) => p.id === 'p_pen').mrp, 'mrp' in m2.writes.find((p) => p.id === 'p_paper'), m2.mrpUpdated], [10, false, []], 'The same MRP, or none on the line: nothing changes, nothing named');
+  const m3 = purchaseStockPlan(withMrp, [{ name: 'Blue Pen', productId: 'p_pen', quantity: 1, rate: 5, mrp: 9 }], [{ name: 'Blue Pen', productId: 'p_pen', quantity: 1, rate: 5, mrp: 9 }], newId);
+  eq([m3.writes.find((p) => p.id === 'p_pen').mrp, m3.mrpUpdated], [10, []], 'Editing an old bill with its MRP unchanged keeps the MRP set since in Products');
+  const m4 = purchaseStockPlan(withMrp, [{ name: 'Blue Pen', productId: 'p_pen', quantity: 1, rate: 5, mrp: 11 }], [{ name: 'Blue Pen', productId: 'p_pen', quantity: 1, rate: 5, mrp: 9 }], newId);
+  eq([m4.writes.find((p) => p.id === 'p_pen').mrp, m4.mrpUpdated], [11, ['Blue Pen']], '...and an MRP changed on that bill is put on the product');
+
   eq(lineProductHint(products, { name: 'Notebook' }), { kind: 'new' }, 'Form hint: a name with no product is a new product');
   eq(lineProductHint(products, { name: 'blue pen' }), null, '...no hint for a product name');
   eq(lineProductHint(products, { name: 'Blue Pen 0.7', productId: 'p_pen' })?.product?.id, 'p_pen', '...a renamed line says which product it still is');

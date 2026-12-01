@@ -1714,27 +1714,63 @@ th[aria-sort="descending"] .th-sort::after { content: "\25BC"; opacity: 1; font-
    desktop (90% of the screen, up to 1100px), and each box keeps a readable
    width (flex-basis: Name, an 8-digit HSN, Discount with its ₹/% list): a
    narrower window wraps the line onto two rows instead of shrinking boxes. */
-.modal-content.purchase-form { max-width: 1100px; }
+/* v1.10.88 (#255) - now a page of its own (.purchase-page), not a window:
+   the same boxes, the line (.pi-line) with its serial / batch boxes under it
+   (.pi-extra), an Amount and an MRP box on each line. */
 .purchase-items { container-type: inline-size; }
-.purchase-item-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; margin-bottom: 0.5rem; }
-.purchase-item-row > .form-group { margin: 0; min-width: 0; }
-.purchase-item-row > .pi-name { flex: 3 1 200px; }
-.purchase-item-row > .pi-hsn { flex: 1 1 100px; }
-.purchase-item-row > .pi-qty { flex: 0.7 1 70px; }
-.purchase-item-row > .pi-unit { flex: 0.9 1 90px; }
-.purchase-item-row > .pi-rate { flex: 1 1 90px; }
-.purchase-item-row > .pi-discount { flex: 1.3 1 130px; }
-.purchase-item-row > .pi-tax { flex: 1 1 104px; }
-.purchase-item-row > .pi-cess { flex: 0.6 1 64px; }
-.purchase-item-row > .pi-full { flex: 1 1 100%; }
-.purchase-item-row > .pi-remove { flex: 0 0 auto; }
-/* One row per line: labels only over the first line, as before. */
+.purchase-item-row { margin-bottom: 0.5rem; }
+.pi-line { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; }
+.pi-line > .form-group { margin: 0; min-width: 0; }
+.pi-line > .pi-name { flex: 3 1 180px; }
+.pi-line > .pi-hsn { flex: 1 1 96px; }
+.pi-line > .pi-qty { flex: 0.7 1 64px; }
+.pi-line > .pi-unit { flex: 0.9 1 86px; }
+.pi-line > .pi-rate { flex: 1 1 84px; }
+.pi-line > .pi-mrp { flex: 1 1 80px; }
+.pi-line > .pi-discount { flex: 1.3 1 128px; }
+.pi-line > .pi-tax { flex: 1 1 96px; }
+.pi-line > .pi-cess { flex: 0.6 1 56px; }
+.pi-line > .pi-amount { flex: 1 1 96px; }
+.pi-line > .pi-remove { flex: 0 0 32px; }
+.purchase-item-row > .pi-extra { margin: 0.4rem 0 0; }
+.pi-amount-val {
+  min-height: 36px; display: flex; align-items: center; justify-content: flex-end;
+  padding: 0 0.6rem; border-radius: 8px; background: var(--bg-secondary);
+  font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* One row per line: labels only over the first line; the boxes share the
+   width rather than drop onto a second row. */
 @container (min-width: 960px) {
-  .purchase-item-row.pi-later > .form-group > .form-label { display: none; }
+  .pi-line { flex-wrap: nowrap; }
+  .purchase-item-row.pi-later > .pi-line > .form-group > .form-label { display: none; }
 }
 /* Wrapped onto two rows: every line keeps its labels, with a rule between lines. */
 @container (max-width: 959.98px) {
   .purchase-item-row { padding-bottom: 0.6rem; border-bottom: 1px dashed var(--border); }
+}
+.purchase-page { padding-bottom: 0.5rem; }
+.purchase-page > .notice, .purchase-page > p { margin-bottom: 1rem; }
+.purchase-section { padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
+.purchase-section-title { font-size: 1rem; font-weight: 600; margin: 0 0 1rem; }
+/* The totals and Save, docked along the bottom of the scrolling page (the
+   -2rem takes back .main-content's padding, as .settings-bar does at the top). */
+.purchase-page-foot {
+  position: sticky; bottom: -2rem; z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem;
+  padding: 0.85rem 1.25rem;
+  background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.08);
+}
+.purchase-foot-sums { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; font-size: 0.85rem; color: var(--text-secondary); }
+.purchase-foot-sums strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.purchase-foot-end { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-left: auto; }
+.purchase-foot-total { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; margin-right: 0.5rem; }
+.purchase-foot-total > span { font-size: 0.78rem; color: var(--text-secondary); }
+.purchase-foot-total > strong { font-size: 1.5rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+.purchase-foot-total > small { font-size: 0.78rem; font-weight: 600; color: var(--danger); }
+@media (max-width: 768px) {
+  .app-layout .purchase-page-foot { bottom: -1.5rem; }
+  .purchase-section { padding: 1rem; }
 }
 
 /* Payment History */
