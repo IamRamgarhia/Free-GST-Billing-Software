@@ -190,8 +190,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   need to Make kits first. Price and GST stay the kit's. Cancel, edit, delete
   and credit notes put the items back. Products and the invoice's product list
   show how many kits the items' stock allows.
+- **Check my books (Reports).** A new tab lists what to fix in your books,
+  each with a count and a button to the place that fixes it: invoices with an
+  item that has no HSN code, clients with no state, products with stock below
+  zero, cash or bank accounts with no opening balance, the balance sheet's
+  "Not explained by the records" amount, and purchase bills with GST but no
+  supplier's bill no. or GSTIN. Also in quick search: Ctrl + K, type "check".
+- **Backup reminder in the bell.** When no backup copy has been made off the
+  computer for 7 days (a backup ZIP or an Export), the bell says "Your last
+  backup was N days ago". **Back up now** makes the ZIP; copy it to a USB stick
+  or Google Drive. **Not now** hides it for 7 days. The daily backups on the
+  computer itself carry on as before.
+- **Suppliers in the menu**, in Stock & buying after Purchases: it opens
+  Purchases on its Suppliers tab. It shows when Purchases is on.
+- **Ctrl + Shift + N** opens a new purchase bill from any screen (not while
+  typing in a box). Quick search (Ctrl + K) also has **New purchase bill**,
+  **Record payment (new receipt)** and **Check my books**.
+- **Getting started has a fifth step:** set your cash and bank opening
+  balances. It ticks itself once cash and every bank account have one, opens
+  Cash & bank → Accounts, and has a Skip.
 
 ### Changed
+- **Menu names.** Dashboard is now **Invoices & dashboard** in the menu (the
+  page is still called Dashboard). **Expenses** moved from Stock & buying to
+  **Money & reports**, just above Cash & bank. A menu you arranged yourself
+  keeps your order: if you had not changed Stock & buying, Expenses moves
+  for you; if you had, it stays where you put it.
 - **The support card now shows weekly and after big moments.** The Dashboard's
   support card comes up once a week instead of every day; **Not now** hides it
   for the day and **Hide for 30 days** for a month. Right after your first
