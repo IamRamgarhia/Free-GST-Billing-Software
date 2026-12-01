@@ -201,6 +201,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   backup was N days ago". **Back up now** makes the ZIP; copy it to a USB stick
   or Google Drive. **Not now** hides it for 7 days. The daily backups on the
   computer itself carry on as before.
+- **More reminders in the bell**, each with a button to the screen that
+  handles it: a recurring invoice coming in the next 3 days ("Rent invoice
+  for Ravi Traders will be made on 5 Dec"), recurring invoices ended or
+  ending this month, quotations not turned into an invoice after 7 days,
+  challans and sales orders not invoiced after 7 days, clients over their
+  credit limit, bank statement lines still to match a week after the import,
+  return claims waiting over 30 days (with returns and RTO on), "Deposit ₹X
+  TDS by 7 Dec" when you deducted TDS on purchase bills (or collected TCS)
+  last month, the quarterly TDS summary for your CA a week before it is due,
+  advance tax a week before 15 Jun / Sep / Dec / Mar (with the Income tax
+  screen on), and, in the first two weeks of April, the new financial year:
+  check your invoice prefixes, close last year's books and make a backup.
+  Red dots on Recurring, Clients, Cash & bank and Dashboard follow them.
+- **Settings → Features → Reminders**: a tick box for every kind of
+  reminder in the bell, old and new (the backup reminder too). Untick one to
+  stop it in the bell and its red dot. The TDS and advance tax ones start
+  ticked only when you use TDS / TCS or the Income tax screen.
 - **Suppliers in the menu**, in Stock & buying after Purchases: it opens
   Purchases on its Suppliers tab. It shows when Purchases is on.
 - **Ctrl + Alt + N** opens a new purchase bill from any screen (not while
@@ -211,6 +228,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Cash & bank → Accounts, and has a Skip.
 
 ### Changed
+- **The bell's GST filing dates** no longer list Form 26Q and the advance
+  tax dates; they are reminders of their own now, shown only when that
+  quarter had TDS, or with the Income tax screen on.
 - **New Invoice on the Dashboard** now sits at the right end of the
   Invoices / Cancelled / Trash row, above the list, instead of in the top bar.
 - **Menu.** **Expenses** moved from Stock & buying to
