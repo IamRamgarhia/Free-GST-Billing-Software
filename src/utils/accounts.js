@@ -4,7 +4,8 @@
  * flow of a period.
  *
  * Every money line of the app lands in one account:
- *   - money recorded on invoices, receipts, purchase bills and expenses
+ *   - money recorded on invoices, receipts, purchase bills, expenses and
+ *     (#238) payments against a supplier's opening balance
  *     (linkedMoneyLines): Cash when paid in cash; else the account chosen on
  *     it, else the account printed on its invoice, else (UPI) the only
  *     account with a UPI ID, else the default bank account. Old records are
@@ -108,9 +109,9 @@ export function applyOpenings(lines) {
 
 // Every money line of the business, each with its account. Pass this
 // business's records; `accounts` from moneyAccounts.
-export function bookLines({ bills = [], receipts = [], expenses = [], purchases = [], cashEntries = [], transfers = [] } = {}, accounts) {
+export function bookLines({ bills = [], receipts = [], expenses = [], purchases = [], suppliers = [], cashEntries = [], transfers = [] } = {}, accounts) {
   // A foreign-currency invoice's cash stays out, as in the cash book.
-  const linked = linkedMoneyLines({ bills, receipts, expenses, purchases }).filter((l) => !(l.foreign && isCash(l.mode)));
+  const linked = linkedMoneyLines({ bills, receipts, expenses, purchases, suppliers }).filter((l) => !(l.foreign && isCash(l.mode)));
   // A purchase bill marked Paid before payments were recorded (no payment):
   // its amount, on its date, in the default bank account.
   const markedPaid = purchases.filter((p) => !hasPurchasePayments(p) && p.paymentStatus === 'Paid' && p.status !== 'cancelled' && purchaseOwed(p) > 0)

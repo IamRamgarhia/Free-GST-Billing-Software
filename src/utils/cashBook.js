@@ -97,7 +97,7 @@ const weakMatch = (p, r, bill) => linkedTo(r, bill)
 // its amount at the invoice's exchange rate (`foreign` is set on it).
 // Pass this business's records.
 const noMoney = (mode) => /^credit-/.test(String(mode || ''));
-export function linkedMoneyLines({ bills = [], receipts = [], expenses = [], purchases = [] } = {}) {
+export function linkedMoneyLines({ bills = [], receipts = [], expenses = [], purchases = [], suppliers = [] } = {}) {
   const paired = new Map(); // receipt -> the invoice whose payment it records
   // Pairs a payment with a receipt not yet taken; false when there is none.
   const pair = (match) => ([bill, p]) => {
@@ -161,6 +161,19 @@ export function linkedMoneyLines({ bills = [], receipts = [], expenses = [], pur
         source: 'purchase', view: 'purchases', label: `Purchase bill ${p.invoiceNumber || p.id} payment`,
         type: 'out', kind: 'supplier', date: x.date || p.date || '', amount: r2(x.amount),
         name: p.supplierName || '', note: [x.reference, x.note].filter(Boolean).join(' · '),
+        category: '', at: x.recordedAt || '', mode: x.mode || '', accountId: x.accountId || '', billAccount: '', foreign: false,
+      });
+    }
+  }
+  // v1.10.88 (#238) - paid against a saved supplier's opening balance.
+  for (const s of suppliers) {
+    for (const x of (Array.isArray(s?.openingPayments) ? s.openingPayments : [])) {
+      if (!(Number(x?.amount) > 0)) continue;
+      lines.push({
+        key: `supplier-opening:${s.id}:${x.id || `${x.date}:${x.amount}`}`,
+        source: 'purchase', view: 'purchases', label: 'Opening balance payment',
+        type: 'out', kind: 'supplier', date: x.date || '', amount: r2(x.amount),
+        name: s.name || '', note: [x.reference, x.note].filter(Boolean).join(' · '),
         category: '', at: x.recordedAt || '', mode: x.mode || '', accountId: x.accountId || '', billAccount: '', foreign: false,
       });
     }

@@ -102,3 +102,21 @@ test('money that is not the business\'s own: TDS and TCS, advances, overpaid inv
   assert.equal(amounts(bs.liabilities)['Client advances and credit notes not refunded'], 400 + 10, 'the advance receipt and the 10 paid over what was owed');
   assert.equal(bs.difference, 0);
 });
+
+test('a supplier opening balance (#238) and what was paid against it', () => {
+  const recs = {
+    products: [], purchases: [], expenses: [], receipts: [], cashEntries: [], transfers: [], bills: [],
+    suppliers: [
+      { id: 's1', name: 'Gupta Steel', openingBalance: 1000, openingBalanceDate: '2026-04-01', openingBalanceType: 'payable',
+        openingPayments: [{ id: 'op1', amount: 400, date: '2026-11-05', mode: 'bank-transfer' }] },
+      { id: 's2', name: 'Arora', openingBalance: 250, openingBalanceDate: '2026-04-01', openingBalanceType: 'receivable' },
+    ],
+  };
+  const bs = sheet('2026-11-30', recs);
+  assert.equal(amounts(bs.assets)['HDFC Current'], -400, 'the payment left the bank');
+  assert.equal(amounts(bs.liabilities)['What you owe suppliers'], 600);
+  assert.equal(amounts(bs.assets)['What suppliers owe you (returns, opening balances)'], 250);
+  assert.equal(amounts(bs.fromRecords)['Less: what you owed suppliers when you started (their opening balances)'], -750);
+  assert.equal(bs.difference, 0);
+  assert.equal(amounts(sheet('2026-11-01', recs).liabilities)['What you owe suppliers'], 1000, 'before the payment');
+});

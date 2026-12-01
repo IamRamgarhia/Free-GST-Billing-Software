@@ -91,15 +91,17 @@ async function buildPdf({ supplier, st, profile, period }) {
   return doc;
 }
 
-export default function SupplierStatement({ purchases, debitNotes, profile, initialSupplier = '', onClose }) {
-  const suppliers = useMemo(() => supplierList(purchases), [purchases]);
+// `saved`: this business's saved suppliers, for their opening balances (#238).
+export default function SupplierStatement({ purchases, debitNotes, saved = [], profile, initialSupplier = '', onClose }) {
+  const suppliers = useMemo(() => supplierList(purchases, saved), [purchases, saved]);
   const fy = getFYOptions(1)[0];
   const [name, setName] = useState(() => suppliers.find((s) => s.name.toLowerCase() === String(initialSupplier).trim().toLowerCase())?.name || suppliers[0]?.name || '');
   const [from, setFrom] = useState(fy.from);
   const [to, setTo] = useState(fy.to);
   const [preview, setPreview] = useState(null);
   const supplier = suppliers.find((s) => s.name === name) || { name };
-  const st = useMemo(() => supplierStatement(purchases, debitNotes, name, { from, to }), [purchases, debitNotes, name, from, to]);
+  const savedOne = useMemo(() => saved.find((s) => String(s.name || '').trim().toLowerCase() === name.trim().toLowerCase()) || null, [saved, name]);
+  const st = useMemo(() => supplierStatement(purchases, debitNotes, name, { from, to, saved: savedOne }), [purchases, debitNotes, name, from, to, savedOne]);
   const period = from || to ? `${from ? showDate(from) : 'start'} to ${to ? showDate(to) : 'today'}` : 'All dates';
 
   const openPdf = async () => {

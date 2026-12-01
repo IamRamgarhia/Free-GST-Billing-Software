@@ -36,7 +36,7 @@ export default function BalanceSheetReport({ businessName }) {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(asOn) ? asOn : localToday();
   const bs = balanceSheet({
     ...stock, bills: book.all.bills, purchases: book.all.purchases,
-    expenses: book.records.expenses, receipts: book.records.receipts,
+    expenses: book.records.expenses, receipts: book.records.receipts, suppliers: book.records.suppliers,
     lines, accounts: book.accounts, profile: book.profile, asOn: date,
   });
   const laterOpening = book.records.transfers.some((t) => t.kind === 'opening' && t.date > date);
@@ -74,7 +74,7 @@ export default function BalanceSheetReport({ businessName }) {
           <h4>Worked out from your books</h4>
           <p>This is not an audited statement. Cash and bank are the balances on Cash &amp; bank. What clients owe and what you owe suppliers count the payments made up to this date. Stock is at purchase price, as the Stock report shows it.</p>
           <p>Profit so far is your sales before GST, less the cost of goods sold and your expenses, from your first bill to this date. Expenses in GST Paid, Personal / Drawings and Asset Purchase are not costs here: they lower GST to pay, count as money the owner took out, or as something the business owns.</p>
-          <p>Not explained by the records is usually money from before you used the app (opening balances of clients or suppliers), purchases of things that are not products, or entries never made. Opening balances on Cash &amp; bank, Accounts close most of it.</p>
+          <p>Not explained by the records is usually money from before you used the app (what clients owed you then), purchases of things that are not products, or entries never made. Opening balances on Cash &amp; bank, Accounts close most of it.</p>
           {laterOpening && <div className="notice notice-warn pl-note"><span>An opening balance on Cash &amp; bank is dated after {asOnLabel}. Choose a date on or after it for correct balances.</span></div>}
           {bs.cogsMissing.length > 0 && <div className="notice notice-warn pl-note"><span>{bs.cogsMissing.length} item{bs.cogsMissing.length !== 1 ? 's' : ''} sold with no purchase price count at ₹0 cost: {bs.cogsMissing.slice(0, 3).join(', ')}{bs.cogsMissing.length > 3 ? ` and ${bs.cogsMissing.length - 3} more` : ''}.</span></div>}
           {bs.noRate > 0 && <div className="notice notice-warn pl-note"><span>{bs.noRate} foreign-currency invoice{bs.noRate !== 1 ? 's have' : ' has'} no exchange rate and {bs.noRate !== 1 ? 'are' : 'is'} left out.</span></div>}

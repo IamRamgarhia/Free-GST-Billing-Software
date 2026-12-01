@@ -3,15 +3,22 @@
 // Supplier box. Kept per business, as purchase bills are. A bill keeps its own
 // copy of the supplier's details, so editing or deleting one here changes no
 // saved bill.
+// v1.10.88 (#238) - an opening balance (what you owed them, or they owed you,
+// when you started), paid off with "Pay opening balance" on the row: a
+// payment on no bill, kept on the supplier (utils/purchasePayments.js).
 import { useState } from 'react';
-import { Users, Plus, Edit3, Trash2, Save } from 'lucide-react';
+import { Users, Plus, Edit3, Trash2, Save, IndianRupee, X } from 'lucide-react';
 import HelpButton from './HelpButton';
 import { toast } from './Toast';
 import { confirmAction } from './ConfirmModal';
 import { saveSupplier, deleteSupplier } from '../store';
-import { INDIAN_STATES, decodeGstin } from '../utils';
+import { INDIAN_STATES, decodeGstin, formatCurrency, localToday } from '../utils';
+import { PURCHASE_PAYMENT_MODES, purchasePaymentModeName, newPurchasePaymentId, supplierOpeningOf, supplierOpeningDue, supplierOpeningFields, validateSupplierOpening } from '../utils/purchasePayments';
 
-const EMPTY = { name: '', gstin: '', address: '', phone: '', email: '', state: '' };
+const fyStart = () => supplierOpeningFields({ openingBalance: 1 }, localToday()).openingBalanceDate;
+const EMPTY = { name: '', gstin: '', address: '', phone: '', email: '', state: '', openingBalance: '', openingBalanceType: 'payable' };
+const blankForm = (s = {}) => ({ ...EMPTY, ...s, openingBalanceDate: s.openingBalanceDate || fyStart(), openingBalanceType: s.openingBalanceType || 'payable' });
+const showDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN') : '');
 
 // The state a GSTIN is registered in, or '' (short, mistyped or unknown code).
 const gstinState = (gstin) => {
@@ -21,6 +28,7 @@ const gstinState = (gstin) => {
 
 export default function SuppliersTab({ suppliers, ownerProfile, onChanged }) {
   const [form, setForm] = useState(null); // null: closed; else the supplier being added / edited
+  const [pay, setPay] = useState(null); // null: closed; else { supplier, amount, date, mode, reference }
   const set = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
   const setGstin = (value) => setForm(prev => {
     const gstin = value.toUpperCase();
@@ -39,17 +47,21 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged }) {
       toast(`${name} is already saved`, 'warning');
       return;
     }
+    const record = {
+      ...form,
+      name, gstin, email,
+      address: form.address.trim(),
+      phone: form.phone.trim(),
+      state: gstinState(gstin) || form.state,
+      ...supplierOpeningFields(form, localToday()),
+      // A new supplier belongs to this business; an edited one keeps its own.
+      ownerGstin: form.id ? (form.ownerGstin || '') : (ownerProfile?.gstin || ''),
+      ownerName: form.id ? (form.ownerName || '') : (ownerProfile?.businessName || ''),
+    };
+    const problem = validateSupplierOpening(record);
+    if (problem) { toast(problem, 'warning'); return; }
     try {
-      await saveSupplier({
-        ...form,
-        name, gstin, email,
-        address: form.address.trim(),
-        phone: form.phone.trim(),
-        state: gstinState(gstin) || form.state,
-        // A new supplier belongs to this business; an edited one keeps its own.
-        ownerGstin: form.id ? (form.ownerGstin || '') : (ownerProfile?.gstin || ''),
-        ownerName: form.id ? (form.ownerName || '') : (ownerProfile?.businessName || ''),
-      });
+      await saveSupplier(record);
       toast(form.id ? `${name} updated` : `${name} saved`, 'success');
       setForm(null);
       onChanged();
@@ -75,12 +87,46 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged }) {
   };
 
   const gstinLocked = !!gstinState(form?.gstin);
+  const hasOpening = suppliers.some(s => supplierOpeningOf(s) !== 0);
+
+  // Pay opening balance: a payment on no bill, saved on the supplier.
+  const openPay = (s) => setPay({ supplier: s, amount: String(supplierOpeningDue(s)), date: localToday(), mode: 'cash', reference: '' });
+  const savePayments = async (s, openingPayments, done) => {
+    const record = { ...s, openingPayments };
+    const problem = validateSupplierOpening(record);
+    if (problem) { toast(problem, 'warning'); return false; }
+    try {
+      await saveSupplier(record);
+      toast(done, 'success');
+      onChanged();
+      return true;
+    } catch {
+      toast('Could not save the payment', 'error');
+      return false;
+    }
+  };
+  const savePay = async () => {
+    const s = pay.supplier;
+    const x = { id: newPurchasePaymentId(), amount: Math.round(Number(pay.amount) * 100) / 100, date: pay.date, mode: pay.mode, reference: pay.reference.trim(), note: '', recordedAt: new Date().toISOString() };
+    if (await savePayments(s, [...(s.openingPayments || []), x], `Payment to ${s.name} saved`)) setPay(null);
+  };
+  const removePay = async (s, x) => {
+    if (!await confirmAction({ title: 'Delete this payment?', message: `${formatCurrency(x.amount)} paid on ${showDate(x.date)} goes back into what you owe ${s.name}.`, confirmLabel: 'Delete', tone: 'danger' })) return;
+    const rest = (s.openingPayments || []).filter(p => p.id !== x.id);
+    if (await savePayments(s, rest, 'Payment deleted')) setPay(prev => (prev ? { ...prev, supplier: { ...s, openingPayments: rest } } : prev));
+  };
+  // "Rs 5,000 you owe" / "Rs 800 they owe you" / '-'.
+  const openingText = (s) => {
+    if (supplierOpeningOf(s) === 0) return '-';
+    const due = supplierOpeningDue(s);
+    return due > 0.005 ? `${formatCurrency(due)} you owe` : due < -0.005 ? `${formatCurrency(-due)} they owe you` : 'Paid';
+  };
 
   return (
     <div className="glass-panel">
       <div className="table-header" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
         <h3>Suppliers <HelpButton title="Suppliers" doc="purchases#suppliers" size={16} /></h3>
-        <button className="btn btn-primary" style={{ marginLeft: 'auto' }} onClick={() => setForm({ ...EMPTY })} title="Save a new supplier's name, GSTIN and contact details"><Plus size={16} /> Add supplier</button>
+        <button className="btn btn-primary" style={{ marginLeft: 'auto' }} onClick={() => setForm(blankForm())} title="Save a new supplier's name, GSTIN and contact details"><Plus size={16} /> Add supplier</button>
       </div>
       {suppliers.length === 0 ? (
         <div className="empty-state">
@@ -91,7 +137,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged }) {
         <div className="table-scroll">
           <table className="data-table" style={{ minWidth: '640px' }}>
             <thead>
-              <tr><th>Name</th><th>GSTIN</th><th>State</th><th>Phone</th><th>Email</th><th className="col-center">Actions</th></tr>
+              <tr><th>Name</th><th>GSTIN</th><th>State</th><th>Phone</th><th>Email</th>{hasOpening && <th title="What is left of the opening balance">Opening balance</th>}<th className="col-center">Actions</th></tr>
             </thead>
             <tbody>
               {suppliers.map(s => (
@@ -102,9 +148,13 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged }) {
                   <td className="text-muted">{s.state || '-'}</td>
                   <td className="text-muted">{s.phone || '-'}</td>
                   <td className="text-muted" style={{ wordBreak: 'break-all' }}>{s.email || '-'}</td>
+                  {hasOpening && <td style={{ whiteSpace: 'nowrap' }}>{openingText(s)}</td>}
                   <td>
                     <div className="table-actions" style={{ justifyContent: 'center' }}>
-                      <button className="icon-btn icon-btn-blue" onClick={() => setForm({ ...EMPTY, ...s })} title="Edit" aria-label={`Edit supplier ${s.name}`}><Edit3 size={15} /></button>
+                      {supplierOpeningOf(s) > 0 && (
+                        <button className="icon-btn icon-btn-green" onClick={() => openPay(s)} title="Pay opening balance: record a payment against what you owed them when you started" aria-label={`Pay opening balance to ${s.name}`}><IndianRupee size={15} /></button>
+                      )}
+                      <button className="icon-btn icon-btn-blue" onClick={() => setForm(blankForm(s))} title="Edit" aria-label={`Edit supplier ${s.name}`}><Edit3 size={15} /></button>
                       <button className="icon-btn icon-btn-red" onClick={() => remove(s)} title="Delete" aria-label={`Delete supplier ${s.name}`}><Trash2 size={15} /></button>
                     </div>
                   </td>
@@ -150,11 +200,80 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged }) {
                 <label className="form-label" htmlFor="sup-email">Email</label>
                 <input id="sup-email" type="email" className="form-input" value={form.email} onChange={e => set('email', e.target.value)} />
               </div>
+              {/* v1.10.88 (#238) - opening balance, optional. */}
+              <div className="form-group">
+                <label className="form-label" htmlFor="sup-opening">Opening balance (optional) <HelpButton title="Supplier opening balance" doc="purchases#supplier-opening-balance" size={14} /></label>
+                <input id="sup-opening" type="number" min="0" step="any" className="form-input" value={form.openingBalance} placeholder="0"
+                  onChange={e => set('openingBalance', e.target.value)} title="What you owed this supplier, or they owed you, when you started using this app" />
+              </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="sup-opening-date">As on</label>
+                <input id="sup-opening-date" type="date" className="form-input" value={form.openingBalanceDate}
+                  onChange={e => set('openingBalanceDate', e.target.value)} title="The date of that balance" />
+              </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="sup-opening-type">It is</label>
+                <select id="sup-opening-type" className="form-input" value={form.openingBalanceType}
+                  onChange={e => set('openingBalanceType', e.target.value)} title="Who owes whom">
+                  <option value="payable">You owe them</option>
+                  <option value="receivable">They owe you</option>
+                </select>
+              </div>
             </div>
             <div className="flex gap-2 justify-end mt-4">
               <button className="btn btn-secondary" onClick={() => setForm(null)} title="Close without saving">Cancel</button>
               <button className="btn btn-primary" onClick={save} title={form.id ? 'Save the changes to this supplier' : 'Save this supplier'}><Save size={16} /> {form.id ? 'Update' : 'Save'}</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {pay && (
+        <div className="modal-overlay" onClick={() => setPay(null)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+              <h3 className="section-title" style={{ margin: 0 }}>Pay opening balance <HelpButton title="Supplier opening balance" doc="purchases#supplier-opening-balance" size={16} /></h3>
+              <button type="button" className="icon-btn" onClick={() => setPay(null)} title="Close" aria-label="Close"><X size={18} /></button>
+            </div>
+            <p className="text-muted" style={{ fontSize: '0.85rem' }}>
+              {pay.supplier.name}: {formatCurrency(supplierOpeningOf(pay.supplier))} as on {showDate(pay.supplier.openingBalanceDate)}, still to pay <strong>{formatCurrency(supplierOpeningDue(pay.supplier))}</strong>.
+            </p>
+            {(pay.supplier.openingPayments || []).length > 0 && (
+              <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 0.75rem', fontSize: '0.85rem' }}>
+                {pay.supplier.openingPayments.map(x => (
+                  <li key={x.id} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span>{showDate(x.date)} · {formatCurrency(x.amount)} · {purchasePaymentModeName(x.mode)}{x.reference ? ` ${x.reference}` : ''}</span>
+                    <button className="icon-btn icon-btn-red" onClick={() => removePay(pay.supplier, x)} title="Delete this payment" aria-label="Delete this payment"><Trash2 size={14} /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {supplierOpeningDue(pay.supplier) > 0.005 && (<>
+              <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="sup-pay-amount">Amount</label>
+                  <input id="sup-pay-amount" type="number" min="0" step="any" className="form-input" value={pay.amount} onChange={e => setPay(p => ({ ...p, amount: e.target.value }))} title="How much you paid" />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="sup-pay-date">Date</label>
+                  <input id="sup-pay-date" type="date" className="form-input" value={pay.date} onChange={e => setPay(p => ({ ...p, date: e.target.value }))} title="The day you paid" />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="sup-pay-mode">Paid by</label>
+                  <select id="sup-pay-mode" className="form-input" value={pay.mode} onChange={e => setPay(p => ({ ...p, mode: e.target.value }))} title="A cash payment also shows in the Cash book">
+                    {PURCHASE_PAYMENT_MODES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="sup-pay-ref">Reference / cheque no.</label>
+                  <input id="sup-pay-ref" type="text" className="form-input" maxLength={60} value={pay.reference} onChange={e => setPay(p => ({ ...p, reference: e.target.value }))} title="Optional: UTR, cheque number or a note" />
+                </div>
+              </div>
+              <div className="flex gap-2 justify-end mt-4">
+                <button className="btn btn-secondary" onClick={() => setPay(null)} title="Close without saving">Cancel</button>
+                <button className="btn btn-primary" onClick={savePay} title="Save this payment against the opening balance"><Save size={16} /> Save payment</button>
+              </div>
+            </>)}
           </div>
         </div>
       )}

@@ -15,16 +15,21 @@
 // as the Purchases screen already loads them. Pure: no React, no storage
 // (tested in scripts/supplier-statement-test.mjs).
 import { formatCurrency } from '../utils.js';
-import { purchaseTotal, purchaseOwed, purchaseRcmTax, hasPurchasePayments, purchasePaymentModeName } from './purchasePayments.js';
+import { purchaseTotal, purchaseOwed, purchaseRcmTax, hasPurchasePayments, purchasePaymentModeName, supplierOpeningOf } from './purchasePayments.js';
 import { dnValueOnBill, isActiveDebitNote, returnedOnBill } from './debitNotes.js';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const key = (name) => String(name || '').trim().toLowerCase();
 
 // Every supplier on the bills, A-Z, one per name (any case): the latest
-// spelling with its GSTIN and address.
-export function supplierList(purchases) {
+// spelling with its GSTIN and address. v1.10.88 (#238) - and saved suppliers
+// (`saved`) with an opening balance, even with no bill yet.
+export function supplierList(purchases, saved = []) {
   const seen = new Map();
+  for (const s of saved || []) {
+    const name = String(s?.name || '').trim();
+    if (name && supplierOpeningOf(s) !== 0) seen.set(key(name), { name, gstin: String(s.gstin || '').trim(), address: String(s.address || '').trim() });
+  }
   const newest = [...(purchases || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   for (const p of newest) {
     const name = String(p.supplierName || '').trim();
@@ -34,9 +39,21 @@ export function supplierList(purchases) {
 }
 
 // The entries of one supplier's account, oldest first, before the date range is applied.
-function entriesOf(purchases, debitNotes, supplierName) {
+// `saved`: the saved supplier (Purchases -> Suppliers), for its opening balance.
+function entriesOf(purchases, debitNotes, supplierName, saved) {
   const bills = (purchases || []).filter((p) => key(p.supplierName) === key(supplierName));
   const out = [];
+  // v1.10.88 (#238) - the opening balance on its "as on" date, before that
+  // day's bills, and the payments made against it.
+  const opening = saved && key(saved.name) === key(supplierName) ? supplierOpeningOf(saved) : 0;
+  if (opening) {
+    const date = saved.openingBalanceDate || '';
+    out.push({ date, order: [-1, 0], kind: 'opening', particulars: opening > 0 ? 'Opening balance: you owed them' : 'Opening balance: they owed you', credit: Math.max(0, opening), debit: Math.max(0, -opening) });
+    (saved.openingPayments || []).forEach((x, i) => {
+      const how = [purchasePaymentModeName(x.mode), x.reference].filter(Boolean).join(' ');
+      out.push({ date: x.date || date, order: [-1, 1 + i], kind: 'payment', particulars: `Paid${how ? ` (${how})` : ''} against opening balance`, debit: r2(x.amount), credit: 0 });
+    });
+  }
   bills.forEach((p, bi) => {
     const no = p.invoiceNumber || '-';
     const date = p.date || '';
@@ -69,13 +86,14 @@ function entriesOf(purchases, debitNotes, supplierName) {
 
 // { opening, rows: [{ date, kind, particulars, debit, credit, balance }],
 //   closing, totals: { billed, paid, returned, tds } } for `from`..`to`
-// (YYYY-MM-DD, either may be blank: no limit).
-export function supplierStatement(purchases, debitNotes, supplierName, { from = '', to = '' } = {}) {
+// (YYYY-MM-DD, either may be blank: no limit). `saved`: the saved supplier,
+// whose opening balance (#238) is a row on its date, not in the totals.
+export function supplierStatement(purchases, debitNotes, supplierName, { from = '', to = '', saved = null } = {}) {
   let balance = 0;
   let opening = 0;
   const rows = [];
   const totals = { billed: 0, paid: 0, returned: 0, tds: 0 };
-  for (const e of entriesOf(purchases, debitNotes, supplierName)) {
+  for (const e of entriesOf(purchases, debitNotes, supplierName, saved)) {
     if (to && e.date > to) continue;
     balance = r2(balance + e.credit - e.debit);
     if (from && e.date < from) { opening = balance; continue; }
@@ -84,7 +102,7 @@ export function supplierStatement(purchases, debitNotes, supplierName, { from = 
     if (e.kind === 'bill') totals.billed += e.credit;
     else if (e.kind === 'payment') totals.paid += e.debit;
     else if (e.kind === 'return') totals.returned += e.debit;
-    else totals.tds += e.debit;
+    else if (e.kind === 'tds') totals.tds += e.debit;
   }
   return { opening, rows, closing: balance, totals: Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, r2(v)])) };
 }

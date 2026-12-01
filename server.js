@@ -17,7 +17,7 @@ import { fileURLToPath } from 'url';
 import { redact } from './src/utils/errorReport.js';
 import { validateCashEntry, cleanCashEntry } from './src/utils/cashBook.js';
 import { validateTransfer, cleanTransfer } from './src/utils/transfers.js';
-import { validatePurchasePayments } from './src/utils/purchasePayments.js';
+import { validatePurchasePayments, validateSupplierOpening } from './src/utils/purchasePayments.js';
 import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, getFinancialYearLabel, INVOICE_TYPES, withNewActSections } from './src/utils.js';
 import { resolveAppHome } from './src/utils/appHome.js';
 import { makeDir, makeDirAsync } from './src/utils/makeDir.js';
@@ -975,6 +975,9 @@ app.post('/api/suppliers', (req, res) => {
   if (!sup || typeof sup !== 'object' || Array.isArray(sup)) return errRes(res, 400, 'bad-request');
   if (sup.id !== undefined && (typeof sup.id !== 'string' || !sup.id.trim())) return errRes(res, 400, 'bad-request');
   if (typeof sup.name !== 'string' || !sup.name.trim()) return res.status(400).json({ error: 'A supplier needs a name', code: 'bad-request' });
+  // v1.10.88 (#238) - opening balance and the payments against it.
+  const openingProblem = validateSupplierOpening(sup);
+  if (openingProblem) return res.status(400).json({ error: openingProblem, code: 'bad-request' });
   if (!sup.id) sup.id = 'sup_' + Date.now() + crypto.randomBytes(3).toString('hex');
   const dir = path.join(DATA_DIR, 'suppliers');
   const filePath = path.join(dir, safeFileName(sup.id) + '.json');

@@ -9,6 +9,9 @@
  *     input credit carried forward.
  *   What you owe:  suppliers, expenses not paid yet, client advances and
  *     credit notes not refunded, GST to pay, TDS / TCS to deposit.
+ *   Suppliers include (#238) the opening balance saved on a supplier (what
+ *   you owed them, or they owed you, when you started) less its payments.
+ *   Kits (#244) hold no stock of their own: their items do.
  *   Owner's capital = what you own - what you owe. Next to it, the capital the
  *     records explain: money the owner put in, opening balances, the stock
  *     you started with, less what the owner took out, plus profit so far and
@@ -30,7 +33,8 @@ import { salesSign, amountDue } from '../utils.js';
 import { prepare, netSale } from './overview.js';
 import { costOfGoodsSold, closingStock, stockValueOf } from './products.js';
 import { purchaseTotals } from './purchaseOrders.js';
-import { purchaseOwed, purchaseTotal, purchaseRcmTax } from './purchasePayments.js';
+import { purchaseOwed, purchaseTotal, purchaseRcmTax, supplierOpeningOf } from './purchasePayments.js';
+import { isKit } from './manufacturing.js';
 import { expenseDue } from './expensePayment.js';
 import { isActiveDebitNote, debitNoteTotals, dnValueOnBill } from './debitNotes.js';
 import { balancesOn } from './accounts.js';
@@ -48,7 +52,7 @@ const signed = (l) => (l.type === 'out' ? -l.amount : l.amount);
 // every business, so pass every record, as the Stock report does).
 export function stockValueOn({ products = [], bills = [], purchases = [], productions = [], debitNotes = [], adjustments = [] }, asOf) {
   const qty = closingStock(products, bills, purchases, asOf, productions, debitNotes, adjustments);
-  return sum(products.filter((p) => (qty.get(p.id) || 0) > 0), (p) => stockValueOf(p, qty.get(p.id)).value);
+  return sum(products.filter((p) => !isKit(p) && (qty.get(p.id) || 0) > 0), (p) => stockValueOf(p, qty.get(p.id)).value);
 }
 
 // GST (and cess) on a purchase bill.
@@ -99,6 +103,22 @@ function supplierSide(purchases, debitNotes, upTo) {
   return out;
 }
 
+// v1.10.88 (#238) - suppliers' opening balances as on the date, less what
+// was paid against them up to it: { owed, refunds } like supplierSide, and
+// `opening`, the balances themselves (signed: + you owed them).
+function supplierOpenings(suppliers, upTo) {
+  const out = { owed: 0, refunds: 0, opening: 0 };
+  for (const s of suppliers) {
+    const opening = supplierOpeningOf(s);
+    if (!opening || !upTo(s.openingBalanceDate)) continue;
+    const paid = (Array.isArray(s.openingPayments) ? s.openingPayments : []).filter((x) => upTo(x.date)).reduce((t, x) => t + (Number(x.amount) || 0), 0);
+    const bal = opening - paid;
+    if (bal > 0) out.owed += bal; else out.refunds -= bal;
+    out.opening += opening;
+  }
+  return out;
+}
+
 // Expenses by what they are: running costs (before GST), GST paid to the
 // government, drawings, asset purchases, the GST on them, and what is unpaid.
 function expenseSide(expenses) {
@@ -138,13 +158,14 @@ const shown = (rows) => rows.filter((r) => r.always || Math.abs(r.amount) >= 0.0
 // The balance sheet as on `asOn` (YYYY-MM-DD). Records are every business's
 // (filtered to `profile` here, except for stock: products are shared);
 // `lines` and `accounts` from utils/accounts.js for this business.
-export function balanceSheet({ bills = [], purchases = [], expenses = [], receipts = [], products = [], debitNotes = [], productions = [], adjustments = [], lines = [], accounts = [], profile = null, asOn }) {
+export function balanceSheet({ bills = [], purchases = [], expenses = [], receipts = [], suppliers = [], products = [], debitNotes = [], productions = [], adjustments = [], lines = [], accounts = [], profile = null, asOn }) {
   const upTo = (d) => !!day(d) && day(d) <= asOn;
   const prep = prepare({ bills, purchases, expenses, receipts, products, debitNotes, profile });
   const sales = prep.sales.filter((b) => upTo(b.invoiceDate));
   const c = clientSide(sales, upTo);
   const s = supplierSide(prep.purchases.filter((p) => upTo(p.date) && p.status !== 'cancelled'), prep.debitNotes, upTo);
   const e = expenseSide(prep.expenses.filter((x) => upTo(x.date)));
+  const so = supplierOpenings(suppliers, upTo); // pass this business's suppliers
   const o = ownerSide(lines, upTo);
   const cogs = costOfGoodsSold(sales, products);
   const stockData = { products, bills, purchases, productions, debitNotes, adjustments };
@@ -162,13 +183,13 @@ export function balanceSheet({ bills = [], purchases = [], expenses = [], receip
     ...accountRows,
     line('What clients owe you', c.owedToYou, { always: true }),
     line('Closing stock (at purchase price)', stock, { always: true }),
-    line('Refunds due from suppliers (goods returned)', s.refunds),
+    line('What suppliers owe you (returns, opening balances)', s.refunds + so.refunds),
     line('Things bought for the business (Asset Purchase expenses, at cost)', e.assets),
     line('TDS your clients deducted (claim it in your income tax return)', c.clientTds),
     line('GST input credit to carry forward', gst < 0 ? -gst : 0),
   ]);
   const liabilities = shown([
-    line('What you owe suppliers', s.owed, { always: true }),
+    line('What you owe suppliers', s.owed + so.owed, { always: true }),
     line('Expenses not paid yet', e.unpaid),
     line('Client advances and credit notes not refunded', c.owedBack + advances),
     line('GST to pay (sales GST less input credit and GST paid)', gst > 0 ? gst : 0),
@@ -181,6 +202,7 @@ export function balanceSheet({ bills = [], purchases = [], expenses = [], receip
     line('Money the owner put in', o.capitalIn),
     line('Opening balances of cash and bank', o.openings),
     line('Stock you started with (before your first bill)', startStock),
+    line('Less: what you owed suppliers when you started (their opening balances)', -so.opening),
     line('Less: money the owner took out (drawings)', -(o.drawings + e.drawings)),
     line('Profit so far (sales less cost of goods and expenses)', profit, { always: true }),
     line('Other cash book entries (money in less money out)', o.otherCash),

@@ -119,3 +119,16 @@ test('bank matching counts per bank, by the statement bank name', () => {
   assert.deepEqual(statementCounts(statements, accounts[1]), { done: 2, open: 1 });
   assert.equal(statementCounts(statements, accounts[2]), null);
 });
+
+test('a payment against a supplier opening balance (#238) lands by its mode', () => {
+  const suppliers = [{ id: 's1', name: 'Gupta', openingBalance: 900, openingBalanceDate: '2026-04-01', openingPayments: [
+    { id: 'a', amount: 300, date: '2026-11-02', mode: 'cash' },
+    { id: 'b', amount: 200, date: '2026-11-03', mode: 'cheque', accountId: 'sbi' },
+  ] }];
+  const lines = bookLines({ suppliers }, accounts);
+  assert.deepEqual(lines.map((l) => [l.key, l.accountId, l.kind, l.type]), [
+    ['supplier-opening:s1:a', 'cash', 'supplier', 'out'],
+    ['supplier-opening:s1:b', 'sbi', 'supplier', 'out'],
+  ]);
+  assert.deepEqual(linkedCashLines({ suppliers }).map((l) => l.key), ['supplier-opening:s1:a'], 'the cash book shows the cash one');
+});

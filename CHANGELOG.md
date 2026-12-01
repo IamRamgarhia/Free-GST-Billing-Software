@@ -159,6 +159,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   EAN-13, which retail chains expect. Other codes still print as Code 128.
   Scanning works as before. GST law does not require barcodes; if you sell
   through retail chains, get GS1 India codes and type them in.
+- **Online orders: returns and RTO (#239, part 1).** For Amazon, Flipkart,
+  Meesho and courier sellers; off to start (Settings → Features → Invoice
+  screen). Scan a returned parcel's label (or type its order ID or AWB) on the
+  Dashboard and click **RTO / return**: choose RTO or Customer return, how many
+  of each item came back (never more than sold, less earlier returns) and its
+  condition. **Make credit note** opens the credit note linked to the invoice;
+  only Good items go back into stock, and nothing goes into Purchases. A new
+  **Returns** tab on the Dashboard lists them by period, type and claim, with
+  RTO and customer return counts and value, the value not Good, claim money
+  received and the loss, by product and by marketplace / courier, and the open
+  claims with days pending (Print / PDF, Excel, CSV). **Claim** keeps the
+  claim's status (To be filed, Filed, Approved, Rejected), ticket ID, amounts,
+  dates and the packing / unboxing video link; it never changes the credit
+  note's GST or stock.
+
+- **Opening balance for suppliers (#238).** In Purchases → Suppliers, add or
+  edit a supplier and fill in **Opening balance**, **As on** and **It is**
+  (You owe them / They owe you), like the opening balance on clients. It
+  shows in the Supplier statement, in Reports → Party Outstanding (You owe
+  suppliers) and under the Owed to suppliers card. To pay it, click the green
+  ₹ button on the supplier's row (**Pay opening balance**): a payment on no
+  bill, by cash, UPI, bank, cheque or card. Cash payments show in the Cash
+  book.
+
+- **Sell kits straight from stock (#244).** With Manufacturing on, tick
+  **Kit: sell from its items** on a product (a school kit, a gift hamper) and
+  list what goes in one kit. Selling the kit on an invoice or challan takes
+  its items out of stock (2 kits: 20 pencils, 10 erasers, 8 notebooks); no
+  need to Make kits first. Price and GST stay the kit's. Cancel, edit, delete
+  and credit notes put the items back. Products and the invoice's product list
+  show how many kits the items' stock allows.
 
 ### Changed
 - **GST rate lists:** 1.5% is in the list now. 12% and 28% move to the end,

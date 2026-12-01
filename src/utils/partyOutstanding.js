@@ -13,7 +13,7 @@
  * column instead of disappearing.
  */
 import { countsAsSales, amountDue, clientKey } from '../utils.js';
-import { purchaseBalance } from './purchasePayments.js';
+import { purchaseBalance, supplierOpeningDue } from './purchasePayments.js';
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -61,5 +61,10 @@ export function partyOutstanding(bills, months, currency = 'INR') {
 
 // v1.10.83 (#123) - what you owe suppliers: the balance of each purchase bill
 // (total less TDS less payments), in the month of the bill. Rupees only.
-export const supplierOutstanding = (purchases, months) =>
-  byParty(purchases.map((p) => ({ name: p.supplierName, date: p.date, due: purchaseBalance(p) })), months);
+// v1.10.88 (#238) - and what is left of a saved supplier's opening balance
+// (`saved`), in the month of its "as on" date.
+export const supplierOutstanding = (purchases, months, saved = []) =>
+  byParty([
+    ...purchases.map((p) => ({ name: p.supplierName, date: p.date, due: purchaseBalance(p) })),
+    ...saved.map((s) => ({ name: s.name, date: s.openingBalanceDate, due: supplierOpeningDue(s) })),
+  ], months);
