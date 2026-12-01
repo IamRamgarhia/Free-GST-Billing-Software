@@ -220,7 +220,7 @@ export default [
 <h3>Changing or deleting an entry (Edit entry)</h3>
 <p>Your own entries have a pencil and a bin under <b>Actions</b>. The pencil opens the entry in a small <b>Edit entry</b> window, with the same boxes as the New entry form (on a phone it comes up from the bottom of the screen). Change it and click ${ui('Save')} or press Enter. ${ui('Cancel')}, the ${ui('X')}, Esc or a click outside the window leave it as it was. The New entry form at the top is not touched, so you can go back to adding straight away.</p>
 <p>${ui('Delete')} at the bottom left of the window deletes the entry, after the same question as the bin below.</p>
-<p>The bin deletes the entry. The app asks first, saying how cash in hand will change ("Money out of ₹200.00 on 05 Oct 2026 (Auto) is removed from the cash book..."). Click ${ui('Delete')}. This cannot be undone.</p>
+<p>The bin deletes the entry. The app asks first, saying how cash in hand will change ("Money out of ₹200.00 on 05 Oct 2026 (Auto) is removed from the cash book..."). Click ${ui('Delete')}. The message <b>Cash entry of ₹… deleted</b> has an ${ui('Undo')} button for about ten seconds: it puts the entry back as it was.</p>
 <p>Lines from invoices, receipts and expenses have no pencil or bin. Change them where they were made (<a href="#from-elsewhere">see above</a>).</p>
 </section>
 
@@ -279,7 +279,7 @@ export default [
   <tr><td>Owner put money in</td><td>-</td><td>Cash or a bank account</td></tr>
   <tr><td>Owner took money out</td><td>Cash or a bank account</td><td>-</td></tr>
 </table></div>
-<p>Then type the amount and the date, add a note if you like (a deposit slip number), and click ${ui('Save')}. Both balances change at once: a deposit is money out of the cash book and money into the bank. To change or delete it, click ${ui('Change')} on its line in the ledger.</p>
+<p>Then type the amount and the date, add a note if you like (a deposit slip number), and click ${ui('Save')}. Both balances change at once: a deposit is money out of the cash book and money into the bank. To change or delete it, click ${ui('Change')} on its line in the ledger. After a delete (a move or an opening balance), ${ui('Undo')} on the message brings it back for about ten seconds.</p>
 <p>Use Move money for cash you put in the bank, instead of a cash book entry with category Deposit to bank: that entry takes the cash out but does not put it in the bank.</p>
 <p>"Choose two different accounts", "Enter an amount more than 0" or "Enter a date" say what to fix; nothing is saved until it is right. Moves are saved in your backup with <b>Expenses</b>, and closing the books (<a href="backup.html#close-books">Close the books</a>) locks them like other entries.</p>
 </section>
@@ -425,6 +425,7 @@ export default [
 <h2>Invoices due for generation</h2>
 <p>When an <b>Active</b> template's next date has come and its invoice has not been made yet, an orange box at the top says, for example, "<b>2 invoices due for generation</b>", with one button per template showing the client and frequency (such as "Sharma Traders — Monthly").</p>
 <p>Usually you do nothing: the app makes them by itself within the hour (<a href="#automatic">see below</a>). Click a button to make that invoice straight away; it works exactly like <a href="#generate-now">Generate Now</a>. Paused templates never show here.</p>
+<p>With two or more due, ${ui('Generate all due (N)')} comes first: it makes every one of them in one go, one after the other, each exactly like its own button. Then a small window lists the invoices made, each with a printer (opens its PDF in a new tab, to print) and a WhatsApp button (sends it to the client, as from the invoice list). Esc or ${ui('Close')} closes it. With one invoice made, the message itself has ${ui('Print')} and ${ui('WhatsApp')}. If one could not be made (such as a template that has reached its end), a red message says how many and why.</p>
 </section>
 
 <section id="automatic">

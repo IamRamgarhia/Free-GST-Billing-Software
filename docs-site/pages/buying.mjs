@@ -45,8 +45,19 @@ export default [
   <tr><td>Pencil (Edit)</td><td>Opens the bill in the form to change it.</td></tr>
   <tr><td>${ui('₹')} (Payment, green)</td><td>Records a payment to the supplier, and shows the payments already made. See <a href="#record-payment">Recording a payment to a supplier</a>.</td></tr>
   <tr><td>${ui('⋯')} Return to supplier (debit note)</td><td>Sends goods back to the supplier. See <a href="#purchase-returns">Returning goods to a supplier</a>. Shown while anything on the bill can still go back.</td></tr>
-  <tr><td>${ui('⋯')} Delete</td><td>Deletes the bill, after asking. Its quantities are taken back out of stock (see <a href="#stock">What saving does to your products</a>). GST credit already claimed in a return you filed stays as filed.</td></tr>
+  <tr><td>${ui('⋯')} Delete</td><td>Deletes the bill, after asking. Its quantities are taken back out of stock (see <a href="#stock">What saving does to your products</a>). GST credit already claimed in a return you filed stays as filed. The message <b>Purchase … deleted</b> has an ${ui('Undo')} button for about ten seconds: it brings the bill back as it was, with its payments, and puts its quantities back into stock.</td></tr>
 </table></div>
+<section id="tick-boxes">
+<h3>Ticking several bills</h3>
+<p>Each row has a tick box at the left; the box in the header ticks every bill shown (the search and filters decide which). While any are ticked, a bar above the table says how many and has:</p>
+<ul>
+  <li>${ui('Mark paid')}: records a payment for the balance on each ticked bill that is not paid yet. It asks once how they were paid (Cash, UPI, Bank transfer...), with the way you used last time already chosen. Cash payments go into the Cash book.</li>
+  <li>${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')}: the <a href="#export">purchase register</a> of the ticked bills only.</li>
+  <li>${ui('Delete')}: deletes the ticked bills after asking, and takes their quantities back out of stock. Bills with a debit note are left as they are. ${ui('Undo')} on the message that follows brings them all back, with their stock.</li>
+  <li>${ui('✕')} clears the ticks.</li>
+</ul>
+<p>When the books are closed (<a href="backup.html#close-books">Close the books</a>), a bill dated on or before that day cannot be deleted, as with one bill: the message says how many could not be, and why. Marking paid still works, since a payment does not change the closed month.</p>
+</section>
 <p>With no bills yet, the table says <b>No purchase bills recorded yet.</b> with an ${ui('Add Purchase Bill')} button. If you have bills but the filters hide them all, it says <b>No purchases match your filters.</b>: clear the search or pick <b>All years</b>.</p>
 <div class="note tip"><strong>Something wrong?</strong>
 <p><b>A bill I entered is missing.</b> Check the year: a bill dated March 2026 is in FY 2025-26, not the current year. Pick <b>All years</b> and search for the invoice number. Also check the business selected in the sidebar: each business sees only its own bills.</p>
@@ -130,6 +141,7 @@ export default [
   <li><strong>GSTIN</strong>Optional. A full GSTIN is checked (15 characters and its own check digit), and the <b>State</b> fills in from it. Without a GSTIN, pick the state from the list: it decides <b>Inter-state purchase</b> on the bill.</li>
   <li><strong>The rest</strong><b>Address</b>, <b>Phone</b> and <b>Email</b>, all optional. Click ${ui('Save')}.</li>
 </ol>
+<p><b>From a bill:</b> type a supplier's name on a purchase bill that is not saved yet, and ${ui('Save … as a supplier')} shows under the Supplier Name box. Click it to save that supplier with the GSTIN and address typed on the bill (the state comes from the GSTIN).</p>
 <p>The pencil on a row edits a supplier; the red bin deletes one, after asking. Bills already saved keep the supplier's name, GSTIN and address as they were: editing or deleting a saved supplier changes no bill. Saved suppliers are in your backups with your purchase bills.</p>
 <div class="note tip"><strong>Something wrong?</strong>
 <p><b>"This GSTIN does not look right"</b>: a character is mistyped or missing. Copy it again from the supplier's bill. <b>"… is already saved"</b>: a supplier with that name is in the list already; edit that one.</p></div>
@@ -626,8 +638,12 @@ export default [
   <li>The red ${ui('✕')} clears the search, category, payment and cost centre filters, and puts the year back to the current one.</li>
 </ul>
 <h3>Expense Records</h3>
-<p>The table lists <b>Date</b>, <b>Description</b>, <b>Category</b>, <b>Vendor</b>, <b>Amount</b>, <b>GST</b> and <b>Mode</b> (how you paid), with a <b>Total</b> row. The pencil opens an expense to change it; the tick marks an unpaid one paid; ${ui('⋯')} → <b>Delete</b> deletes it, after asking. The ${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')} buttons save the <a href="#export">expense statement</a>.</p>
+<p>The table lists <b>Date</b>, <b>Description</b>, <b>Category</b>, <b>Vendor</b>, <b>Amount</b>, <b>GST</b> and <b>Mode</b> (how you paid), with a <b>Total</b> row. The pencil opens an expense to change it; the tick marks an unpaid one paid; ${ui('⋯')} → <b>Duplicate</b> opens a copy dated today, to change and save (this month's rent or salary); ${ui('⋯')} → <b>Delete</b> deletes it, after asking, and the message that follows has ${ui('Undo')} for about ten seconds to bring it back. The ${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')} buttons save the <a href="#export">expense statement</a>.</p>
 <p>Click a column header (Date, Description, Category, Vendor, Amount, GST or Payment, which sorts by what is still due) to sort the list by it: the first click sorts A to Z (oldest or lowest first), the second Z to A (newest or highest first), the third puts the usual order back. A small arrow on the header shows the sort. Each list remembers its sort on this computer and browser.</p>
+<section id="tick-boxes">
+<h3>Ticking several expenses</h3>
+<p>Tick the box at the left of the rows (the one in the header ticks every expense shown). A bar above the table then has ${ui('Mark paid')} (marks the ticked ones paid in full; it asks once how they were paid, with your last answer chosen), ${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')} (the expense statement of the ticked ones only) and ${ui('Delete')} (after asking; ${ui('Undo')} on the message brings them back). When the books are closed, an expense dated on or before that day cannot be deleted; the message says how many could not be.</p>
+</section>
 <p>With nothing yet, it says <b>No expenses recorded yet.</b>; with filters hiding everything, <b>No expenses match your filters.</b></p>
 <div class="note tip"><strong>Something wrong?</strong>
 <p><b>An expense is missing.</b> Check the year (an expense dated in March belongs to the year that ends that March), the category filter, and the business selected in the sidebar. If old expenses show under every business, see <a href="purchases.html#unassigned">Not assigned to a business</a>.</p></div>
@@ -643,10 +659,10 @@ export default [
   <tr><td><b>Description *</b></td><td>Required. What it was for, such as "Shop rent - October" or "AWS Hosting - March".</td></tr>
   <tr><td><b>Amount (incl. GST) *</b></td><td>Required, above zero. The full amount you paid, with GST.</td></tr>
   <tr><td><b>GST % (for ITC)</b></td><td>The GST rate on the bill, such as 18. The GST inside the amount is worked out and shown underneath as <b>GST: ₹...</b>. Leave it blank (or 0) when the bill has no GST: rent from an unregistered owner, salary, bank charges without GST.</td></tr>
-  <tr><td><b>Vendor Name</b></td><td>Who you paid. Optional, but needed to claim the credit.</td></tr>
-  <tr><td><b>Vendor GSTIN</b></td><td>Their 15-character GSTIN, from their bill. Needed to claim the credit.</td></tr>
+  <tr><td><b>Vendor Name</b></td><td>Who you paid. Optional, but needed to claim the credit. Vendors from your past expenses are listed as you type: picking one fills in its <b>Category</b>, <b>GST %</b> and <b>Vendor GSTIN</b> from its last expense.</td></tr>
+  <tr><td><b>Vendor GSTIN</b></td><td>Their 15-character GSTIN, from their bill. Needed to claim the credit. A full GSTIN ticks or clears <b>Inter-state expense</b> by itself, from its state and yours.</td></tr>
   <tr><td><b>Invoice / Bill No</b></td><td>Their bill number. Optional.</td></tr>
-  <tr><td><b>Payment Mode</b></td><td>Bank Transfer (to start), UPI, Cash, Cheque, Card or Other. Expenses paid in <b>Cash</b> appear in the <a href="cash-book.html#from-elsewhere">Cash book</a> as money out.</td></tr>
+  <tr><td><b>Payment Mode</b></td><td>Bank Transfer, UPI, Cash, Cheque, Card or Other. It starts on the way you paid last time (here, on an invoice or on a receipt). Expenses paid in <b>Cash</b> appear in the <a href="cash-book.html#from-elsewhere">Cash book</a> as money out.</td></tr>
   <tr><td><b>Cost centre</b></td><td>Only when cost centres are on. The branch, site or project it belongs to.</td></tr>
   <tr><td><b>Inter-state expense</b></td><td>Tick when the vendor charged IGST (a different state), as with cloud and software firms billing from another state. The first two digits of their GSTIN are their state code.</td></tr>
   <tr><td><b>Note (optional)</b></td><td>Anything for yourself.</td></tr>
