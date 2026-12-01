@@ -52,7 +52,7 @@ const GSTReturns = lazy(() => import('./components/GSTReturns'));
 const IncomeTax = lazy(() => import('./components/IncomeTax'));
 const PurchaseBills = lazy(() => import('./components/PurchaseBills'));
 const SupportView = lazy(() => import('./components/SupportView'));
-import StarBanner from './components/StarBanner';
+import WeeklyAsk from './components/WeeklyAsk';
 import AppFooter from './components/AppFooter';
 import OfflineModeButton from './components/OfflineModeButton';
 import PhonePairButton from './components/PhonePairButton';
@@ -947,7 +947,9 @@ function App() {
     <div className={`app-layout${sidebarAutoHide ? ' sidebar-autohide' : ''}`}>
       {/* v1.10.86 - "What's new" slides, once after an update (never during the
           first-run welcome, which renders above instead of this layout). */}
-      <WhatsNewAfterUpdate blocked={showWelcome} />
+      <WhatsNewAfterUpdate blocked={showWelcome} onOpenSupport={() => setCurrentView('support')} />
+      {/* v1.10.88 - the weekly star / support window (replaced the StarBanner line). */}
+      <WeeklyAsk onOpenSupport={() => setCurrentView('support')} />
       {/* v1.10.66 (#59) — phone-only top bar with the menu button. CSS hides it
           on wider screens, where the sidebar is always shown. */}
       <div className="mobile-topbar">
@@ -1128,7 +1130,6 @@ function App() {
             instead of blanking the app; keyed by screen so the sidebar works
             and opening another screen starts clean. */}
         <ErrorBoundary key={currentView} onHome={() => setCurrentView('dashboard')}>
-        {currentView !== 'new' && <StarBanner />}
         {currentView === 'dashboard' && (
           <Dashboard onNew={handleNewInvoice} onEdit={handleEditInvoice} onPrint={handlePrintInvoice} onDuplicate={handleDuplicateInvoice} onConvert={handleConvertToInvoice} onOpenProducts={() => setCurrentView('inventory')} onOpenPurchases={() => setCurrentView('purchases')} onOpenSettings={() => setCurrentView('settings')} onOpenGuide={openDocs} onOpenSupport={() => setCurrentView('support')} activeProfile={profile} />
         )}

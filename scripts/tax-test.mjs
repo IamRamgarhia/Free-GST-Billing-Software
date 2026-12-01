@@ -1035,12 +1035,16 @@ console.log('\n[V80] Support page: UPI payment note and the supporters tracker')
   eq([odd.supporters, odd.goal, odd.thanks, odd.updated], [null, null, [], ''], 'Odd values are left out, never shown as they are');
   eq(parseSupporters({ totalReceived: 1, thanks: ['<img src=x onerror=alert(1)>'.repeat(5)] }).thanks[0].length, 60, 'Names are cut to 60 characters (and shown as text, never HTML)');
 
-  // Daily support card on the Dashboard.
+  // Weekly support card on the Dashboard (daily before v1.10.88).
   const day = new Date(2026, 9, 24, 10, 0);
   const show = (n, st, at = day) => shouldShowSupportNudge(n, st, at);
   eq([show(9, {}), show(10, {})], [false, true], 'The daily card waits for 10 invoices');
   eq(show(50, { hiddenOn: '2026-10-24' }), false, '"Not today" hides it for the rest of the day');
-  eq(show(50, { hiddenOn: '2026-10-24' }, new Date(2026, 9, 25, 0, 5)), true, 'It is back the next morning (local date, not UTC)');
+  // v1.10.88 - weekly, not daily.
+  eq(show(50, { hiddenOn: '2026-10-24' }, new Date(2026, 9, 25, 0, 5)), false, 'Hidden today: not back the next morning (weekly now)');
+  eq(show(50, { hiddenOn: '2026-10-24' }, new Date(2026, 9, 31, 0, 5)), true, 'Back 7 days later (local date, not UTC)');
+  eq([show(50, { shownOn: '2026-10-24' }), show(50, { shownOn: '2026-10-20' }), show(50, { shownOn: '2026-10-17' })], [true, false, true],
+    'Shown today stays up today; then not again until 7 days have passed');
   eq([show(50, { snoozedUntil: day.getTime() + 1 }), show(50, { snoozedUntil: day.getTime() - 1 })], [false, true], '"Hide for 30 days" holds until the date passes');
   eq(show(500, { never: true }), false, 'The old "Don\'t show again" is still honoured');
   eq(show(50, { snoozedAt: day.getTime() }), true, 'The old 120-day snooze no longer hides it');

@@ -286,6 +286,7 @@ ${body}
     <footer class="foot">
       <p>${esc(BRAND)} is free and open source under the MIT licence, made by <a href="${SITE.publisher.url}">${esc(SITE.publisher.name)}</a>. Something wrong or missing on this page?
       <a href="${SITE.repo}/issues">Tell us on GitHub</a>.</p>
+      <p><a class="foot-star" href="${SITE.repo}" target="_blank" rel="noopener" title="Open the project on GitHub and click Star"><span aria-hidden="true">⭐</span> Star on GitHub</a> <span>· it helps other businesses find the app.</span></p>
     </footer>
   </main>
   <aside class="toc" aria-label="On this page">

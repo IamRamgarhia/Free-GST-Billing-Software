@@ -13,6 +13,7 @@ import { normaliseLutArn, isLikelyLutArn, lutFyOptions, fyOf } from '../utils/lu
 import { Save, Upload, Download, Plus, Trash2, Edit3, Image as ImageIcon, PenTool, Cloud, CloudOff, Building2, Lock, Search } from 'lucide-react';
 import { initGoogleDrive, isConnected, disconnect } from '../services/googleDrive';
 import { toast } from './Toast';
+import { record as recordHappyMoment } from '../utils/happyMoments';
 import { confirmAction, promptAction } from './ConfirmModal';
 import PrintSettings from './PrintSettings';
 import HelpButton from './HelpButton';
@@ -650,6 +651,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
       const lsCount = importSel.localStorage ? (importInspection?.counts?.localStorage || 0) : 0;
       if (lsCount) parts.push(`${lsCount} local preference(s)`);
       toast(parts.length ? `Restored: ${parts.join(', ')}` : 'Restore complete', 'success');
+      recordHappyMoment('restore'); // v1.10.88 - after the import, so a restored copy of the key cannot undo it
       if (importSel.profile) { const p = await getProfile(); setProfile(p); if (onSaved) onSaved(p); }
       if (importSel.termsTemplates) loadTemplates();
       if (importSel.profiles) loadBusinessProfiles();

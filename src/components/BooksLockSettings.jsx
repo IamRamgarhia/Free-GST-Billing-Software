@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Lock, LockOpen, History } from 'lucide-react';
 import HelpButton from './HelpButton';
 import { toast } from './Toast';
+import { record as recordHappyMoment } from '../utils/happyMoments';
 import { confirmAction, promptAction } from './ConfirmModal';
 import { getPeriodLock, setPeriodLock, getEditHistory, getLockStatus } from '../store';
 import { formatCurrency } from '../utils';
@@ -56,6 +57,7 @@ export default function BooksLockSettings() {
       const r = await setPeriodLock(typed, pin);
       setUpTo(r.upTo);
       toast(`The books are closed up to ${r.upTo}.`, 'success');
+      recordHappyMoment('booksClosed'); // v1.10.88 - a one-time thank-you on the Dashboard
       if (history) loadHistory();
     } catch (e) { toast(pinTrouble(e) || 'Could not close the books.', 'error'); }
   };

@@ -139,6 +139,7 @@ async function makeOldBooks(oldApi, O) {
     gst_printSettings: json({ onboardingComplete: true, onboardingSkipped: false }), gst_regionMode: 'india',
     freegstbill_onboarded: 'true', freegstbill_welcomeCard: 'closed', freegstbill_startedDismissed: '1',
     freegstbill_starBanner: json({ done: true }), freegstbill_supportNudge: json({ done: true }), freegstbill_notifyAsked: '1',
+    freegstbill_weeklyAsk: json({ firstDay: '9999-12-31', starDone: true }),
     freegstbill_lastSeenVersion: '1.10.85',
   }, remove: [] });
 

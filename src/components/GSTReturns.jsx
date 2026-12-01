@@ -6,6 +6,7 @@ import { purchaseLineTax } from '../utils/purchaseOrders';
 import { docIssueSummary, cleanGstin, gstinFormatOk, cleanHsn, hsnFormatOk, hsnSplitFrom, hsnSummary, mergeHsnRows, hsnRowValue, hsnCsvRow, HSN_CSV_HEADERS, gstr1Workbook, billIsInterstate, billSplit, isExportBill, ecoSummary } from '../utils/gstr1Json';
 import { formatCurrency, INVOICE_TYPES, getStateCode, formatDateGST, getFilingPeriod, getFYOptions, belongsToProfile, toCsvLine, isCancelledBill, GST_PORTAL_RATES, setOffITC, placeOfSupplyLabel, countsAsSales, parseLocalDate, isModuleEnabled, gstinChecksumOk } from '../utils';
 import { toast } from './Toast';
+import { record as recordHappyMoment } from '../utils/happyMoments';
 import { buildXlsxMulti } from '../utils/xlsx';
 import HelpButton from './HelpButton';
 import PageHeader, { BarButton } from './PageHeader';
@@ -1115,6 +1116,7 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
     const a = document.createElement('a'); a.href = url; a.download = `GSTR1_${gstin || 'export'}_${fp}.xlsx`; a.click();
     URL.revokeObjectURL(url);
     toast(`GSTR-1 Excel downloaded - ${tables.length} sheet${tables.length === 1 ? '' : 's'} and a Summary`, 'success');
+    recordHappyMoment('gstr1'); // v1.10.88 - a one-time thank-you on the Dashboard
   };
 
   const exportGSTR3B = () => {
@@ -1351,6 +1353,7 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = `GSTR1_${gstin || 'export'}_${fp}.json`; a.click();
     URL.revokeObjectURL(url);
+    recordHappyMoment('gstr1'); // v1.10.88 - a one-time thank-you on the Dashboard
 
     // Collect any lossy warnings (from pre-flight + UQC fallback) into
     // a single toast so the user knows what to fix at source without

@@ -156,6 +156,9 @@ export async function seedBooks(app) {
     freegstbill_startedDismissed: '1',
     freegstbill_starBanner: JSON.stringify({ done: true }),
     freegstbill_supportNudge: JSON.stringify({ done: true }),
+    // v1.10.88 - no weekly star / support window (a first day in the future) and no thank-you cards.
+    freegstbill_weeklyAsk: JSON.stringify({ firstDay: '9999-12-31', starDone: true }),
+    freegstbill_happyMoments: JSON.stringify({ gstr1: 'done', invoices100: 'done', restore: 'done', booksClosed: 'done' }),
     freegstbill_notifyAsked: '1',
     // No "What's new" slides: this version counts as seen.
     freegstbill_lastSeenVersion: (await json('/api/version')).current,
