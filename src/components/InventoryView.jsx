@@ -6,7 +6,7 @@ import { PriceLevelPrices } from './PriceLevelFields';
 import { getAllUnits, getCountryConfig, formatCurrency, isModuleEnabled, isServiceProduct, trackedStock, filterUnitsByMode, getDefaultUnitForMode } from '../utils';
 import { productsCsvToList, PRODUCTS_SAMPLE } from '../utils/listCsv';
 import CsvListImport from './CsvListImport';
-import { bomError, unitCost } from '../utils/manufacturing';
+import { bomError, unitCost, isKit, kitAvailable } from '../utils/manufacturing';
 import { BomEditor, MakeModal, ProductionList } from './Manufacturing';
 import { toast } from './Toast';
 import { confirmAction } from './ConfirmModal';
@@ -50,7 +50,7 @@ const emptyForm = {
   kind: 'goods', name: '', hsn: '', purchasePrice: '', sellingPrice: '', taxPercent: '', gstTreatment: '', unit: 'Pcs', stock: '', description: '',
   mrp: '', // v1.10.86 - (#189, #192) optional printed price (information only)
   defaultDiscount: '', defaultDiscountType: 'percent', // v1.10.87 (#219) - optional, filled on invoice lines
-  madeHere: false, bom: [],
+  madeHere: false, bom: [], kit: false, // kit: v1.10.88 (#244) - sold from its items
   barcode: '', // v1.10.85 (#137) - optional, one per product
   levelPrices: {}, // v1.10.85 - price per level, { '1': 90 } (Price levels on)
   // v1.10.85 (#142, #148) - category path, brand, and a second unit (Box = 12 Pcs).
@@ -160,6 +160,7 @@ export default function InventoryView({ onOpenPurchases }) {
       stock: product.stock ?? '', // v1.10.74 - was `|| ''`, which blanked a stock of 0
       description: product.description || '',
       madeHere: !!product.madeHere,
+      kit: !!product.kit,
       bom: (product.bom || []).map((l) => ({ productId: l.productId, qty: String(l.qty ?? '') })),
       barcode: product.barcode || '',
       levelPrices: product.levelPrices || {},
@@ -241,11 +242,12 @@ export default function InventoryView({ onOpenPurchases }) {
         kind: service ? 'service' : 'goods',
         // #121 - a service has no stock; blank stock is "not tracked" (it used
         // to save 0, which showed Out of Stock for things never counted).
-        stock: service || form.stock === '' ? undefined : parseFloat(form.stock),
+        // #244 - a kit has no stock of its own: its items' stock is what counts.
+        stock: service || form.stock === '' || (mfgOn && form.madeHere && form.kit) ? undefined : parseFloat(form.stock),
         description: form.description.trim(),
         // Only written while the feature is on; otherwise the fields a product
         // already has are kept as they are (spread above).
-        ...(mfgOn ? (form.madeHere && !service ? { madeHere: true, bom } : { madeHere: false }) : {}),
+        ...(mfgOn ? (form.madeHere && !service ? { madeHere: true, bom, kit: form.kit ? true : undefined } : { madeHere: false, kit: undefined }) : {}),
         // Same rule: written only while Barcodes is on.
         ...(barcodesOn ? { barcode } : {}),
         ...(levels.length ? { levelPrices: cleanLevelPrices(form.levelPrices) } : {}),
@@ -465,7 +467,7 @@ export default function InventoryView({ onOpenPurchases }) {
                   {(form.kind === 'service' ? serviceUnits : units).map(u => <option key={u.label} value={u.label}>{u.label}{u.custom ? ' ★' : ''}</option>)}
                 </select>
               </div>
-              {form.kind !== 'service' && (
+              {form.kind !== 'service' && !(mfgOn && form.madeHere && form.kit) && (
                 <div className="form-group">
                   <label className="form-label">Stock Quantity</label>
                   <input type="number" className="form-input" value={form.stock}
@@ -513,8 +515,8 @@ export default function InventoryView({ onOpenPurchases }) {
                   onChange={e => updateField('description', e.target.value)} placeholder="Brief description..." />
               </div>
               {mfgOn && form.kind !== 'service' && (
-                <BomEditor productId={editingId} madeHere={form.madeHere} bom={form.bom} products={products} currency={profileCurrency}
-                  onChange={({ madeHere, bom }) => setForm((prev) => ({ ...prev, madeHere, bom }))} />
+                <BomEditor productId={editingId} madeHere={form.madeHere} kit={form.kit} bom={form.bom} products={products} currency={profileCurrency}
+                  onChange={({ madeHere, kit, bom }) => setForm((prev) => ({ ...prev, madeHere, kit, bom }))} />
               )}
             </div>
             <div className="flex gap-2 justify-end mt-4">
@@ -598,7 +600,7 @@ export default function InventoryView({ onOpenPurchases }) {
                       )}
                       {mfgOn && product.madeHere && (
                         <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 400 }}>
-                          Made here · cost {formatCurrency(unitCost(product, products), profileCurrency)} per {product.unit || 'unit'}
+                          {product.kit ? 'Kit, sold from its items' : 'Made here'} · cost {formatCurrency(unitCost(product, products), profileCurrency)} per {product.unit || 'unit'}
                         </div>
                       )}
                     </td>
@@ -616,6 +618,8 @@ export default function InventoryView({ onOpenPurchases }) {
                       {/* #121 - a service, or stock never entered, is not counted: never "Out of Stock". */}
                       {isServiceProduct(product) ? (
                         <span className="text-muted" title="A service has no stock">Service</span>
+                      ) : isKit(product) ? (
+                        <span title="How many kits the stock of its items allows">{kitAvailable(product, products) === null ? '-' : `${kitAvailable(product, products)} kits`}</span>
                       ) : trackedStock(product) === null ? (
                         <span className="text-muted" title="No stock entered, so it is not counted">-</span>
                       ) : trackedStock(product) <= 0 ? (
@@ -637,7 +641,7 @@ export default function InventoryView({ onOpenPurchases }) {
                         <button className="icon-btn icon-btn-blue" onClick={() => openEdit(product)} title="Edit">
                           <Edit3 size={15} />
                         </button>
-                        {!isServiceProduct(product) && (
+                        {!isServiceProduct(product) && !isKit(product) && (
                           <button className="icon-btn" onClick={() => setAdjusting(product)} title="Adjust stock (damaged, lost, found...)" aria-label={`Adjust stock of ${product.name}`}>
                             <SlidersHorizontal size={15} />
                           </button>

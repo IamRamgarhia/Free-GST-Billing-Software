@@ -147,6 +147,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   bill, by cash, UPI, bank, cheque or card. Cash payments show in the Cash
   book.
 
+- **Sell kits straight from stock (#244).** With Manufacturing on, tick
+  **Kit: sell from its items** on a product (a school kit, a gift hamper) and
+  list what goes in one kit. Selling the kit on an invoice or challan takes
+  its items out of stock (2 kits: 20 pencils, 10 erasers, 8 notebooks); no
+  need to Make kits first. Price and GST stay the kit's. Cancel, edit, delete
+  and credit notes put the items back. Products and the invoice's product list
+  show how many kits the items' stock allows.
+
 ### Changed
 - **GST rate lists:** 1.5% is in the list now. 12% and 28% move to the end,
   marked "(old)" (rest the mouse on them to see the date they went). On

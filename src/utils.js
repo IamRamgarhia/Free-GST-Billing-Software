@@ -848,6 +848,19 @@ export const baseQty = (it) => (lineFactor(it) === 1 ? (Number(it?.quantity) || 
 // base unit is never blank: GSTR-1 reads its UQC.
 export const altLineFields = (it) => (lineFactor(it) !== 1
   ? { unitFactor: lineFactor(it), baseUnit: String(it?.baseUnit || '').trim() || 'Nos' } : {});
+// v1.10.88 (#244) - a kit sold from its items: the line keeps the kit's items
+// as they were when it was picked (kitItems: [{ productId, qty }], qty per ONE
+// kit, see kitLineFields in utils/manufacturing.js). Its stock moves are those
+// items x the quantity, never the kit itself. Every route (save, edit, cancel,
+// delete, credit note, challan to invoice) goes through stockEffect and the
+// bill's stockApplied record, so all of them follow and undo it exactly.
+// [[productId, quantity in the base unit]] a line moves.
+export const lineStockParts = (it) => {
+  const q = baseQty(it); // #148 - in the product's base unit
+  if (!it?.productId || !q) return [];
+  const kit = Array.isArray(it.kitItems) ? it.kitItems.filter((k) => k?.productId && Number(k.qty) > 0) : [];
+  return kit.length ? kit.map((k) => [k.productId, Math.round(q * Number(k.qty) * 1000) / 1000]) : [[it.productId, q]];
+};
 // What a bill of this type and status should have done to stock.
 export const stockEffect = (items, invoiceType, status) => {
   const sign = status === 'cancelled' ? 0 : (STOCK_SIGN[invoiceType || 'tax-invoice'] ?? -1);
@@ -856,9 +869,7 @@ export const stockEffect = (items, invoiceType, status) => {
   for (const it of items || []) {
     // Older credit notes implicitly returned every line to sellable stock.
     if (invoiceType === 'credit-note' && (it?.returnCondition ?? 'Good') !== 'Good') continue;
-    const q = baseQty(it); // #148 - in the product's base unit
-    if (!it?.productId || !q) continue;
-    out[it.productId] = Math.round(((out[it.productId] || 0) + sign * q) * 1000) / 1000;
+    for (const [id, q] of lineStockParts(it)) out[id] = Math.round(((out[id] || 0) + sign * q) * 1000) / 1000;
   }
   return out;
 };
@@ -884,11 +895,12 @@ export const trackedStock = (p) => (isServiceProduct(p) || p?.stock === null || 
 export const findLowStock = (products, threshold) => (products || [])
   .filter((p) => trackedStock(p) !== null && trackedStock(p) <= Number(threshold));
 // The products a stock change ({ productId: change }) touches, with their new
-// stock (store.js applyStockChanges saves them). A service is left out.
+// stock (store.js applyStockChanges saves them). A service is left out, and
+// (#244) a kit sold from its items: it holds no stock of its own.
 export const stockUpdates = (products, changes) => Object.keys(changes || {})
   .filter((id) => changes[id])
   .map((id) => (products || []).find((p) => p.id === id))
-  .filter((p) => p && !isServiceProduct(p))
+  .filter((p) => p && !isServiceProduct(p) && !p.kit)
   .map((p) => ({ ...p, stock: Math.round(((Number(p.stock) || 0) + changes[p.id]) * 1000) / 1000 }));
 // Change needed to go from one record to another (zero entries left out).
 export const stockDelta = (from, to) => {

@@ -12,6 +12,7 @@
 import { excelSerialToIso } from './xlsxRead.js';
 import { purchaseTotals } from './purchaseOrders.js';
 import { parseExpiry } from './batches.js';
+import { kitLineFields } from './manufacturing.js';
 import {
   computeInvoiceTotals, GST_SPLIT_EXACT, stockEffect, toCsvLine, INVOICE_TYPES, getStateCode,
   stateNameForCode, resolveLineDiscount, spreadBillDiscount, clientKey,
@@ -303,7 +304,8 @@ export function salesCsvToBills(text, { profile = {}, products = [], adjustStock
         quantity, unit: r.unit || product?.unit || 'Nos', rate, discount, discountType: 'fixed',
         taxPercent, cessPercent,
         // Linked to the product only when stock is to follow these bills.
-        ...(adjustStock && product ? { productId: product.id } : {}),
+        // v1.10.88 (#244) - a kit's items, so they leave stock instead.
+        ...(adjustStock && product ? { productId: product.id, ...(kitLineFields(product).kitItems ? kitLineFields(product) : {}) } : {}),
       });
     });
     if (bad) continue;

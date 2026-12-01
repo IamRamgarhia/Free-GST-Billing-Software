@@ -21,23 +21,34 @@ const muted = { fontSize: '0.78rem', color: 'var(--text-muted)' };
 const qtyText = (q, unit) => `${q} ${unit || 'Nos'}`;
 
 // ---- Bill of materials, inside the Add / Edit Product form ----
-export function BomEditor({ productId, madeHere, bom, products, currency, onChange }) {
-  const others = products.filter((p) => p.id !== productId && !isServiceProduct(p)); // a service has no stock (#121)
-  const setLine = (i, patch) => onChange({ madeHere, bom: bom.map((l, j) => (j === i ? { ...l, ...patch } : l)) });
+// v1.10.88 (#244) - or a kit sold from its items (kit: true, same list): not
+// made in advance; selling it takes its items out of stock.
+export function BomEditor({ productId, madeHere, kit = false, bom, products, currency, onChange }) {
+  const others = products.filter((p) => p.id !== productId && !isServiceProduct(p) && !p.kit); // a service has no stock (#121), nor a kit (#244)
+  const setLine = (i, patch) => onChange({ madeHere, kit, bom: bom.map((l, j) => (j === i ? { ...l, ...patch } : l)) });
+  const tick = (made, asKit) => onChange({ madeHere: made || asKit, kit: asKit, bom: bom.length ? bom : [{ productId: '', qty: '' }] });
   const cost = unitCost({ id: productId || '_new', madeHere: true, bom }, products);
   return (
     <div className="form-group" style={{ gridColumn: 'span 2' }}>
-      <div style={{ display: 'flex', alignItems: 'center' }}>
-        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem' }}>
-          <input type="checkbox" checked={madeHere} style={{ width: 15, height: 15, accentColor: 'var(--primary)' }}
-            onChange={(e) => onChange({ madeHere: e.target.checked, bom: bom.length ? bom : [{ productId: '', qty: '' }] })} />
+      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.25rem 1rem' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem' }}
+          title="You make it from raw materials with Make, and sell it from its own stock">
+          <input type="checkbox" checked={madeHere && !kit} style={{ width: 15, height: 15, accentColor: 'var(--primary)' }}
+            onChange={(e) => tick(e.target.checked, false)} />
           Made here (from raw materials)
         </label>
         <HelpButton title="Bill of materials" doc="products#bill-of-materials" size={16} />
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem' }}
+          title="Not made in advance: when you sell this kit, its items are taken out of stock">
+          <input type="checkbox" checked={kit} style={{ width: 15, height: 15, accentColor: 'var(--primary)' }}
+            onChange={(e) => tick(false, e.target.checked)} />
+          Kit: sell from its items
+        </label>
+        <HelpButton title="Kits" doc="products#kits" size={16} />
       </div>
       {madeHere && (
         <div className="surface-card" style={{ marginTop: '0.5rem' }}>
-          <div style={{ ...muted, marginBottom: '0.5rem' }}>Raw materials used to make 1 unit of this product</div>
+          <div style={{ ...muted, marginBottom: '0.5rem' }}>{kit ? 'Items in 1 kit (each sale takes these out of stock)' : 'Raw materials used to make 1 unit of this product'}</div>
           {bom.map((line, i) => (
             <div key={i} style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.4rem', alignItems: 'center' }}>
               <select className="form-input" style={{ flex: 2, minWidth: 0 }} value={line.productId} aria-label={`Raw material ${i + 1}`}
@@ -49,16 +60,16 @@ export function BomEditor({ productId, madeHere, bom, products, currency, onChan
                 aria-label={`Quantity per unit ${i + 1}`} value={line.qty} onChange={(e) => setLine(i, { qty: e.target.value })} />
               <span style={{ ...muted, width: '2.6rem', overflow: 'hidden', textOverflow: 'ellipsis' }}>{products.find((p) => p.id === line.productId)?.unit || ''}</span>
               <button type="button" className="icon-btn icon-btn-red" title="Remove this material" aria-label="Remove this material"
-                onClick={() => onChange({ madeHere, bom: bom.filter((_, j) => j !== i) })}><X size={14} /></button>
+                onClick={() => onChange({ madeHere, kit, bom: bom.filter((_, j) => j !== i) })}><X size={14} /></button>
             </div>
           ))}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}
-              onClick={() => onChange({ madeHere, bom: [...bom, { productId: '', qty: '' }] })} title="Add a raw material this product is made from">
-              <Plus size={14} /> Add material
+              onClick={() => onChange({ madeHere, kit, bom: [...bom, { productId: '', qty: '' }] })} title={kit ? 'Add an item that goes in this kit' : 'Add a raw material this product is made from'}>
+              <Plus size={14} /> {kit ? 'Add item' : 'Add material'}
             </button>
-            <span style={{ fontSize: '0.82rem' }} title="Raw materials' purchase prices x quantity per unit">
-              Cost per unit: <strong>{formatCurrency(cost, currency)}</strong>
+            <span style={{ fontSize: '0.82rem' }} title={kit ? "Items' purchase prices x quantity in 1 kit" : "Raw materials' purchase prices x quantity per unit"}>
+              {kit ? 'Cost per kit' : 'Cost per unit'}: <strong>{formatCurrency(cost, currency)}</strong>
             </span>
           </div>
         </div>
@@ -69,7 +80,7 @@ export function BomEditor({ productId, madeHere, bom, products, currency, onChan
 
 // ---- "Make": record production ----
 export function MakeModal({ products, currency, onClose, onSaved }) {
-  const madeHere = products.filter((p) => p.madeHere && p.bom?.length);
+  const madeHere = products.filter((p) => p.madeHere && p.bom?.length && !p.kit); // #244 - kits are not made
   const [productId, setProductId] = useState(madeHere[0]?.id || '');
   const [qty, setQty] = useState('');
   const [date, setDate] = useState(localToday());
