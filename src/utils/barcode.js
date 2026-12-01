@@ -97,7 +97,7 @@ export const code128Width = (text) => code128Modules(text).length + 2 * QUIET;
 export const PRINT_DOT_MM = 0.127;
 export const MIN_MODULE_MM = 0.19;
 export function moduleWidthMm(text, widthMm) {
-  const modules = code128Width(text);
+  const modules = barcodeWidth(text); // v1.10.88 - EAN-13 or Code 128
   const dots = Math.min(3, Math.floor(widthMm / (modules * PRINT_DOT_MM)));
   const x = Math.round(Math.max(1, dots) * PRINT_DOT_MM * 1000) / 1000;
   return { x, modules, fits: x >= MIN_MODULE_MM && modules * x <= widthMm + 1e-9 };
@@ -114,10 +114,69 @@ export function code128Svg(text, moduleMm = 0) {
     if (i % 2 === 0) d += `M${x} 0h${w}v10h-${w}z`;
     x += w;
   });
-  const total = x + QUIET;
+  return barsSvg(d, x + QUIET, moduleMm);
+}
+const barsSvg = (d, total, moduleMm) => {
   const size = moduleMm > 0 ? ` width="${Math.round(total * moduleMm * 1000) / 1000}mm" height="100%"` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg"${size} viewBox="0 0 ${total} 10" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}" fill="#000"/></svg>`;
+};
+
+// ---- EAN-13 (v1.10.88, #137) ----
+// A code of exactly 13 digits whose last digit is the right GS1 check digit
+// (the codes on branded goods, from GS1 India) is drawn as EAN-13, the
+// barcode retail chains' scanners expect. Every other code stays Code 128.
+// Both scan as the same digits, so scanning onto an invoice is unchanged.
+// Set L patterns (1 = bar, 0 = space); R is L with bars and spaces swapped,
+// G is R backwards. The first digit is not drawn: it picks L or G for each
+// of the next six digits (EAN_FIRST). The last six use R.
+const EAN_L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
+const EAN_R = EAN_L.map((p) => p.replace(/[01]/g, (b) => (b === '1' ? '0' : '1')));
+const EAN_G = EAN_R.map((p) => [...p].reverse().join(''));
+const EAN_FIRST = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+const EAN_QUIET_L = 11; // blank modules before and after (GS1)
+const EAN_QUIET_R = 7;
+
+// 13 digits, the last one the check digit: the first 12 weighted 1, 3, 1, 3 ...
+export function isEan13(code) {
+  const s = String(code ?? '');
+  if (!/^\d{13}$/.test(s)) return false;
+  const sum = [...s.slice(0, 12)].reduce((a, c, i) => a + Number(c) * (i % 2 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10 === Number(s[12]);
 }
+
+// The 95 modules: guard 101, six digits, centre 01010, six digits, guard 101.
+export function ean13Modules(code) {
+  const s = String(code ?? '');
+  if (!isEan13(s)) throw new Error('EAN-13 takes 13 digits with the right check digit');
+  const parity = EAN_FIRST[s[0]];
+  const left = [...s.slice(1, 7)].map((c, i) => (parity[i] === 'L' ? EAN_L : EAN_G)[c]).join('');
+  const right = [...s.slice(7)].map((c) => EAN_R[c]).join('');
+  return `101${left}01010${right}101`;
+}
+
+// Bars only, like code128Svg; the guard bars run a little lower than the rest.
+export function ean13Svg(code, moduleMm = 0) {
+  const m = ean13Modules(code);
+  const guard = (i) => i < 3 || (i >= 45 && i < 50) || i >= 92;
+  let d = '';
+  for (let i = 0; i < m.length; i++) {
+    if (m[i] !== '1') continue;
+    let w = 1;
+    while (m[i + w] === '1') w++;
+    d += `M${EAN_QUIET_L + i} 0h${w}v${guard(i) ? 10 : 9}h-${w}z`;
+    i += w - 1;
+  }
+  return barsSvg(d, EAN_QUIET_L + m.length + EAN_QUIET_R, moduleMm);
+}
+
+// What a label prints: EAN-13 when the code is one, else Code 128.
+export const barcodeSvg = (text, moduleMm = 0) => (isEan13(text) ? ean13Svg(text, moduleMm) : code128Svg(text, moduleMm));
+const barcodeWidth = (text) => (isEan13(text) ? EAN_QUIET_L + 95 + EAN_QUIET_R : code128Width(text));
+// The digits under the bars: EAN-13 the usual way, 4 006381 333931.
+export const barcodeDigits = (text) => {
+  const s = String(text ?? '');
+  return isEan13(s) ? `${s[0]} ${s.slice(1, 7)} ${s.slice(7)}` : s;
+};
 
 // ---- A product's barcode ----
 export const normaliseBarcode = (v) => String(v ?? '').trim();
@@ -232,11 +291,11 @@ export const codeFitsLabel = (code, layoutId) => {
 const labelHtml = (barsMm) => ({ name, code, price, business }) => {
   let bars;
   try {
-    bars = code128Svg(code, moduleWidthMm(code, barsMm).x);
+    bars = barcodeSvg(code, moduleWidthMm(code, barsMm).x); // v1.10.88 - EAN-13 or Code 128
   } catch {
     bars = '<span class="bad">invalid code</span>';
   }
-  return `<div class="label">${business ? `<div class="biz">${esc(business)}</div>` : ''}<div class="name">${esc(name)}</div>${price ? `<div class="price">${esc(price)}</div>` : ''}<div class="bars">${bars}</div><div class="digits">${esc(code)}</div></div>`;
+  return `<div class="label">${business ? `<div class="biz">${esc(business)}</div>` : ''}<div class="name">${esc(name)}</div>${price ? `<div class="price">${esc(price)}</div>` : ''}<div class="bars">${bars}</div><div class="digits">${esc(barcodeDigits(code))}</div></div>`;
 };
 
 // The whole print page: labels = [{ name, code, price?, business? }], one
