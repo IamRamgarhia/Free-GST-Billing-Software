@@ -2801,7 +2801,7 @@ try {
       await page.locator('input[aria-label="Bank statement file"]').setInputFiles({ name: 'dicecodes-smoke.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
       await sleep(2000);
     };
-    await reopenView('Cash book');
+    await reopenView('Cash & bank');
     await page.getByRole('button', { name: 'Bank matching' }).click();
     await sleep(1500);
     await importCsv();

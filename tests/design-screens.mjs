@@ -85,7 +85,7 @@ export const SCREENS = [
   { name: 'purchase-form', go: (page) => clickText(page, 'button', /^\s*Add Purchase( Bill)?\s*$/) },
   view('expenses', 'Expenses'),
   view('receipts', 'Receipts'),
-  view('cashbook', 'Cash book'),
+  view('cashbook', 'Cash & bank'),
   view('reports', 'Reports'),
   // v1.10.87 - the tabs with tables of names (a long name broke them).
   { name: 'reports-clients', go: (page) => clickText(page, 'button.btn', /Client Analytics/) },

@@ -610,6 +610,12 @@ export const getAllCashEntries = () => apiFetch(`${API}/cash-book`);
 export const saveCashEntry = async (entry) => (await apiFetch(`${API}/cash-book`, { method: 'POST', body: JSON.stringify(entry) })).entry;
 export const deleteCashEntry = (id) => apiFetch(`${API}/cash-book/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
+// ---- v1.10.88 (#245) Cash & bank: transfers, owner's money, opening balances ----
+export const getAllTransfers = () => apiFetch(`${API}/transfers`);
+// Returns the entry as stored (with its id).
+export const saveTransfer = async (entry) => (await apiFetch(`${API}/transfers`, { method: 'POST', body: JSON.stringify(entry) })).entry;
+export const deleteTransfer = (id) => apiFetch(`${API}/transfers/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
 // ---- v1.10.85 (#175) Bank matching: imported statements and their matches ----
 export const getAllBankStatements = () => apiFetch(`${API}/bank-statements`);
 export const saveBankStatement = async (statement) => {
@@ -929,6 +935,7 @@ export const exportAllData = async (selection) => {
   if (sel.expenses)       data.expenses = all.expenses;
   if (sel.expenses)       data.cashBook = all.cashBook; // v1.10.83 - the cash book travels with expenses
   if (sel.expenses)       data.bankStatements = all.bankStatements; // v1.10.85 (#175) - so do bank statements
+  if (sel.expenses)       data.transfers = all.transfers; // v1.10.88 (#245) - and Cash & bank transfers
   if (sel.recurring)      data.recurring = all.recurring;
   if (sel.receipts)       data.receipts = all.receipts;
   if (sel.purchases)      data.purchases = all.purchases;
@@ -988,6 +995,7 @@ export const importData = async (jsonString, selection) => {
   if (sel.expenses && data.expenses)             payload.expenses = data.expenses;
   if (sel.expenses && data.cashBook)             payload.cashBook = data.cashBook;
   if (sel.expenses && data.bankStatements)       payload.bankStatements = data.bankStatements;
+  if (sel.expenses && data.transfers)            payload.transfers = data.transfers;
   if (sel.recurring && data.recurring)           payload.recurring = data.recurring;
   if (sel.receipts && data.receipts)             payload.receipts = data.receipts;
   if (sel.purchases && data.purchases)           payload.purchases = data.purchases;

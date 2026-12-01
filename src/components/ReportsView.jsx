@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, Wallet, BarChart3, Clock, Search, X, Users, Package, Boxes, Building2, Percent, LayoutDashboard } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, BarChart3, Clock, Search, X, Users, Package, Boxes, Building2, Percent, LayoutDashboard, ArrowLeftRight, Scale } from 'lucide-react';
 import { getAllBills, getAllExpenses, getAllProducts, getProfile, getAllPurchases } from '../store';
 import { costOfGoodsSold, costOfGoodsSoldIn } from '../utils/products';
 import { formatCurrency, getFYOptions, belongsToProfile, isCancelledBill, salesSign, parseLocalDate, amountDue } from '../utils';
@@ -18,6 +18,8 @@ import { productSales, categoryOptions, brandOptions, serialTrail } from '../uti
 import { agingRows } from '../utils/overview';
 import ReportsOverview from './ReportsOverview';
 import MonthItemExport from './MonthItemExport';
+import CashFlowReport from './CashFlowReport';
+import BalanceSheetReport from './BalanceSheetReport';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -43,6 +45,8 @@ const TAB_HELP = {
   stock: ['Stock', 'reports#stock'],
   costcentres: ['By cost centre', 'reports#cost-centres'],
   tds: ['TDS & TCS', 'reports#tds-tcs'],
+  cashflow: ['Cash flow', 'reports#cash-flow'],
+  balance: ['Balance sheet', 'reports#balance-sheet'],
 };
 
 // v1.10.88 - onOpenView(view): opens another screen (App's setCurrentView), for
@@ -274,6 +278,15 @@ export default function ReportsView({ onOpenView } = {}) {
           onClick={() => setActiveTab('tds')} title="Show TDS and TCS on your invoices and bills">
           <Percent size={16} /> TDS &amp; TCS
         </button>
+        {/* v1.10.88 (#245, #148) - money in and out of cash and bank, and the balance sheet. */}
+        <button className={`btn ${activeTab === 'cashflow' ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setActiveTab('cashflow')} title="Show money in and out of cash and each bank account for a period">
+          <ArrowLeftRight size={16} /> Cash flow
+        </button>
+        <button className={`btn ${activeTab === 'balance' ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setActiveTab('balance')} title="Show what the business owns and owes on a date, worked out from your books">
+          <Scale size={16} /> Balance sheet
+        </button>
         {ccOn && (
           <button className={`btn ${activeTab === 'costcentres' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setActiveTab('costcentres')} title="Show income and spending by cost centre">
@@ -285,7 +298,7 @@ export default function ReportsView({ onOpenView } = {}) {
 
       {/* v1.10.74 - Period + Currency Selector, shared by P&L, Client Analytics
           and Product Performance (they all read the same period/currency). */}
-      {activeTab !== 'overview' && activeTab !== 'aging' && activeTab !== 'party' && activeTab !== 'stock' && activeTab !== 'tds' && (
+      {activeTab !== 'overview' && activeTab !== 'aging' && activeTab !== 'party' && activeTab !== 'stock' && activeTab !== 'tds' && activeTab !== 'cashflow' && activeTab !== 'balance' && (
           <div className="glass-panel" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
             <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-end', flexWrap: 'wrap' }}>
               <div className="form-group" style={{ margin: 0 }}>
@@ -482,6 +495,10 @@ export default function ReportsView({ onOpenView } = {}) {
       {activeTab === 'stock' && <StockReport businessName={businessName} />}
 
       {activeTab === 'tds' && <TdsTcsReport bills={bills} businessName={businessName} onBillsChanged={loadData} />}
+
+      {activeTab === 'cashflow' && <CashFlowReport businessName={businessName} />}
+
+      {activeTab === 'balance' && <BalanceSheetReport businessName={businessName} />}
 
       {activeTab === 'aging' && (
         <>

@@ -8,6 +8,7 @@ import { confirmAction } from './ConfirmModal';
 import HelpButton from './HelpButton';
 import PageHeader from './PageHeader';
 import ComboInput from './ComboInput';
+import AccountPicker from './AccountPicker';
 import { isReceiptsPayment, withReceiptPayment } from '../utils/bankMatch';
 
 const PAYMENT_MODES = ['Bank Transfer', 'UPI', 'Cash', 'Cheque', 'Card', 'Other'];
@@ -25,6 +26,7 @@ const emptyForm = {
   referenceNo: '',
   againstInvoice: '',
   note: '',
+  accountId: '', // v1.10.88 (#245) - the bank account it went into ('' = the usual one)
 };
 
 export default function ReceiptVoucher() {
@@ -125,6 +127,7 @@ export default function ReceiptVoucher() {
       referenceNo: rcp.referenceNo || '',
       againstInvoice: rcp.againstInvoice || '',
       note: rcp.note || '',
+      accountId: rcp.accountId || '',
     });
     setEditingId(rcp.id);
     setShowForm(true);
@@ -241,6 +244,7 @@ export default function ReceiptVoucher() {
               note: `Receipt ${receiptNo}${form.referenceNo ? ' · ref ' + form.referenceNo : ''}`,
               recordedAt: new Date().toISOString(),
               receiptNo,
+              ...(form.accountId ? { accountId: form.accountId } : {}),
             };
             // v1.10.86 (#202) - replaces the payment it already has (same id
             // or receipt number), never a second one.
@@ -418,6 +422,7 @@ export default function ReceiptVoucher() {
                   {PAYMENT_MODES.map(m => <option key={m} value={m}>{m}</option>)}
                 </select>
               </div>
+              <AccountPicker mode={form.paymentMode} value={form.accountId} onChange={(v) => updateField('accountId', v)} id="receipt-account" label="Into account" />
               <div className="form-group">
                 <label className="form-label">Reference / Transaction No</label>
                 <input type="text" className="form-input" value={form.referenceNo} onChange={e => updateField('referenceNo', e.target.value)} />

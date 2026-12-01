@@ -17,7 +17,7 @@
 export const VIEW_LABELS = {
   dashboard: 'Dashboard', new: 'New Invoice', clients: 'Clients', inventory: 'Products',
   expenses: 'Expenses', purchases: 'Purchases', recurring: 'Recurring', receipts: 'Receipts',
-  cashbook: 'Cash book', reports: 'Reports', filing: 'GST Returns', incometax: 'Income Tax',
+  cashbook: 'Cash & bank', reports: 'Reports', filing: 'GST Returns', incometax: 'Income Tax',
   settings: 'Settings', support: 'Support & About',
 };
 

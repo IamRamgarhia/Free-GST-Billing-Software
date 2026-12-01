@@ -647,7 +647,7 @@ function App() {
     purchases: { icon: ShoppingCart, label: 'Purchases' },
     recurring: { icon: RefreshCw, label: 'Recurring' },
     receipts: { icon: Receipt, label: 'Receipts' },
-    cashbook: { icon: Banknote, label: 'Cash book' },
+    cashbook: { icon: Banknote, label: 'Cash & bank' },
     reports: { icon: BarChart3, label: 'Reports' },
     filing: { icon: BookOpen, label: 'GST Returns' },
     incometax: { icon: Calculator, label: 'Income Tax' },

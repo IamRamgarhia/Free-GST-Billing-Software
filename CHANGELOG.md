@@ -10,6 +10,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.10.88] - 2026-12-05
 
 ### Added
+- **Cash & bank (#245, #148, #189).** The Cash book menu item is now **Cash &
+  bank**, with a new **Accounts** tab: Cash in hand and a card for each bank
+  account in Settings, with its balance today. Every payment, receipt,
+  expense and supplier payment lands in an account by itself: Cash for cash,
+  else the bank account chosen on the form, the one printed on the invoice, or
+  your default bank. Set an **opening balance** for each account as on a date.
+- **Move money:** cash to bank (deposit), bank to cash (withdrawal), bank to
+  bank, **Owner put money in** and **Owner took money out**. Both balances
+  change at once, and the cash book shows the cash side.
+- **A ledger for each account**, for any dates: opening balance, each line
+  with its running balance and a link to its invoice, receipt, expense or
+  bill, and the closing balance. Print / PDF, Excel and CSV.
+- **Bank account on payment forms.** With two or more bank accounts, Record
+  Payment, Receipts, Expenses and Record payment to supplier show a small
+  Bank account box. Leave it at Usual account, or pick one.
+- **Reports → Cash flow:** money in and out by kind (from clients, to
+  suppliers, expenses, owner's money, moves between accounts) for cash and
+  each bank account, with opening and closing balances.
+- **Reports → Balance sheet** as on any date: cash and bank, what clients owe,
+  closing stock, what you owe suppliers, GST to pay and more, with the owner's
+  capital and how your records explain it. Worked out from your books, not an
+  audited statement.
 - **Any bank in Bank matching.** Besides SBI, HDFC, ICICI, Axis, Kotak, PNB
   and Yes Bank, pick **Other bank (type its name)** to import a statement from
   any bank under its own name.

@@ -7,6 +7,7 @@ import { toast } from './Toast';
 import { EXPENSE_PAYMENT, expenseStatus, expensePaid, expenseDue } from '../utils/expensePayment';
 import { confirmAction } from './ConfirmModal';
 import HelpButton from './HelpButton';
+import AccountPicker from './AccountPicker';
 import PageHeader from './PageHeader';
 import TableExport from './TableExport';
 import ActionsMenu from './ActionsMenu';
@@ -85,6 +86,7 @@ const emptyForm = {
   vendorGstin: '',
   invoiceNo: '',
   paymentMode: 'Bank Transfer',
+  accountId: '', // v1.10.88 (#245) - the bank account it was paid from ('' = the usual one)
   // v1.10.85 (#165) - Paid / Unpaid / Partly paid (utils/expensePayment.js)
   paymentStatus: 'paid',
   paidAmount: '',
@@ -197,6 +199,7 @@ export default function ExpenseTracker() {
       vendorGstin: exp.vendorGstin || '',
       invoiceNo: exp.invoiceNo || '',
       paymentMode: exp.paymentMode || 'Bank Transfer',
+      accountId: exp.accountId || '',
       paymentStatus: expenseStatus(exp),
       paidAmount: expenseStatus(exp) === 'partial' ? String(exp.paidAmount ?? '') : '',
       interstate: !!exp.interstate,
@@ -238,6 +241,7 @@ export default function ExpenseTracker() {
         vendorGstin: form.vendorGstin.trim(),
         invoiceNo: form.invoiceNo.trim(),
         paymentMode: form.paymentMode,
+        ...(form.accountId ? { accountId: form.accountId } : {}),
         paymentStatus: form.paymentStatus,
         paidAmount: form.paymentStatus === 'partial' ? paidNum : form.paymentStatus === 'unpaid' ? 0 : amountNum,
         interstate: !!form.interstate,
@@ -426,6 +430,7 @@ export default function ExpenseTracker() {
                   {PAYMENT_MODES.map(m => <option key={m} value={m}>{m}</option>)}
                 </select>
               </div>
+              <AccountPicker mode={form.paymentMode} value={form.accountId} onChange={(v) => updateField('accountId', v)} id="expense-account" label="From account" />
               <div className="form-group">
                 <label className="form-label" htmlFor="expense-payment">Payment</label>
                 <select id="expense-payment" className="form-input" value={form.paymentStatus} onChange={e => updateField('paymentStatus', e.target.value)}>
