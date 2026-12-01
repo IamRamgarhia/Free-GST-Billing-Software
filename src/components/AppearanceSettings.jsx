@@ -98,7 +98,7 @@ export default function AppearanceSettings() {
             style={{ marginTop: 3, width: 18, height: 18, flexShrink: 0 }} />
           <span style={{ margin: 0 }}>
             <b style={{ color: 'var(--text)', fontSize: '0.92rem' }}>Red dots in the menu</b>
-            <span>A red dot on a menu item when something there needs you: overdue invoices, low stock, a GST return due, a recurring invoice, an update, or a screen with something new. Point at a dot to see why. The bell at the top keeps working when this is off.</span>
+            <span>A red dot on a menu item when something there needs you: overdue invoices, low stock, a GST return due, a recurring invoice, an update, or a screen with something new. Point at a dot to see why. The bell at the top keeps working when this is off. To stop one kind of reminder, use Features → Reminders.</span>
           </span>
         </label>
       </div>

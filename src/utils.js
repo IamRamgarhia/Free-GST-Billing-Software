@@ -1463,7 +1463,8 @@ export const getUpcomingFilings = (today = new Date()) => {
     if (quarterEnd) {
       // The January-March quarter is due later: 26Q on 31 May, 27EQ on 15 May.
       const isQ4 = m === 2;
-      push(`Form 26Q (TDS Q ending ${nextMonth.toLocaleString('en-IN', { month: 'short' })})`, isQ4 ? new Date(y, 4, 31) : new Date(y, m + 2, 0)); // last day of next month after quarter
+      // v1.10.88 - type: the bell shows 26Q as its own reminder (utils/attention.js tdsReturn).
+      push(`Form 26Q (TDS Q ending ${nextMonth.toLocaleString('en-IN', { month: 'short' })})`, isQ4 ? new Date(y, 4, 31) : new Date(y, m + 2, 0), { type: 'tds26q' }); // last day of next month after quarter
       push(`Form 27EQ (TCS Q ending ${nextMonth.toLocaleString('en-IN', { month: 'short' })})`, isQ4 ? new Date(y, 4, 15) : new Date(y, m + 1, 15));
     }
   }
@@ -1481,7 +1482,8 @@ export const getUpcomingFilings = (today = new Date()) => {
     { label: 'Advance Tax Installment 4 (100% — final)',    month: 2 },   // 15 Mar
   ];
   for (const y of [t.getFullYear(), t.getFullYear() + 1]) {
-    advDates.forEach(a => push(a.label, new Date(y, a.month, 15)));
+    // v1.10.88 - type: the bell shows these as its own reminder (utils/attention.js advanceTax).
+    advDates.forEach(a => push(a.label, new Date(y, a.month, 15), { type: 'advanceTax' }));
     // ITR for the year that ended on 31 March: 31 July / 31 October. It used
     // to point at the NEXT year's deadline from April, so the one actually
     // due that July never appeared.

@@ -15,7 +15,7 @@ export default [
   <tr><td>${ui('Business')}</td><td>Business type, <a href="#company-details">Business details</a> (with Region, PAN, payment accounts and branding), <a href="#business-profiles">Your businesses</a></td></tr>
   <tr><td>${ui('Invoices')}</td><td><a href="#invoice-numbers">Invoice Number Format</a> (with the prefix per document type), <a href="#new-invoice">New invoice starts with</a>, <a href="#terms">Terms</a>, <a href="#tax-rates">Your own tax rates</a>, <a href="#round-off">Round off</a></td></tr>
   <tr><td>${ui('Print &amp; PDF')}</td><td>Print and PDF settings</td></tr>
-  <tr><td>${ui('Features')}</td><td>Features, Cost centres (when turned on), Stock alerts</td></tr>
+  <tr><td>${ui('Features')}</td><td>Features, Cost centres (when turned on), Stock alerts, <a href="#reminders">Reminders</a></td></tr>
   <tr><td>${ui('Privacy &amp; Security')}</td><td>App lock (PIN), <a href="phone.html">Use on phone or tablet</a>, Privacy &amp; internet</td></tr>
   <tr><td>${ui('Data &amp; Backups')}</td><td>One <a href="#backups">Backups</a> card (daily backups, a backup ZIP, and export or import of the parts you choose), <a href="backup.html#close-books">Close the books</a> and the edit history, Google Drive</td></tr>
   <tr><td>${ui('Appearance')}</td><td><a href="#appearance">App colour, Text size, Compact lists, the menu's red dots, Dark mode and Accessibility</a></td></tr>
@@ -473,6 +473,14 @@ export default [
   <li><b>No alerts at all</b>: check the box is ticked and saved, and that your products have a stock quantity.</li>
   <li><b>Too many alerts</b>: pick a lower threshold, such as 3 or 0.</li>
 </ul>
+</section>
+
+<section id="reminders">
+<h2>Reminders</h2>
+<p>On the ${ui('Features')} tab, under Low-stock alerts. One tick box for each kind of reminder in the 🔔 <a href="shortcuts.html#notifications">bell</a>, in groups: <b>Sales</b> (overdue invoices, invoices due soon, recurring invoices not made, made today, coming up and ending, quotations waiting, challans and sales orders not invoiced), <b>Money</b> (clients over their credit limit, bank lines to match, return claims waiting), <b>Stock</b> (low stock, batches expiring and expired), <b>Backups</b> (the backup copy reminder) and <b>Tax dates</b> (GST return dates, TDS / TCS deposit, the quarterly TDS return, advance tax dates and the new financial year).</p>
+<p>Untick one and it no longer shows in the bell, nor as a <a href="shortcuts.html#menu-dots">red dot</a> in the menu. Tick it again and it comes back at the next check. Point at a row to read what it does. It saves as you click, on this computer (it comes back after a browser clears its data, like your other settings).</p>
+<p>Every kind starts ticked, except three tax ones: <b>TDS / TCS deposit</b> and <b>Quarterly TDS return</b> start ticked only while TDS / TCS is on in <a href="#features">Features</a>, and <b>Advance tax dates</b> only while the Income tax screen is on. Even when ticked, a TDS reminder shows only when you actually deducted TDS (or collected TCS) in that month or quarter.</p>
+<p>To hide all the red dots but keep the bell, untick <b>Red dots in the menu</b> in <a href="#appearance">Appearance</a> instead.</p>
 </section>
 
 <section id="region">
