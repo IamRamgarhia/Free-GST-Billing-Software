@@ -4,9 +4,9 @@ import { getAllExpenses, saveExpense, deleteExpense, getProfile } from '../store
 import { formatCurrency, getFYOptions, belongsToProfile, isUnassignedToBusiness, isInterstateSupply } from '../utils';
 import UnassignedBanner from './UnassignedBanner';
 import { toast } from './Toast';
-import { EXPENSE_PAYMENT, expenseStatus, expensePaid, expenseDue, expenseModeFor, paidModeKeyOf, expenseMarkedPaid, pastVendors } from '../utils/expensePayment';
+import { EXPENSE_PAYMENT, expenseStatus, expensePaid, expenseDue, expenseMarkedPaid, pastVendors } from '../utils/expensePayment';
 // v1.10.88 - the last way paid is offered first; tick boxes, Undo, past vendors.
-import { askPaidMode, lastPaidMode, rememberPaidMode } from './askPaidMode';
+import { askPaidMode, lastPaidModeName, rememberPaidModeName } from './askPaidMode';
 import { toastUndo } from './undoToast';
 import BulkBar, { useTicks, bulkBtn, TickAllTh, TickTd } from './BulkBar';
 import ComboInput from './ComboInput';
@@ -192,7 +192,7 @@ export default function ExpenseTracker() {
   };
 
   const openAdd = () => {
-    setForm({ ...emptyForm, date: localToday(), paymentMode: expenseModeFor(lastPaidMode()) });
+    setForm({ ...emptyForm, date: localToday(), paymentMode: lastPaidModeName() });
     setEditingId(null);
     setShowForm(true);
   };
@@ -273,7 +273,7 @@ export default function ExpenseTracker() {
       };
       await saveExpense(expense);
       // v1.10.88 - the way it was paid is offered first next time (as on invoices and receipts).
-      if (form.paymentStatus !== 'unpaid') rememberPaidMode(paidModeKeyOf(form.paymentMode));
+      if (form.paymentStatus !== 'unpaid') rememberPaidModeName(form.paymentMode);
       toast(editingId ? 'Expense updated' : 'Expense added', 'success');
       closeForm();
       loadExpenses();

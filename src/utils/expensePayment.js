@@ -28,13 +28,9 @@ export function expensePaid(e) {
 export const expenseDue = (e) => r2((Number(e?.amount) || 0) - expensePaid(e));
 
 // v1.10.88 - the expense form's Payment Mode list uses words ('Bank Transfer');
-// "How was it paid?" (components/askPaidMode.js) uses keys ('bank-transfer').
+// "How was it paid?" (components/askPaidMode.js) answers with keys ('bank-transfer').
 const MODE_WORDS = { cash: 'Cash', upi: 'UPI', 'bank-transfer': 'Bank Transfer', cheque: 'Cheque', card: 'Card', other: 'Other' };
 export const expenseModeFor = (key) => MODE_WORDS[key] || 'Bank Transfer';
-export const paidModeKeyOf = (word) => {
-  const w = String(word || '').trim().toLowerCase();
-  return Object.keys(MODE_WORDS).find((k) => MODE_WORDS[k].toLowerCase() === w) || 'other';
-};
 
 // v1.10.88 - an expense marked paid in full, paid the way given (a key).
 export const expenseMarkedPaid = (e, key) => ({ ...e, paymentStatus: 'paid', paidAmount: Number(e?.amount) || 0, paymentMode: expenseModeFor(key) });

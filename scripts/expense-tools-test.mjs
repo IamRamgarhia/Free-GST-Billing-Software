@@ -3,7 +3,7 @@
 // Run: node --test scripts/expense-tools-test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pastVendors, expenseModeFor, paidModeKeyOf, expenseMarkedPaid, expenseDue } from '../src/utils/expensePayment.js';
+import { pastVendors, expenseModeFor, expenseMarkedPaid, expenseDue } from '../src/utils/expensePayment.js';
 
 test('past vendors: one per name (case ignored), the latest expense wins, sorted by name', () => {
   const list = pastVendors([
@@ -17,11 +17,10 @@ test('past vendors: one per name (case ignored), the latest expense wins, sorted
   assert.deepEqual(pastVendors(null), []);
 });
 
-test('paid-mode keys and the expense form words go both ways', () => {
-  for (const key of ['cash', 'upi', 'bank-transfer', 'cheque', 'card', 'other']) assert.equal(paidModeKeyOf(expenseModeFor(key)), key);
+test('a "How was it paid?" key becomes the expense form word', () => {
+  assert.equal(expenseModeFor('cash'), 'Cash');
   assert.equal(expenseModeFor('bank-transfer'), 'Bank Transfer');
   assert.equal(expenseModeFor('nonsense'), 'Bank Transfer');
-  assert.equal(paidModeKeyOf('Something else'), 'other');
 });
 
 test('Mark paid: paid in full, the way chosen, nothing else changed', () => {
