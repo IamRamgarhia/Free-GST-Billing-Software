@@ -382,7 +382,7 @@ export default [
 
 <section id="tcs-collected">
 <h3>TCS you collected</h3>
-<p>One row per sales invoice with TCS: the same columns as above, with the <b>TCS</b> amount, and totals <b>By client</b> and <b>By quarter</b>. This is money you collected for the government: deposit it and report it in your TCS return (Form 27EQ for income-tax TCS; GSTR-8 for GST TCS under CGST section 52). Since 10 July 2024 the section 52 rate is 0.5% (it was 1%); new invoices start at 0.5%, older ones keep the rate they were made with. See <a href="gst-basics.html#gst-tds-tcs">GST TDS and GST TCS</a>.</p>
+<p>One row per sales invoice with TCS: the same columns as above, with the <b>TCS</b> amount, and totals <b>By client</b> and <b>By quarter</b>. A buyer without a valid PAN shows <b>No PAN</b> in red: TCS on that invoice is at the higher rate (section 397(2), old 206CC). This is money you collected for the government: deposit it and report it in your TCS return (Form 27EQ for income-tax TCS; GSTR-8 for GST TCS under CGST section 52). Since 10 July 2024 the section 52 rate is 0.5% (it was 1%); new invoices start at 0.5%, older ones keep the rate they were made with. See <a href="gst-basics.html#gst-tds-tcs">GST TDS and GST TCS</a>.</p>
 </section>
 
 <section id="tds-on-purchases">

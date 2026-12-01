@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
-import { getCountryConfig, getStatesForCountry, validateTaxId, detectCountryFromBrowser, getCountriesForRegion, PAPER_SIZES, decodeGstin, COUNTRIES, localToday } from '../utils';
+import { getCountryConfig, getStatesForCountry, validateTaxId, detectCountryFromBrowser, getCountriesForRegion, PAPER_SIZES, decodeGstin, COUNTRIES, localToday, isModuleEnabled } from '../utils';
 import { fyStartDate, openingFields } from '../utils/clientLedger';
-import { getRegionMode, activePriceLevels } from '../store';
+import { getRegionMode, activePriceLevels, getEnabledModules } from '../store';
 import { PriceLevelSelect } from './PriceLevelFields';
 import HelpButton from './HelpButton';
 
@@ -11,7 +11,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
   // Country defaults: explicit prop (active business profile) → browser locale → 'India'.
   const fallbackCountry = defaultCountry || detectCountryFromBrowser();
   const emptyForm = {
-    name: '', address: '', city: '', pin: '', state: '', gstin: '', email: '', phone: '',
+    name: '', address: '', city: '', pin: '', state: '', gstin: '', email: '', phone: '', pan: '',
     country: fallbackCountry, isSEZ: false, isDeemedExport: false,
     // v1.9.1 — per-client print preferences. When set, they auto-populate
     // invoiceOptions when the user creates a new invoice for this client.
@@ -39,6 +39,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
         name: client.name || '', address: client.address || '', city: client.city || '',
         pin: client.pin || '', state: client.state || '', gstin: client.gstin || '',
         email: client.email || '', phone: client.phone || '', country: client.country || fallbackCountry,
+        pan: client.pan || '',
         isSEZ: !!client.isSEZ,
         isDeemedExport: !!client.isDeemedExport,
         preferredPaperSize: client.preferredPaperSize || '',
@@ -161,6 +162,16 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
             <label className="form-label">Phone</label>
             <input type="tel" className="form-input" value={form.phone} onChange={e => setForm(prev => ({ ...prev, phone: e.target.value }))} placeholder={abroad ? 'With country code, e.g. +1 415 555 0100' : '+91 98765 43210'} />
           </div>
+          {/* v1.10.88 (#180) - for a buyer without a GSTIN: TCS without a PAN is at a higher rate (s.397(2)).
+              Shown with TDS & TCS on (Settings -> Features), or when a PAN is already saved. */}
+          {form.country === 'India' && (form.pan || isModuleEnabled('tdsTcs', getEnabledModules())) && (
+            <div className="form-group">
+              <label className="form-label" htmlFor="client-pan">PAN (optional)</label>
+              <input id="client-pan" type="text" className="form-input" value={form.pan || ''} maxLength={10} placeholder="e.g. AAAAA1234A"
+                title="The buyer's PAN. Needed only when you collect TCS from a buyer without a GSTIN: without a PAN the TCS rate is higher."
+                onChange={e => setForm(prev => ({ ...prev, pan: e.target.value.toUpperCase().trim() }))} />
+            </div>
+          )}
           {abroad && (defaultCountry || 'India') === 'India' && (
             <div className="form-group notice notice-info" style={{ gridColumn: 'span 2', display: 'block', fontSize: '0.78rem', lineHeight: 1.5, padding: '0.5rem 0.75rem', borderRadius: 6 }}>
               Client outside India: no GSTIN or state is needed. Their tax ID (if they have one) and country print on the invoice, and the place of supply prints as &quot;Outside India&quot;. Invoices to them are exports: with a LUT, no IGST is charged.

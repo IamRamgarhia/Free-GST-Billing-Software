@@ -10,6 +10,7 @@
 
 import { countsAsSales, sectionShort } from '../utils.js';
 import { billInInr } from './fx.js';
+import { validPan, tcsNoPanApplies } from './tdsRules.js';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -61,6 +62,7 @@ export const salesTaxRows = (bills, kind = 'tds', range = {}) => (bills || [])
     const t = b.data.totals || {};
     const client = b.data.client || {};
     const amount = r2(kind === 'tds' ? t.tdsAmount : t.tcsAmount);
+    const pan = client.pan || panFromGstin(client.gstin);
     return {
       id: b.id,
       invoiceNumber: b.invoiceNumber || '',
@@ -68,7 +70,9 @@ export const salesTaxRows = (bills, kind = 'tds', range = {}) => (bills || [])
       quarter: quarterOf(b.invoiceDate),
       party: client.name || b.clientName || '',
       gstin: client.gstin || '',
-      pan: client.pan || panFromGstin(client.gstin),
+      pan,
+      // v1.10.88 (#180) - TCS from a buyer without a valid PAN (higher rate, s.397(2)).
+      ...(kind === 'tcs' && tcsNoPanApplies(opt.tcsSection) && !validPan(pan) ? { noPan: true } : {}),
       section: sectionLabel(kind === 'tds' ? (opt.tdsSection || '194Q') : (opt.tcsSection || '206C(1H)')),
       rate: Number(kind === 'tds' ? opt.tdsRate : opt.tcsRate) || 0,
       taxable: taxableOf(b),

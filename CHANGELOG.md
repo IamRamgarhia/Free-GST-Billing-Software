@@ -66,6 +66,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is a working list for your CA, not a return file.
 - **TCS on overseas tour packages** (section 394(1) Table Sl. 8, 2%) can now
   be picked on an invoice.
+- **TCS from a buyer without a PAN (#180).** When the client has no GSTIN and
+  no PAN, an invoice's TCS goes up by itself to the higher rate: twice the
+  usual rate, at least 5% and at most 20% (section 397(2) of the 2025 Act,
+  old 206CC). A note says so, and you can still type a rate. Clients have an
+  optional PAN box (with TDS & TCS on), and Reports → TDS & TCS marks these
+  invoices "No PAN".
+- **Batch running short.** When a sale or delivery challan takes more than
+  the chosen batch (or Unbatched stock) has left, the line says "Only N left
+  in batch X." The bill still saves.
 - **Batch number and expiry, for medicine businesses** (#229, #192). An
   optional switch: Settings → Features → Batch and expiry. Tick Track batches
   on a product, and its purchase bill lines take the batch no., the expiry
@@ -184,6 +193,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   goods really move from and to, as the e-way bill portal expects.
 - **Credit note with a batch:** a damaged or lost return no longer adds to
   the batch it came from.
+- **Delivery challan to invoice with batches:** "Invoice the rest" on a sales
+  order now keeps each challan line's batch and expiry, so the stock stays in
+  that batch instead of moving to Unbatched.
 - **GSTR-1 file: no invoice is refused for its value any more.** The portal
   refuses an invoice or note whose taxable value plus GST is more than its
   value. That happened when the total was rounded down (B2C Large, exports,

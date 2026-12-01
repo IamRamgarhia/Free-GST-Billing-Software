@@ -5,7 +5,7 @@
 // Run: `node --test scripts/tds-rules-test.mjs`
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickTds, noPanRate, payeeTypeOf, validPan, tdsDue, yearSoFar, payeeKey, purchaseTdsFor, caSummaryRows, kindOfSection, panOfForm } from '../src/utils/tdsRules.js';
+import { pickTds, noPanRate, payeeTypeOf, validPan, tdsDue, yearSoFar, payeeKey, purchaseTdsFor, caSummaryRows, kindOfSection, panOfForm, noPanTcsRate, tcsRateFor, clientPan, tcsNoPanApplies } from '../src/utils/tdsRules.js';
 import { TDS_SECTIONS_2025 } from '../src/utils.js';
 
 const PERSON = 'ABCPE1234F'; // 4th letter P: an individual
@@ -162,4 +162,30 @@ test('quarterly summary for the CA: both Acts, sorted by quarter, section, suppl
   assert.deepEqual([out[0].section2025, out[0].section1961, out[0].base, out[0].noPan, out[0].payment], ['393(1) Sl. 6(i)', '194C', 110000, true, 'Contractor work']);
   assert.deepEqual([out[1].section2025, out[1].section1961, out[1].payment], ['393(1) Sl. 6(iii)', '194J', 'Professional fees']);
   assert.deepEqual([out[2].section2025, out[2].section1961, out[2].base], ['', '194C', 50000]);
+});
+
+// v1.10.88 (#180) - TCS from a buyer without a PAN: s.397(2)(b)(ii), "the
+// higher of ... twice the rate ... or ... 5%", "not exceeding 20%".
+test('TCS without the buyer PAN: twice the rate, at least 5%, at most 20%', () => {
+  assert.equal(noPanTcsRate(2), 5); // scrap 2%: twice is 4%, so 5%
+  assert.equal(noPanTcsRate(1), 5); // motor vehicle 1%
+  assert.equal(noPanTcsRate(5), 10);
+  assert.equal(noPanTcsRate(15), 20); // twice is 30%: capped at 20%
+  assert.equal(noPanTcsRate(0), 5);
+});
+
+test('TCS rate for an invoice: only section 394 rows, only buyers in India', () => {
+  const noPan = { name: 'Walk-in', country: 'India' };
+  assert.deepEqual(tcsRateFor({ section: '394-4', usualRate: 2, client: noPan }), { noPan: true, rate: 5 });
+  // PAN read from the GSTIN, or typed on the client.
+  assert.deepEqual(tcsRateFor({ section: '394-4', usualRate: 2, client: { gstin: '27ABCPE1234F1Z5' } }), { noPan: false, rate: 2 });
+  assert.deepEqual(tcsRateFor({ section: '394-6', usualRate: 1, client: { pan: 'abcpe1234f' } }), { noPan: false, rate: 1 });
+  assert.deepEqual(tcsRateFor({ section: '394-6', usualRate: 1, client: { pan: 'ABC123' } }), { noPan: true, rate: 5 });
+  // GST's TCS (CGST 52) and a custom rate are not income-tax TCS.
+  assert.deepEqual(tcsRateFor({ section: '52', usualRate: 0.5, client: noPan }), { noPan: false, rate: 0.5 });
+  assert.deepEqual(tcsRateFor({ section: 'custom', usualRate: 3, client: noPan }), { noPan: false, rate: 3 });
+  // s.397(2)(d): a buyer abroad is left at the usual rate.
+  assert.deepEqual(tcsRateFor({ section: '394-4', usualRate: 2, client: { country: 'Nepal' } }), { noPan: false, rate: 2 });
+  assert.equal(clientPan({ gstin: '27ABCPE1234F1Z5' }), PERSON);
+  assert.equal(tcsNoPanApplies('394-8'), true);
 });
