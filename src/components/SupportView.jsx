@@ -73,13 +73,14 @@ export default function SupportView() {
 
   const shareText = `I make my GST invoices with Free GST Billing Software. It's free, works offline and keeps data on your own computer: ${REPO}`;
   const freeWays = [
-    { icon: Star, title: 'Star it on GitHub', text: 'Helps other businesses find it.', href: REPO },
+    { icon: Star, title: 'Star it on GitHub', text: 'Helps other businesses find it.', href: REPO, tip: 'Open the project on GitHub and click Star', star: true },
     { icon: Share2, title: 'Tell another business', text: 'Send it to a friend on WhatsApp.', href: `https://wa.me/?text=${encodeURIComponent(shareText)}` },
     { icon: Bug, title: 'Report a bug or ask for a feature', text: 'Many features started as a request.', href: `${REPO}/issues/new/choose` },
   ];
 
   const card = { padding: '1.25rem 1.5rem' };
   const linkRow = { display: 'flex', gap: '0.85rem', alignItems: 'flex-start', padding: '0.75rem 0', borderTop: '1px solid var(--border-color)', color: 'inherit', textDecoration: 'none' };
+  const starRow = { display: 'flex', gap: '0.85rem', alignItems: 'flex-start', color: 'inherit', textDecoration: 'none' };
 
   return (
     <div className="dashboard-container">
@@ -142,8 +143,10 @@ export default function SupportView() {
           <h3 style={{ margin: '0 0 0.25rem', fontSize: '1rem' }}>Help without paying <HelpButton title="Help without paying" doc="support#free-ways" size={16} /></h3>
           <p style={{ margin: '0 0 0.5rem', fontSize: '0.82rem', color: 'var(--text-muted)' }}>These matter just as much.</p>
           {freeWays.map((w) => (
-            <a key={w.title} href={w.href} target="_blank" rel="noopener noreferrer" style={linkRow}>
-              <w.icon size={20} style={{ color: 'var(--primary)', flexShrink: 0, marginTop: 2 }} />
+            // v1.10.88 - the Star row is the main free ask: a soft amber tint (index.css .support-star-row).
+            <a key={w.title} href={w.href} target="_blank" rel="noopener noreferrer" title={w.tip}
+              className={w.star ? 'support-star-row' : undefined} style={w.star ? starRow : linkRow}>
+              <w.icon size={20} style={{ color: w.star ? undefined : 'var(--primary)', flexShrink: 0, marginTop: 2 }} />
               <span>
                 <span style={{ display: 'block', fontWeight: 600 }}>{w.title}</span>
                 <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{w.text}</span>

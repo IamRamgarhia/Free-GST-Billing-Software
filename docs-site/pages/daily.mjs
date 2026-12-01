@@ -73,13 +73,14 @@ export default [
 
 <section id="support-card">
 <h2>The support card</h2>
-<p>Once the business has 10 or more documents, and the Getting started list is finished or hidden, a small card at the top shows how many invoices you have made with the app, a different short line each day about how the app is kept free, and, when the computer is online, how much users have given so far (with a progress bar when there is a goal).</p>
+<p>It shows once a week, on one day, then stays away for 7 days. Once the business has 10 or more documents, and the Getting started list is finished or hidden, a small card at the top shows how many invoices you have made with the app, a different short line each week about how the app is kept free, and, when the computer is online, how much users have given so far (with a progress bar when there is a goal).</p>
 <table>
   <tr><th>Button</th><th>What it does</th></tr>
   <tr><td>${ui('Support with UPI')}</td><td>Opens <a href="shortcuts.html#support">Support &amp; About</a>, and hides the card for the rest of the day.</td></tr>
-  <tr><td>${ui('Not today')}</td><td>Hides it until tomorrow.</td></tr>
-  <tr><td>${ui('Hide for 7 days')}</td><td>Hides it for a week.</td></tr>
+  <tr><td>${ui('Not now')}</td><td>Hides it for the rest of the day; it comes back next week.</td></tr>
+  <tr><td>${ui('Hide for 30 days')}</td><td>Hides it for a month.</td></tr>
 </table>
+<p><b>After a big moment.</b> Right after your first GSTR-1 file (JSON or Excel) is downloaded, your 100th invoice (tax invoices and bills of supply, not cancelled), a backup is restored, or the books are closed for a period, the card shows a one-time thank-you instead, with ${ui('Support with any amount')} (opens Support &amp; About) and ${ui('Not now')}. Each of these shows only once, and on that day it is the only support card.</p>
 <p>It never blocks your work, is never a pop-up, and is never printed on an invoice. It is remembered per browser, so a different browser or computer may show it again.</p>
 </section>
 

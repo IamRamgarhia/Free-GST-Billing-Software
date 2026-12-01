@@ -103,7 +103,7 @@ export default [
   <li><strong><a href="https://wa.me/?text=${share}">Tell another business</a></strong>: send it to a friend on WhatsApp.</li>
   <li><strong><a href="${SITE.repo}/issues/new/choose">Report a bug or ask for a feature</a></strong>: many features started as a request.</li>
 </ul>
-<p>In the app each line is a link that opens in your browser. <b>Star it on GitHub</b> needs a free GitHub account: click the ☆ <b>Star</b> button at the top right of the page. <b>Tell another business</b> opens WhatsApp with a short message and the link already written; pick a contact and send. <b>Report a bug or ask for a feature</b> opens GitHub's forms (see <a href="troubleshooting.html#report-problem">Reporting a problem</a>).</p>
+<p>In the app each line is a link that opens in your browser; <b>Star it on GitHub</b> is first, on a soft yellow background. It needs a free GitHub account: click the ☆ <b>Star</b> button at the top right of the page. <b>Tell another business</b> opens WhatsApp with a short message and the link already written; pick a contact and send. <b>Report a bug or ask for a feature</b> opens GitHub's forms (see <a href="troubleshooting.html#report-problem">Reporting a problem</a>).</p>
 </section>
 
 <section id="weekly">
@@ -154,6 +154,8 @@ ${SERVICES.map(([t, d]) => `  <div class="service"><strong>${t}</strong><span>${
   <li><a href="#services">Work with DiceCodes</a></li>
 </ul>
 <p>See <a href="shortcuts.html#support">Getting around</a> for the thank-you card and the GitHub star note.</p>
+<h3 id="support-card-when">When the Dashboard asks for support</h3>
+<p>Once the business has 10 invoices, the Dashboard shows a small <a href="dashboard.html#support-card">support card</a> once a week (not every day); ${ui('Not now')} hides it for the rest of that day and ${ui('Hide for 30 days')} for a month. Right after a big moment (your first GSTR-1 file downloaded, your 100th invoice, a backup restored, or the books closed for a period) a one-time thank-you takes its place that day; each of these shows only once, and ${ui('Not now')} closes it for good.</p>
 </section>
 `,
 },

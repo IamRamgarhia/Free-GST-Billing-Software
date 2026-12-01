@@ -49,15 +49,30 @@ export const parseSupporters = (raw) => {
   };
 };
 
-// The Dashboard's daily support card (SupportNudge): shown once a business has
-// made a few invoices, once a day. state = { hiddenOn: 'YYYY-MM-DD' ("Not
-// today"), snoozedUntil: ms ("Hide for 7 days"), never } - never was the old
-// "Don't show again" (before v1.10.80) and is still honoured.
+// The Dashboard's support card (SupportNudge): shown once a business has made
+// a few invoices. v1.10.88 (maintainer) - WEEKLY, was daily: it shows on one
+// day, then not again for 7 days. state = { shownOn: 'YYYY-MM-DD' (the day it
+// last came up), hiddenOn: 'YYYY-MM-DD' ("Not now"), snoozedUntil: ms ("Hide
+// for 30 days"), never } - never was the old "Don't show again" (before
+// v1.10.80) and is still honoured. A happy moment (utils/happyMoments.js)
+// shows whatever this says.
 export const SUPPORT_NUDGE_MIN_INVOICES = 10;
-export const SNOOZE_DAYS = 7; // v1.10.86 (maintainer): a reminder after 7 days, not 30
+export const SNOOZE_DAYS = 30; // v1.10.88: the card is weekly now, so a 7-day snooze meant nothing
+export const NUDGE_EVERY_DAYS = 7;
 export const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+// True when the card may come up today: never shown, shown earlier today, or
+// last shown (or hidden, for state saved before v1.10.88) 7 or more days ago.
+export const nudgeWeekDue = (state = {}, now = new Date()) => {
+  const last = state.shownOn || state.hiddenOn;
+  const today = localDay(now);
+  if (!last || last === today) return true;
+  const gap = daysBetween(last, today);
+  return !Number.isFinite(gap) || gap >= NUDGE_EVERY_DAYS || gap < 0;
+};
 export const shouldShowSupportNudge = (invoiceCount, state = {}, now = new Date()) => {
   if (invoiceCount < SUPPORT_NUDGE_MIN_INVOICES || state.never) return false;
   if (state.hiddenOn === localDay(now)) return false;
-  return !(Number(state.snoozedUntil) > now.getTime());
+  if (Number(state.snoozedUntil) > now.getTime()) return false;
+  return nudgeWeekDue(state, now);
 };

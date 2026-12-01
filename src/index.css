@@ -4744,3 +4744,11 @@ button.ov-hbar { cursor: pointer; }
   #reports-overview .ov-print, #reports-overview .icon-btn { display: none !important; }
   #reports-overview .ov-panel { break-inside: avoid; }
 }
+
+/* v1.10.88 - Support & About -> Help without paying: the "Star it on GitHub"
+   row is the main free ask, so it gets a soft amber tint. */
+.support-star-row { padding: 0.7rem 0.8rem; margin: 0.25rem 0 0.6rem; background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: var(--radius); }
+.support-star-row:hover { border-color: #f59e0b; }
+.support-star-row svg { color: #d97706; fill: currentColor; }
+[data-theme="dark"] .support-star-row svg { color: #fbbf24; }
+.support-star-row + a { border-top-color: transparent !important; } /* the tinted box already separates it */

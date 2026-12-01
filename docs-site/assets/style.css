@@ -272,6 +272,8 @@ td:first-child { font-weight: 500; }
 .pager a span { font-weight: 400; font-size: .85rem; color: var(--ink-faint); }
 .pager .next { text-align: right; margin-left: auto; }
 .foot { margin-top: 2rem; font-size: .9rem; color: var(--ink-faint); }
+.foot-star { display: inline-block; padding: .1rem .6rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--sheet); color: var(--ink-soft); text-decoration: none; font-weight: 600; }
+.foot-star:hover { border-color: var(--brand); color: var(--brand-ink); }
 
 .toc { position: sticky; top: var(--topbar); height: calc(100vh - var(--topbar)); overflow-y: auto; padding: 2.8rem 1rem 2rem .5rem; }
 .toc-heading { margin: 0 0 .5rem; font-size: .86rem; font-weight: 600; color: var(--ink-faint); }

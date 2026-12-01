@@ -10,6 +10,8 @@
 [![GitHub Stars](https://img.shields.io/github/stars/IamRamgarhia/Free-GST-Billing-Software?style=social)](https://github.com/IamRamgarhia/Free-GST-Billing-Software)
 [![Countries](https://img.shields.io/badge/Countries-23-blue.svg)](#what-it-does)
 
+If this app helps you, please ⭐ [star the repo](https://github.com/IamRamgarhia/Free-GST-Billing-Software) — it helps other businesses find it.
+
 **GST invoices, GSTR-1 and GSTR-3B files, GSTR-2B matching, TDS / TCS, stock, purchases and reports — free, on your own computer.**
 
 **Free forever. Works offline. No tracking. No ads. No signup.** Open source, so you can [check every claim yourself](#is-it-safe).

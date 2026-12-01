@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { Save as SaveIcon, Trash2 } from 'lucide-react';
 import { getBackupsList, restoreBackup, triggerBackup, deleteBackup, getBackupFolder, setBackupFolder } from '../store';
 import { toast } from './Toast';
+import { record as recordHappyMoment } from '../utils/happyMoments';
 import { confirmAction } from './ConfirmModal';
 import HelpButton from './HelpButton';
 
@@ -59,6 +60,7 @@ export default function DailyBackups({ onOpenTrash }) {
       await triggerBackup().catch(() => {}); // today's daily backup, if not made yet
       const res = await restoreBackup(date);
       toast(`Backup restored — please reload the page to see the data.${res?.snapshot ? ` Your data from before is in data/backups/${res.snapshot}.` : ''}`, 'success', 10000);
+      recordHappyMoment('restore'); // v1.10.88 - the server said the restore worked
     } catch (err) {
       toast('Restore failed: ' + err.message, 'error');
     }

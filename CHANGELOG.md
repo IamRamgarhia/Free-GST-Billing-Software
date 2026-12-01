@@ -192,6 +192,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   show how many kits the items' stock allows.
 
 ### Changed
+- **The support card now shows weekly and after big moments.** The Dashboard's
+  support card comes up once a week instead of every day; **Not now** hides it
+  for the day and **Hide for 30 days** for a month. Right after your first
+  GSTR-1 file, your 100th invoice, a backup restored or the books closed, a
+  one-time thank-you shows instead (each only once). On Support & About, **Star
+  it on GitHub** now stands out on a soft yellow background.
 - **GST rate lists:** 1.5% is in the list now. 12% and 28% move to the end,
   marked "(old)" (rest the mouse on them to see the date they went). On
   invoices, New invoice starts with, and purchase bills.
