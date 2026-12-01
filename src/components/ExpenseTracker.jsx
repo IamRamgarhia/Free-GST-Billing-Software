@@ -298,8 +298,8 @@ export default function ExpenseTracker() {
         await deleteExpense(exp.id);
         toastUndo(`Expense deleted: ${exp.description || exp.category || ''}`, () => restoreExpenses([exp]));
         loadExpenses();
-      } catch (e) {
-        toast(e?.message || 'Failed to delete', 'error');
+      } catch {
+        toast('Failed to delete', 'error');
       }
     }
   };
