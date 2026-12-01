@@ -6,6 +6,9 @@ import { purchaseLineTax } from '../utils/purchaseOrders';
 import { docIssueSummary, cleanGstin, gstinFormatOk, cleanHsn, hsnFormatOk, hsnSplitFrom, hsnSummary, mergeHsnRows, hsnRowValue, hsnCsvRow, HSN_CSV_HEADERS, gstr1Workbook, billIsInterstate, billSplit, isExportBill, ecoSummary } from '../utils/gstr1Json';
 import { formatCurrency, INVOICE_TYPES, getStateCode, formatDateGST, getFilingPeriod, getFYOptions, belongsToProfile, toCsvLine, isCancelledBill, GST_PORTAL_RATES, setOffITC, placeOfSupplyLabel, countsAsSales, parseLocalDate, isModuleEnabled, gstinChecksumOk } from '../utils';
 import { toast } from './Toast';
+// v1.10.88 - "See all" on the problems banners.
+import GstProblemsModal from './GstProblemsModal';
+import { askBulkEdit } from '../utils/openBulkEdit';
 import { record as recordHappyMoment } from '../utils/happyMoments';
 import { buildXlsxMulti } from '../utils/xlsx';
 import HelpButton from './HelpButton';
@@ -514,7 +517,9 @@ function StepList({ steps, title, doc }) {
 }
 
 // ========== Main Component ==========
-export default function GSTReturns({ onOpenPurchases } = {}) {
+export default function GSTReturns({ onOpenPurchases, onOpenInvoice, onOpenProducts } = {}) {
+  // v1.10.88 - "See all" on a problems banner: null, 'error' or 'warning'.
+  const [problemsOpen, setProblemsOpen] = useState(null);
   const [bills, setBills] = useState([]);
   // v1.10.74 - cancelled invoices, kept apart so they reach only the Table 13
   // document count (the portal wants them in "Cancelled"), never the tax tables.
@@ -901,7 +906,7 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
   // ========== Validation Warnings ==========
   const warnings = [];
   noRateBills.forEach(bill => {
-    warnings.push({ type: 'error', msg: `Invoice ${bill.invoiceNumber} is in ${bill.currency || bill.data?.invoiceOptions?.currency} with no exchange rate, so it is left out of this return until you add the rate. Open it (Invoice Details → Currency): if its amounts are really in rupees (older versions could keep the last client's currency), set the currency to INR; otherwise enter the exchange rate.` });
+    warnings.push({ type: 'error', msg: `Invoice ${bill.invoiceNumber} is in ${bill.currency || bill.data?.invoiceOptions?.currency} with no exchange rate, so it is left out of this return until you add the rate. Open it (Invoice Details → Currency): if its amounts are really in rupees (older versions could keep the last client's currency), set the currency to INR; otherwise enter the exchange rate.`, bill });
   });
   filteredBills.forEach(bill => {
     const { client, items } = bill.data;
@@ -909,32 +914,32 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
     // tax ID (VAT, EIN...), and an export has no Indian state.
     if (isExportBill(bill)) {
       (items || []).forEach(item => {
-        if (!item.hsn || item.hsn === 'N/A') warnings.push({ type: 'warning', msg: `Invoice ${bill.invoiceNumber}: Item "${item.name || 'Unnamed'}" has no HSN/SAC code` });
+        if (!item.hsn || item.hsn === 'N/A') warnings.push({ type: 'warning', msg: `Invoice ${bill.invoiceNumber}: Item "${item.name || 'Unnamed'}" has no HSN/SAC code`, bill, hsn: true });
       });
       return;
     }
     // Official GSTIN format (gstinFormatOk); the GSTIN was cleaned on load (#141).
     if (client?.gstin && !gstinFormatOk(client.gstin)) {
-      warnings.push({ type: 'error', msg: `Invoice ${bill.invoiceNumber}: Invalid client GSTIN format — ${client.gstin}` });
+      warnings.push({ type: 'error', msg: `Invoice ${bill.invoiceNumber}: Invalid client GSTIN format — ${client.gstin}`, bill });
     }
     (items || []).forEach(item => {
       if (!item.hsn || item.hsn === 'N/A') {
-        warnings.push({ type: 'warning', msg: `Invoice ${bill.invoiceNumber}: Item "${item.name || 'Unnamed'}" has no HSN/SAC code` });
+        warnings.push({ type: 'warning', msg: `Invoice ${bill.invoiceNumber}: Item "${item.name || 'Unnamed'}" has no HSN/SAC code`, bill, hsn: true });
       }
     });
     // v1.10.88 - cess on a document dated 1 Feb 2026 or later.
     if ((items || []).some(item => cessNote({ cessPercent: item.cessPercent, date: bill.invoiceDate }))) {
-      warnings.push({ type: 'warning', msg: `Invoice ${bill.invoiceNumber}: charges cess. ${CESS_NIL_NOTE}` });
+      warnings.push({ type: 'warning', msg: `Invoice ${bill.invoiceNumber}: charges cess. ${CESS_NIL_NOTE}`, bill });
     }
     if (client?.gstin && !client?.state) {
-      warnings.push({ type: 'warning', msg: `Invoice ${bill.invoiceNumber}: Client ${client.name} has GSTIN but no State — Place of Supply may be wrong` });
+      warnings.push({ type: 'warning', msg: `Invoice ${bill.invoiceNumber}: Client ${client.name} has GSTIN but no State — Place of Supply may be wrong`, bill });
     }
     // v1.10.79 (#95) - an inter-state sale needs the buyer's state as place of
     // supply; the portal refuses an inter-state row whose state is your own.
     if (!client?.gstin && billIsInterstate(bill) && !isExportBill(bill) && countsAsSales(bill)) {
       const pos = getStateCode(bill.data?.details?.placeOfSupply || client?.state || '');
       if (!pos || pos === (getStateCode(profile.gstin || '') || getStateCode(profile.state || ''))) {
-        warnings.push({ type: 'error', msg: `Invoice ${bill.invoiceNumber}: inter-state sale to ${client?.name || 'an unregistered buyer'} without the buyer's state as Place of Supply. Open the invoice and set Place of Supply.` });
+        warnings.push({ type: 'error', msg: `Invoice ${bill.invoiceNumber}: inter-state sale to ${client?.name || 'an unregistered buyer'} without the buyer's state as Place of Supply. Open the invoice and set Place of Supply.`, bill });
       }
     }
   });
@@ -948,6 +953,15 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
     // v1.10.84 - they are in the JSON file now (Table 6A).
     warnings.unshift({ type: 'warning', msg: `${exportBills.length} export invoice(s) (${listed}) are in Table 6A of the GSTR-1 file. For goods, add the shipping bill number, date and port code on the portal after uploading; their value is in GSTR-3B 3.1(b).` });
   }
+
+  // v1.10.88 - Open from the problems list: the invoice as saved (the list
+  // holds it converted to rupees, with its GSTIN tidied, so never that copy).
+  const openProblemInvoice = async (bill) => {
+    let saved = null;
+    try { saved = (await getAllBills()).find(b => b.id === bill.id); } catch { /* said below */ }
+    if (!saved) { toast(`Could not open invoice ${bill.invoiceNumber}. Try again.`, 'error'); return; }
+    onOpenInvoice(saved);
+  };
 
   // ========== Filing Period Key ==========
   const getPeriodKey = () => {
@@ -1427,6 +1441,7 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
         <div style={{ padding: '0.5rem 0.75rem', marginBottom: '0.75rem', borderRadius: '8px', background: 'var(--danger-light, #fef2f2)', fontSize: '0.8rem', color: '#dc2626' }}>
           <AlertTriangle size={13} style={{ verticalAlign: '-2px', marginRight: '0.35rem' }} />
           {warnings.filter(w => w.type === 'error').slice(0, 3).map(w => w.msg).join(' | ')}
+          {' '}<button type="button" className="link-btn" onClick={() => setProblemsOpen('error')} title="List every problem, each with its invoice and Open to fix it">See all ({warnings.filter(w => w.type === 'error').length})</button>
           <HelpButton title="Warnings" doc="gst-returns#warnings" size={16} />
         </div>
       )}
@@ -1439,10 +1454,19 @@ export default function GSTReturns({ onOpenPurchases } = {}) {
             <AlertTriangle size={13} style={{ verticalAlign: '-2px', marginRight: '0.35rem' }} />
             {list.slice(0, 3).map(w => w.msg).join(' | ')}
             {list.length > 3 && ` | +${list.length - 3} more`}
+            {' '}<button type="button" className="link-btn" onClick={() => setProblemsOpen('warning')} title="List every warning, each with its invoice and Open to fix it">See all ({list.length})</button>
             <HelpButton title="Warnings" doc="gst-returns#warnings" size={16} />
           </div>
         );
       })()}
+
+      {problemsOpen && (
+        <GstProblemsModal title={problemsOpen === 'error' ? 'Problems to fix' : 'Warnings'}
+          problems={warnings.filter(w => w.type === problemsOpen)}
+          onClose={() => setProblemsOpen(null)}
+          onOpen={onOpenInvoice ? openProblemInvoice : null}
+          onFixHsn={onOpenProducts ? () => { askBulkEdit(); onOpenProducts(); } : null} />
+      )}
 
       {/* NIL Return notice */}
       {isNilReturn && (
