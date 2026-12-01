@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { Wallet } from 'lucide-react';
 import { getFinancialYearStart, belongsToProfile } from '../utils';
-import { getAllPurchases, getProfile, getAllDebitNotes } from '../store';
+import { getAllPurchases, getProfile, getAllDebitNotes, getAllSuppliers } from '../store';
 import { withReturns } from '../utils/debitNotes';
 import { periodMonths, partyOutstanding, supplierOutstanding, billCurrency } from '../utils/partyOutstanding';
 import TableExport from './TableExport';
@@ -22,18 +22,22 @@ export default function PartyOutstandingReport({ bills, businessName }) {
   // owe suppliers on purchase bills (rupees only), loaded when first shown.
   const [side, setSide] = useState('clients');
   const [purchases, setPurchases] = useState(null);
+  const [savedSuppliers, setSavedSuppliers] = useState([]); // v1.10.88 (#238) - their opening balances
   useEffect(() => {
     if (side !== 'suppliers' || purchases) return;
     // v1.10.85 (#168) - goods returned on debit notes are not owed.
-    Promise.all([getAllPurchases(), getProfile().catch(() => null), getAllDebitNotes().catch(() => [])])
-      .then(([rows, prof, dns]) => setPurchases(withReturns((rows || []).filter((r) => belongsToProfile(r, prof)), (dns || []).filter((r) => belongsToProfile(r, prof)))))
+    Promise.all([getAllPurchases(), getProfile().catch(() => null), getAllDebitNotes().catch(() => []), getAllSuppliers().catch(() => [])])
+      .then(([rows, prof, dns, sups]) => {
+        setSavedSuppliers((sups || []).filter((r) => belongsToProfile(r, prof)));
+        setPurchases(withReturns((rows || []).filter((r) => belongsToProfile(r, prof)), (dns || []).filter((r) => belongsToProfile(r, prof))));
+      })
       .catch(() => setPurchases([]));
   }, [side, purchases]);
   const suppliers = side === 'suppliers';
   const cur = suppliers ? 'INR' : (currencies.includes(currency) ? currency : (currencies[0] || 'INR'));
 
   const months = periodMonths(mode, year);
-  const rows = suppliers ? supplierOutstanding(purchases || [], months) : partyOutstanding(bills, months, cur);
+  const rows = suppliers ? supplierOutstanding(purchases || [], months, savedSuppliers) : partyOutstanding(bills, months, cur);
   const hasEarlier = rows.some((r) => r.earlier > 0);
   const colTotal = (key) => rows.reduce((s, r) => s + (r.months[key] || 0), 0);
   const earlierTotal = rows.reduce((s, r) => s + r.earlier, 0);
@@ -108,7 +112,7 @@ export default function PartyOutstandingReport({ bills, businessName }) {
       )}
       <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', padding: '0 1.25rem 1rem', margin: 0 }}>
         {suppliers ? (
-          <>What you still owe each supplier today, in the month of their bill: the bill total, less TDS you keep back, less the payments recorded on it. A bill marked Paid owes nothing.
+          <>What you still owe each supplier today, in the month of their bill: the bill total, less TDS you keep back, less the payments recorded on it. A bill marked Paid owes nothing. A saved supplier's opening balance, less what you paid against it, is in the month of its "as on" date.
             {hasEarlier && ' "Earlier" is bills from before this period that are still unpaid.'}</>
         ) : (
           <>What each party still owes today, in the month of the invoice. Only sales count; estimates, challans and cancelled invoices are left out, and credit notes are not subtracted (as on Outstanding &amp; Aging).

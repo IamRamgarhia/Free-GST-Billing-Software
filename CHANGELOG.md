@@ -138,6 +138,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Scanning works as before. GST law does not require barcodes; if you sell
   through retail chains, get GS1 India codes and type them in.
 
+- **Opening balance for suppliers (#238).** In Purchases → Suppliers, add or
+  edit a supplier and fill in **Opening balance**, **As on** and **It is**
+  (You owe them / They owe you), like the opening balance on clients. It
+  shows in the Supplier statement, in Reports → Party Outstanding (You owe
+  suppliers) and under the Owed to suppliers card. To pay it, click the green
+  ₹ button on the supplier's row (**Pay opening balance**): a payment on no
+  bill, by cash, UPI, bank, cheque or card. Cash payments show in the Cash
+  book.
+
 ### Changed
 - **GST rate lists:** 1.5% is in the list now. 12% and 28% move to the end,
   marked "(old)" (rest the mouse on them to see the date they went). On

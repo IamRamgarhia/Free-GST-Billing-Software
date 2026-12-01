@@ -7,7 +7,9 @@
 // agrees with the purchase list's "Balance due".
 
 import { supplierStatement, supplierList, supplierStatementMessage } from '../src/utils/supplierStatement.js';
-import { purchaseBalance } from '../src/utils/purchasePayments.js';
+import { purchaseBalance, supplierOpeningOf, supplierOpeningDue, supplierOpeningFields, validateSupplierOpening } from '../src/utils/purchasePayments.js';
+import { supplierOutstanding, periodMonths } from '../src/utils/partyOutstanding.js';
+import { linkedCashLines } from '../src/utils/cashBook.js';
 import { withReturns } from '../src/utils/debitNotes.js';
 
 let passed = 0, failed = 0;
@@ -88,6 +90,49 @@ console.log('\n[#194] Supplier list and message');
   const msg = supplierStatementMessage('DiceCodes Supplies', st, { businessName: 'DiceCodes' }, '');
   eq(msg.includes('*Balance we owe:'), true, 'message says what we owe');
   eq(supplierStatement([], [], 'Nobody').rows.length, 0, 'unknown supplier: empty');
+}
+
+console.log('\n[#238] Supplier opening balance');
+{
+  const sup = { id: 's1', name: 'DiceCodes Supplies', openingBalance: 5000, openingBalanceDate: '2026-04-01', openingBalanceType: 'payable',
+    openingPayments: [{ id: 'op1', amount: 2000, date: '2026-04-20', mode: 'cash', reference: 'R1' }] };
+  eq(supplierOpeningOf(sup), 5000, 'you owe them: plus');
+  eq(supplierOpeningOf({ ...sup, openingBalanceType: 'receivable' }), -5000, 'they owe you: minus');
+  eq(supplierOpeningOf({ name: 'X' }), 0, 'none: 0');
+  eq(supplierOpeningDue(sup), 3000, 'less what was paid against it');
+  eq(supplierOpeningDue({ ...sup, openingPayments: [{ amount: 9000 }] }), 0, 'never below 0');
+  eq(supplierOpeningFields({ openingBalance: '' }).openingBalance, '', 'blank clears it');
+  eq(supplierOpeningFields({ openingBalance: '700', openingBalanceDate: '' }, '2027-02-10').openingBalanceDate, '2026-04-01', 'no date: 1 April of the year');
+  eq(supplierOpeningFields({ openingBalance: 700, openingBalanceType: 'odd' }, '2026-12-01').openingBalanceType, 'payable', 'unknown kind: you owe them');
+  eq(validateSupplierOpening(sup), '', 'valid');
+  eq(validateSupplierOpening({ ...sup, openingBalanceDate: '' }) !== '', true, 'needs its date');
+  eq(validateSupplierOpening({ ...sup, openingBalance: -5 }) !== '', true, 'no minus amount');
+  eq(validateSupplierOpening({ ...sup, openingPayments: [{ id: 'a', amount: 6000, date: '2026-04-20' }] }) !== '', true, 'paid more than it: refused');
+  eq(validateSupplierOpening({ ...sup, openingBalance: '' }) !== '', true, 'payments with no balance: refused');
+  eq(validateSupplierOpening({ name: 'Plain' }), '', 'no opening balance at all: fine');
+
+  // Statement: the opening row on its date and its payment.
+  const st = supplierStatement(bills, notes, 'DiceCodes Supplies', { saved: sup });
+  const plain = supplierStatement(bills, notes, 'DiceCodes Supplies');
+  eq(st.closing, plain.closing + 3000, 'closing balance adds what is left of it');
+  eq(st.rows.find((r) => r.kind === 'opening').credit, 5000, 'opening row: Credit');
+  eq(st.rows.some((r) => r.particulars.includes('against opening balance') && r.debit === 2000), true, 'its payment: Debit');
+  eq(st.totals.billed, plain.totals.billed, 'not counted as a bill');
+  eq(st.totals.paid, plain.totals.paid + 2000, 'its payment counts as paid');
+  const fromMay = supplierStatement(bills, notes, 'DiceCodes Supplies', { from: '2026-05-01', saved: sup });
+  eq(fromMay.opening, supplierStatement(bills, notes, 'DiceCodes Supplies', { from: '2026-05-01' }).opening + 3000, 'before From: in the opening balance');
+  eq(supplierList([], [sup, { name: 'No Balance' }]).map((x) => x.name).join(), 'DiceCodes Supplies', 'listed with no bill yet');
+
+  // Party Outstanding (suppliers): in the month of its date.
+  const months = periodMonths('fy', 2026);
+  const rows = supplierOutstanding([], months, [sup, { name: 'They Owe', openingBalance: 100, openingBalanceDate: '2026-04-01', openingBalanceType: 'receivable' }]);
+  eq(rows.length, 1, 'they owe you: not in what you owe');
+  eq(rows[0].months['2026-04'], 3000, 'in April');
+
+  // Cash book: a cash payment is money out; a UPI one is not.
+  const lines = linkedCashLines({ suppliers: [{ ...sup, openingPayments: [...sup.openingPayments, { id: 'op2', amount: 500, date: '2026-04-21', mode: 'upi' }] }] });
+  eq(lines.length, 1, 'cash only');
+  eq(lines[0].type === 'out' && lines[0].amount === 2000, true, 'money out, 2000');
 }
 
 console.log('\n────────────────────────────────────────');
