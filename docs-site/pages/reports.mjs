@@ -22,6 +22,8 @@ export default [
   <tr><td>${ui('Product Performance')}</td><td>What sells most, by money and by quantity?</td><td>The period you choose</td></tr>
   <tr><td>${ui('Stock')}</td><td>How much of each product did I have at the end of a month, and what was it worth?</td><td>The month you choose</td></tr>
   <tr><td>${ui('TDS & TCS')}</td><td>Which clients deducted TDS from my sales, have their certificates come, what TCS did I collect, and what TDS did I deduct from suppliers?</td><td>A financial year, a quarter or your own dates</td></tr>
+  <tr><td>${ui('Cash flow')}</td><td>Where did my money come from and go, in cash and in each bank account?</td><td>The dates you choose on the tab</td></tr>
+  <tr><td>${ui('Balance sheet')}</td><td>What does the business own and owe on a date, and what is the owner's capital?</td><td>The date you choose</td></tr>
   <tr><td>${ui('By cost centre')}</td><td>What did each branch, site or project sell, spend and earn? Shows only when cost centres are turned on.</td><td>The period you choose</td></tr>
 </table></div>
 <p>Reports always open on Overview. Which tab you were on is not remembered after you leave the screen.</p>
@@ -401,6 +403,29 @@ export default [
 <p>The same purchase bills with TDS, laid out for whoever files your quarterly TDS return. Pick the financial year and a quarter at the top, then click ${ui('Excel')} or ${ui('CSV')}.</p>
 <p>Each row is one bill: <b>Quarter</b>, the <b>Section</b> under the Income-tax Act, 2025 and the <b>Old section</b> under the 1961 Act (CAs use both), <b>Payment for</b>, <b>Supplier</b>, <b>PAN</b> (and <b>No PAN</b> when there is none), <b>Bill date</b>, <b>Bill No</b>, the <b>Amount paid or credited</b> before GST, what the TDS was <b>worked out on</b> (more than the bill when it took earlier bills past a yearly limit), the <b>Rate</b> and the <b>TDS deducted</b>. Rows go by quarter, then section, then supplier. <b>By quarter and section</b> adds them up.</p>
 <p>It is a working list for your CA, not a return file to upload.</p>
+</section>
+
+<section id="cash-flow">
+<h2>Cash flow</h2>
+<p>${ui('Cash flow')} shows, for the dates you choose, where your money came from and where it went: one column for Cash in hand and each bank account, and a <b>Total</b> column. The rows are the opening balance, the money in (received from clients, owner put money in, other cash book entries, moved in from your other accounts), the money out (paid to suppliers, expenses paid, refunds on credit notes, owner took money out, moved out to your other accounts), and the closing balance. Rows with nothing in them are left out.</p>
+<p>The balances are the same as on <a href="cash-book.html#accounts">Cash &amp; bank, Accounts</a>. Money moved between your own accounts shows in both columns and adds nothing to the total. ${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')} download the table.</p>
+</section>
+
+<section id="balance-sheet">
+<h2>Balance sheet</h2>
+<p>${ui('Balance sheet')} shows what the business owns and owes on the date you choose (today to start), and the owner's capital. It is worked out from your books; it is not an audited statement.</p>
+<div class="table-wrap"><table>
+  <tr><th>Line</th><th>Made of</th></tr>
+  <tr><td>Cash in hand and each bank account</td><td>The balances on <a href="cash-book.html#accounts">Cash &amp; bank</a> at the end of that date</td></tr>
+  <tr><td>What clients owe you</td><td>Each invoice up to that date less the payments made up to it (and less TDS the client deducts)</td></tr>
+  <tr><td>Closing stock</td><td>The <a href="#stock">Stock</a> report's quantities at that date, at purchase price</td></tr>
+  <tr><td>Refunds due from suppliers, things bought for the business, TDS your clients deducted, GST input credit</td><td>Goods returned on bills already paid; expenses in Asset Purchase (at cost); TDS on your sales; GST on purchases and expenses that is more than the GST on sales</td></tr>
+  <tr><td>What you owe suppliers</td><td>Each purchase bill up to that date less payments and returns up to it</td></tr>
+  <tr><td>Expenses not paid yet, client advances, GST to pay, TDS and TCS to deposit</td><td>Unpaid and partly paid expenses; receipts against no invoice, overpaid invoices and credit notes not refunded; GST on sales less input credit and expenses in GST Paid; TCS you collected and TDS you deducted from suppliers</td></tr>
+</table></div>
+<p><b>Owner's capital</b> is what you own less what you owe. Below it, <b>How your records explain it</b> adds up the money the owner put in, the opening balances of cash and bank, the stock you started with, less the money the owner took out (Move money, cash book Owner drawing, and expenses in Personal / Drawings), plus the profit so far (sales before GST, less the cost of goods sold and your other expenses, from your first bill) and other cash book entries.</p>
+<p><b>Not explained by the records</b> is the difference. It is usually money from before you used the app, such as what clients or suppliers owed you then, purchases of things that are not products, or entries never made. Setting the <a href="cash-book.html#account-opening">opening balance</a> of each account closes most of it. The app does not record when TDS or TCS is deposited or claimed, so those add up from your first bill.</p>
+<div class="note tip"><strong>Something wrong?</strong><p>A bank balance looks wrong: choose a date on or after its opening balance, and check that payments were made with the right mode and account. Stock is ₹0: fill in each product's purchase price on the Products page.</p></div>
 </section>
 
 <section id="cost-centres">

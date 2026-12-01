@@ -146,7 +146,7 @@ function OpeningDialog({ account, entry, profile, onSaved, onDeleted, onClose })
   };
   const remove = entry ? async () => { if (await onDeleted(entry)) onClose(); } : undefined;
   return (
-    <EditDialog title={`Opening balance: ${account.name}`} help="cash-book#opening-balance" onClose={onClose} onSave={save} onDelete={remove} saving={saving}>
+    <EditDialog title={`Opening balance: ${account.name}`} help="cash-book#account-opening" onClose={onClose} onSave={save} onDelete={remove} saving={saving}>
       <div className="ed-grid">
         <div className="form-group">
           <label className="form-label" htmlFor="open-amount">Balance *</label>

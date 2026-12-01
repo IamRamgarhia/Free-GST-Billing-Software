@@ -135,7 +135,7 @@ export default [
 <section id="what-it-is">
 <h2>What the cash book is for</h2>
 <p>Use it for cash that does not belong on an invoice or a bill: money taken at the counter, an advance from a customer, salary paid in cash, tea and snacks, auto fare, money you take home, or cash you deposit in the bank. Each entry is either <b>Money in</b> or <b>Money out</b>, with an amount, a date, a name (who or what) and a note if you like.</p>
-<p>Open it from ${ui('Cash book')} in the sidebar. If you do not see it, tick <b>Cash book</b> under <b>Menu</b> in <a href="settings.html#features">Settings, Features</a> and save. It is on to start, whatever your business type.</p>
+<p>Open it from ${ui('Cash & bank')} in the sidebar (it was called Cash book before). If you do not see it, tick <b>Cash book</b> under <b>Menu</b> in <a href="settings.html#features">Settings, Features</a> and save. It is on to start, whatever your business type.</p>
 <p>Each business has its own cash book, like its expenses and receipts. Switching the business at the top of the sidebar shows that business's cash.</p>
 <p>The screen has, from top to bottom: the <a href="#cash-in-hand">cash in hand cards</a>, the <a href="#add-entry">entry form</a>, the <a href="#filters">dates and search</a> bar, and the <a href="#list">list</a> with its <a href="#export">Print / PDF, Excel and CSV</a> buttons.</p>
 <figure><img src="assets/img/cash-book.png" alt="The Cash book: cash in hand, today and this month cards, the New entry form with Money in and Money out, the search bar, and the month's list with an opening balance, tea, auto fare, a cash sale, an invoice payment and a bank deposit, each with its running balance." loading="lazy"><figcaption>The cash book for a month. The invoice payment received in cash comes in by itself, and the balance runs down the right.</figcaption></figure>
@@ -194,6 +194,7 @@ export default [
 <p><strong>Counted once.</strong> Recording a payment on the Dashboard also makes a receipt, and a receipt against an invoice also records a payment on it. It is the same money, so the cash book shows it once, as the receipt.</p>
 <p><strong>Paying suppliers.</strong> Record a cash payment to a supplier on the purchase bill (green ${ui('₹')} button in Purchases), not here: it then shows here once, and the bill's balance goes down too. A bill marked Paid from the Status dropdown is not counted as cash (how it was paid is not known). If you added supplier payments here by hand before, and now record them on the bill as well, delete your own entry. See <a href="purchases.html#payments-cash-book">Cash payments and the Cash book</a>.</p>
 <p>Invoices and receipts in another currency (export invoices in dollars, for example) are left out: the cash book is in rupees.</p>
+<p>Cash moved to or from the bank and the owner's cash in or out, made with <a href="#move-money">Move money</a>, show here too, labelled such as "Moved to HDFC Current".</p>
 </section>
 
 <section id="cash-in-hand">
@@ -244,10 +245,55 @@ export default [
 <div class="note tip"><strong>Something wrong?</strong><p>"Nothing to export": no lines are shown for the dates and search chosen; widen the dates. Print / PDF does nothing: allow pop-ups for the app; see <a href="troubleshooting.html#print-blocked">Print does nothing</a>.</p></div>
 </section>
 
+<section id="accounts">
+<h2>Cash &amp; bank accounts</h2>
+<p>The ${ui('Accounts')} tab (next to ${ui('Cash')} at the top) shows where your money is: <b>Cash in hand</b> and one card for each bank account you added in <a href="settings.html#payment-accounts">Settings, Payment accounts</a>. Each card shows the balance today. If you have not added a bank account yet, a card called <b>Bank</b> holds the money paid by bank, UPI, cheque or card.</p>
+<p>Every rupee recorded in the app lands in one account by itself. You do not type anything twice:</p>
+<div class="table-wrap"><table>
+  <tr><th>Money</th><th>Goes to</th></tr>
+  <tr><td>Paid in <b>Cash</b> (invoice payments, receipts, expenses, payments to suppliers, your cash book entries)</td><td>Cash in hand</td></tr>
+  <tr><td>Paid any other way, with a bank account chosen on the form</td><td>That bank account</td></tr>
+  <tr><td>An invoice payment with no account chosen</td><td>The bank account printed on that invoice</td></tr>
+  <tr><td>UPI with no account chosen</td><td>The bank account that has your UPI ID, when only one has it</td></tr>
+  <tr><td>Anything else, and records made before this update</td><td>Your default bank account (the one with the star in Settings)</td></tr>
+</table></div>
+<p>When you have more than one bank account, the payment forms (Record Payment on the Dashboard, Receipts, Expenses and Record payment to supplier) show a small <b>Bank account</b> box after the payment mode. Leave it at <b>Usual account</b>, or pick the account the money went into or came out of. It does not show for Cash.</p>
+<p>Under each bank card, <b>Statement: 12 matched, 3 to match</b> appears when a statement imported in <a href="#bank-matching">Bank matching</a> has the same bank name.</p>
+</section>
+
+<section id="account-opening">
+<h3>Opening balance of an account</h3>
+<p>Click <b>Set opening balance</b> under a card. Type the money in that account at the start of a day (from your passbook, or the cash you counted) and the <b>As on</b> date, then click ${ui('Save')}. An overdrawn bank account (OD or CC) is typed with a minus, such as -25000.</p>
+<p>Payments of that account dated before the opening balance are taken as already in it, so nothing counts twice. The card then shows "Opening ₹50,000.00 on 01 Apr 2026"; click it to change or delete it. Each account has one opening balance; saving a new one replaces it.</p>
+<p>For cash you can still add an entry with category <b>Opening balance</b> in the cash book, as before. Use one way or the other, not both.</p>
+</section>
+
+<section id="move-money">
+<h3>Moving money (deposit, withdrawal, owner's money)</h3>
+<p>Click ${ui('Move money')} at the top of the Accounts tab. Choose <b>What happened</b>:</p>
+<div class="table-wrap"><table>
+  <tr><th>What happened</th><th>Out of</th><th>Into</th></tr>
+  <tr><td>Cash to bank (deposit)</td><td>Cash in hand</td><td>A bank account</td></tr>
+  <tr><td>Bank to cash (withdrawal)</td><td>A bank account</td><td>Cash in hand</td></tr>
+  <tr><td>Bank to bank</td><td>A bank account</td><td>Another bank account (shows when you have two or more)</td></tr>
+  <tr><td>Owner put money in</td><td>-</td><td>Cash or a bank account</td></tr>
+  <tr><td>Owner took money out</td><td>Cash or a bank account</td><td>-</td></tr>
+</table></div>
+<p>Then type the amount and the date, add a note if you like (a deposit slip number), and click ${ui('Save')}. Both balances change at once: a deposit is money out of the cash book and money into the bank. To change or delete it, click ${ui('Change')} on its line in the ledger.</p>
+<p>Use Move money for cash you put in the bank, instead of a cash book entry with category Deposit to bank: that entry takes the cash out but does not put it in the bank.</p>
+<p>"Choose two different accounts", "Enter an amount more than 0" or "Enter a date" say what to fix; nothing is saved until it is right. Moves are saved in your backup with <b>Expenses</b>, and closing the books (<a href="backup.html#close-books">Close the books</a>) locks them like other entries.</p>
+</section>
+
+<section id="ledger">
+<h3>The ledger of an account</h3>
+<p>Below the cards, choose an account and the dates (This month, Last month, This financial year, All dates or Choose dates). The list is that account's ledger: the opening balance brought forward, each line oldest first with the balance after it, and the closing balance with the money in and out.</p>
+<p>Each line says what it was. Click the dashed label to open the invoice, receipt, expense or purchase bill it came from; a move or an opening balance opens for you to change it. ${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')} save the ledger shown.</p>
+</section>
+
 <section id="bank-matching">
 <h2>Bank matching</h2>
 <p>Bank matching checks your bank statement against your books: every payment that came into or went out of the bank should be on an invoice, a purchase bill or an expense. It shows which lines are matched and which are still to match, and records the payments you have not entered yet.</p>
-<p>Open ${ui('Cash book')} in the sidebar and click ${ui('Bank matching')} next to the title at the top (${ui('Cash')} goes back). Each business has its own statements, like its cash book.</p>
+<p>Open ${ui('Cash & bank')} in the sidebar and click ${ui('Bank matching')} next to the title at the top (${ui('Cash')} goes back). Each business has its own statements, like its cash book.</p>
 </section>
 
 <section id="bank-import">
