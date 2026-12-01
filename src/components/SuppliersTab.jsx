@@ -9,6 +9,7 @@
 import { useState } from 'react';
 import { Users, Plus, Edit3, Trash2, Save, IndianRupee, X } from 'lucide-react';
 import HelpButton from './HelpButton';
+import AccountPicker from './AccountPicker';
 import { toast } from './Toast';
 import { confirmAction } from './ConfirmModal';
 import { saveSupplier, deleteSupplier } from '../store';
@@ -90,7 +91,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged }) {
   const hasOpening = suppliers.some(s => supplierOpeningOf(s) !== 0);
 
   // Pay opening balance: a payment on no bill, saved on the supplier.
-  const openPay = (s) => setPay({ supplier: s, amount: String(supplierOpeningDue(s)), date: localToday(), mode: 'cash', reference: '' });
+  const openPay = (s) => setPay({ supplier: s, amount: String(supplierOpeningDue(s)), date: localToday(), mode: 'cash', reference: '', accountId: '' });
   const savePayments = async (s, openingPayments, done) => {
     const record = { ...s, openingPayments };
     const problem = validateSupplierOpening(record);
@@ -107,7 +108,9 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged }) {
   };
   const savePay = async () => {
     const s = pay.supplier;
-    const x = { id: newPurchasePaymentId(), amount: Math.round(Number(pay.amount) * 100) / 100, date: pay.date, mode: pay.mode, reference: pay.reference.trim(), note: '', recordedAt: new Date().toISOString() };
+    const x = { id: newPurchasePaymentId(), amount: Math.round(Number(pay.amount) * 100) / 100, date: pay.date, mode: pay.mode, reference: pay.reference.trim(), note: '', recordedAt: new Date().toISOString(),
+      // v1.10.88 (#245) - the bank account it was paid from, when one was chosen.
+      ...(pay.accountId ? { accountId: pay.accountId } : {}) };
     if (await savePayments(s, [...(s.openingPayments || []), x], `Payment to ${s.name} saved`)) setPay(null);
   };
   const removePay = async (s, x) => {
@@ -264,6 +267,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged }) {
                     {PURCHASE_PAYMENT_MODES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
                   </select>
                 </div>
+                <AccountPicker mode={pay.mode} value={pay.accountId} onChange={(v) => setPay(p => ({ ...p, accountId: v }))} id="sup-pay-account" label="From account" />
                 <div className="form-group">
                   <label className="form-label" htmlFor="sup-pay-ref">Reference / cheque no.</label>
                   <input id="sup-pay-ref" type="text" className="form-input" maxLength={60} value={pay.reference} onChange={e => setPay(p => ({ ...p, reference: e.target.value }))} title="Optional: UTR, cheque number or a note" />

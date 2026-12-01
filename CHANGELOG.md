@@ -23,8 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with its running balance and a link to its invoice, receipt, expense or
   bill, and the closing balance. Print / PDF, Excel and CSV.
 - **Bank account on payment forms.** With two or more bank accounts, Record
-  Payment, Receipts, Expenses and Record payment to supplier show a small
-  Bank account box. Leave it at Usual account, or pick one.
+  Payment, Receipts, Expenses, Record payment to supplier and Pay opening
+  balance (Suppliers) show a small Bank account box. Leave it at Usual account, or pick one.
 - **Reports → Cash flow:** money in and out by kind (from clients, to
   suppliers, expenses, owner's money, moves between accounts) for cash and
   each bank account, with opening and closing balances.

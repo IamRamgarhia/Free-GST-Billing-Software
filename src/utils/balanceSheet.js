@@ -12,6 +12,9 @@
  *   Suppliers include (#238) the opening balance saved on a supplier (what
  *   you owed them, or they owed you, when you started) less its payments.
  *   Kits (#244) hold no stock of their own: their items do.
+ *   Clients include (#214) their opening balance with this business (as on
+ *   its date), less the receipts on no invoice that pay it off (clientLedger
+ *   openingDue, as the Clients screen counts it); an advance is owed back.
  *   Owner's capital = what you own - what you owe. Next to it, the capital the
  *     records explain: money the owner put in, opening balances, the stock
  *     you started with, less what the owner took out, plus profit so far and
@@ -29,12 +32,13 @@
  *
  * Pure: no React, no storage (tested in scripts/balance-sheet-test.mjs).
  */
-import { salesSign, amountDue } from '../utils.js';
+import { salesSign, amountDue, belongsToProfile } from '../utils.js';
 import { prepare, netSale } from './overview.js';
 import { costOfGoodsSold, closingStock, stockValueOf } from './products.js';
 import { purchaseTotals } from './purchaseOrders.js';
 import { purchaseOwed, purchaseTotal, purchaseRcmTax, supplierOpeningOf } from './purchasePayments.js';
 import { isKit } from './manufacturing.js';
+import { openingOf, openingDue } from './clientLedger.js';
 import { expenseDue } from './expensePayment.js';
 import { isActiveDebitNote, debitNoteTotals, dnValueOnBill } from './debitNotes.js';
 import { balancesOn } from './accounts.js';
@@ -103,6 +107,22 @@ function supplierSide(purchases, debitNotes, upTo) {
   return out;
 }
 
+// v1.10.88 (#214) - clients' opening balances with this business as on the
+// date, less the receipts on no invoice up to it that pay them off:
+// { owed, advance, received, opening (signed: + they owed you) }.
+function clientOpenings(clients, bills, receipts, profile, upTo) {
+  const out = { owed: 0, advance: 0, received: 0, opening: 0 };
+  const paidBy = receipts.filter((r) => upTo(r.date));
+  for (const c of clients) {
+    if (!openingOf(c, profile) || !upTo(c.openingBalanceDate)) continue;
+    const d = openingDue(c, bills, paidBy, profile);
+    out.opening += d.opening;
+    out.received += d.received;
+    if (d.due > 0) out.owed += d.due; else out.advance -= d.due;
+  }
+  return out;
+}
+
 // v1.10.88 (#238) - suppliers' opening balances as on the date, less what
 // was paid against them up to it: { owed, refunds } like supplierSide, and
 // `opening`, the balances themselves (signed: + you owed them).
@@ -158,7 +178,7 @@ const shown = (rows) => rows.filter((r) => r.always || Math.abs(r.amount) >= 0.0
 // The balance sheet as on `asOn` (YYYY-MM-DD). Records are every business's
 // (filtered to `profile` here, except for stock: products are shared);
 // `lines` and `accounts` from utils/accounts.js for this business.
-export function balanceSheet({ bills = [], purchases = [], expenses = [], receipts = [], suppliers = [], products = [], debitNotes = [], productions = [], adjustments = [], lines = [], accounts = [], profile = null, asOn }) {
+export function balanceSheet({ bills = [], purchases = [], expenses = [], receipts = [], suppliers = [], clients = [], products = [], debitNotes = [], productions = [], adjustments = [], lines = [], accounts = [], profile = null, asOn }) {
   const upTo = (d) => !!day(d) && day(d) <= asOn;
   const prep = prepare({ bills, purchases, expenses, receipts, products, debitNotes, profile });
   const sales = prep.sales.filter((b) => upTo(b.invoiceDate));
@@ -166,12 +186,14 @@ export function balanceSheet({ bills = [], purchases = [], expenses = [], receip
   const s = supplierSide(prep.purchases.filter((p) => upTo(p.date) && p.status !== 'cancelled'), prep.debitNotes, upTo);
   const e = expenseSide(prep.expenses.filter((x) => upTo(x.date)));
   const so = supplierOpenings(suppliers, upTo); // pass this business's suppliers
+  const co = clientOpenings(clients, prep.sales, (receipts || []).filter((r) => belongsToProfile(r, profile)), profile, upTo);
   const o = ownerSide(lines, upTo);
   const cogs = costOfGoodsSold(sales, products);
   const stockData = { products, bills, purchases, productions, debitNotes, adjustments };
   const stock = stockValueOn(stockData, asOn);
   const startStock = stockValueOn(stockData, '0000-00-00');
-  const advances = sum(prep.receipts.filter((r) => upTo(r.date)), (r) => r.amount);
+  // Receipts on no invoice: an advance, unless they paid off an opening balance.
+  const advances = Math.max(0, sum(prep.receipts.filter((r) => upTo(r.date)), (r) => r.amount) - co.received);
   // Output GST (and reverse charge) less input credit, less what was paid.
   const gst = r2(c.gst + s.rcm - s.itc + s.returnsItc - e.itc - e.gstPaid);
   const profit = r2(c.netSales - cogs.cost - e.running);
@@ -181,7 +203,7 @@ export function balanceSheet({ bills = [], purchases = [], expenses = [], receip
     .map((a) => line(a.name, a.balance, { always: true, account: a.id }));
   const assets = shown([
     ...accountRows,
-    line('What clients owe you', c.owedToYou, { always: true }),
+    line('What clients owe you', c.owedToYou + co.owed, { always: true }),
     line('Closing stock (at purchase price)', stock, { always: true }),
     line('What suppliers owe you (returns, opening balances)', s.refunds + so.refunds),
     line('Things bought for the business (Asset Purchase expenses, at cost)', e.assets),
@@ -191,7 +213,7 @@ export function balanceSheet({ bills = [], purchases = [], expenses = [], receip
   const liabilities = shown([
     line('What you owe suppliers', s.owed + so.owed, { always: true }),
     line('Expenses not paid yet', e.unpaid),
-    line('Client advances and credit notes not refunded', c.owedBack + advances),
+    line('Client advances and credit notes not refunded', c.owedBack + advances + co.advance),
     line('GST to pay (sales GST less input credit and GST paid)', gst > 0 ? gst : 0),
     line('TDS and TCS to deposit with the government', s.tds + c.tcs),
   ]);
@@ -203,6 +225,7 @@ export function balanceSheet({ bills = [], purchases = [], expenses = [], receip
     line('Opening balances of cash and bank', o.openings),
     line('Stock you started with (before your first bill)', startStock),
     line('Less: what you owed suppliers when you started (their opening balances)', -so.opening),
+    line('Client balances you started with', co.opening),
     line('Less: money the owner took out (drawings)', -(o.drawings + e.drawings)),
     line('Profit so far (sales less cost of goods and expenses)', profit, { always: true }),
     line('Other cash book entries (money in less money out)', o.otherCash),
