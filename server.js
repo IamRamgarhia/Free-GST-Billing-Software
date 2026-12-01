@@ -16,6 +16,7 @@ import { fileURLToPath } from 'url';
 // v1.10.83 - same redaction as the browser's Problem log, for errors.log lines.
 import { redact } from './src/utils/errorReport.js';
 import { validateCashEntry, cleanCashEntry } from './src/utils/cashBook.js';
+import { validateTransfer, cleanTransfer } from './src/utils/transfers.js';
 import { validatePurchasePayments } from './src/utils/purchasePayments.js';
 import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, getFinancialYearLabel, INVOICE_TYPES, withNewActSections } from './src/utils.js';
 import { resolveAppHome } from './src/utils/appHome.js';
@@ -189,7 +190,7 @@ app.use((req, res, next) => {
 });
 
 // Ensure data directory and sub-directories exist
-const DIRS = ['bills', 'clients', 'templates', 'products', 'expenses', 'recurring', 'receipts', 'profiles', 'purchases', 'productions', 'purchase-orders', 'cash-book', 'debit-notes', 'bank-statements', 'stock-adjustments', 'suppliers'];
+const DIRS = ['bills', 'clients', 'templates', 'products', 'expenses', 'recurring', 'receipts', 'profiles', 'purchases', 'productions', 'purchase-orders', 'cash-book', 'debit-notes', 'bank-statements', 'stock-adjustments', 'suppliers', 'transfers'];
 // v1.10.83 - a data folder the app may not write to (inside Program Files, a
 // read-only drive, antivirus "controlled folder access") or a full disk used
 // to crash here with a raw stack trace the launcher never showed. Say it in
@@ -385,7 +386,7 @@ try {
 // number, its date and total before and after.
 const PERIOD_LOCK_KEY = 'periodLock';
 const HISTORY_DIR = path.join(DATA_DIR, 'edit-history');
-const DATED_ROUTE = /^\/api\/(bills|expenses|receipts|purchases|debit-notes|cash-book|stock-adjustments)(?:\/([^/]+))?$/i;
+const DATED_ROUTE = /^\/api\/(bills|expenses|receipts|purchases|debit-notes|cash-book|stock-adjustments|transfers)(?:\/([^/]+))?$/i;
 const TRASH_RESTORE_ROUTE = /^\/api\/trash\/([^/]+)\/restore$/i;
 // The path as Express matches it: any case, %-decoded, no doubled or trailing slash.
 const routePath = (req) => {
@@ -1075,6 +1076,44 @@ app.delete('/api/cash-book/:id', (req, res) => {
   }
 });
 
+// v1.10.88 (#245) - Cash & bank: money moved between your accounts, the
+// owner's money in and out, and opening balances (src/utils/transfers.js).
+// Checked with the same rules as the form; only known fields are stored.
+app.get('/api/transfers', (req, res) => {
+  const entries = readAllFromDir('transfers');
+  entries.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  res.json(entries);
+});
+
+app.post('/api/transfers', (req, res) => {
+  const problem = validateTransfer(req.body);
+  if (problem) return res.status(400).json({ error: problem, code: 'bad-request' });
+  const entry = cleanTransfer(req.body);
+  if (!entry.id) entry.id = 'trf_' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
+  else entry.updatedAt = new Date().toISOString();
+  const dir = path.join(DATA_DIR, 'transfers');
+  const filePath = path.join(dir, safeFileName(entry.id) + '.json');
+  if (!isPathInside(filePath, dir)) return errRes(res, 400, 'invalid-path');
+  try {
+    writeJSON(filePath, entry);
+    res.json({ success: true, id: entry.id, entry });
+  } catch (err) {
+    errRes(res, 500, 'server-error', err);
+  }
+});
+
+app.delete('/api/transfers/:id', (req, res) => {
+  const dir = path.join(DATA_DIR, 'transfers');
+  const filePath = path.join(dir, safeFileName(req.params.id) + '.json');
+  if (!isPathInside(filePath, dir)) return errRes(res, 400, 'invalid-path');
+  try {
+    deleteFile(filePath);
+    res.json({ success: true });
+  } catch (err) {
+    errRes(res, 500, 'server-error', err);
+  }
+});
+
 // v1.10.85 (#175) - Bank matching: each imported bank statement, with what
 // each of its lines was matched to, ignored or added as. One file per
 // statement, kept per business (ownerGstin / ownerName, as expenses are).
@@ -1735,6 +1774,7 @@ app.get('/api/export', (req, res) => {
     stockAdjustments: readAllFromDir('stock-adjustments'), // v1.10.85
     cashBook: readAllFromDir('cash-book'),
     bankStatements: readAllFromDir('bank-statements'), // v1.10.85 (#175)
+    transfers: readAllFromDir('transfers'), // v1.10.88 (#245)
     // v1.10.77 - never the PIN hash: a backup file can travel (email, Drive).
     meta: withoutLock(readJSON(META_PATH, {})),
     exportedAt: new Date().toISOString(),
@@ -1773,6 +1813,7 @@ app.post('/api/import', (req, res) => {
     stockAdjustmentCount: 0, stockAdjustmentSkipped: 0,
     cashBookCount: 0, cashBookSkipped: 0,
     bankStatementCount: 0, bankStatementSkipped: 0,
+    transferCount: 0, transferSkipped: 0,
   };
 
   // Helper: upsert one entity to a directory, honouring the overwrite flag.
@@ -1816,6 +1857,8 @@ app.post('/api/import', (req, res) => {
   (data.cashBook || []).forEach(c => { if (validateCashEntry(c)) counts.cashBookSkipped++; else upsertOne('cash-book', cleanCashEntry(c), 'cashBookCount', 'cashBookSkipped'); });
   // v1.10.85 (#175) - bank statements and their matches; one that fails the checks is skipped.
   (data.bankStatements || []).forEach(b => { if (badBankStatement(b) || !b.id) counts.bankStatementSkipped++; else upsertOne('bank-statements', b, 'bankStatementCount', 'bankStatementSkipped'); });
+  // v1.10.88 (#245) - transfers and opening balances; one that fails the checks is skipped.
+  (data.transfers || []).forEach(t => { if (validateTransfer(t) || !t.id) counts.transferSkipped++; else upsertOne('transfers', cleanTransfer(t), 'transferCount', 'transferSkipped'); });
 
   // meta.json — same gating. Previously always overwrote → counters could
   // regress below existing bill numbers → collision loop on next save.

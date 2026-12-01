@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { FileText, Trash2, Plus, IndianRupee, Receipt, Edit3, TrendingUp, Search, Copy, X, CheckCircle, Clock, AlertTriangle, MessageCircle, Mail, StickyNote, Send, Package, Download, Printer, Ban, Undo2, Eye, QrCode, Upload, ClipboardList, Truck } from 'lucide-react';
 import HelpButton from './HelpButton';
+import AccountPicker from './AccountPicker';
 import CurrencyIcon from './CurrencyIcon';
 import { getAllBills, saveBill, getAllProducts, applyStockChanges, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill, syncTakenChallans } from '../store';
 import { formatCurrency, parseLocalDate, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, appliedStock, stockDelta, SALES_INVOICE_TYPES, localToday, amountDue, paymentStatusFor, isModuleEnabled, TDS_SECTIONS, tdsSectionsFor, findLowStock, trackedStock, billMatchesSearch, clientKey } from '../utils';
@@ -788,7 +789,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     // v1.10.85 (#180) - the Act of the invoice's date (credit comes before
     // payment): 393(1) Sl. 6(iii) for one dated from 1 April 2026.
     const fees = tdsSectionsFor(bill.invoiceDate) === TDS_SECTIONS ? '194J' : '393-6iii-prof';
-    setPaymentInput({ amount: '', date: localToday(), mode: 'bank-transfer', note: '', tdsOn: false, tdsSection: fees, tdsRate: 10 });
+    setPaymentInput({ amount: '', date: localToday(), mode: 'bank-transfer', note: '', accountId: '', tdsOn: false, tdsSection: fees, tdsRate: 10 });
   };
   // TDS can be added while recording a payment on an Indian sales invoice that
   // does not already show TDS (one that does is owed its Net Receivable).
@@ -843,6 +844,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       amount, date: paymentInput.date, mode: paymentInput.mode,
       note: paymentInput.note, recordedAt: new Date().toISOString(),
       ...foreignReceiptFields(paymentInput),
+      // v1.10.88 (#245) - the bank account it went into, when one was chosen.
+      ...(paymentInput.accountId ? { accountId: paymentInput.accountId } : {}),
     }, () => reserveReceiptNo(bill.data?.profile || profile));
     const payments = [...(bill.payments || []), paymentEntry];
     const totalPaid = payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
@@ -865,6 +868,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         clientAddress: bill.data?.client?.address || '',
         amount: paymentEntry.amount,
         paymentMode: paymentEntry.mode,
+        ...(paymentEntry.accountId ? { accountId: paymentEntry.accountId } : {}),
         referenceNo: paymentEntry.note || '',
         againstInvoice: bill.invoiceNumber || bill.id || '',
         note: paymentEntry.note || '',
@@ -2224,6 +2228,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                   {PAYMENT_MODES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
                 </select>
               </div>
+              <AccountPicker mode={paymentInput.mode} value={paymentInput.accountId} id="dash-pay-account"
+                onChange={(v) => setPaymentInput(prev => ({ ...prev, accountId: v }))} />
               <div className="form-group">
                 <label className="form-label">Note (optional)</label>
                 <input type="text" className="form-input" value={paymentInput.note}

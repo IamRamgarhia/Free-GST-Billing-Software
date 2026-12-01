@@ -87,71 +87,91 @@ const weakMatch = (p, r, bill) => linkedTo(r, bill)
   && Math.abs((Number(p.amount) || 0) - (Number(r.amount) || 0)) < 0.005
   && p.date === r.date && modeKey(p.mode) === modeKey(r.paymentMode);
 
-// Cash recorded elsewhere, as read-only lines. Pass this business's records.
-// `view` is the screen the line was made on (to open it from the cash book).
-export function linkedCashLines({ bills = [], receipts = [], expenses = [], purchases = [] } = {}) {
-  const paired = new Set(); // receipts that are the record of a payment
+// v1.10.88 (#245) - money recorded elsewhere, in any payment mode, as
+// read-only lines (the Cash & bank accounts put each in its account). Each
+// line keeps its `mode`, the account chosen on it (`accountId`), the account
+// printed on its invoice (`billAccount`) and what it was (`kind`: 'sale',
+// 'refund', 'supplier', 'expense'). Moving a client's credit between invoices
+// (credit-applied / credit-transferred-out) is no money, so it is left out.
+// A payment on a foreign-currency invoice counts the rupees received, else
+// its amount at the invoice's exchange rate (`foreign` is set on it).
+// Pass this business's records.
+const noMoney = (mode) => /^credit-/.test(String(mode || ''));
+export function linkedMoneyLines({ bills = [], receipts = [], expenses = [], purchases = [] } = {}) {
+  const paired = new Map(); // receipt -> the invoice whose payment it records
   // Pairs a payment with a receipt not yet taken; false when there is none.
   const pair = (match) => ([bill, p]) => {
     const r = receipts.find((x) => !paired.has(x) && match(p, x, bill));
-    if (r) paired.add(r);
+    if (r) paired.set(r, bill);
     return !!r;
   };
   const payments = bills.flatMap((bill) => (bill?.payments || bill?.data?.payments || []).map((p) => [bill, p]));
   const unpaired = payments.filter((x) => !pair(strongMatch)(x)).filter((x) => !pair(weakMatch)(x));
-  // A paired payment is shown once, as its receipt (cash or not, as the
-  // receipt says). An unpaired cash payment is shown from the invoice.
+  const shownOn = (bill) => bill?.data?.invoiceOptions?.selectedAccountId || '';
+  // A paired payment is shown once, as its receipt. An unpaired payment is
+  // shown from the invoice.
   const lines = [];
   for (const [bill, p] of unpaired) {
-    if (!isCash(p.mode) || !inRupees(billCurrency(bill)) || !(Number(p.amount) > 0)) continue;
+    if (noMoney(p.mode) || !(Number(p.amount) > 0)) continue;
+    const foreign = !inRupees(billCurrency(bill));
+    const rate = Number(bill.data?.invoiceOptions?.exchangeRate) || 0;
+    const amount = foreign ? r2(Number(p.inrReceived) || (Number(p.amount) || 0) * rate) : r2(p.amount);
+    if (!(amount > 0)) continue;
     const no = bill.invoiceNumber || bill.id;
     lines.push({
       key: `payment:${bill.id}:${p.id || `${p.date}:${p.amount}`}`,
       source: 'payment', view: 'dashboard', label: `Invoice ${no} payment`,
       // A refund paid on a credit note is money going out.
       type: bill.invoiceType === 'credit-note' ? 'out' : 'in',
-      date: p.date || bill.invoiceDate || '', amount: r2(p.amount),
+      kind: bill.invoiceType === 'credit-note' ? 'refund' : 'sale',
+      date: p.date || bill.invoiceDate || '', amount,
       name: bill.clientName || bill.data?.client?.name || '', note: p.note || '', category: '',
-      at: p.recordedAt || '',
+      at: p.recordedAt || '', mode: p.mode || '', accountId: p.accountId || '', billAccount: shownOn(bill), foreign,
     });
   }
   for (const r of receipts) {
-    if (!isCash(r.paymentMode) || !inRupees(r.currency) || !(Number(r.amount) > 0)) continue;
+    if (!inRupees(r.currency) || !(Number(r.amount) > 0)) continue;
     lines.push({
       key: `receipt:${r.id}`,
       source: 'receipt', view: 'receipts',
       label: [`Receipt ${r.receiptNo || ''}`.trim(), r.againstInvoice].filter(Boolean).join(' · '),
-      type: 'in', date: r.date || '', amount: r2(r.amount),
+      type: 'in', kind: 'sale', date: r.date || '', amount: r2(r.amount),
       name: r.clientName || '', note: r.note || '', category: '', at: r.recordedAt || '',
+      mode: r.paymentMode || '', accountId: r.accountId || '', billAccount: shownOn(paired.get(r)), foreign: false,
     });
   }
   for (const e of expenses) {
-    // v1.10.85 (#165) - only what was paid: an Unpaid expense took no cash out.
+    // v1.10.85 (#165) - only what was paid: an Unpaid expense took no money out.
     const paid = expensePaid(e);
-    if (!isCash(e.paymentMode) || !inRupees(e.currency) || !(paid > 0)) continue;
+    if (!inRupees(e.currency) || !(paid > 0)) continue;
     lines.push({
       key: `expense:${e.id}`,
       source: 'expense', view: 'expenses', label: 'Expense',
-      type: 'out', date: e.date || '', amount: r2(paid),
+      type: 'out', kind: 'expense', date: e.date || '', amount: r2(paid),
       name: e.vendorName || e.description || '',
       note: [e.vendorName ? e.description : '', e.note].filter(Boolean).join(' · '),
-      category: e.category || '', at: '',
+      category: e.category || '', at: '', mode: e.paymentMode || '', accountId: e.accountId || '', billAccount: '', foreign: false,
     });
   }
   for (const p of purchases) {
     for (const x of (Array.isArray(p?.payments) ? p.payments : [])) {
-      if (!isCash(x?.mode) || !(Number(x.amount) > 0)) continue;
+      if (!(Number(x?.amount) > 0)) continue;
       lines.push({
         key: `purchase:${p.id}:${x.id || `${x.date}:${x.amount}`}`,
         source: 'purchase', view: 'purchases', label: `Purchase bill ${p.invoiceNumber || p.id} payment`,
-        type: 'out', date: x.date || p.date || '', amount: r2(x.amount),
+        type: 'out', kind: 'supplier', date: x.date || p.date || '', amount: r2(x.amount),
         name: p.supplierName || '', note: [x.reference, x.note].filter(Boolean).join(' · '),
-        category: '', at: x.recordedAt || '',
+        category: '', at: x.recordedAt || '', mode: x.mode || '', accountId: x.accountId || '', billAccount: '', foreign: false,
       });
     }
   }
   return lines;
 }
+
+// Cash recorded elsewhere, as read-only lines: the cash ones of
+// linkedMoneyLines (a foreign-currency invoice's cash stays out, as before).
+// `view` is the screen the line was made on (to open it from the cash book).
+export const linkedCashLines = (records = {}) => linkedMoneyLines(records).filter((l) => isCash(l.mode) && !l.foreign);
 
 // The user's own entries as lines.
 export const ownCashLines = (entries = []) => entries.map((e) => ({

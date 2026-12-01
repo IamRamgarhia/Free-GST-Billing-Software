@@ -30,6 +30,8 @@ const ACCOUNT_FIELDS = {
   // a paid invoice with no receipt when the payment date was in a closed month.
   'debit-notes': (d) => [d.date, d.dnNumber, d.items, d.status, d.billId, d.ownerGstin],
   'cash-book': (c) => [c.date, c.amount, c.type, c.ownerGstin],
+  // v1.10.88 (#245) - Cash & bank: transfers, owner's money, opening balances.
+  transfers: (t) => [t.date, t.amount, t.kind, t.from, t.to, t.ownerGstin],
   // v1.10.85 - stock written off or found moves the closing stock of that date.
   'stock-adjustments': (a) => [a.date, a.productId, a.quantity, a.reason, a.stockApplied],
 };

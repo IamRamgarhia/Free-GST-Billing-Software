@@ -10,11 +10,12 @@ import {
   purchasePaymentDue, purchaseStatus, hasPurchasePayments, validatePurchasePayment, withPurchasePayments, newPurchasePaymentId,
 } from '../utils/purchasePayments';
 import HelpButton from './HelpButton';
+import AccountPicker from './AccountPicker';
 import { toast } from './Toast';
 import { confirmAction } from './ConfirmModal';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
-const blankFor = (bill) => ({ amount: String(purchasePaymentDue(bill) || ''), date: localToday(), mode: 'bank-transfer', reference: '', note: '' });
+const blankFor = (bill) => ({ amount: String(purchasePaymentDue(bill) || ''), date: localToday(), mode: 'bank-transfer', reference: '', note: '', accountId: '' });
 
 export default function PurchasePaymentModal({ purchase, onClose, onChanged }) {
   const [bill, setBill] = useState(purchase);
@@ -46,9 +47,10 @@ export default function PurchasePaymentModal({ purchase, onClose, onChanged }) {
   };
 
   const save = async () => {
-    const base = editIdx !== null ? payments[editIdx] : { id: newPurchasePaymentId(), recordedAt: new Date().toISOString() };
+    // v1.10.88 (#245) - the bank account chosen ('' = the usual one, so none is kept).
+    const { accountId: _account, ...base } = editIdx !== null ? payments[editIdx] : { id: newPurchasePaymentId(), recordedAt: new Date().toISOString() };
     // Edited by you, so no longer the automatic Mark as paid payment.
-    const entry = { ...base, amount: r2(form.amount), date: form.date, mode: form.mode, reference: form.reference.trim(), note: form.note.trim(), ...(editIdx !== null ? { auto: false } : {}) };
+    const entry = { ...base, ...(form.accountId ? { accountId: form.accountId } : {}), amount: r2(form.amount), date: form.date, mode: form.mode, reference: form.reference.trim(), note: form.note.trim(), ...(editIdx !== null ? { auto: false } : {}) };
     const problem = validatePurchasePayment({ ...entry, amount: Number(form.amount) });
     if (problem) { toast(problem, 'warning'); return; }
     const others = r2(paid - (editIdx !== null ? Number(payments[editIdx].amount) || 0 : 0));
@@ -73,7 +75,7 @@ export default function PurchasePaymentModal({ purchase, onClose, onChanged }) {
   const startEdit = (i) => {
     const x = payments[i];
     setEditIdx(i);
-    setForm({ amount: String(x.amount ?? ''), date: x.date || localToday(), mode: x.mode || 'other', reference: x.reference || '', note: x.note || '' });
+    setForm({ amount: String(x.amount ?? ''), date: x.date || localToday(), mode: x.mode || 'other', reference: x.reference || '', note: x.note || '', accountId: x.accountId || '' });
   };
   const cancelEdit = () => { setEditIdx(null); setForm(blankFor(bill)); };
 
@@ -128,6 +130,7 @@ export default function PurchasePaymentModal({ purchase, onClose, onChanged }) {
               {PURCHASE_PAYMENT_MODES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
             </select>
           </div>
+          <AccountPicker mode={form.mode} value={form.accountId} onChange={(v) => setForm((prev) => ({ ...prev, accountId: v }))} id="ppay-account" label="From account" />
           <div className="form-group">
             <label className="form-label" htmlFor="ppay-ref">Reference / cheque no.</label>
             <input id="ppay-ref" type="text" className="form-input" maxLength={60} value={form.reference} onChange={set('reference')} placeholder="UTR, UPI ref, cheque no." />
