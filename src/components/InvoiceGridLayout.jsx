@@ -34,6 +34,11 @@ const label = { fontWeight: 700 };
 const blockProps = { 'data-pdf-page-boundary': '' };
 // Tally item-table cell: column lines on both sides, none between rows.
 const vc = { padding: '3px 6px', borderLeft: B, borderRight: B, verticalAlign: 'top' };
+// v1.10.88 (#246) - the height an item row is taken to have, by Print & PDF ->
+// Row spacing (index.css sets the padding). Sizes Tally's empty space and
+// Boxed's empty rows, so Compact saves paper there too. Normal: 26 as before.
+const ROW_H = { compact: 20, comfortable: 32 };
+const rowHeight = (ctx) => ROW_H[ctx.rowDensity] || 26;
 const blank = (n, height) => Array.from({ length: Math.max(0, n) }, (_, i) => <td key={`b${i}`} style={{ ...vc, ...(height ? { height } : {}) }} />);
 
 const num = (n) => new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n) || 0);
@@ -254,7 +259,8 @@ function TallyLayout({ ctx }) {
   // v1.10.86 - (#189, #192) MRP column (Customize), off unless chosen.
   // v1.10.88 (#229) - Batch and Exp. (two columns) when a line has a batch.
   const colCount = 3 + (t.hsn ? 1 : 0) + (t.batch ? 2 : 0) + (t.itemQty ? 1 : 0) + (t.mrp ? 1 : 0) + (t.rate ? 1 : 0) + (perCol ? 1 : 0) + (ctx.hasAnyDiscount ? 1 : 0);
-  const spacer = Math.max(0, 260 - items.length * 26 - rows.length * 20);
+  const rowH = rowHeight(ctx);
+  const spacer = Math.max(0, 10 * rowH - items.length * rowH - rows.length * 20);
 
   return (
     <div className="grid-inv grid-inv-tally" style={{ padding: '7mm 8mm', color: '#111827', fontSize: '0.78rem', lineHeight: 1.35 }}>
@@ -515,7 +521,7 @@ function BoxedLayout({ ctx }) {
             {Array.from({ length: filler }, (_, i) => (
               <tr key={`fill-${i}`} data-pdf-spacer="row">
                 {Array.from({ length: colCount }, (__, c) => (
-                  <td key={c} style={{ ...cell, height: 26, ...(c === 0 ? { borderLeft: 'none' } : {}), ...(c === colCount - 1 ? { borderRight: 'none' } : {}) }} />
+                  <td key={c} style={{ ...cell, height: rowHeight(ctx), ...(c === 0 ? { borderLeft: 'none' } : {}), ...(c === colCount - 1 ? { borderRight: 'none' } : {}) }} />
                 ))}
               </tr>
             ))}

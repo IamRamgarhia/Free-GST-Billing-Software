@@ -898,19 +898,7 @@ export default function PrintSettings() {
 
       {/* v1.10.88 - Round off moved to Settings -> Invoices (InvoiceDefaults.jsx). */}
 
-      {/* -- ROW DENSITY -- */}
-      <div style={{ marginTop: '1.5rem', padding: '1rem 1.25rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
-        <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem', color: 'var(--primary)' }}>
-          📏 Row density <HelpButton title="Row density" doc="print-settings#row-density" size={16} style={{ marginLeft: 6 }} />
-        </h4>
-        <SelectRow label="Vertical spacing in tables + sections" value={settings.rowDensity} onChange={v => set({ rowDensity: v })}
-          options={[
-            ['compact', 'Compact — fit more per page'],
-            ['normal', 'Normal (default)'],
-            ['comfortable', 'Comfortable — easier to read'],
-          ]}
-          hint="Affects both A4/A5 PDFs and the on-screen preview." />
-      </div>
+      {/* v1.10.88 (#246) - Row density is now "Row spacing" in the Invoice design card. */}
 
       {/* v1.10.36 — DELETED the duplicate "Custom watermark text"
            section. Its two controls (watermarkUseCustomText + custom
@@ -1161,6 +1149,12 @@ const LAYOUTS = [
   ['tally', 'Tally style', 'order boxes, HSN tax summary, declaration'],
 ];
 const layoutName = (id) => LAYOUTS.find(([v]) => v === id)?.[1] || id;
+// Values as saved since v1.9.3 ('comfortable' is shown as Roomy).
+const ROW_SPACING = [
+  ['compact', 'Compact', 'Tighter item rows: more items on a page, less paper'],
+  ['normal', 'Normal', 'The usual space between item rows'],
+  ['comfortable', 'Roomy', 'More space between item rows: easier to read'],
+];
 const CARD_HEAD = { fontSize: '0.82rem', fontWeight: 700, margin: '0 0 0.45rem', display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' };
 const LINK_BTN = { background: 'none', border: 0, color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', padding: 0 };
 
@@ -1245,6 +1239,17 @@ function InvoiceDesign({ settings, set, replace, activeBiz }) {
           <button key={id} type="button" className={`type-chip ${settings.pdfTemplate === id ? 'type-chip-active' : ''}`}
             onClick={() => set({ pdfTemplate: id, activePresetId: '' })}
             title={`Use the ${label} layout (${desc}) and keep your colours`}>{label}</button>
+        ))}
+      </div>
+      {/* v1.10.88 (#246) - rowDensity (was "Row density", further down the page). */}
+      <div style={{ ...CARD_HEAD, marginTop: '0.9rem' }}>
+        Row spacing <HelpButton title="Row spacing" doc="print-settings#row-density" size={16} />
+        <span style={{ fontWeight: 500, color: 'var(--text-muted)', fontSize: '0.72rem' }}>space between the item rows on A4 and A5 PDFs; Compact saves paper (receipts have their own)</span>
+      </div>
+      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+        {ROW_SPACING.map(([id, label, tip]) => (
+          <button key={id} type="button" className={`type-chip ${(settings.rowDensity || 'normal') === id ? 'type-chip-active' : ''}`}
+            onClick={() => set({ rowDensity: id })} title={tip}>{label}</button>
         ))}
       </div>
       <ColoursAndFonts settings={settings} set={set} />

@@ -32,6 +32,7 @@ export default [
   <li><a href="#business-type">Print style</a>: what prints on your bills, set by your business type.</li>
   <li><a href="#visual-style">Design</a>: ready-made designs, and your own <a href="#templates">saved setups</a> in the same list.</li>
   <li><a href="#template">Layout only</a>: the layout of A4 and A5 PDFs, keeping your colours.</li>
+  <li><a href="#row-density">Row spacing</a>: how much space the item rows take on A4 and A5 PDFs.</li>
   <li><a href="#colours">Colours and fonts</a>: your own colours and the PDF font. It is folded shut; click it to open.</li>
 </ul>
 <h3>New invoices use the design you saved from the invoice screen</h3>
@@ -319,8 +320,9 @@ export default [
 </section>
 
 <section id="row-density">
-<h2>Row density</h2>
-<p><b>Vertical spacing in tables + sections</b>: Compact (fits more per page), Normal (the default) or Comfortable (easier to read). It changes both the PDF and the on-screen preview.</p>
+<h2>Row spacing</h2>
+<p>In the <a href="#invoice-design">Invoice design</a> card, under Layout only: <b>Compact</b>, <b>Normal</b> (the default) or <b>Roomy</b>. It sets the space between the rows of the item table on A4 and A5 invoices, in every layout (Boxed grid and Tally style too), on screen, in the PDF and on paper. <b>Compact</b> fits more items on a page and saves paper; in Boxed grid and Tally style it also makes the empty rows under the items shorter. Normal is how invoices have always looked. It is a print setting, so an invoice you saved earlier uses the choice in force when you print or download it again. Thermal receipts have their own <a href="#thermal-layout">Line spacing</a>.</p>
+<p>Until version 1.10.88 this was <b>Row density</b>, lower down the tab; what you chose there is kept (Comfortable is now called Roomy).</p>
 </section>
 
 <section id="tax-rates">
