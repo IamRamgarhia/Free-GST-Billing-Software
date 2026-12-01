@@ -1839,7 +1839,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             );
           })}
         </div>
-        <button type="button" title="Start a new invoice (Ctrl+N)" className="btn btn-primary" style={{ marginLeft: 'auto' }} onClick={onNew}><Plus size={18} /> New Invoice</button>
+        <button type="button" title="Receive payment: a receipt for money from a client, for one invoice or settled over their invoices oldest first" className="btn btn-secondary" style={{ marginLeft: 'auto' }} onClick={() => setShowReceiptForm(true)}><IndianRupee size={16} /> Receive payment</button>
+        <button type="button" title="Start a new invoice (Ctrl+N)" className="btn btn-primary" onClick={onNew}><Plus size={18} /> New Invoice</button>
         </div>
         <div className="filters-bar dash-filters">
           <div className="search-box">
