@@ -31,6 +31,9 @@ import { askPaidMode } from './askPaidMode';
 import { reorderLines } from '../utils/stock';
 import { findScannedInvoice, creditNoteDraft } from '../utils/scanReturn';
 import ScanReturnCard from './ScanReturnCard';
+import ReturnDialog from './ReturnDialog';
+import ReturnsView from './ReturnsView';
+import { returnLines, isReturnNote } from '../utils/returns';
 import { putReorderDraft } from '../utils/reorderDraft';
 // v1.10.86 - sort by column, Customise Dashboard, remembered and saved filters.
 import { useListSort, sortRows, readJson, writeJson, BLOCKS_KEY, normaliseLayout, takeStartScroll, DASHBOARD_FILTERS_KEY } from '../utils/listPrefs';
@@ -372,6 +375,12 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   const soOn = isModuleEnabled('salesOrders', getEnabledModules());
   const orderCount = useMemo(() => bills.filter((b) => isSalesOrder(b) && !isCancelledBill(b)).length, [bills]);
   const orderInfo = useMemo(() => new Map(bills.filter(isSalesOrder).map((o) => [o.id, orderSummary(o, bills)])), [bills]);
+  // v1.10.88 (#239) - with Online orders: returns and RTO on, a Returns tab
+  // (ReturnsView) and the scan card's RTO / return window (ReturnDialog).
+  const rtoOn = isModuleEnabled('returnsRto', getEnabledModules());
+  const returnCount = useMemo(() => (rtoOn ? bills.filter(isReturnNote).length : 0), [bills, rtoOn]);
+  const showReturns = rtoOn && folder === 'returns';
+  const [returnFor, setReturnFor] = useState(null);
   // Bulk-selection state. Stores a Set of bill IDs (not the bills themselves)
   // so we don't hold stale references when the underlying bill is edited
   // elsewhere. Cleared whenever filters change so the user doesn't accidentally
@@ -1779,6 +1788,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           {[
             ['invoices', 'Invoices', bills.length - cancelledCount - (soOn ? orderCount : 0), <FileText size={14} />],
             ...(soOn ? [['orders', 'Sales orders', orderCount, <ClipboardList size={14} />]] : []),
+            ...(rtoOn ? [['returns', 'Returns', returnCount, <Undo2 size={14} />]] : []),
             ['cancelled', 'Cancelled', cancelledCount, <Ban size={14} />],
             ['trash', 'Trash', trash.length, <Trash2 size={14} />],
           ].map(([id, label, count, icon]) => {
@@ -1806,7 +1816,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
               enterKeyHint="search" onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.select(); }} />
           </div>
           {/* v1.10.84 - in the Trash tab only the search applies. */}
-          {folder !== 'trash' && (<>
+          {folder !== 'trash' && !showReturns && (<>
           <select className="filter-select" value={fyFilter} onChange={e => setFyFilter(e.target.value)}>
             <option value="all">All Years</option>
             {fyOptions.map(fy => <option key={fy.value} value={fy.value}>{fy.label}</option>)}
@@ -1853,7 +1863,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         </div>
         {/* v1.10.86 (maintainer, 19 Nov) - the filters are remembered, so say
             plainly when the list is filtered: nobody thinks invoices are missing. */}
-        {hasListFilters && (
+        {hasListFilters && !showReturns && (
           <div className="notice notice-info" data-testid="filters-bar" role="status"
             style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', padding: '0.4rem 0.75rem', margin: '0.5rem 0', fontSize: '0.82rem', borderRadius: 6 }}>
             <span>Showing only: <strong>{[
@@ -1869,14 +1879,17 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         )}
         {/* v1.10.86 (#197) - a scanned return label names one invoice: show it with Return / credit note. */}
         {folder !== 'trash' && scanned && (
-          <ScanReturnCard found={scanned} onOpen={handleView} onReturn={(bill) => onDuplicate(creditNoteDraft(bill))} />
+          <ScanReturnCard found={scanned} onOpen={handleView} rto={rtoOn}
+            moreLeft={rtoOn && returnLines(scanned.bill, scanned.creditNotes).some((l) => l.left > 0)}
+            onReturn={(bill) => (rtoOn ? setReturnFor(scanned) : onDuplicate(creditNoteDraft(bill)))} />
         )}
+        {returnFor && <ReturnDialog found={returnFor} onClose={() => setReturnFor(null)} onMake={(draft) => { setReturnFor(null); onDuplicate(draft); }} />}
         {folder !== 'trash' && !search && sellsOnline && (
           <p className="scan-return-hint">Returned parcel? Scan its label in the search box. <HelpButton title="Scan a return" doc="dashboard#scan-a-return" size={14} /></p>
         )}
 
         {/* v1.10.86 - saved filter sets as buttons; Save these filters names the current set. */}
-        {folder !== 'trash' && (savedFilters.length > 0 || hasListFilters) && (
+        {folder !== 'trash' && !showReturns && (savedFilters.length > 0 || hasListFilters) && (
           <div className="saved-filters" aria-label="Saved filters">
             <span className="saved-filters-label"><Bookmark size={12} /> Saved filters: <HelpButton title="Saved filters" doc="dashboard#saved-filters" size={14} /></span>
             {savedFilters.map((x) => {
@@ -1897,7 +1910,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         )}
 
         {/* v1.9.4 — column picker popover */}
-        {showColumnPicker && folder !== 'trash' && (
+        {showColumnPicker && folder !== 'trash' && !showReturns && (
           <div style={{
             padding: '0.75rem 1rem', margin: '0.5rem 0',
             background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 8,
@@ -1986,6 +1999,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         {folder === 'trash' ? (
           <InvoiceTrash items={trash.filter((b) => billMatchesSearch(b, search))} busy={trashBusy}
             onRestore={restoreFromTrash} onPurge={purgeFromTrash} />
+        ) : showReturns ? (
+          <ReturnsView bills={bills} onOpen={handleView} onSaved={loadBills} />
         ) : filtered.length === 0 ? (
           <div className="empty-state">
             <FileText size={48} />
