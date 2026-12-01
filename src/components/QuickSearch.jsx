@@ -26,6 +26,7 @@ const GUIDE_LABEL = 'Read the guide (opens in your browser, needs internet)';
 export default function QuickSearch({
   onClose, navItems, topIds, updateInfo,
   onNewInvoice, onEditInvoice, onView, onSettings, onDarkMode, onShortcuts, onUpdate, onOpenDocs,
+  onNewPurchase, onRecordPayment,
 }) {
   const [query, setQuery] = useState('');
   const [idx, setIdx] = useState(0);
@@ -64,6 +65,11 @@ export default function QuickSearch({
 
   const actions = useMemo(() => {
     const acts = [{ label: 'New Invoice', hint: 'Ctrl+N', run: onNewInvoice }];
+    // v1.10.88 - the other everyday jobs, when their screen is on.
+    const on = (id) => navItems.some((i) => i.id === id);
+    if (on('purchases') && onNewPurchase) acts.push({ label: 'New purchase bill', hint: 'Ctrl+Shift+N', run: onNewPurchase });
+    if (on('receipts') && onRecordPayment) acts.push({ label: 'Record payment (new receipt)', run: onRecordPayment });
+    if (on('reports')) acts.push({ label: 'Check my books', run: () => { onView('reports'); spotlight({ text: 'Check my books', click: true }); } });
     navItems.forEach((item) => {
       if (item.id !== 'new') acts.push({ label: `Go to ${item.label}`, run: item.onClick || (() => onView(item.id)) });
     });
@@ -75,7 +81,7 @@ export default function QuickSearch({
     acts.push({ label: 'Show keyboard shortcuts', hint: 'Ctrl+/', run: onShortcuts });
     if (updateInfo?.updateAvailable) acts.push({ label: `View update — v${updateInfo.latest}`, run: onUpdate });
     return acts;
-  }, [navItems, topIds, updateInfo, onNewInvoice, onView, onOpenDocs, onDarkMode, onShortcuts, onUpdate]);
+  }, [navItems, topIds, updateInfo, onNewInvoice, onNewPurchase, onRecordPayment, onView, onOpenDocs, onDarkMode, onShortcuts, onUpdate]);
 
   const records = useMemo(() => ({
     // v1.10.5 - an invoice opens for editing, as a Dashboard row click does.

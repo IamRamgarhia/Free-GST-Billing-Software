@@ -516,7 +516,7 @@ try {
   await sleep(2500);
   check('#44 bar clears after saving', !(await barShown()));
 
-  await page.getByText('Dashboard', { exact: false }).first().click();
+  await page.locator('.sidebar .nav-btn', { hasText: 'Invoices & dashboard' }).first().click();
   await sleep(1200);
   await page.getByText('Settings', { exact: false }).first().click();
   await sleep(2500);
@@ -638,7 +638,7 @@ try {
   // sessionStorage, which by now is Settings — and a "not visible" assertion
   // passes trivially when NOTHING is on screen. Assert against the invoice
   // list itself, not the whole page.
-  await page.getByText('Dashboard', { exact: false }).first().click();
+  await page.locator('.sidebar .nav-btn', { hasText: 'Invoices & dashboard' }).first().click();
   await sleep(2500);
   const visible = await page.evaluate(() => {
     const table = document.querySelector('table');
@@ -676,7 +676,7 @@ try {
   await page.reload({ waitUntil: 'networkidle' });
   await sleep(3000);
   await dismissFirstRun(page);
-  await page.getByText('Dashboard', { exact: false }).first().click();
+  await page.locator('.sidebar .nav-btn', { hasText: 'Invoices & dashboard' }).first().click();
   await sleep(2000);
   const tableText = () => page.evaluate(() => {
     const t = document.querySelector('table');
@@ -786,7 +786,7 @@ try {
 
   // ---- #64 item 3: dashboard cards counted every company ------------------
   const dashboard = async () => {
-    await reopenView('Dashboard');
+    await reopenView('Invoices & dashboard');
     return { total: rupees(await cardValues('Total Invoiced')), count: money((await cardValues('Invoices'))?.[0]) };
   };
   const dash0 = await dashboard();
@@ -1325,7 +1325,7 @@ try {
   // v1.10.67 — #66 (@sangwanmail-eng)
   // ======================================================================
   const salesCards = async () => {
-    await reopenView('Dashboard');
+    await reopenView('Invoices & dashboard');
     // The cards show "—" until the invoices have loaded; reading them then
     // gave 0 on a busy PC (v1.10.79 gate). Wait for real values, up to 8 s.
     for (let i = 0; i < 16; i++) {
@@ -1377,7 +1377,7 @@ try {
 
   // ---- #66 item 11: the type is locked once the invoice is saved ---------
   await seedBill('smoketest-cancel', 'SMOKE-CANCEL/9', 'tax-invoice', 5000);
-  await reopenView('Dashboard');
+  await reopenView('Invoices & dashboard');
   await page.evaluate(() => {
     const row = [...document.querySelectorAll('tr')].find((r) => r.innerText.includes('SMOKE-CANCEL/9'));
     const btn = row && [...row.querySelectorAll('button')].find((b) => (b.title || '') === 'Edit');
@@ -1395,7 +1395,7 @@ try {
   check('#66 the "Billing From" card is gone from the invoice screen',
     !(await screenText()).includes('Billing From'));
 
-  await openView('Dashboard');
+  await openView('Invoices & dashboard');
   const leave = page.getByRole('button', { name: /Discard.*leave/i });
   if (await leave.count()) { await leave.click(); await sleep(1500); }
 
@@ -1459,7 +1459,7 @@ try {
     await page.reload({ waitUntil: 'networkidle' });
     await sleep(2000);
     await dismissFirstRun(page);
-    await openView('Dashboard');
+    await openView('Invoices & dashboard');
     await openFolder('Cancelled');
     await page.fill('input[placeholder^="Search client, invoice"]', 'SMOKE-BD/');
     await sleep(800);
@@ -1689,7 +1689,7 @@ try {
     // (In real use, saving in Settings updates that state directly.)
     await page.reload({ waitUntil: 'networkidle' });
     await sleep(2500);
-    await openView('Dashboard');
+    await openView('Invoices & dashboard');
   };
   const checklist = () => page.evaluate(() => {
     const head = [...document.querySelectorAll('.section-title')].find((h) => h.innerText.trim() === 'Getting started');
@@ -1706,10 +1706,12 @@ try {
 
   await setBank(true);
   const withBank = await checklist();
-  const doneOf = (c) => (c ? Number((c.text.match(/(\d) of 4 done/) || [0, -1])[1]) : 4);
+  // v1.10.88 - a fifth step (cash and bank opening balances); not done in
+  // either case here, so the count still goes up by one.
+  const doneOf = (c) => (c ? Number((c.text.match(/(\d) of \d done/) || [0, -1])[1]) : 99);
   check('v1.10.69 it ticks itself off from the saved data, not from having been seen',
     doneOf(withBank) === doneOf(noBank) + 1,
-    `without bank ${doneOf(noBank)}/4, with bank ${doneOf(withBank)}/4`);
+    `without bank ${doneOf(noBank)} done, with bank ${doneOf(withBank)} done`);
 
   // ---- #71 (@sangwanmail-eng) -------------------------------------------
   // 1. Customize was moved to the sticky toolbar in v1.10.69 (#71); in v1.10.86
@@ -2006,7 +2008,7 @@ try {
   // The button passed its click event where the ticked invoices belonged, so
   // it always said "Could not generate any PDFs".
   if (gen.invoiceNumber) {
-    await openView('Dashboard');
+    await openView('Invoices & dashboard');
     await page.fill('input[placeholder^="Search client, invoice"]', gen.invoiceNumber);
     await sleep(800);
     const row = page.locator('tr', { hasText: gen.invoiceNumber }).first();

@@ -41,7 +41,7 @@ const clickText = async (page, selector, text) => {
 const view = (name, label, extra = {}) => ({ name, go: (page) => openView(page, label), ...extra });
 
 export const SCREENS = [
-  view('dashboard', 'Dashboard'),
+  view('dashboard', 'Invoices & dashboard'),
   { name: 'dashboard-cancelled', focus: '.invoice-folders', go: (page) => clickText(page, '.invoice-folders button', 'Cancelled') },
   { name: 'dashboard-trash', focus: '.invoice-folders', go: (page) => clickText(page, '.invoice-folders button', 'Trash') },
   {
@@ -109,7 +109,7 @@ export const SCREENS = [
     name: 'phone-pairing',
     widths: [1366], // phones have no pair-a-phone button (index.css, max-width 480px)
     go: async (page) => {
-      await openView(page, 'Dashboard');
+      await openView(page, 'Invoices & dashboard');
       await page.locator('.topbar-phone:visible').first().click();
       await sleep(800);
     },

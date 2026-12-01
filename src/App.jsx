@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
-import { PanelLeftOpen, PanelLeftClose, Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Menu, Heart, Banknote } from 'lucide-react';
+import { PanelLeftOpen, PanelLeftClose, Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Menu, Heart, Banknote, Truck } from 'lucide-react';
 import { getAllProfilesWithHidden, saveProfile, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, hideCompaniesAgain, isOpenedHidden, DATA_SAVED_EVENT } from './store';
 import { isModuleEnabled, localToday, DOCS_URL, trackedStock } from './utils';
 import { orderedMenu } from './utils/businessTypes';
@@ -58,6 +58,9 @@ import OfflineModeButton from './components/OfflineModeButton';
 import PhonePairButton from './components/PhonePairButton';
 import { isOfflineMode } from './utils/offlineMode';
 import { startView } from './utils/listPrefs';
+import { NEW_PURCHASE_KEY, NEW_PURCHASE_EVENT } from './utils/newPurchase';
+import { backupReminder, readBackupCopy, snoozeBackupReminder } from './utils/backupReminder';
+import BackupReminder from './components/BackupReminder';
 import HelpButton from './components/HelpButton';
 import GearMenu from './components/GearMenu';
 import LockButton from './components/LockButton';
@@ -104,7 +107,7 @@ function App() {
       const params = new URLSearchParams(window.location.search);
       const v = params.get('view');
       // v1.10.74 - 'controlpanel' added so ?view=controlpanel deep links work too.
-      const valid = ['dashboard', 'new', 'clients', 'inventory', 'expenses', 'purchases', 'recurring', 'receipts', 'cashbook', 'reports', 'filing', 'incometax', 'settings', 'controlpanel', 'support'];
+      const valid = ['dashboard', 'new', 'clients', 'inventory', 'expenses', 'purchases', 'suppliers', 'recurring', 'receipts', 'cashbook', 'reports', 'filing', 'incometax', 'settings', 'controlpanel', 'support'];
       if (v && valid.includes(v)) {
         // Strip the query string so a refresh doesn't keep snapping back to
         // the shortcut target — only the *first* navigation honours it.
@@ -202,7 +205,7 @@ function App() {
   // Computed from server data on app boot + every 10 minutes; tucked under a
   // bell icon next to dark-mode toggle in the sidebar. Each section is one
   // click away from the relevant page.
-  const [notifications, setNotifications] = useState({ overdue: [], dueSoon: [], lowStock: [], filings: [], autoFire: null, recurringDue: [], expiring: [], expired: [], expiryDays: 90 });
+  const [notifications, setNotifications] = useState({ overdue: [], dueSoon: [], lowStock: [], filings: [], autoFire: null, recurringDue: [], expiring: [], expired: [], expiryDays: 90, backup: null });
   const [showNotifs, setShowNotifs] = useState(false);
   // v1.10.86 - "New" dots on screens with new features (utils/attention.js
   // NEW_IN), until each is opened once. A new install (no What's new seen,
@@ -261,13 +264,17 @@ function App() {
     + (isLive('autoFire') ? 1 : 0)
     + (isLive('recurringDue') ? notifications.recurringDue.length : 0)
     + (isLive('expiring') ? notifications.expiring.length : 0)
-    + (isLive('expired') ? notifications.expired.length : 0);
+    + (isLive('expired') ? notifications.expired.length : 0)
+    + (notifications.backup ? 1 : 0);
 
   // How many sections are currently showing something that could be cleared.
+  // v1.10.88 - the backup reminder is quieted for 7 days instead (utils/backupReminder.js).
   const dismissableCount = ['overdue', 'dueSoon', 'lowStock', 'filings', 'autoFire', 'recurringDue', 'expiring', 'expired']
-    .filter(isLive).length;
+    .filter(isLive).length + (notifications.backup ? 1 : 0);
+  const clearBackupNote = () => setNotifications(n => ({ ...n, backup: null }));
 
   const markAllNotifsRead = () => {
+    if (notifications.backup) { snoozeBackupReminder(localToday()); clearBackupNote(); }
     const next = { ...dismissed, ...notifSignatures };
     setDismissed(next);
     try { localStorage.setItem(DISMISS_KEY, JSON.stringify(next)); } catch { /* private mode */ }
@@ -311,7 +318,9 @@ function App() {
             if (j.value && j.value.date === today && j.value.count > 0) autoFire = j.value;
           }
         } catch { /* fine */ }
-        setNotifications({ overdue, dueSoon, lowStock, filings, autoFire, recurringDue, expiring, expired, expiryDays: Number(stockAlertCfg?.expiryDays ?? 90) });
+        // v1.10.88 - no backup copy off this computer for 7 days.
+        const backup = backupReminder(readBackupCopy(today), today);
+        setNotifications({ overdue, dueSoon, lowStock, filings, autoFire, recurringDue, expiring, expired, expiryDays: Number(stockAlertCfg?.expiryDays ?? 90), backup });
       } catch { /* offline / server down — leave previous counts */ }
     };
     compute();
@@ -564,6 +573,27 @@ function App() {
     try { sessionStorage.setItem('gst_newInvoiceFor', JSON.stringify({ id: client?.id || '', name: client?.name || '' })); } catch { /* storage blocked */ }
     handleNewInvoice();
   };
+  // v1.10.88 - Ctrl+Shift+N and Ctrl+K: a new purchase bill. PurchaseBills
+  // takes the flag when it opens, or hears the event when Purchases is open
+  // already (any other screen, Suppliers too, mounts it afresh: the
+  // ErrorBoundary below is keyed by screen). The ref: the keyboard handler
+  // keeps the first render's copy of this function.
+  const handleNewPurchase = () => {
+    if (!isModuleEnabled('purchases', getEnabledModules())) { toast('Purchases is switched off. Turn it on in Settings -> Features.', 'info'); return; }
+    try { sessionStorage.setItem(NEW_PURCHASE_KEY, '1'); } catch { /* storage blocked */ }
+    if (currentViewRef.current === 'purchases') window.dispatchEvent(new Event(NEW_PURCHASE_EVENT));
+    else setCurrentView('purchases');
+  };
+  // v1.10.88 - Ctrl+K "Record payment": the new receipt form on Receipts.
+  const handleRecordPayment = () => {
+    setCurrentView('receipts');
+    spotlight({ text: 'New Receipt', click: true });
+  };
+  // v1.10.88 - Cash & bank -> Accounts (Getting started, Check my books).
+  const openCashAccounts = () => {
+    setCurrentView('cashbook');
+    spotlight({ text: 'Accounts', click: true });
+  };
   const handleRecordPaymentFor = (clientName) => {
     try { sessionStorage.setItem('gst_receiptFor', clientName || ''); } catch { /* storage blocked */ }
     setCurrentView('receipts');
@@ -628,7 +658,7 @@ function App() {
   // If the user just disabled the module backing the current view, kick them to dashboard
   // so they don't land on an empty page after toggling.
   useEffect(() => {
-    const map = { new: 'invoicing', clients: 'clients', inventory: 'inventory', expenses: 'expenses', purchases: 'purchases', recurring: 'recurring', receipts: 'receipts', cashbook: 'cashBook', reports: 'reports', filing: 'gstReturns', incometax: 'incomeTax' };
+    const map = { new: 'invoicing', clients: 'clients', inventory: 'inventory', expenses: 'expenses', purchases: 'purchases', suppliers: 'purchases', recurring: 'recurring', receipts: 'receipts', cashbook: 'cashBook', reports: 'reports', filing: 'gstReturns', incometax: 'incomeTax' };
     const moduleForView = map[currentView];
     if (moduleForView && !isModuleEnabled(moduleForView, enabledModules)) {
       setCurrentView('dashboard');
@@ -639,12 +669,16 @@ function App() {
   // v1.10.83 - order, labels and switches come from MENU_ITEMS (utils.js);
   // only the icons and click handlers live here.
   const NAV_EXTRAS = {
-    dashboard: { icon: Home, label: 'Dashboard' },
+    // v1.10.88 - the menu says "Invoices & dashboard"; the page and the window
+    // title keep "Dashboard" (`title`), as the page header does.
+    dashboard: { icon: Home, label: 'Invoices & dashboard', title: 'Dashboard' },
     new: { icon: Plus, label: 'New Invoice', onClick: handleNewInvoice },
     clients: { icon: Users, label: 'Clients' },
     inventory: { icon: Package, label: 'Products' },
     expenses: { icon: Wallet, label: 'Expenses' },
     purchases: { icon: ShoppingCart, label: 'Purchases' },
+    // v1.10.88 - Purchases, opened on its Suppliers tab.
+    suppliers: { icon: Truck, label: 'Suppliers' },
     recurring: { icon: RefreshCw, label: 'Recurring' },
     receipts: { icon: Receipt, label: 'Receipts' },
     cashbook: { icon: Banknote, label: 'Cash & bank' },
@@ -689,7 +723,8 @@ function App() {
   const ownBrand = !!brand?.showInMenu && !!String(brand?.businessName || '').trim();
   // The window's title bar shows the page and the business, like a desktop
   // program ("Invoices - Dice Codes"), not the long search-engine title.
-  const pageLabel = (NAV_EXTRAS[currentView] || menu.find(m => m.id === currentView))?.label;
+  const pageEntry = NAV_EXTRAS[currentView] || menu.find(m => m.id === currentView);
+  const pageLabel = pageEntry?.title || pageEntry?.label;
   const windowName = String(brand?.businessName || '').trim() || 'Free GST Billing';
   // v1.10.84 - and says so when an update is waiting (the taskbar shows it too).
   const updateNote = updateBannerVisible ? ` (update ${updateInfo.latest} available)` : '';
@@ -800,6 +835,10 @@ function App() {
         // v1.10.80 (#98) - lock now; does nothing when no PIN is set.
         e.preventDefault();
         getLockStatus().then((st) => { if (st?.enabled) lockNow(); }).catch(() => {});
+      } else if ((e.key === 'n' || e.key === 'N') && e.shiftKey && !editable) {
+        // v1.10.88 - a new purchase bill (not while typing, like Ctrl+N).
+        e.preventDefault();
+        handleNewPurchase();
       } else if ((e.key === 'n' || e.key === 'N') && !editable) {
         e.preventDefault();
         handleNewInvoice();
@@ -1131,7 +1170,7 @@ function App() {
             and opening another screen starts clean. */}
         <ErrorBoundary key={currentView} onHome={() => setCurrentView('dashboard')}>
         {currentView === 'dashboard' && (
-          <Dashboard onNew={handleNewInvoice} onEdit={handleEditInvoice} onPrint={handlePrintInvoice} onDuplicate={handleDuplicateInvoice} onConvert={handleConvertToInvoice} onOpenProducts={() => setCurrentView('inventory')} onOpenPurchases={() => setCurrentView('purchases')} onOpenSettings={() => setCurrentView('settings')} onOpenGuide={openDocs} onOpenSupport={() => setCurrentView('support')} activeProfile={profile} />
+          <Dashboard onNew={handleNewInvoice} onEdit={handleEditInvoice} onPrint={handlePrintInvoice} onDuplicate={handleDuplicateInvoice} onConvert={handleConvertToInvoice} onOpenProducts={() => setCurrentView('inventory')} onOpenPurchases={() => setCurrentView('purchases')} onOpenSettings={() => setCurrentView('settings')} onOpenGuide={openDocs} onOpenSupport={() => setCurrentView('support')} activeProfile={profile} onOpenCashAccounts={openCashAccounts} />
         )}
         {currentView === 'new' && (
           <InvoiceGenerator
@@ -1158,8 +1197,11 @@ function App() {
         {currentView === 'expenses' && (
           <ExpenseTracker key={businessKey} />
         )}
-        {currentView === 'purchases' && (
-          <PurchaseBills key={businessKey} onOpenGstReturns={() => setCurrentView('filing')} />
+        {/* v1.10.88 - Suppliers in the menu is this same screen, opened on its
+            Suppliers tab. */}
+        {(currentView === 'purchases' || currentView === 'suppliers') && (
+          <PurchaseBills key={businessKey} onOpenGstReturns={() => setCurrentView('filing')}
+            startTab={currentView === 'suppliers' ? 'suppliers' : 'bills'} />
         )}
         {currentView === 'recurring' && (
           <RecurringInvoices key={businessKey} onEdit={handleEditInvoice} />
@@ -1295,6 +1337,10 @@ function App() {
                 <ExpiryNotices expiring={notifications.expiring} expired={notifications.expired} days={notifications.expiryDays}
                   showExpiring={isLive('expiring')} showExpired={isLive('expired')}
                   onOpen={() => { setShowNotifs(false); setCurrentView('inventory'); }} />
+                {notifications.backup && (
+                  <BackupReminder reminder={notifications.backup} onDone={clearBackupNote}
+                    onOpenBackups={() => { setShowNotifs(false); openSettingsSection('section-backups'); }} />
+                )}
               </div>
             )}
           </div>
@@ -1307,6 +1353,7 @@ function App() {
           <QuickSearch onClose={() => setShowPalette(false)}
             navItems={navItems} topIds={topIds} updateInfo={updateInfo}
             onNewInvoice={handleNewInvoice} onEditInvoice={handleEditInvoice} onView={setCurrentView}
+            onNewPurchase={handleNewPurchase} onRecordPayment={handleRecordPayment}
             onSettings={openSettingsSection} onDarkMode={() => setDarkMode(d => !d)}
             onShortcuts={() => setShowShortcutsHelp(true)} onUpdate={() => setShowUpdateModal(true)} onOpenDocs={openDocs} />
         </Suspense>
@@ -1322,10 +1369,11 @@ function App() {
             </div>
             <table className="kv-list">
               <tbody>
-                {/* v1.10.86 - each one checked in the code: App.jsx (K, /, N, Shift+L)
+                {/* v1.10.86 - each one checked in the code: App.jsx (K, /, N, Shift+N, Shift+L)
                     and InvoiceGenerator.jsx (S, P, Enter, Shift+D, Shift+F). */}
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>K</kbd></td><td>Search or jump to a page (the search box at the top)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>N</kbd></td><td>New invoice (when not typing in a box)</td></tr>
+                <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Shift</kbd>&nbsp;+&nbsp;<kbd>N</kbd></td><td>New purchase bill (when not typing in a box)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>S</kbd></td><td>Save the invoice (on New Invoice)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>P</kbd></td><td>Download the PDF (on New Invoice)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Enter</kbd></td><td>Add an item row (on New Invoice)</td></tr>

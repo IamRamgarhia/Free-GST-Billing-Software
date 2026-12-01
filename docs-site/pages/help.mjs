@@ -15,8 +15,9 @@ export default [
 <p>From top to bottom:</p>
 <ul>
   <li><strong>Your business</strong>. Click the name for <b>Edit business details</b> and, if you have more than one business, to <a href="#switch-business">switch</a>. The pencil beside it opens <a href="#menu-groups">Customise menu</a>.</li>
-  <li><strong>The screens</strong>, in three groups: <b>Sales</b> (Dashboard, New Invoice, Clients, Receipts, Recurring), <b>Stock &amp; buying</b> (Products, Purchases, Expenses) and <b>Money &amp; reports</b> (Cash book, Reports, GST Returns, Income Tax). Features you <a href="settings.html#features">turn off</a> disappear from here; a group with nothing left in it is not shown.</li>
+  <li><strong>The screens</strong>, in three groups: <b>Sales</b> (Invoices &amp; dashboard, New Invoice, Clients, Receipts, Recurring), <b>Stock &amp; buying</b> (Products, Purchases, Suppliers) and <b>Money &amp; reports</b> (Expenses, Cash &amp; bank, Reports, GST Returns, Income Tax). <b>Invoices &amp; dashboard</b> opens the <a href="dashboard.html">Dashboard</a>, with your invoice list. <b>Suppliers</b> opens Purchases on its <a href="purchases.html#suppliers">Suppliers</a> tab; it shows when Purchases is on. Features you <a href="settings.html#features">turn off</a> disappear from here; a group with nothing left in it is not shown.</li>
   <li><strong>Update to v…</strong>, when a new version is out.</li>
+  <li>Arranged your menu before version 1.10.88? If you had not changed the <b>Stock &amp; buying</b> group, Expenses moves to <b>Money &amp; reports</b> by itself. If you had, Expenses stays where you put it; move it in <a href="#menu-groups">Customise menu</a> if you like. Suppliers appears just after Purchases.</li>
   <li><a href="#support"><strong>Support &amp; About</strong></a> and <strong>Settings</strong>. Updating, backup ZIPs, restarting and stopping the app are in Settings (<a href="settings.html#updates">App &amp; updates</a> and <a href="backup.html#backup-zip">Data &amp; Backups</a>); the Control Panel moved there in version 1.10.86.</li>
   <li><a href="#menu-dots">Red dots</a> on the screens that need you.</li>
 </ul>
@@ -44,7 +45,7 @@ export default [
 <p>A small red dot on a menu item means something there needs you. Point at it (or at the item) to read why, for example "2 overdue invoices". A number in the dot says how many.</p>
 <div class="table-wrap"><table>
   <tr><th>Item</th><th>The dot means</th><th>It goes away when</th></tr>
-  <tr><td><b>Dashboard</b></td><td>Invoices whose due date has passed and are not fully paid (the same ones as the bell's <b>overdue invoices</b>).</td><td>You record the payment.</td></tr>
+  <tr><td><b>Invoices &amp; dashboard</b></td><td>Invoices whose due date has passed and are not fully paid (the same ones as the bell's <b>overdue invoices</b>).</td><td>You record the payment.</td></tr>
   <tr><td><b>Recurring</b></td><td>Recurring invoices the app made today, or a template that is due and was not made yet (the app was off).</td><td>The next day, or once the invoice is made (${ui('Generate Now')}).</td></tr>
   <tr><td><b>Products</b></td><td>Products at or below your low-stock limit.</td><td>You add stock, or turn stock alerts off in <a href="settings.html#stock">Settings</a>.</td></tr>
   <tr><td><b>GST Returns</b></td><td>A return due in the next 10 days. Point at it to see which and when.</td><td>The date passes, or you mark that month's GSTR-1 / GSTR-3B <b>Filed</b> on GST Returns.</td></tr>
@@ -63,7 +64,7 @@ export default [
   <li>${ui('↑')} and ${ui('↓')} move an item or a whole group. At the top or bottom of a group an item moves on into the next group.</li>
   <li>Or drag the grip (⋮⋮) at the left of an item or a group, with the mouse or a finger. A blue line shows where it will go; drop an item into another group to move it there.</li>
   <li>The <b>Open</b> switch beside a group's name sets whether it is open or closed in the menu.</li>
-  <li>The switch on an item takes it out of the menu, or puts it back. This only changes the menu: the screen stays on, and quick search (<kbd>Ctrl</kbd> + <kbd>K</kbd>) still opens it. Dashboard, New Invoice, Clients, Support &amp; About and Settings say <b>Always shown</b>.</li>
+  <li>The switch on an item takes it out of the menu, or puts it back. This only changes the menu: the screen stays on, and quick search (<kbd>Ctrl</kbd> + <kbd>K</kbd>) still opens it. Invoices &amp; dashboard, New Invoice, Clients, Support &amp; About and Settings say <b>Always shown</b>.</li>
   <li>An item greyed out with <b>Off in Settings → Features</b> is a feature that is switched off. Click the link to turn it on in <a href="settings.html#features">Settings → Features</a>.</li>
   <li>${ui('Reset menu')} puts back the three groups in the usual order, opens them all and shows every item. ${ui('Done')}, ${ui('✕')} or <kbd>Esc</kbd> closes the window.</li>
 </ul>
@@ -94,6 +95,7 @@ export default [
   <tr><td>⚠ <b>N overdue invoices</b></td><td>Tax invoices, bills of supply and composition bills not fully paid whose <b>Due Date</b> has passed. The first three numbers are shown. Quotations, proformas, challans, credit notes and cancelled invoices never appear.</td><td>Dashboard (see <a href="dashboard.html#overdue">Overdue invoices and reminders</a>)</td></tr>
   <tr><td>⏰ <b>N invoices due in next 3 days</b></td><td>Unpaid sales whose due date is today or within 3 days, with the client's name. A good time for a polite reminder.</td><td>Dashboard</td></tr>
   <tr><td>📋 <b>N GST filings due in next 10 days</b></td><td>GSTR-1, GSTR-3B, TDS, TCS, advance tax and ITR dates coming up, with how many days are left ("today" or "4d"). A month's GSTR-1 or GSTR-3B marked <b>Filed</b> on GST Returns (month view) is left out.</td><td>GST Returns (see <a href="gst-returns.html#filing-guide">the filing guide</a>)</td></tr>
+  <tr><td>💾 <b>Your last backup was N days ago</b></td><td>No backup copy made off this computer for 7 days. The app already saves your books on this computer every day; this is about a copy you keep elsewhere, on a USB stick or Google Drive. It counts a backup ZIP (${ui('Back up now')} here, or ${ui('Create Backup')} in <a href="backup.html#backup-zip">Settings → Data &amp; Backups</a>) and an <a href="backup.html#export-import">Export</a>. Never made one? It says <b>No backup copy off this computer yet</b>, a week after you start. ${ui('Back up now')} makes the ZIP in Documents/FreeGSTBill Backups: copy it to your USB stick or Google Drive. ${ui('Not now')} (or ${ui('Mark all as read')}) hides it for 7 days.</td><td>Stays in the bell</td></tr>
   <tr><td>📦 <b>N products low on stock</b></td><td>Products at or below your low-stock limit (5 unless you changed it), with how many are left. Not shown when stock alerts are off in <a href="settings.html#stock">Settings</a>.</td><td>Products (see <a href="products.html#low-stock">Low stock</a>)</td></tr>
 </table></div>
 <p>The same things show as <a href="#menu-dots">red dots</a> on the menu items, so you can see where to go without opening the bell. Invoices and recurring templates are those of the business you have open.</p>
@@ -110,7 +112,9 @@ export default [
 <h2>Quick search: Ctrl + K</h2>
 <p>Click the <b>Search…</b> box at the top of every screen (in a narrow window or on a phone, the magnifying glass at the top), or press <kbd>Ctrl</kbd> + <kbd>K</kbd> anywhere, even while typing, and start typing. You can:</p>
 <ul>
-  <li>go to any screen, or start a new invoice;</li>
+  <li>go to any screen, or start a new invoice or a new purchase bill;</li>
+  <li>${ui('Record payment (new receipt)')}: opens Receipts with a new receipt, for money you received;</li>
+  <li>${ui('Check my books')}: opens <a href="reports.html#check-my-books">Check my books</a> in Reports;</li>
   <li>open an invoice by its number or client;</li>
   <li>find a client by name or GSTIN, or a product by name or HSN, which opens their list;</li>
   <li>jump to Settings, switch dark mode, or see what is new in an update;</li>
@@ -140,6 +144,7 @@ export default [
 <table>
   <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>Quick search (the <b>Search…</b> box)</td></tr>
   <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd></td><td>New invoice (when you are not typing in a box)</td></tr>
+  <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd></td><td>New purchase bill (when you are not typing in a box). If your browser opens a private window instead, press <kbd>Ctrl</kbd> + <kbd>K</kbd> and type <code>purchase</code>.</td></tr>
   <tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Save the invoice (on the invoice screen)</td></tr>
   <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>Download the PDF (on the invoice screen)</td></tr>
   <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Add an item row (on the invoice screen)</td></tr>

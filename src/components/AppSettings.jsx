@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { Download, RefreshCw, Package, FolderOpen, StopCircle, Upload, AlertCircle, CheckCircle, Trash2, RotateCcw } from 'lucide-react';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
-import { docsLink } from '../utils';
+import { docsLink, localToday } from '../utils';
+import { markBackupCopied } from '../utils/backupReminder';
 import { runUpdateNow } from '../store';
 
 // v1.10.44 — In-app Control Panel: the launcher's jobs (Update / Backup /
@@ -71,6 +72,7 @@ function useActions(status) {
 
   const report = (action, data) => {
     setLastResult({ action, ...data });
+    if (action === 'backup' && data.ok) markBackupCopied(localToday()); // v1.10.88 - the bell's backup reminder
     if (data.ok) toast(`${prettyAction(action)} completed.`, 'success');
     else toast(`${prettyAction(action)} failed — ${data.error || 'see details below'}`, 'error');
   };

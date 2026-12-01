@@ -24,6 +24,7 @@ export default [
   <tr><td>${ui('TDS & TCS')}</td><td>Which clients deducted TDS from my sales, have their certificates come, what TCS did I collect, and what TDS did I deduct from suppliers?</td><td>A financial year, a quarter or your own dates</td></tr>
   <tr><td>${ui('Cash flow')}</td><td>Where did my money come from and go, in cash and in each bank account?</td><td>The dates you choose on the tab</td></tr>
   <tr><td>${ui('Balance sheet')}</td><td>What does the business own and owe on a date, and what is the owner's capital?</td><td>The date you choose</td></tr>
+  <tr><td>${ui('Check my books')}</td><td>What should I fix in my books? Missing HSN codes, client states, opening balances and more, each with a button to fix it. See <a href="#check-my-books">Check my books</a>.</td><td>Everything up to today</td></tr>
   <tr><td>${ui('By cost centre')}</td><td>What did each branch, site or project sell, spend and earn? Shows only when cost centres are turned on.</td><td>The period you choose</td></tr>
 </table></div>
 <p>Reports always open on Overview. Which tab you were on is not remembered after you leave the screen.</p>
@@ -426,6 +427,21 @@ export default [
 <p><b>Owner's capital</b> is what you own less what you owe. Below it, <b>How your records explain it</b> adds up the money the owner put in, the opening balances of cash and bank, the stock you started with, less what you owed suppliers when you started, plus the client balances you started with, less the money the owner took out (Move money, cash book Owner drawing, and expenses in Personal / Drawings), plus the profit so far (sales before GST, less the cost of goods sold and your other expenses, from your first bill) and other cash book entries.</p>
 <p><b>Not explained by the records</b> is the difference. It is usually purchases of things that are not products, or entries never made. Setting the <a href="cash-book.html#account-opening">opening balance</a> of each account closes most of it. The app does not record when TDS or TCS is deposited or claimed, so those add up from your first bill.</p>
 <div class="note tip"><strong>Something wrong?</strong><p>A bank balance looks wrong: choose a date on or after its opening balance, and check that payments were made with the right mode and account. Stock is ₹0: fill in each product's purchase price on the Products page.</p></div>
+</section>
+
+<section id="check-my-books">
+<h2>Check my books</h2>
+<p>${ui('Check my books')} lists small gaps that make your GST returns, stock or balance sheet wrong. Each line has a count and a button that opens the place to fix it. Nothing is changed for you. A green tick means that check found nothing. Also in quick search: press <kbd>Ctrl</kbd> + <kbd>K</kbd> and type <code>check</code>.</p>
+<div class="table-wrap"><table>
+  <tr><th>Check</th><th>Why it matters</th><th>Button</th></tr>
+  <tr><td>Invoices with an item that has no HSN code</td><td>GSTR-1 lists your sales by HSN (goods) or SAC (services) code; a line without one is left out. Tax invoices only.</td><td>${ui('Open invoices')}</td></tr>
+  <tr><td>Clients with no state</td><td>The state decides CGST + SGST or IGST. Clients outside India and "Cash Sale" are left out.</td><td>${ui('Open clients')}</td></tr>
+  <tr><td>Products with stock below zero</td><td>More was sold than was entered. Enter the missing purchase bill, or correct the stock.</td><td>${ui('Open products')}</td></tr>
+  <tr><td>Cash or bank accounts with no opening balance</td><td>Without it, the balances on Cash &amp; bank and the balance sheet start from zero.</td><td>${ui('Open accounts')} (<a href="cash-book.html#accounts">Cash &amp; bank, Accounts</a>)</td></tr>
+  <tr><td>Balance sheet: an amount not explained by the records</td><td>The <a href="#balance-sheet">balance sheet</a> difference, when it is not zero.</td><td>${ui('Open balance sheet')}</td></tr>
+  <tr><td>Purchase bills with GST but no supplier's bill no. or GSTIN</td><td>You need both to claim the GST as input credit and to match GSTR-2B. Reverse-charge bills are left out.</td><td>${ui('Open purchases')}</td></tr>
+</table></div>
+<p>Invoices, purchase bills and accounts are those of the business you have open; clients and products are shared by all your businesses. With the region set to International, only the stock, opening balance and balance sheet checks show.</p>
 </section>
 
 <section id="cost-centres">

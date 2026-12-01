@@ -10,7 +10,7 @@ export default [
   body: `
 <section id="header">
 <h2>At the top</h2>
-<p>The Dashboard is the first screen you see. It lists every invoice of the business selected in the sidebar, with the totals above and the actions on each row. If you run more than one business, <a href="shortcuts.html#switch-business">switch business</a> in the sidebar and the Dashboard shows only that business's invoices straight away. An old invoice that cannot be matched to any business is shown under every business, so nothing is ever hidden.</p>
+<p>The Dashboard is the first screen you see. In the menu it is called <b>Invoices &amp; dashboard</b>. It lists every invoice of the business selected in the sidebar, with the totals above and the actions on each row. If you run more than one business, <a href="shortcuts.html#switch-business">switch business</a> in the sidebar and the Dashboard shows only that business's invoices straight away. An old invoice that cannot be matched to any business is shown under every business, so nothing is ever hidden.</p>
 <p>The count beside the title (for example <b>42 invoices</b>) is every document of that business: tax invoices, quotations, proformas, challans, credit notes and cancelled invoices too. The screen's buttons: ${ui('?')} sits beside the title, ${ui('Lock')} and ${ui('New Invoice')} at the top right, and the others at the top of the <a href="shortcuts.html#gear-menu">gear menu</a>, with their names:</p>
 <table>
   <tr><th>Button</th><th>What it does</th></tr>
@@ -51,13 +51,14 @@ export default [
 
 <section id="getting-started">
 <h2>The Getting started list</h2>
-<p>A new install also shows four things to do before the app is really useful. Each one ticks itself off when it is <b>really done</b> (the app checks what is saved, not whether you opened a screen), and has a button that takes you there. The top right shows how many are done, such as <b>2 of 4 done</b>.</p>
+<p>A new install also shows five things to do before the app is really useful. Each one ticks itself off when it is <b>really done</b> (the app checks what is saved, not whether you opened a screen), and has a button that takes you there. The top right shows how many are done, such as <b>2 of 5 done</b>.</p>
 <table>
   <tr><th>Step</th><th>Done when</th><th>Button</th></tr>
   <tr><td>Add your business details</td><td>A business name is saved</td><td>${ui('Open Settings')}</td></tr>
   <tr><td>Make your first invoice</td><td>Any invoice exists</td><td>${ui('Start')}</td></tr>
   <tr><td>Add your products or services</td><td>At least one product is saved</td><td>${ui('Open')} (opens Products)</td></tr>
   <tr><td>Add bank details or UPI</td><td>A bank account or UPI ID is saved</td><td>${ui('Open Settings')}</td></tr>
+  <tr><td>Set your cash and bank opening balances</td><td>Cash in hand and every bank account have an opening balance (or you click ${ui('Skip')})</td><td>${ui('Open')} (opens <a href="cash-book.html#accounts">Cash &amp; bank, Accounts</a>)</td></tr>
 </table>
 <ol class="steps">
   <li><strong>Business details</strong>In <a href="settings.html#company-details">Settings, Business details</a>, fill in your business name, address, state and GSTIN (your 15-character GST number). They print on every invoice.</li>
@@ -65,7 +66,8 @@ export default [
   <li><strong>Bank and UPI</strong>Add your bank account or UPI ID in <a href="settings.html#payment-accounts">Settings, Bank accounts and UPI</a>. Invoices then show where to pay, with a UPI QR code the client can scan.</li>
   <li><strong>First invoice</strong>Pick the client, add the items, and the GST is worked out for you. See <a href="first-invoice.html">Your first invoice</a>.</li>
 </ol>
-<p>The list disappears by itself once all four are done. ${ui('✕')} at the top right hides it for good on this computer even if steps are left. <b>Read the 5-minute guide</b> at the bottom opens this documentation in your browser.</p>
+<p>The opening balances step shows only when Cash &amp; bank is on. ${ui('Skip')} beside it hides that step for good, for a business that does not need it.</p>
+<p>The list disappears by itself once all of them are done. ${ui('✕')} at the top right hides it for good on this computer even if steps are left. <b>Read the 5-minute guide</b> at the bottom opens this documentation in your browser.</p>
 <figure><img src="${img('getting-started.png')}" alt="The Getting started list with three of four steps done"></figure>
 <div class="note tip"><strong>Something wrong?</strong>
 <p>A step stays unticked after you did it? Make sure you clicked ${ui('Save')} in Settings (see <a href="settings.html#save-bar">Saving your changes</a>), then come back to the Dashboard: the list is checked again each time the Dashboard opens. The bank step needs an account number or a UPI ID, not only a bank name.</p></div>

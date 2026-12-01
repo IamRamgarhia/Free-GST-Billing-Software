@@ -77,6 +77,7 @@ export default [
 
 <section id="add-purchase">
 <h2>Adding a purchase bill</h2>
+<p>Shortcut: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd> opens a new purchase bill from any screen (when you are not typing in a box).</p>
 <p>Click ${ui('Add Purchase Bill')}. The <b>Add Purchase Bill</b> form opens (<b>Edit Purchase Bill</b> when you clicked a pencil). Copy the details from the supplier's bill.</p>
 <div class="table-wrap"><table>
   <tr><th>Field</th><th>What to put in</th></tr>
@@ -123,7 +124,7 @@ export default [
 
 <section id="suppliers">
 <h2>Saved suppliers</h2>
-<p>The ${ui('Suppliers')} button under the Purchases title lists the suppliers you have saved for the business selected in the sidebar: <b>Name</b> (with the address under it), <b>GSTIN</b>, <b>State</b>, <b>Phone</b> and <b>Email</b>. Save the ones you buy from often: on a purchase bill they come first in the <b>Supplier Name</b> list, and picking one fills in the GSTIN, address and Inter-state purchase.</p>
+<p><b>Suppliers</b> in the menu (in Stock &amp; buying, after Purchases) opens this list straight away. The ${ui('Suppliers')} button under the Purchases title lists the suppliers you have saved for the business selected in the sidebar: <b>Name</b> (with the address under it), <b>GSTIN</b>, <b>State</b>, <b>Phone</b> and <b>Email</b>. Save the ones you buy from often: on a purchase bill they come first in the <b>Supplier Name</b> list, and picking one fills in the GSTIN, address and Inter-state purchase.</p>
 <ol class="steps">
   <li><strong>Add</strong>Click ${ui('Add supplier')}. Only <b>Supplier name</b> is required.</li>
   <li><strong>GSTIN</strong>Optional. A full GSTIN is checked (15 characters and its own check digit), and the <b>State</b> fills in from it. Without a GSTIN, pick the state from the list: it decides <b>Inter-state purchase</b> on the bill.</li>
@@ -610,7 +611,7 @@ export default [
 
 <section id="expense-list">
 <h2>The expense list</h2>
-<p>Open <b>Expenses</b> from the menu. ${ui('Add Expense')} at the top right opens a new expense.</p>
+<p>Open <b>Expenses</b> from the menu (in <b>Money &amp; reports</b>, just above Cash &amp; bank). ${ui('Add Expense')} at the top right opens a new expense.</p>
 <h3>The four totals</h3>
 <p><b>Outstanding</b> is what you still have to pay on the expenses shown (Unpaid and Partly paid ones); click it to list only those. <b>Total Expenses</b> is everything, with GST. <b>GST Paid (ITC)</b> is the GST inside those amounts, your input tax credit. <b>Entries</b> is how many expenses are shown. All four follow the search and filters.</p>
 <h3>Paid, Unpaid or Partly paid</h3>
