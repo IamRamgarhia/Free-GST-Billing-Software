@@ -3,7 +3,7 @@
 // invoices, receipts and expenses shows here read-only (see utils/cashBook.js).
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { Banknote, Landmark, ArrowDownLeft, ArrowUpRight, Edit3, Trash2, Search, X, Save, ExternalLink } from 'lucide-react';
-import { getAllCashEntries, saveCashEntry, deleteCashEntry, getAllBills, getAllReceipts, getAllExpenses, getAllPurchases, getAllClients, getProfile } from '../store';
+import { getAllCashEntries, saveCashEntry, deleteCashEntry, getAllBills, getAllReceipts, getAllExpenses, getAllPurchases, getAllClients, getProfile, getAllSuppliers } from '../store';
 import { formatCurrency, belongsToProfile, localToday, parseLocalDate } from '../utils';
 import { CASH_CATEGORIES, validateCashEntry, linkedCashLines, ownCashLines, cashBookView, cashSummary, periodRange } from '../utils/cashBook';
 import { toast } from './Toast';
@@ -122,13 +122,13 @@ function CashBookMain({ tabs, onOpenView }) {
 
   const load = async () => {
     try {
-      const [own, bills, receipts, expenses, purchases, clients, prof] = await Promise.all([
-        getAllCashEntries(), getAllBills(), getAllReceipts(), getAllExpenses(), getAllPurchases().catch(() => []), getAllClients().catch(() => []), getProfile().catch(() => null),
+      const [own, bills, receipts, expenses, purchases, clients, prof, suppliers] = await Promise.all([
+        getAllCashEntries(), getAllBills(), getAllReceipts(), getAllExpenses(), getAllPurchases().catch(() => []), getAllClients().catch(() => []), getProfile().catch(() => null), getAllSuppliers().catch(() => []),
       ]);
       const mine = (rows) => (rows || []).filter((r) => belongsToProfile(r, prof));
       setProfile(prof);
       setEntries(mine(own));
-      setLinked(linkedCashLines({ bills: mine(bills), receipts: mine(receipts), expenses: mine(expenses), purchases: mine(purchases) }));
+      setLinked(linkedCashLines({ bills: mine(bills), receipts: mine(receipts), expenses: mine(expenses), purchases: mine(purchases), suppliers: mine(suppliers) }));
       // Names to pick from: clients (shared by every business) and names used here before.
       setNames([...new Set([...(clients || []).map((c) => c.name), ...mine(own).map((e) => e.name)].filter(Boolean))].sort());
     } catch {

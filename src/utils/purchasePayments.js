@@ -136,3 +136,58 @@ export function markPurchasePaid(p, today, now = new Date(), mode = 'other') {
 }
 // "Unpaid": takes back the Mark as paid payment; payments you entered stay.
 export const markPurchaseUnpaid = (p) => withPurchasePayments(p, paymentsOf(p).filter((x) => !x?.auto));
+
+// ---- v1.10.88 (#238) supplier opening balance ----
+// What you owed a saved supplier (or they owed you) when you started with this
+// app, on the "as on" date: saved on the supplier (Purchases -> Suppliers) as
+// openingBalance (amount), openingBalanceDate (YYYY-MM-DD) and
+// openingBalanceType ('payable', the default: you owe them; or 'receivable':
+// they owe you). A supplier record already belongs to one business.
+// Paying it off: openingPayments[] on the supplier, shaped like a bill's
+// payments ("Pay opening balance" on the Suppliers row: a payment on no bill).
+
+// Signed: + you owe them, - they owe you; 0 when none.
+export function supplierOpeningOf(s) {
+  const amount = r2(s?.openingBalance);
+  if (!(amount > 0)) return 0;
+  return s.openingBalanceType === 'receivable' ? -amount : amount;
+}
+export const supplierOpeningPaid = (s) => r2((Array.isArray(s?.openingPayments) ? s.openingPayments : []).reduce((t, x) => t + (Number(x?.amount) || 0), 0));
+// What is left of it, signed like supplierOpeningOf; what you owe never goes below 0.
+export function supplierOpeningDue(s) {
+  const opening = supplierOpeningOf(s);
+  return opening > 0 ? Math.max(0, r2(opening - supplierOpeningPaid(s))) : opening;
+}
+
+// The form's opening balance as saved: a positive amount with its date and
+// kind, or the fields cleared. `today` gives 1 April of its year when no date is typed.
+export function supplierOpeningFields(form, today = '') {
+  const amount = r2(form?.openingBalance);
+  if (!(amount > 0)) return { openingBalance: '', openingBalanceDate: '', openingBalanceType: '' };
+  const [y, m] = String(today).split('-').map(Number);
+  return {
+    openingBalance: amount,
+    openingBalanceDate: isIsoDate(form.openingBalanceDate) ? form.openingBalanceDate : (y ? `${m >= 4 ? y : y - 1}-04-01` : ''),
+    openingBalanceType: form.openingBalanceType === 'receivable' ? 'receivable' : 'payable',
+  };
+}
+
+// '' when a supplier's opening balance and its payments can be saved.
+export function validateSupplierOpening(s) {
+  const v = s?.openingBalance;
+  const blank = v === undefined || v === null || v === '';
+  const n = Number(v);
+  if (!blank && (!Number.isFinite(n) || n < 0 || n > MAX_AMOUNT)) return 'Opening balance must be an amount of 0 or more.';
+  if (n > 0 && !isIsoDate(s.openingBalanceDate)) return 'Opening balance needs its "as on" date.';
+  if (s?.openingBalanceType && !['payable', 'receivable'].includes(s.openingBalanceType)) return 'Opening balance must be what you owe them or what they owe you.';
+  if (s?.openingPayments === undefined || s?.openingPayments === null) return '';
+  if (!Array.isArray(s.openingPayments)) return 'Invalid payments';
+  for (const x of s.openingPayments) {
+    const problem = validatePurchasePayment(x);
+    if (problem) return problem;
+  }
+  const opening = supplierOpeningOf(s);
+  if (s.openingPayments.length && opening <= 0) return 'Payments against the opening balance need an amount you owe this supplier.';
+  if (supplierOpeningPaid(s) > opening + OVERPAY_SLACK) return `Payments of ${supplierOpeningPaid(s).toFixed(2)} are more than the ${opening.toFixed(2)} opening balance`;
+  return '';
+}

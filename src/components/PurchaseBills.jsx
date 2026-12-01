@@ -18,7 +18,7 @@ import { confirmAction, promptAction } from './ConfirmModal';
 import { useCostCentres } from './useCostCentres';
 import { CostCentreSelect, CostCentreFilter } from './CostCentrePicker';
 import { matchesCentre, centreFields } from '../utils/costCentres';
-import { PURCHASE_STATUS_LABEL, OVERPAY_SLACK, purchaseStatus, purchaseBalance, purchasePaid, purchaseOwed, purchaseRcmTax, hasPurchasePayments, withPurchasePayments, markPurchasePaid, markPurchaseUnpaid, purchasePaymentModeName, purchasePaymentDue } from '../utils/purchasePayments';
+import { PURCHASE_STATUS_LABEL, OVERPAY_SLACK, purchaseStatus, purchaseBalance, purchasePaid, purchaseOwed, purchaseRcmTax, hasPurchasePayments, withPurchasePayments, markPurchasePaid, markPurchaseUnpaid, purchasePaymentModeName, purchasePaymentDue, supplierOpeningDue } from '../utils/purchasePayments';
 import PurchasePaymentModal from './PurchasePaymentModal';
 import DebitNotesList, { ReturnToSupplierModal } from './DebitNotes';
 import { askPaidMode } from './askPaidMode';
@@ -396,6 +396,7 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
   const { sort, toggle: toggleSort } = useListSort('purchases', Object.keys(SORT_GETTERS));
   const sortedPurchases = sortRows(filtered, sort, SORT_GETTERS);
 
+  const openingOwed = suppliers.reduce((t, s) => t + Math.max(0, supplierOpeningDue(s)), 0);
   const totalStats = filtered.reduce((acc, p) => {
     const t = calcPurchaseTotal(p.items, !!p.applyRoundOff);
     return { taxable: acc.taxable + t.taxable, tax: acc.tax + t.tax, total: acc.total + t.finalTotal, owed: acc.owed + purchaseBalance(p) };
@@ -1340,7 +1341,7 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
       {tab === 'suppliers' && <SuppliersTab suppliers={suppliers} ownerProfile={ownerProfile} onChanged={loadPurchases} />}
 
       {statementFor !== null && (
-        <SupplierStatement purchases={purchases} debitNotes={debitNotes} profile={ownerProfile}
+        <SupplierStatement purchases={purchases} debitNotes={debitNotes} saved={suppliers} profile={ownerProfile}
           initialSupplier={statementFor} onClose={() => setStatementFor(null)} />
       )}
       {tab === 'returns' && <DebitNotesList notes={debitNotes} purchases={purchases} ownerProfile={ownerProfile} onChanged={() => { loadPurchases(); loadProducts(); }} />}
@@ -1528,6 +1529,8 @@ export default function PurchaseBills({ onOpenGstReturns } = {}) {
           <div>
             <p className="stat-label">Owed to suppliers <HelpButton title="Owed to suppliers" doc="purchases#owed-to-suppliers" size={13} /></p>
             <h2 className="stat-value" style={{ color: totalStats.owed > 0.005 ? 'var(--danger)' : undefined, '--len': formatCurrency(totalStats.owed).length }}>{formatCurrency(totalStats.owed)}</h2>
+            {/* v1.10.88 (#238) - opening balances of saved suppliers, not in the bills above. */}
+            {openingOwed > 0.005 && <p className="text-muted" style={{ fontSize: '0.72rem', margin: 0 }} title="Saved suppliers' opening balances still to pay (Suppliers button)">plus {formatCurrency(openingOwed)} opening balances</p>}
           </div>
         </div>
         <div className="stat-card">

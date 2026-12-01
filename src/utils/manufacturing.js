@@ -118,5 +118,36 @@ export const buildProduction = ({ product, qty, date, note, products, owner, id 
   };
 };
 
+// ---- v1.10.88 (#244) kits sold from their items ----
+// A kit is a product with  kit: true  and its items in the same list as a
+// bill of materials (madeHere: true, bom). It is not made in advance: when it
+// is sold, its items leave stock (stockEffect in utils.js), and it has no
+// stock of its own. Make leaves kits out.
+export const isKit = (p) => !!(p?.kit && p.madeHere && p.bom?.length);
+
+// The fields a sales line picked from this product carries: the kit's items
+// as they are now, or none (a line that was a kit before loses them).
+export const kitLineFields = (product) => ({
+  kitItems: isKit(product)
+    ? product.bom.filter((l) => l?.productId && Number(l.qty) > 0).map((l) => ({ productId: l.productId, qty: Number(l.qty) }))
+    : undefined,
+});
+
+// How many kits the items' stock allows (whole kits), or null when none of
+// its items has stock entered. Items with no stock entered do not limit it.
+export const kitAvailable = (product, products) => {
+  if (!isKit(product)) return null;
+  const map = byId(products);
+  let most = null;
+  for (const line of product.bom) {
+    const m = map.get(line.productId);
+    const per = Number(line.qty) || 0;
+    if (!m || per <= 0 || m.stock === null || m.stock === undefined || m.stock === '') continue;
+    const n = Math.max(0, Math.floor(roundQty((Number(m.stock) || 0) / per)));
+    most = most === null ? n : Math.min(most, n);
+  }
+  return most;
+};
+
 // Raw materials that would go below zero.
 export const shortages = (materials) => (materials || []).filter((m) => m.stockAfter < 0);

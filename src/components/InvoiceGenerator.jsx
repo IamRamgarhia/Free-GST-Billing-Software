@@ -14,6 +14,7 @@ import { confirmAction, promptAction } from './ConfirmModal';
 import { useBatchDocs, batchesOn } from './useBatchStock';
 import { BatchSelect } from './BatchFields';
 import { batchMoves, productBatches, pickBatch, lineWithBatch, tracksBatches, isExpired, expiryText, batchShortfalls, splitByBatch } from '../utils/batches';
+import { kitLineFields, isKit, kitAvailable } from '../utils/manufacturing';
 import { tcsRateFor, tcsNoPanApplies, noPanTcsRate } from '../utils/tdsRules';
 import { useCostCentres } from './useCostCentres';
 import { CostCentreSelect } from './CostCentrePicker';
@@ -2193,6 +2194,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     // v1.10.84 - nil-rated / exempt / non-GST, for GSTR-1 Table 8.
     gstTreatment: product.gstTreatment || '',
     productId: product.id,
+    ...kitLineFields(product), // v1.10.88 (#244) - a kit's items leave stock, not the kit
     isCharge: false, // a product picked on the delivery line makes it a product line
     // v1.10.86 - (#189, #192) the product's MRP comes along (editable on the line).
     mrp: Number(product.mrp) > 0 ? Number(product.mrp) : '',
@@ -2271,7 +2273,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     // similar names could not be reached); names starting with what was typed first.
     const starts = (p) => ((p.name || '').toLowerCase().startsWith(q) ? 0 : 1);
     list.sort((a, b) => starts(a) - starts(b));
-    return (hit ? [hit, ...list] : list).slice(0, 50);
+    // v1.10.88 (#244) - a kit shows how many its items' stock allows.
+    return (hit ? [hit, ...list] : list).slice(0, 50).map(p => (isKit(p) ? { ...p, stock: kitAvailable(p, products) ?? undefined } : p));
   }, [productSearch.itemId, productSearch.query, products]);
 
   // v1.10.77 (#87) - one delivery-charges line per invoice (see deliveryChargeLine).

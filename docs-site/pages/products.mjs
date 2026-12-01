@@ -306,6 +306,7 @@ Demo Printing service,Service,998912,Page,,5,,,18,,Sample service row - a servic
 <p>Turn it on first: <a href="settings.html#features">Settings → Features</a>, tick ${ui('Manufacturing (bill of materials)')} and save. It is off to start, and turning it off again hides it without deleting anything. Once on, you get:</p>
 <ul>
   <li>a <b>Made here (from raw materials)</b> tick in the product form, for its <a href="#bill-of-materials">bill of materials</a>;</li>
+  <li>a <b>Kit: sell from its items</b> tick beside it, for <a href="#kits">kits</a> you sell without making them first;</li>
   <li>a ${ui('Make')} button at the top of Products, to <a href="#make-production">record production</a>;</li>
   <li>a <a href="#production-list">Production</a> list under the product table.</li>
 </ul>
@@ -332,7 +333,7 @@ Demo Printing service,Service,998912,Page,,5,,,18,,Sample service row - a servic
 <p>Each time a batch is finished, record it so stock stays right.</p>
 <ol class="steps">
   <li><strong>Open Make</strong>Click ${ui('Make')} at the top of Products. The window is <b>Make (record production)</b>.</li>
-  <li><strong>Product made</strong>Choose the product. Only products with a raw materials list are offered.</li>
+  <li><strong>Product made</strong>Choose the product. Only products with a raw materials list are offered (not <a href="#kits">kits</a>).</li>
   <li><strong>Quantity made</strong>How many you made, in the product's unit.</li>
   <li><strong>Date</strong>Today to start. Change it if you are recording a batch made earlier.</li>
   <li><strong>Note (optional)</strong>Anything to remember, such as "Batch 12".</li>
@@ -341,6 +342,21 @@ Demo Printing service,Service,998912,Page,,5,,,18,,Sample service row - a servic
 </ol>
 <p>If a raw material would go below zero, it is shown in red with a warning, and saving asks <b>Not enough raw materials in stock</b>; ${ui('Save anyway')} goes ahead. That is fine when you record production late and have not entered the purchase bill yet.</p>
 <div class="note tip"><strong>Something wrong?</strong><p><b>No product has a raw materials list yet.</b>: give a product its <a href="#bill-of-materials">raw materials</a> first.</p><p>"Quantity made must be more than 0" or "Enter the date it was made": fill in those boxes. A message naming a product and a raw material means its list has a problem; open that product and fix the list.</p><p>"Could not save production, nothing was changed.": try again; if it keeps happening, see <a href="troubleshooting.html#saving">Saving and working in the app</a>.</p></div>
+</section>
+
+<section id="kits">
+<h3>Kits: sell from their items</h3>
+<p>A kit is a set you sell as one product but keep in stock as its separate items: a school kit of 10 pencils, 5 erasers and 4 notebooks, a gift hamper, a puja set. You do not make kits in advance; when you sell one, its items come out of stock.</p>
+<ol class="steps">
+  <li><strong>Turn on manufacturing</strong>The tick is in the product form while ${ui('Manufacturing (bill of materials)')} is on in <a href="settings.html#features">Settings → Features</a>.</li>
+  <li><strong>Add the items</strong>Each item is a normal product with its stock (pencil, eraser, notebook).</li>
+  <li><strong>Add the kit</strong>${ui('Add Product')}, type its name, selling price, HSN and GST, and tick ${ui('Kit: sell from its items')}. A box opens: <b>Items in 1 kit</b>.</li>
+  <li><strong>List the items</strong>Choose each item and how many go in one kit. ${ui('Add item')} adds a line. <b>Cost per kit</b> shows the items' purchase prices times those quantities. Click ${ui('Save')}.</li>
+  <li><strong>Sell it</strong>Pick the kit on an invoice or delivery challan like any product. The line keeps the kit's price and GST; saving takes each item out of stock (2 kits: 20 pencils, 10 erasers, 8 notebooks).</li>
+</ol>
+<p>A kit has no stock of its own. The Products list shows how many kits the items' stock allows (<b>4 kits</b> when only 18 notebooks are left), and so does the product list on a new invoice. Items with no stock entered do not limit it. The items' own low-stock and out-of-stock messages work as usual.</p>
+<p>Cancelling, editing or deleting the invoice puts the items back exactly as for any product, and a credit note for the kit puts its items back (a damaged return does not). An invoice keeps the items the kit had when you sold it, so changing the kit's list later changes only new sales. Profit counts the kit at its purchase price, or at its items' cost when it has none.</p>
+<p>If an item keeps batches, a kit takes it from its <b>Unbatched</b> stock, not from a batch. A kit cannot be an item of another kit.</p>
 </section>
 
 <section id="mfg-example">

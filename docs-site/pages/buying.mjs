@@ -134,6 +134,21 @@ export default [
 <p><b>"This GSTIN does not look right"</b>: a character is mistyped or missing. Copy it again from the supplier's bill. <b>"… is already saved"</b>: a supplier with that name is in the list already; edit that one.</p></div>
 </section>
 
+<section id="supplier-opening-balance">
+<h3>Supplier opening balance</h3>
+<p>Starting with this app when you already owe a supplier money from before (or they owe you, say a refund)? Type it on the saved supplier, so your account with them is right from day one.</p>
+<div class="table-wrap"><table>
+  <tr><th>Field</th><th>What to fill in</th></tr>
+  <tr><td>Opening balance</td><td>The amount, without a minus sign. Leave it blank (or 0) when there is none.</td></tr>
+  <tr><td>As on</td><td>The date of that balance. It starts as 1 April, the start of this financial year.</td></tr>
+  <tr><td>It is</td><td><b>You owe them</b> (you still have to pay them) or <b>They owe you</b>.</td></tr>
+</table></div>
+<p>It counts in the <a href="#supplier-statement">Supplier statement</a> (a row <b>Opening balance</b> on its date), <a href="reports.html#supplier-outstanding">Reports, Party Outstanding</a> with <b>You owe suppliers</b> (in the month of its date), and under the <a href="#owed-to-suppliers">Owed to suppliers</a> card (<b>plus … opening balances</b>). The Suppliers list shows what is left of it in an <b>Opening balance</b> column. It belongs to the business the supplier is saved in.</p>
+<p><b>When you pay it:</b> on the supplier's row click the green ${ui('Pay opening balance')} button (₹). It shows what is still to pay; type the <b>Amount</b>, <b>Date</b>, <b>Paid by</b> (cash, UPI, bank transfer, cheque, card or other) and a reference, and click ${ui('Save payment')}. The payment is on no purchase bill. Payments made so far are listed in the same window, each with a bin to delete it. A cash payment shows in the <a href="cash-book.html#from-elsewhere">Cash book</a> as money out, <b>Opening balance payment</b>.</p>
+<div class="note tip"><strong>Something wrong?</strong>
+<p><b>"Payments of … are more than the … opening balance"</b>: you paid more than it; check the amount. To pay for a bill entered in the app, use that bill's ${ui('Payments')} instead. <b>"Payments against the opening balance need an amount you owe this supplier"</b>: delete those payments first, then clear or change the opening balance.</p></div>
+</section>
+
 <section id="purchase-tds">
 <h3>TDS on a purchase bill</h3>
 <p>If you must deduct income-tax TDS when you pay this supplier, record it on the bill. Under the totals strip, tick ${ui('TDS deducted')}:</p>
@@ -330,6 +345,7 @@ export default [
   <li><a href="reports.html#supplier-outstanding">Reports, Party Outstanding</a> with <b>You owe suppliers</b>: one row per supplier, month by month, like Tally.</li>
   <li>The <a href="#supplier-statement">Supplier statement</a>: one supplier's bills, payments and returns, with the closing balance.</li>
 </ul>
+<p>A saved supplier's <a href="#supplier-opening-balance">opening balance</a> is not on any bill: the card adds it on a line of its own, and Party Outstanding and the statement count it.</p>
 <p>The balance of a bill is its total, less TDS you keep back (and less its GST on a <a href="#reverse-charge">reverse-charge</a> bill), less the payments recorded. A bill marked Paid before payments could be recorded owes nothing.</p>
 </section>
 

@@ -89,7 +89,7 @@ const weakMatch = (p, r, bill) => linkedTo(r, bill)
 
 // Cash recorded elsewhere, as read-only lines. Pass this business's records.
 // `view` is the screen the line was made on (to open it from the cash book).
-export function linkedCashLines({ bills = [], receipts = [], expenses = [], purchases = [] } = {}) {
+export function linkedCashLines({ bills = [], receipts = [], expenses = [], purchases = [], suppliers = [] } = {}) {
   const paired = new Set(); // receipts that are the record of a payment
   // Pairs a payment with a receipt not yet taken; false when there is none.
   const pair = (match) => ([bill, p]) => {
@@ -146,6 +146,19 @@ export function linkedCashLines({ bills = [], receipts = [], expenses = [], purc
         source: 'purchase', view: 'purchases', label: `Purchase bill ${p.invoiceNumber || p.id} payment`,
         type: 'out', date: x.date || p.date || '', amount: r2(x.amount),
         name: p.supplierName || '', note: [x.reference, x.note].filter(Boolean).join(' · '),
+        category: '', at: x.recordedAt || '',
+      });
+    }
+  }
+  // v1.10.88 (#238) - cash paid against a saved supplier's opening balance.
+  for (const s of suppliers) {
+    for (const x of (Array.isArray(s?.openingPayments) ? s.openingPayments : [])) {
+      if (!isCash(x?.mode) || !(Number(x.amount) > 0)) continue;
+      lines.push({
+        key: `supplier-opening:${s.id}:${x.id || `${x.date}:${x.amount}`}`,
+        source: 'purchase', view: 'purchases', label: 'Opening balance payment',
+        type: 'out', date: x.date || '', amount: r2(x.amount),
+        name: s.name || '', note: [x.reference, x.note].filter(Boolean).join(' · '),
         category: '', at: x.recordedAt || '',
       });
     }
