@@ -45,6 +45,10 @@ export default function BankMatching({ tabs }) {
   const [books, setBooks] = useState({ bills: [], purchases: [], expenses: [] });
   const [profile, setProfile] = useState(null);
   const [bank, setBank] = useState('');
+  // v1.10.88 (maintainer) - any bank, not only the presets: its name is typed,
+  // and the statement is read by its column names (Date, Narration, Debit...).
+  const OTHER = '__other';
+  const [otherBank, setOtherBank] = useState('');
   const [filter, setFilter] = useState('open');
   const [statementId, setStatementId] = useState('');
   const [search, setSearch] = useState('');
@@ -89,7 +93,8 @@ export default function BankMatching({ tabs }) {
     try {
       const sheets = await fileToSheets(file, 'bank');
       const sheet = sheets.find((s) => s.rows.length >= 2) || sheets[0];
-      const parsed = parseBankRows(sheet?.rows || [], bank);
+      const read = parseBankRows(sheet?.rows || [], bank === OTHER ? '' : bank);
+      const parsed = bank === OTHER && otherBank.trim() ? { ...read, bankName: otherBank.trim().slice(0, 60) } : read;
       const id = `bst_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
       const incoming = toBankLines(parsed.transactions, id);
       if (!incoming.length) { toast('No transactions found. Use the CSV or Excel statement your bank lets you download.', 'warning'); return; }
@@ -351,11 +356,21 @@ export default function BankMatching({ tabs }) {
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <div className="form-group" style={{ margin: 0 }}>
             <label className="form-label" htmlFor="bank-name">Bank</label>
-            <select id="bank-name" className="filter-select" value={bank} onChange={(e) => setBank(e.target.value)}>
+            <select id="bank-name" className="filter-select" value={bank} onChange={(e) => setBank(e.target.value)}
+              title="Pick your bank, let the app find it from the file, or choose Other bank to type any bank's name">
               <option value="">Find out from the file</option>
               {BANK_NAMES.map((n) => <option key={n} value={n}>{n}</option>)}
+              <option value={OTHER}>Other bank (type its name)</option>
             </select>
           </div>
+          {bank === OTHER && (
+            <div className="form-group" style={{ margin: 0 }}>
+              <label className="form-label" htmlFor="bank-other">Bank name</label>
+              <input id="bank-other" className="form-input" style={{ width: 220 }} value={otherBank} maxLength={60}
+                onChange={(e) => setOtherBank(e.target.value)} placeholder="e.g. Punjab & Sind Bank"
+                title="Type your bank's name. The statement is read from its column names: Date, Narration, Debit, Credit and Balance." />
+            </div>
+          )}
           <button type="button" className="btn btn-primary" disabled={busy} onClick={() => fileRef.current?.click()} title={busy ? 'Please wait…' : 'Pick your bank statement file to match it with your books'}>
             <Upload size={16} /> Import statement (CSV or Excel)
           </button>

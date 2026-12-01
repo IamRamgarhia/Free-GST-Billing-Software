@@ -255,6 +255,7 @@ export default [
 <ol class="steps">
   <li><strong>Download it</strong>In your net-banking, open the account statement for the dates you want and download it as <b>CSV</b> or <b>Excel (.xlsx)</b>. Old Excel files (.xls) cannot be read: open them in Excel and save as .xlsx or CSV.</li>
   <li><strong>Bank</strong>Leave <b>Find out from the file</b>: SBI, HDFC, ICICI, Axis, Kotak, PNB and Yes Bank are recognised from their columns. Other banks work when the file has a date, a description and either Debit and Credit columns or one Amount column (with a minus for money out, a Dr / Cr column, or written as 500.00 Dr). If the lines come out wrong, choose your bank here and import again.</li>
+  <li><strong>Another bank</strong>If your bank is not in the list, pick <b>Other bank (type its name)</b> and type its name, for example Punjab &amp; Sind Bank. The file is read by its column names as above, and the statement is saved under the name you typed.</li>
   <li><strong>Import</strong>Click ${ui('Import statement (CSV or Excel)')} and choose the file. You see, for example, "4 lines read (HDFC)".</li>
 </ol>
 <p>Each line keeps its date, description, the amount in or out, and the bank's reference (cheque, UTR or reference number) when the bank gives one. Dates may be written 05/11/2026, 05-Nov-2026 or 5 November 2026. Opening balance and total rows are left out. A statement of more than 1,000 lines is kept in parts ("part 1 of 3"), each listed under the statements.</p>

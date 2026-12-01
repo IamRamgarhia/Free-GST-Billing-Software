@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.10.88] - 2026-12-05
 
 ### Added
+- **Any bank in Bank matching.** Besides SBI, HDFC, ICICI, Axis, Kotak, PNB
+  and Yes Bank, pick **Other bank (type its name)** to import a statement from
+  any bank under its own name.
 - **Reports → Overview**, a new first tab: the business on one page. Pick This
   month, This quarter, Financial year or your own dates, and switch on
   **Compare with last year** to see ▲ / ▼ % on the cards. Eight cards (Sales,
