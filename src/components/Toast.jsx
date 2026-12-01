@@ -51,7 +51,8 @@ export default function ToastContainer() {
     // timer instead of pushing a duplicate. Cap total on-screen at 4.
     setToasts(prev => {
       const dupe = prev.find(x => x.message === t.message && x.type === t.type);
-      if (dupe) return prev.map(x => x === dupe ? { ...x, id: t.id } : x);
+      // v1.10.88 - with the newer one's buttons (an Undo undoes the latest).
+      if (dupe) return prev.map(x => x === dupe ? { ...x, id: t.id, actions: t.actions } : x);
       const next = [...prev, t];
       return next.length > 4 ? next.slice(-4) : next;
     });
@@ -85,7 +86,7 @@ export default function ToastContainer() {
             <span className="toast-message">{t.message}</span>
             {t.actions?.map((a) => (a.href
               ? <a key={a.label} className="toast-action" href={a.href} target="_blank" rel="noopener noreferrer">{a.label}</a>
-              : <button title={a.label} key={a.label} type="button" className="toast-action" onClick={a.onClick}>{a.label}</button>))}
+              : <button title={a.label} key={a.label} type="button" className="toast-action" onClick={() => { dismiss(t.id); a.onClick(); }}>{a.label}</button>))}
             <button title="Dismiss this message" className="toast-close" onClick={() => dismiss(t.id)}>
               <X size={14} />
             </button>

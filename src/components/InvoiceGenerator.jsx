@@ -50,6 +50,9 @@ import { START_KEY, lastInvoiceType, rememberInvoiceType, startTypeFor, startDue
 import { orderRates, rateLabel, rateTitle, lineRateNote } from '../utils/gstRateRules';
 import { RETURN_CONDITIONS, RETURN_CONDITION_TIP } from '../utils/returns';
 import CreditLimitWarning from './CreditLimitWarning';
+import ClientDues from './ClientDues';
+import SaveLineProduct from './SaveLineProduct';
+import { lastBilledRate, lineStock, hsnSuggestions } from '../utils/lineHints';
 import { useInvoiceCards, InvoiceCard } from './InvoiceCards';
 
 // Rich text editor component that works with contentEditable properly
@@ -317,6 +320,16 @@ function rowFields(row) {
     && el.type !== 'checkbox' && el.type !== 'hidden' && el.offsetParent !== null
     && !el.closest('.line-item-description-row'));
 }
+// v1.10.88 - the small link buttons under a line (HSN hints, Use), and "12 Nov"
+// ("12 Nov 2025" in another year).
+const LINK_STYLE = { fontSize: '0.68rem', padding: 0, border: 0, background: 'none', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline' };
+const shortDay = (iso) => {
+  if (!iso) return '';
+  const d = parseLocalDate(iso);
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+};
+// v1.10.88 - the id of the line the cursor is in (Ctrl+Shift+D, Ctrl+Delete), or null.
+const cursorLineId = () => document.activeElement?.closest?.('.line-item-row')?.dataset.itemId || null;
 function focusField(el) {
   if (!el) return;
   el.focus();
@@ -324,7 +337,14 @@ function focusField(el) {
 }
 
 function SuggestingInput({ item, suggestions, onFieldChange, onSelectProduct, onSetProductSearch, currency }) {
-  const [activeIdx, setActiveIdx] = useState(-1);
+  // v1.10.88 - the first suggestion is highlighted as soon as the list shows,
+  // so Enter picks it (Enter used to do nothing until an arrow key was
+  // pressed). ArrowUp from the first moves off the list, and Esc closes it:
+  // Enter then keeps the typed name. The highlight belongs to what is typed
+  // (nav.q), so a new letter starts again at the first match.
+  const [nav, setNav] = useState({ q: null, i: 0 });
+  const activeIdx = nav.q === item.name && nav.i < suggestions.length ? nav.i : (suggestions.length ? 0 : -1);
+  const setActiveIdx = (f) => setNav({ q: item.name, i: typeof f === 'function' ? f(activeIdx) : f });
   // v1.10.83 - the name box grows with the text (and can be dragged taller), so
   // a long item name can be read and edited in full.
   const boxRef = useRef(null);
@@ -334,9 +354,6 @@ function SuggestingInput({ item, suggestions, onFieldChange, onSelectProduct, on
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight + 2}px`;
   }, [item.name]);
-  // Reset the highlighted suggestion when the query changes so ArrowDown
-  // starts from the top rather than continuing a stale index.
-  useEffect(() => { setActiveIdx(-1); }, [item.name, suggestions.length]);
   // #182 - the highlighted suggestion stays in view while arrowing down a long list.
   const listRef = useRef(null);
   useEffect(() => {
@@ -372,11 +389,10 @@ function SuggestingInput({ item, suggestions, onFieldChange, onSelectProduct, on
       setActiveIdx(i => (i + 1) % suggestions.length);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActiveIdx(i => (i <= 0 ? suggestions.length - 1 : i - 1));
+      setActiveIdx(i => (i === 0 ? -1 : i < 0 ? suggestions.length - 1 : i - 1));
     } else if (e.key === 'Enter') {
-      // Only intercept Enter if the user has actively navigated to a
-      // suggestion. Otherwise fall through so the row's "last-row add"
-      // shortcut can fire. Prevents double-fire on the last row.
+      // A highlighted suggestion is picked; with none (moved off the list)
+      // Enter falls through to the row: on to the next box.
       if (activeIdx >= 0) {
         e.preventDefault();
         e.stopPropagation();
@@ -566,8 +582,21 @@ const LineItem = memo(function LineItem({
   onFieldChange, onSelectProduct, onSetProductSearch,
   onAddCustomUnit, onRemoveCustomUnit, onRemove, clampNonNeg,
   isLastRow, onAddRow, isOnlyRow, onSizeChange, sizeLines, onRftChange, notInProducts, onSaveAsProduct,
-  lineAmount, lineTax, batchRows, batchAll, onBatchPick, batchWarn, rateNote, showCondition,
+  lineAmount, lineTax, batchRows, batchAll, onBatchPick, batchWarn, rateNote, showCondition, lastBilled, stockInfo,
 }) {
+  // v1.10.88 - a blank HSN: up to 3 codes whose description matches the item name (click to fill).
+  const hsnHints = useMemo(() => (invoiceOptions.showHSN && !String(item.hsn || '').trim() && !item.isCharge ? hsnSuggestions(item.name) : []),
+    [invoiceOptions.showHSN, item.hsn, item.name, item.isCharge]);
+  // v1.10.22 - the HSN typed or picked; the GST % follows a code with one usual
+  // rate, only while the rate was not changed by hand (18 or 0 count as unset).
+  // Codes whose rate depends on price/size/packing never auto-fill.
+  const setHsn = (val) => {
+    onFieldChange(item.id, 'hsn', val);
+    const suggested = autoFillRate(val);
+    if (suggested !== null && (item.taxPercent === undefined || item.taxPercent === 18 || item.taxPercent === 0)) {
+      onFieldChange(item.id, 'taxPercent', suggested);
+    }
+  };
   // v1.10.37 — Keyboard shortcut: Enter on any input inside the LAST
   // row adds a new row. Muscle-memory for POS users — reported: "if
   // user hits Enter on last item field the natural expectation is a
@@ -602,8 +631,8 @@ const LineItem = memo(function LineItem({
             "20 invoices/day is slow because product picker forces the
             mouse." Now: ArrowDown / ArrowUp cycles suggestions, Enter
             commits the highlighted one (or the first if none is
-            highlighted). Escape closes the dropdown. Highlighted index
-            resets when the query changes. */}
+            highlighted). Escape closes the dropdown. v1.10.88 - the first
+            match is highlighted as the list shows, so Enter picks it. */}
         <SuggestingInput
           item={item}
           suggestions={suggestions}
@@ -620,23 +649,33 @@ const LineItem = memo(function LineItem({
               onClick={() => onSaveAsProduct(item)}>Save it to Products</button>
           </div>
         )}
+        {/* v1.10.88 - the rate this client was last billed for this product. */}
+        {lastBilled && suggestions.length === 0 && (
+          <div className="line-item-last-rate" data-testid="line-last-rate" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2 }}
+            title={`On invoice ${lastBilled.invoiceNumber}`}>
+            Last billed to them at {formatCurrency(lastBilled.rate, currency || 'INR')} on {shortDay(lastBilled.date)}
+            {Number(item.rate) !== lastBilled.rate && (<>
+              {' · '}
+              <button type="button" className="link-btn" title="Put this rate on the line" style={{ ...LINK_STYLE, fontSize: '0.72rem' }}
+                onClick={() => onFieldChange(item.id, 'rate', lastBilled.rate)}>Use</button>
+            </>)}
+          </div>
+        )}
       </div>
       {invoiceOptions.showHSN && (
         <div className="line-item-field" style={{ flex: 1, position: 'relative' }}>
           <label className="form-label">{invoiceMode === 'services' ? 'SAC' : 'HSN/SAC'}</label>
           <input type="text" className="form-input line-item-hsn" value={item.hsn}
-            onChange={(e) => {
-              const val = e.target.value;
-              onFieldChange(item.id, 'hsn', val);
-              // v1.10.22 — Suggest GST rate from a curated HSN/SAC table.
-              // Only overwrites the tax rate when the user has NOT already
-              // typed a custom rate (default 18 is treated as "unset").
-              // Codes whose rate depends on price/size/packing never auto-fill.
-              const suggested = autoFillRate(val);
-              if (suggested !== null && (item.taxPercent === undefined || item.taxPercent === 18 || item.taxPercent === 0)) {
-                onFieldChange(item.id, 'taxPercent', suggested);
-              }
-            }} />
+            onChange={(e) => setHsn(e.target.value)} />
+          {hsnHints.length > 0 && (
+            <div className="line-item-hsn-hints" style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginTop: 2, display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
+              Maybe
+              {hsnHints.map((h) => (
+                <button key={h.code} type="button" className="link-btn" title={`Fill in ${h.code}: ${h.label}. Check it is right for this item.`}
+                  style={LINK_STYLE} onClick={() => setHsn(h.code)}>{h.code}</button>
+              ))}
+            </div>
+          )}
           {/* Show the label of the matched HSN inline so the user can
               confirm the code is right. Hidden until at least 4 chars. */}
           {(() => {
@@ -665,6 +704,16 @@ const LineItem = memo(function LineItem({
           <input type="number" min="0" step="any" className="form-input" value={item.quantity}
             onFocus={(e) => e.target.select()}
             onChange={(e) => onFieldChange(item.id, 'quantity', clampNonNeg(e.target.value))} />
+        )}
+        {/* v1.10.88 - the stock left of the picked product; red when this line takes more. */}
+        {stockInfo && item.unit !== 'NA' && (
+          <small className="line-item-stock" data-testid="line-stock" role={stockInfo.short ? 'status' : undefined}
+            title={stockInfo.short
+              ? `This line takes ${stockInfo.need}${stockInfo.perUnit !== 1 ? ` ${item.baseUnit || ''}` : ''} but the stock shows ${stockInfo.stock}. You can still save; check the stock.`
+              : 'Stock left of this product before this invoice'}
+            style={{ display: 'block', marginTop: 2, fontSize: '0.7rem', color: stockInfo.short ? 'var(--danger)' : 'var(--text-muted)', fontWeight: stockInfo.short ? 600 : 400 }}>
+            Stock {stockInfo.stock}{stockInfo.perUnit !== 1 && item.baseUnit ? ` ${item.baseUnit}` : ''}
+          </small>
         )}
       </div>
       )}
@@ -948,7 +997,7 @@ function fitSpacersToOnePage(container, pageWmm, pageHmm, ps) {
   return () => undo.reverse().forEach((f) => f());
 }
 
-export default function InvoiceGenerator({ onBack, profile: profileProp, editingBill }) {
+export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, editingBill }) {
   const draft = loadDraft();
   const [allProfiles, setAllProfiles] = useState([]);
   const [activeProfile, setActiveProfile] = useState(profileProp);
@@ -1633,6 +1682,20 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     sessionStorage.removeItem('gst_invoiceDraft');
   };
 
+  // v1.10.88 - "Invoice saved" has a New invoice button. Changes made after
+  // the save are asked about first (the message stays up for 10 seconds).
+  const startNewInvoice = async () => {
+    if (aliveRef.current && isDirty.current && isMeaningfulInvoice() && !await confirmAction({
+      title: 'Start a new invoice?',
+      message: 'This invoice has changes made after it was saved. They are not saved yet.',
+      confirmLabel: 'Start new', cancelLabel: 'Stay here', tone: 'warning',
+    })) return;
+    clearDraft();
+    onNew();
+  };
+  const savedToast = () => toast('Invoice saved', 'success', 3500,
+    onNew ? [{ label: 'New invoice', onClick: startNewInvoice }] : null);
+
   // v1.10.16 — reported: user adds a 2nd business profile in Settings, comes
   // back to the invoice generator, but the "Billing From (Business Profile)"
   // chip row (which only renders when allProfiles.length > 1) doesn't
@@ -2156,6 +2219,22 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
   // level); their level only counts while Price levels is switched on.
   const savedClientNow = useMemo(() => findSavedClient(savedClients, selectedClientId, client.name), [savedClients, selectedClientId, client.name]);
   const clientLevel = activePriceLevels().some((l) => l.id === savedClientNow?.priceLevel) ? savedClientNow.priceLevel : '';
+  // v1.10.88 - under a picked product: the rate this client was last billed
+  // for it (lineHints.js), worked out once per product and unit on the bill.
+  const lastBilledKey = items.filter((i) => i.productId).map((i) => `${i.productId}|${i.unit || ''}`).join('\n');
+  const lastBilledMap = useMemo(() => {
+    const out = {};
+    if (!client?.name?.trim() || readOnlyDoc) return out;
+    for (const key of new Set(lastBilledKey.split('\n').filter(Boolean))) {
+      const [productId, unit] = key.split('|');
+      const hit = lastBilledRate({ bills: allBillsForCredit, clientName: client.name, productId, unit, currency: invoiceOptions.currency || baseCurrency,
+        taxInclusive, excludeId: editingSaved ? editingBill.id : null, profile });
+      if (hit) out[key] = hit;
+    }
+    return out;
+  }, [lastBilledKey, allBillsForCredit, client?.name, readOnlyDoc, invoiceOptions.currency, baseCurrency, taxInclusive, editingSaved, editingBill, profile]);
+  // ...and the stock left: what the saved invoice being edited took out is put back.
+  const appliedOnOpen = useMemo(() => (editingSaved ? appliedStock(editingBill) : null), [editingSaved, editingBill]);
 
   const handleItemChange = useCallback((id, field, value) => {
     // #143 / #140 - a unit change can make the line NA (no quantity) or a
@@ -2237,27 +2316,36 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
   // and a fresh look at Products first, so a double click makes no twin. The
   // line is not linked to it: this invoice moves no stock of a product that
   // has none entered (products picked from now on are linked as usual).
-  const savingProduct = useRef(false);
-  const saveLineAsProduct = useCallback(async (item) => {
-    if (savingProduct.current) return;
-    savingProduct.current = true;
+  // v1.10.88 - "Save it to Products" opens a small window (SaveLineProduct)
+  // to check the details and add the stock in hand and the purchase price.
+  const [lineToSave, setLineToSave] = useState(null);
+  const [savingLine, setSavingLine] = useState(false);
+  const saveLineAsProduct = useCallback((item) => setLineToSave(item), []);
+  const saveLineProduct = async (f) => {
+    if (savingLine) return;
+    if (!f.name) { toast('Type a name for the product', 'warning'); return; }
+    setSavingLine(true);
     try {
-      const name = String(item.name).trim();
       const latest = await getAllProducts();
-      if (latest.some((p) => String(p.name || '').trim().toLowerCase() === name.toLowerCase())) {
+      if (latest.some((p) => String(p.name || '').trim().toLowerCase() === f.name.toLowerCase())) {
         setProducts(latest);
-        toast(`${name} is already in Products`, 'info');
+        setLineToSave(null);
+        toast(`${f.name} is already in Products`, 'info');
         return;
       }
-      const service = /^99/.test(String(item.hsn || '').trim());
-      const saved = await saveProduct({ name, hsn: item.hsn || '', unit: item.unit || 'Nos',
-        sellingPrice: Number(item.rate) || 0, rate: Number(item.rate) || 0, taxPercent: Number(item.taxPercent) || 0, kind: service ? 'service' : 'goods',
-        ...(Number(item.mrp) > 0 ? { mrp: Number(item.mrp) } : {}) }); // v1.10.86 - (#189)
+      const rate = Number(f.rate) || 0;
+      const saved = await saveProduct({ name: f.name, hsn: String(f.hsn || '').trim(), unit: f.unit || 'Nos',
+        sellingPrice: rate, rate, taxPercent: Number(f.taxPercent) || 0, kind: f.service ? 'service' : 'goods',
+        purchasePrice: Number(f.purchasePrice) || 0,
+        // Blank stock: not counted (as on the Products form).
+        ...(!f.service && String(f.stock).trim() !== '' && Number(f.stock) >= 0 ? { stock: Number(f.stock) } : {}),
+        ...(Number(lineToSave?.mrp) > 0 ? { mrp: Number(lineToSave.mrp) } : {}) }); // v1.10.86 - (#189)
       setProducts(await getAllProducts());
+      setLineToSave(null);
       toast(`${saved.name} saved to Products`, 'success');
     } catch { toast('Could not save it to Products.', 'error'); }
-    finally { savingProduct.current = false; }
-  }, []);
+    finally { setSavingLine(false); }
+  };
 
   const getProductSuggestions = useCallback((itemId) => {
     if (productSearch.itemId !== itemId || !productSearch.query.trim()) return [];
@@ -2359,16 +2447,40 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     toast(`Removed custom unit "${label}"`, 'success');
   }, []);
 
+  // v1.10.88 - a removed line can be put back: "Line removed · Undo" returns
+  // it to the same place, while this invoice is still open (aliveRef).
+  const itemsRef = useRef(items);
+  useEffect(() => { itemsRef.current = items; });
+  const aliveRef = useRef(true);
+  useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; }; }, []);
   const removeItem = useCallback((id) => {
-    // Uses functional setState so the useCallback dep can stay empty —
-    // no stale-closure risk from items.length; the guard reads current.
+    const list = itemsRef.current;
+    const at = list.findIndex((item) => item.id === id);
+    if (at < 0 || list.length <= 1) return; // an invoice keeps one line
+    const line = list[at];
     setItems(prev => prev.length > 1 ? prev.filter(item => item.id !== id) : prev);
+    const undo = () => {
+      if (!aliveRef.current) return;
+      setItems(prev => (prev.some((item) => item.id === id) ? prev : [...prev.slice(0, at), line, ...prev.slice(at)]));
+    };
+    toast(`Line ${at + 1} removed${String(line.name || '').trim() ? `: ${String(line.name).trim()}` : ''}`, 'info', 8000,
+      [{ label: 'Undo', onClick: undo }]);
   }, []);
 
   const handleTermsSelect = (templateId) => {
     setSelectedTermsId(templateId);
     const tpl = termsTemplates.find(t => t.id === templateId);
     if (tpl) setCustomTerms(tpl.content);
+  };
+
+  // v1.10.88 - a client with Credit days (Client form): a new invoice for them
+  // is due that many days after the invoice date, unless the due date was set
+  // by hand on this invoice (dueByHand). A saved invoice keeps its due date.
+  const dueByHand = useRef(false);
+  const applyCreditDays = (cli) => {
+    const days = Math.floor(Number(cli?.creditDays) || 0);
+    if (days <= 0 || editingSaved || dueByHand.current) return;
+    setDetails((prev) => ({ ...prev, dueDate: startDueDate(prev.invoiceDate || localToday(), { dueDays: days }) }));
   };
 
   const selectSavedClient = (cli) => {
@@ -2392,6 +2504,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     });
     setSelectedClientId(cli.id);
     setShowClientSuggestions(false);
+    applyCreditDays(cli);
     // v1.9.1 — auto-apply per-client print preferences (if set on the client
     // record). Overrides invoice-level defaults for this session. Only fires
     // for NEW bills (not when editing) since editing bills keep saved options.
@@ -2499,6 +2612,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
     });
     // v1.10.83 - a new client abroad gets their currency on a new invoice.
     if (!editingSaved) setCurrency(currencyForClient(data, profile, { preferred: data.preferredCurrency, lastForeign: invoiceOptions.lastForeignCurrency }));
+    applyCreditDays(data);
     if (isEditingClient && modalClient?.id) {
       setSelectedClientId(modalClient.id);
       toast(`Client "${data.name}" updated!`, 'success');
@@ -3843,7 +3957,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
   //   Ctrl/Cmd+S       — save invoice (no PDF) if meaningful
   //   Ctrl/Cmd+P       — download PDF
   //   Ctrl/Cmd+Enter   — add a new line item (v1.10.22)
-  //   Ctrl/Cmd+Shift+D — duplicate the LAST line item (v1.10.22)
+  //   Ctrl/Cmd+Shift+D — copy the line the cursor is in, else the last (v1.10.88)
+  //   Ctrl/Cmd+Delete  — remove the line the cursor is in, with Undo (v1.10.88)
   //   Ctrl/Cmd+Shift+F — hide / show the live preview (v1.10.86, #211)
   //   Esc              — close the leave-guard modal (v1.10.22)
   useEffect(() => {
@@ -3859,7 +3974,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
       if (e.key === 's' || e.key === 'S') {
         if (!isMeaningfulInvoice()) return; // nothing to save
         e.preventDefault();
-        saveInvoiceToDB().then(async (no) => { if (no) { toast('Invoice saved', 'success'); await refreshSavedPdf(no); } }).catch(() => toast('Save failed', 'error'));
+        saveInvoiceToDB().then(async (no) => { if (no) { savedToast(); await refreshSavedPdf(no); } }).catch(() => toast('Save failed', 'error'));
       } else if (e.key === 'p' || e.key === 'P') {
         e.preventDefault();
         // Defer to the next tick so the keydown doesn't race the PDF render.
@@ -3872,13 +3987,24 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
         e.preventDefault();
         addItem();
       } else if (e.shiftKey && (e.key === 'd' || e.key === 'D')) {
-        // Duplicate the last item — quick win for "same item, next line".
+        // v1.10.88 - copy the line the cursor is in, just below it (the last
+        // line when the cursor is in none).
         e.preventDefault();
+        const here = cursorLineId();
+        const copyId = Date.now().toString();
         setItems(prev => {
           if (prev.length === 0) return prev;
-          const last = prev[prev.length - 1];
-          return [...prev, { ...last, id: Date.now().toString() }];
+          const at = prev.findIndex((i) => i.id === here);
+          const from = at >= 0 ? at : prev.length - 1;
+          return [...prev.slice(0, from + 1), { ...prev[from], id: copyId }, ...prev.slice(from + 1)];
         });
+        requestAnimationFrame(() => document.querySelector(`[data-item-id="${copyId}"] .line-item-name`)?.focus());
+      } else if (e.key === 'Delete' && !e.shiftKey && !e.altKey) {
+        // v1.10.88 - Ctrl+Delete removes the line the cursor is in (Undo in the message).
+        const here = cursorLineId();
+        if (!here) return;
+        e.preventDefault();
+        removeItem(here);
       } else if (e.shiftKey && (e.key === 'f' || e.key === 'F')) {
         // v1.10.86 (#211) - hide or show the live preview (remembered, like the button).
         e.preventDefault();
@@ -4497,7 +4623,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
               const no = await saveInvoiceToDB();
               if (!no) return;
               clearDraft();
-              toast('Invoice saved', 'success');
+              savedToast();
               await refreshSavedPdf(no);
             } catch (err) {
               if (err?.status !== 409) {  // 409 already handled by retry inside saveInvoiceToDB
@@ -4577,6 +4703,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
               company other than the one on screen. */}
           {/* Client Modal */}
           <ClientModal show={showClientModal} onClose={() => setShowClientModal(false)} onSave={handleClientModalSave} client={modalClient} isEditing={isEditingClient} defaultCountry={profile?.country} businessKey={businessKeyOf(profile)} />
+          {lineToSave && <SaveLineProduct line={lineToSave} units={filterUnitsByMode(units, invoiceOptions.invoiceMode)} saving={savingLine}
+            onSave={saveLineProduct} onClose={() => setLineToSave(null)} />}
 
           {/* v1.10.86 - the cards, in the order this browser keeps (InvoiceCards.jsx). */}
           {cards.order.map((cardId) => {
@@ -5336,6 +5464,11 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                     </button>
                   )}
                 </div>
+                {/* v1.10.88 - what this client already owes (only when they owe something). */}
+                {SALES_INVOICE_TYPES.includes(invoiceType) && !showClientSuggestions && (
+                  <ClientDues clientName={client.name} savedClient={savedClientNow} bills={allBillsForCredit} profile={profile}
+                    excludeId={editingSaved ? editingBill.id : null} />
+                )}
                 {showClientSuggestions && savedClients.length > 0 && (
                   <div className="client-suggestions" ref={clientSuggestionsRef}>
                     {filteredClients.length > 0 && filteredClients.map((cli, i) => (
@@ -5572,6 +5705,8 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 onBatchPick={pickLineBatch}
                 batchWarn={batchWarnings[item.id] || ''}
                 showCondition={invoiceType === 'credit-note' && !item.isCharge && !!item.productId}
+                lastBilled={item.productId ? lastBilledMap[`${item.productId}|${item.unit || ''}`] || null : null}
+                stockInfo={item.productId && !readOnlyDoc ? lineStock({ item, product: products.find((p) => p.id === item.productId), products, invoiceType, applied: appliedOnOpen }) : null}
               />
             ))}
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -5722,7 +5857,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                 <div className="form-group">
                   <div className="label-with-toggle"><label className="form-label">Due Date</label><PrintToggle optKey="showDueDate" label="Print" options={invoiceOptions} setOptions={setInvoiceOptions} disabled={readOnlyDoc} /></div>
                   <input type="date" className="form-input" value={details.dueDate}
-                    onChange={(e) => setDetails({ ...details, dueDate: e.target.value })} />
+                    onChange={(e) => { dueByHand.current = true; setDetails({ ...details, dueDate: e.target.value }); }} />
                   {/* v1.10.83 - payment terms in one click: due N days after the invoice date. */}
                   <div style={{ display: 'flex', gap: '0.3rem', marginTop: '0.3rem', flexWrap: 'wrap', alignItems: 'center' }}>
                     <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Due in</span>
@@ -5730,6 +5865,7 @@ export default function InvoiceGenerator({ onBack, profile: profileProp, editing
                       <button title={`Make the due date ${n} days after the invoice date`} key={n} type="button" className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.1rem 0.45rem' }}
                         onClick={() => {
                           const d = parseLocalDate(details.invoiceDate || localToday());
+                          dueByHand.current = true;
                           setDetails({ ...details, dueDate: toLocalIsoDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)) });
                         }}>{n} days</button>
                     ))}
