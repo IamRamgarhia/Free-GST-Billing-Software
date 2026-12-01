@@ -72,6 +72,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   old 206CC). A note says so, and you can still type a rate. Clients have an
   optional PAN box (with TDS & TCS on), and Reports → TDS & TCS marks these
   invoices "No PAN".
+- **Buyer's PAN on invoices with TCS.** An invoice that collects TCS prints
+  "PAN: ABCDE1234F" under the buyer (from the client's PAN, or their GSTIN),
+  or "PAN: not given" when there is none, as section 397(2)(h) of the 2025 Act
+  asks. Invoices without TCS print as before.
+- **Delivery challans from a sales order pick batches.** With Batch and expiry
+  on, each line starts on the batch that expires first and is not expired. If
+  one batch does not have enough, the line is split across the next batches;
+  what is left stays Unbatched. The order still counts every line.
 - **Batch running short.** When a sale or delivery challan takes more than
   the chosen batch (or Unbatched stock) has left, the line says "Only N left
   in batch X." The bill still saves.

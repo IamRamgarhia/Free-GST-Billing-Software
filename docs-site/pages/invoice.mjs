@@ -408,6 +408,7 @@ export default [
 </table></div>
 <p>Income-tax TCS is worked out on the amount including GST. An invoice dated before 1 April 2026 shows the 1961 Act's list (CGST 52, 206C(1) and Custom). TCS on sale of goods (206C(1H)) was removed from 1 April 2025 and has no place in the 2025 Act; invoices already made with it keep it, greyed out in the list. The TCS prints as its own line, for example <b>TCS (394(1) Sl. 4 @ 2%)</b>, and is added to the total.</p>
 <p><b>Buyer without a PAN.</b> For a section 394 row, when the client has no GSTIN and no <a href="clients.html#client-form">PAN</a> saved (or the PAN is not valid), the rate goes up by itself to the higher rate of section 397(2)(b)(ii) of the 2025 Act (old 206CC): twice the usual rate, at least 5% and at most 20%. Scrap at 2% becomes 5%; a motor vehicle at 1% becomes 5%. A note under the boxes says <i>No PAN: higher TCS rate (s.397(2), old 206CC)</i>. Add the PAN to the client and the usual rate comes back. You can still type any rate. GST TCS (CGST 52), a custom rate and clients outside India are not changed. A saved invoice keeps the rate it was saved with.</p>
+<p><b>Buyer's PAN on the bill.</b> An invoice with TCS prints the buyer's PAN under their name and address (the client's PAN, else the one in their GSTIN), or <b>PAN: not given</b>, as section 397(2)(h) asks; invoices without TCS do not show it.</p>
 </section>
 
 <section id="tds">
@@ -1051,7 +1052,7 @@ export default [
 
 <section id="not-on-receipts">
 <h2>What a receipt leaves out</h2>
-<p>To fit a narrow roll, receipts do not print: terms and conditions, the signature and stamp, extra pages, the due date, place of supply, client address, TCS, TDS, whole-bill discount lines, the exchange rate, watermarks, the reverse charge and composition notices, or the PDF style and colour. The custom invoice title is not used either.</p>
+<p>To fit a narrow roll, receipts do not print: terms and conditions, the signature and stamp, extra pages, the due date, place of supply, client address, TDS, whole-bill discount lines, the exchange rate, watermarks, the reverse charge and composition notices, or the PDF style and colour. The custom invoice title is not used either.</p>
 <p>If you need any of these, print that invoice on A4 or A5 instead.</p>
 </section>
 

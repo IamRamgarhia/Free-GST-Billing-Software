@@ -216,6 +216,7 @@ function PartyBlock({ ctx, heading, party, withContact }) {
       {withContact && t.clientAddress && ctx.clientAbroad && <div>{ctx.clientCountry}</div>}
       {t.gstin && party.gstin && <div>{withContact && ctx.clientAbroad ? ctx.clientTaxIdLabel : `${sellerCC.taxIdLabel || 'GSTIN'}/UIN`} : <strong>{party.gstin}</strong></div>}
       {t.state && party.state && <div>State Name : {stateWithCode(party.state)}</div>}
+      {withContact && ctx.tcsPanText && <div>{ctx.tcsPanText}</div>}
       {withContact && t.clientPhone && party.phone && <div>Ph: {party.phone}</div>}
       {withContact && t.clientEmail && party.email && <div>E-Mail : {party.email}</div>}
     </div>

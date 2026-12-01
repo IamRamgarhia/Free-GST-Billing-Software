@@ -11,6 +11,7 @@ import { purposeCodeText } from '../utils/purposeCodes';
 import { sizeLabel, sizePieces, lineSqft, sizeHasDims, rftLabel } from '../utils/glass';
 import { fitItemTable } from '../utils/invoiceFit';
 import { batchNote, expiryText, BATCH_MODULE } from '../utils/batches';
+import { clientPan, validPan } from '../utils/tdsRules';
 
 // v1.10.36 — Optional `previewOnly` prop suppresses the internal
 // `id="invoice-preview"`. The parent's on-screen preview keeps the id
@@ -138,6 +139,11 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   const showReverseChargeLine = isIndia && showGST && (invoiceType === 'tax-invoice' || invoiceType === 'credit-note')
     && (!!options.reverseCharge || opt('showReverseChargeLine'));
   const reverseChargeText = options.reverseCharge ? 'Yes' : 'No';
+  // v1.10.88 (#180) - 2025 Act s.397(2)(h): with TCS collected, the buyer's
+  // PAN goes on the bill ("not given" explains the higher no-PAN rate).
+  // Empty on every bill without TCS, so those print exactly as before.
+  const tcsPanText = Number(totals?.tcsAmount) > 0
+    ? `PAN: ${validPan(clientPan(client)) ? clientPan(client) : 'not given'}` : null;
   // v1.10.83 - Rule 46 endorsement on an export / SEZ invoice: under LUT
   // (no IGST, with the LUT's ARN) or on payment of IGST. '' otherwise.
   // v1.10.84 - Customize → "Export / LUT declaration" can hide it (on unless turned off).
@@ -490,6 +496,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             {showState && client?.state && <p>{client.state}</p>}
             {showClientAddress && clientAbroad && <p>{clientCountry}</p>}
             {showGSTIN && client?.gstin && <p>{clientTaxIdLabel}: <strong>{client.gstin}</strong></p>}
+            {tcsPanText && <p>{tcsPanText}</p>}
             {showClientEmail && client?.email && <p>{client.email}</p>}
             {showClientPhone && client?.phone && <p>Ph: {client.phone}</p>}
           </div>
@@ -739,6 +746,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             </div>
           )}
           {client?.gstin && <div>{cap(`${clientTaxIdLabel}: ${client.gstin}`)}</div>}
+          {tcsPanText && <div>{cap(tcsPanText)}</div>}
           {client?.phone && <div>{cap('Ph: ' + client.phone)}</div>}
         </div>
 
@@ -1160,6 +1168,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     words: (n) => (currencySymbol === 'INR' ? `INR ${numberToWords(n)}` : amountInWords(n)),
     shortDate: formatShortDate,
     madeAtText, // v1.10.87 (#230)
+    tcsPanText, // v1.10.88 (#180) - buyer's PAN when TCS is collected
     rowDensity: _ps.rowDensity, // v1.10.88 (#246) - Print & PDF -> Row spacing
     isServices: (options.invoiceMode || 'goods') === 'services',
     docLabel: ({ quotation: 'Quotation', proforma: 'Proforma', 'credit-note': 'Credit Note', 'delivery-challan': 'Challan', 'sales-order': 'Sales Order' })[invoiceType] || 'Invoice',

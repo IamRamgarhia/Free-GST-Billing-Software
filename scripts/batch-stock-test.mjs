@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseExpiry, expiryText, isExpired, daysToExpiry, batchKey, batchMoves, productBatches,
-  pickBatch, lineWithBatch, expiryAlerts, batchLineFields, UNBATCHED, batchShortfalls,
+  pickBatch, lineWithBatch, expiryAlerts, batchLineFields, UNBATCHED, batchShortfalls, splitByBatch,
 } from '../src/utils/batches.js';
 import { dispatchDraft, orderStatus } from '../src/utils/salesOrders.js';
 import { purchaseStockPlan } from '../src/utils/purchaseStock.js';
@@ -191,4 +191,31 @@ test('a sales order invoiced after its challans keeps the challan batches', () =
   assert.equal(orderStatus(order, [{ ...dc, convertedTo: 'inv9' }, { ...inv, data: { ...inv.data, details: { salesOrderNo: 'SO-1' } } }]), 'invoiced');
   // The editor counts back what the absorbed challan took (list of bills to leave out).
   assert.equal(batchMoves({ ...docs, bills: [...docs.bills, dc], excludeBillId: ['so1', 'dc1'] }).byProduct.get('p1').get('B1').qty, 13);
+});
+
+test('a challan made from a sales order starts on the batches that expire first', () => {
+  const list = productBatches(stocked, batchMoves(docs)); // b2 7 (01/2027), B1 13 (06/2027), Unbatched 10
+  const rowsOf = (id) => (id === 'p1' ? list : null);
+  const order = { id: 'so2', invoiceNumber: 'SO-2', invoiceType: 'sales-order', invoiceDate: '2026-11-01', status: 'unpaid',
+    data: { items: [{ id: 'l1', name: 'Paracetamol 500', productId: 'p1', quantity: 25 }, { id: 'l2', name: 'Cough syrup', productId: 'p2', quantity: 2 }] } };
+  const draft = dispatchDraft(order, [], 'delivery-challan');
+  const items = splitByBatch(draft.data.items, rowsOf, TODAY);
+  // 7 from b2, then 13 from B1; the 5 no batch holds stay Unbatched. Cough syrup has no batches.
+  assert.deepEqual(items.map((i) => [i.id, i.orderLine || '', i.quantity, i.batch || '', i.expiry || '']),
+    [['l1', '', 7, 'b2', '2027-01'], ['l1-1', 'l1', 13, 'B1', '2027-06'], ['l1-2', 'l1', 5, '', ''], ['l2', '', 2, '', '']]);
+  // The split lines still count against their order line.
+  const dc = { id: 'dc2', invoiceNumber: 'DC-2', invoiceType: 'delivery-challan', invoiceDate: '2026-11-05', status: 'unpaid',
+    data: { details: { salesOrderNo: 'SO-2' }, items, stockApplied: { p1: -25, p2: -2 } } };
+  assert.equal(orderStatus(order, [dc]), 'dispatched');
+  // An expired batch is skipped; a line that fits one batch is not split.
+  assert.deepEqual(splitByBatch([{ id: 'a', productId: 'p1', quantity: 5 }], rowsOf, '2027-02-10').map((i) => [i.id, i.quantity, i.batch]),
+    [['a', 5, 'B1']]);
+  // Two lines of one product share the batches; a line with a batch is kept as it is.
+  assert.deepEqual(splitByBatch([
+    { id: 'a', productId: 'p1', quantity: 5 }, { id: 'b', productId: 'p1', quantity: 5 }, { id: 'c', productId: 'p1', quantity: 1, batch: 'B1' },
+  ], rowsOf, TODAY).map((i) => [i.id, i.quantity, i.batch]),
+  [['a', 5, 'b2'], ['b', 2, 'b2'], ['b-1', 3, 'B1'], ['c', 1, 'B1']]);
+  // No batch with stock: the line stays Unbatched, unchanged.
+  const line = { id: 'a', productId: 'p1', quantity: 4 };
+  assert.deepEqual(splitByBatch([line], () => list.map((r) => ({ ...r, qty: r.unbatched ? r.qty : 0 })), TODAY), [line]);
 });
