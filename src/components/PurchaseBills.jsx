@@ -1078,8 +1078,8 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
       confirmLabel: 'Delete',
       tone: 'danger',
     })) {
-      const { gone, firstError } = await deleteBills([target]);
-      if (!gone.length) { toast(firstError || 'Failed to delete', 'error'); return; }
+      const { gone } = await deleteBills([target]);
+      if (!gone.length) { toast('Failed to delete', 'error'); return; }
       if (gone[0].stockOk) toastUndo(`Purchase ${billLabel(target)} deleted`, () => restoreBills(gone));
       else toast('Purchase deleted, but its stock could not be taken out of Products', 'warning');
       loadPurchases();
