@@ -42,7 +42,7 @@ export default [
   <tr><th>On each row</th><th>What it does</th></tr>
   <tr><td><b>Status</b> dropdown</td><td>Unpaid, Partly paid or Paid. Picking Paid or Unpaid saves at once; Partly paid opens the payment window for the amount. See <a href="#mark-paid">Marking a bill paid from the list</a>.</td></tr>
   <tr><td>Eye (View)</td><td>Opens the bill to look at, without downloading anything. See <a href="#view-bill">Viewing a bill</a>.</td></tr>
-  <tr><td>Pencil (Edit)</td><td>Opens the bill in the form to change it.</td></tr>
+  <tr><td>Pencil (Edit)</td><td>Opens the bill on its own page (<b>Edit purchase bill</b>) to change it.</td></tr>
   <tr><td>${ui('₹')} (Payment, green)</td><td>Records a payment to the supplier, and shows the payments already made. See <a href="#record-payment">Recording a payment to a supplier</a>.</td></tr>
   <tr><td>${ui('⋯')} Return to supplier (debit note)</td><td>Sends goods back to the supplier. See <a href="#purchase-returns">Returning goods to a supplier</a>. Shown while anything on the bill can still go back.</td></tr>
   <tr><td>${ui('⋯')} Delete</td><td>Deletes the bill, after asking. Its quantities are taken back out of stock (see <a href="#stock">What saving does to your products</a>). GST credit already claimed in a return you filed stays as filed. The message <b>Purchase … deleted</b> has an ${ui('Undo')} button for about ten seconds: it brings the bill back as it was, with its payments, and puts its quantities back into stock.</td></tr>
@@ -80,7 +80,7 @@ export default [
   <tr><th>Button</th><th>What it does</th></tr>
   <tr><td>${ui('Close')}</td><td>Closes the window. Clicking outside it does the same.</td></tr>
   <tr><td>${ui('Payments')}</td><td>Opens the payment window to record, change or delete a payment. See <a href="#record-payment">Recording a payment to a supplier</a>.</td></tr>
-  <tr><td>${ui('Edit')}</td><td>Opens the bill in the form.</td></tr>
+  <tr><td>${ui('Edit')}</td><td>Opens the bill on its own page to change it.</td></tr>
   <tr><td>${ui('Download PDF')}</td><td>Saves a one-page A4 <b>PURCHASE BILL</b> PDF named <code>Purchase-</code><i>supplier bill no</i><code>-</code><i>date</i><code>.pdf</code>, with your <b>Purchase no.</b> and the <b>Supplier bill no.</b> at the top, the supplier, the items, the tax split and the total, then the payments made, <b>Paid</b> and <b>Balance due</b>. Long item names wrap onto more lines instead of being cut. The coloured lines follow your PDF accent colour in <a href="print-settings.html#colours">print settings</a>.</td></tr>
 </table></div>
 <p>This PDF is your own record of the bill. It is not a tax invoice: the supplier's bill is.</p>
@@ -88,8 +88,8 @@ export default [
 
 <section id="add-purchase">
 <h2>Adding a purchase bill</h2>
-<p>Shortcut: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd> opens a new purchase bill from any screen (when you are not typing in a box).</p>
-<p>Click ${ui('Add Purchase Bill')}. The <b>Add Purchase Bill</b> form opens (<b>Edit Purchase Bill</b> when you clicked a pencil). Copy the details from the supplier's bill.</p>
+<p>Shortcut: ${key('Ctrl', 'Alt', 'N')} opens a new purchase bill from any screen (when you are not typing in a box).</p>
+<p>Click ${ui('Add Purchase Bill')}. The bill opens as a full page, like New Invoice: <b>New purchase bill</b> at the top (<b>Edit purchase bill</b> when you clicked a pencil), with ${ui('Back')} beside the title. The page has three parts, <b>Supplier and bill</b>, <b>Items</b> and <b>TDS and round-off</b>, and a bar along the bottom of the screen with the totals, ${ui('Cancel')} and ${ui('Save')}. Copy the details from the supplier's bill.</p>
 <div class="table-wrap"><table>
   <tr><th>Field</th><th>What to put in</th></tr>
   <tr><td><b>Date *</b></td><td>The date on the supplier's bill. Today to start. This decides which month's GSTR-3B the credit goes into.</td></tr>
@@ -103,19 +103,22 @@ export default [
   <tr><td><b>Cost centre</b></td><td>Only when cost centres are on. The branch, site or project this bill belongs to, or <b>None</b>. See <a href="reports.html#cost-centres">Cost centres</a>.</td></tr>
   <tr><td><b>Inter-state purchase</b></td><td>Tick when the supplier charged IGST. See <a href="#interstate">Suppliers in another state</a>.</td></tr>
 </table></div>
-<p>Under the fields come the <a href="#purchase-items">Items</a>, the <a href="#bill-discount">Discount on whole bill</a>, the running totals and <a href="#round-off">Apply round-off</a>.</p>
+<p>Under the fields come the <a href="#purchase-items">Items</a> and the <a href="#bill-discount">Discount on whole bill</a>, then <a href="#purchase-tds">TDS deducted</a> and <a href="#round-off">Apply round-off</a>.</p>
+<h3 id="purchase-totals">The totals bar</h3>
+<p>The bar at the bottom of the screen stays in view while you scroll, and adds up as you type: <b>Discount on bill</b> (when there is one), <b>Taxable</b>, <b>CGST</b> and <b>SGST</b> (or <b>IGST</b> for an inter-state bill), <b>Cess</b> (when there is any) and <b>Round-off</b> (when ticked). In large letters on the right is <b>Total payable</b>: what you pay the supplier for this bill. With TDS or reverse charge, the bar also shows <b>Bill total</b> and what comes off it (<b>Less TDS</b>, <b>Less GST you pay (reverse charge)</b>), and Total payable is what is left. When you edit a bill that is already part paid, <b>Balance due</b> under it, in red, is what is still to pay after its payments (and any goods returned). On a purchase order the big figure is <b>Order total</b>.</p>
 <ol class="steps">
   <li><strong>Supplier</strong>Type the supplier's name. If you have bought from them before, pick them from the list: GSTIN and address fill in.</li>
   <li><strong>Bill details</strong>Set the <b>Date</b> and type the <b>Supplier bill no.</b> from their bill. Leave <b>Purchase no.</b> as it is. Leave <b>Payment Status</b> on Unpaid and record the payment after saving (<a href="#record-payment">see how</a>), or pick Paid if you paid it all and do not need the details.</li>
   <li><strong>Items</strong>Add one row for each line on their bill: name, HSN, quantity, rate before GST, and GST rate. See <a href="#purchase-items">Items on the bill</a>.</li>
-  <li><strong>Check the total</strong>The strip under the items shows Taxable, CGST and SGST (or IGST), Cess and Total. Compare them with the supplier's bill. If only the paise differ, tick <b>Apply round-off</b>.</li>
-  <li><strong>Save</strong>Click ${ui('Save')} (${ui('Update')} when editing). ${ui('Cancel')}, or clicking outside the form, closes it without saving.</li>
+  <li><strong>Check the total</strong>Each item line shows its <b>Amount</b>, and the bar at the bottom shows Taxable, CGST and SGST (or IGST), Cess and <b>Total payable</b>. Compare them with the supplier's bill. If only the paise differ, tick <b>Apply round-off</b>.</li>
+  <li><strong>Save</strong>Click ${ui('Save')} (${ui('Update')} when editing), or press ${key('Ctrl', 'S')}. ${ui('Cancel')}, ${ui('Back')} or ${key('Esc')} goes back to the list without saving.</li>
 </ol>
-<p>After saving, the message <b>Purchase added — items synced to Products</b> appears, the bill is at the top of the list, and the quantities are added to your <a href="#stock">product stock</a>.</p>
+<p>After saving, the message <b>Purchase added — items synced to Products.</b> appears, the bill is at the top of the list, and the quantities are added to your <a href="#stock">product stock</a>. When an <b>MRP</b> on a line changed a product's MRP, the message ends with <b>MRP updated in Products for</b> and the product names.</p>
+<p><b>Leaving without saving.</b> If you changed anything, ${ui('Cancel')}, ${ui('Back')}, ${key('Esc')}, picking another page in the menu, or closing the browser tab asks first: <b>Leave without saving?</b> ${ui('Stay here')} keeps the page as it is; ${ui('Leave without saving')} throws the changes away. Nothing changed: it goes straight back. ${key('Esc')} first closes a list or a window that is open on the page.</p>
 <p>A bill made from a purchase order shows <b>From purchase order</b> <i>PO number</i> under the title. See <a href="#convert-po">Turning a purchase order into a bill</a>.</p>
 <div class="note tip"><strong>Something wrong?</strong>
 <p><b>"Supplier name is required"</b> or <b>"Supplier bill no. is required"</b>: fill in that field. <b>"Add at least one item with a quantity and rate"</b>: a bill needs at least one item with a name, a quantity and a rate above zero.</p>
-<p><b>My total does not match the supplier's bill.</b> Check that <b>Rate</b> is the price <i>before</i> GST (the taxable rate), that each <b>Tax %</b> is right, and that cess is entered. Then check <b>Inter-state purchase</b>: it changes the split, not the total. Paise differences are what round-off is for.</p>
+<p><b>My total does not match the supplier's bill.</b> Check that <b>Rate</b> is the price <i>before</i> GST (the taxable rate), that each <b>GST %</b> is right, and that cess is entered. Then check <b>Inter-state purchase</b>: it changes the split, not the total. Paise differences are what round-off is for.</p>
 <p><b>The wrong GSTIN came in when I picked a supplier.</b> The suggestion uses their last bill. Type the correct GSTIN over it; it is kept.</p>
 <p><b>"Failed to save purchase"</b>: the app could not reach its data. See <a href="troubleshooting.html#saving">Saving problems</a>.</p></div>
 </section>
@@ -164,11 +167,11 @@ export default [
 
 <section id="purchase-tds">
 <h3>TDS on a purchase bill</h3>
-<p>If you must deduct income-tax TDS when you pay this supplier, record it on the bill. Under the totals strip, tick ${ui('TDS deducted')}:</p>
+<p>If you must deduct income-tax TDS when you pay this supplier, record it on the bill. In <b>TDS and round-off</b>, under the items, tick ${ui('TDS deducted')}:</p>
 <ol class="steps">
   <li><strong>Payment for</strong>Pick what you pay for: ${ui('Contractor work')}, ${ui('Professional fees')}, ${ui('Technical services or call centre')}, ${ui('Rent of machinery or equipment')}, ${ui('Rent of land, building or furniture')}, ${ui('Commission or brokerage')}, ${ui('Purchase of goods')} or ${ui('Payment to a non-resident')}. The section and its rate fill in. A new bill from a supplier you paid before starts with the same choice.</li>
   <li><strong>Who is paid</strong>The PAN is read from the supplier's GSTIN. No GSTIN? Type the PAN in ${ui("Supplier's PAN")}. For a contractor, the PAN also says the rate: 1% for an individual or HUF, 2% for a company, firm or anyone else. Change ${ui('Supplier is')} if needed.</li>
-  <li><strong>Check</strong>Under the boxes you see the section under the Income-tax Act, 2025 and its old number (for example <b>393(1) Sl. 6(i)</b>, was <b>194C</b>). The strip shows <b>Less TDS</b> and <b>Paid to supplier</b>: that is what you pay. The bill total and the GST credit do not change.</li>
+  <li><strong>Check</strong>Under the boxes you see the section under the Income-tax Act, 2025 and its old number (for example <b>393(1) Sl. 6(i)</b>, was <b>194C</b>). The bar at the bottom shows <b>Bill total</b>, <b>Less TDS</b> and <b>Total payable</b>: that is what you pay. The bill total and the GST credit do not change.</li>
   <li><strong>Change it if you need to</strong>You can still pick another section, change the <b>Rate %</b> (for example for a lower-deduction certificate) or type an exact amount.</li>
 </ol>
 <p><b>The limits.</b> For bills dated from 1 April 2026 the app adds up this tax year's bills from the same supplier for the same kind of payment, and deducts only when the limit is crossed:</p>
@@ -185,7 +188,7 @@ export default [
 <p>Below the limit the bill shows <b>No TDS yet</b> and how much you have paid so far. When a bill takes the year past the yearly limit, the law wants TDS on the whole amount, so that bill also takes the earlier bills that had no TDS, and a note says so. Rent is checked bill by bill, as one month's rent.</p>
 <p><b>No PAN.</b> If the supplier has not given a valid PAN, TDS is at the higher rate: 20%, or 5% for purchase of goods (section 397(2) of the 2025 Act, old 206AA). A note shows it. Type the PAN when they give it and the usual rate comes back.</p>
 <div class="note info"><strong>Who must deduct</strong><p>These rules are for a company, a firm or another body, and for an individual or HUF whose sales last year were above ₹1 crore (₹50 lakh for a profession). Purchase of goods applies only if your turnover last year was above ₹10 crore. A transporter with 10 or fewer goods carriages who gives you a declaration with a PAN needs no TDS. Bills dated before 1 April 2026 use the 1961 Act's sections and are worked out from the first rupee. If unsure, ask your CA.</p></div>
-<p>When you <a href="#record-payment">record payments</a> on this bill, they are measured against <b>Paid to supplier</b>, not the total: paying that amount makes the bill <b>Paid</b>, and its <b>Balance due</b> is what is left of it.</p>
+<p>When you <a href="#record-payment">record payments</a> on this bill, they are measured against <b>Total payable</b> (shown as <b>Paid to supplier</b> on the view and the PDF), not the bill total: paying that amount makes the bill <b>Paid</b>, and its <b>Balance due</b> is what is left of it.</p>
 <p>The view and the PDF of the bill show the TDS and <b>Paid to supplier</b> under the total. Every bill with TDS is listed in <a href="reports.html#tds-on-purchases">Reports, TDS &amp; TCS</a>, with a <a href="reports.html#tds-ca-summary">quarterly summary for your CA</a>. You need a TAN to deduct TDS.</p>
 </section>
 
@@ -194,17 +197,20 @@ export default [
 <p>Each row of <b>Items</b> is one line of the supplier's bill.</p>
 <div class="table-wrap"><table>
   <tr><th>Column</th><th>What to put in</th></tr>
-  <tr><td><b>Name</b></td><td>The item. As you type, your products and items from earlier bills are suggested (your Products list first). Picking one fills in its <b>HSN</b>, its purchase price as <b>Rate</b>, its <b>Tax %</b> and <b>Cess %</b>. Use the same name as in Products, so stock goes to the right product.</td></tr>
+  <tr><td><b>Name</b></td><td>The item. As you type, your products and items from earlier bills are suggested (your Products list first). Picking one fills in its <b>HSN</b>, its purchase price as <b>Rate</b>, its <b>MRP</b>, its <b>GST %</b> and <b>Cess %</b>. Use the same name as in Products, so stock goes to the right product.</td></tr>
   <tr><td><b>HSN</b></td><td>The HSN code (goods) or SAC code (services) printed on the supplier's bill.</td></tr>
   <tr><td><b>Qty</b></td><td>How many. Decimals are fine: 2.5 kg, 0.75 m.</td></tr>
   <tr><td><b>Rate</b></td><td>The price of <b>one</b> unit <b>before GST</b>, as on the supplier's bill.</td></tr>
-  <tr><td><b>Tax %</b></td><td>The GST rate: 0%, 0.1%, 0.25%, 3%, 5%, 12%, 18% (to start), 28% or 40%. For any other rate pick ${ui('Other…')}: a box asks for a rate between 0 and 100 (up to two decimals), then ${ui('Apply rate')}.</td></tr>
+  <tr><td><b>MRP</b></td><td>Optional, on purchase bills (not orders). The maximum retail price printed on one piece. It is kept with the line, and when it differs from the product's MRP, saving changes the product's <b>MRP</b> in Products to it (New Invoice's MRP column then shows the new one). Editing an old bill changes a product's MRP only when you changed the MRP on that bill. With a batch no. (below) it is also that batch's MRP.</td></tr>
+  <tr><td><b>GST %</b></td><td>The GST rate: 0%, 0.1%, 0.25%, 3%, 5%, 12%, 18% (to start), 28% or 40%. For any other rate pick ${ui('Other…')}: a box asks for a rate between 0 and 100 (up to two decimals), then ${ui('Apply rate')}.</td></tr>
   <tr><td><b>Cess %</b></td><td>Compensation cess, only for goods that carry it (tobacco, pan masala, aerated drinks, coal, some vehicles). 0 for everything else.</td></tr>
   <tr><td><b>Discount</b></td><td>Only when shown (see below). A discount the supplier gave on this line: type the number, then pick <b>%</b> (a percent of the line) or <b>₹</b> (an amount off the whole line). It comes off before GST and cess, as on the supplier's bill.</td></tr>
+  <tr><td><b>Amount</b></td><td>Worked out for you: quantity × rate, less the line's discount, before GST. Compare it with the line amount on the supplier's bill.</td></tr>
   <tr><td><b>Serial No. / IMEI</b></td><td>Only when shown (see below). The serial number or IMEI of each piece, separated by commas. Not on purchase orders.</td></tr>
-  <tr><td><b>Batch no.</b>, <b>Expiry</b>, <b>MRP</b></td><td>Only with <a href="products.html#batches">Batch and expiry</a> turned on, under a line of a product that tracks batches (or a new item). The batch no. and the expiry month on the pack (03/2027 or 03/27); the MRP of that batch is optional. Saving adds the quantity to that batch.</td></tr>
+  <tr><td><b>Batch no.</b>, <b>Expiry</b></td><td>Only with <a href="products.html#batches">Batch and expiry</a> turned on, under a line of a product that tracks batches (or a new item). The batch no. and the expiry month on the pack (03/2027 or 03/27). The line's <b>MRP</b> box is the MRP of that batch. Saving adds the quantity to that batch.</td></tr>
   <tr><td>Bin</td><td>Removes the row. The last row cannot be removed.</td></tr>
 </table></div>
+<p>On a wide screen each item is one line across the page, with the column names over the first line only. On a narrower window a line takes two rows, and every line shows its names, with a dashed rule between lines.</p>
 <p><b>Extra columns:</b> two tick boxes next to <b>Items</b>, <b>Discount column</b> and <b>Serial No. column</b>, show those columns. Your choice is remembered in this browser. A bill that already has a discount or a serial number on a line always shows that column (its tick box is then greyed out).</p>
 <ul>
   <li><strong>With a discount</strong>, the line's taxable value is quantity × rate less the discount; GST, cess, the bill total, input tax credit in GSTR-3B and GSTR-2B matching all use that. The product's <b>Purchase price</b> becomes the price of one unit after the discount. The view and the PDF show <b>Discount 10%</b> (or the amount) under the item. A return of a discounted line (<a href="#purchase-returns">debit note</a>) goes back at the discounted value; an amount off the line is shared out over the quantity returned.</li>
@@ -213,7 +219,7 @@ export default [
 <p>${ui('Add Item')} adds a new row and puts the cursor in its name, so you can keep typing: ${key('Tab')} to the button, ${key('Enter')}, and type the next item.</p>
 <p>Clicking <b>Qty</b>, <b>Rate</b> or <b>Cess %</b> selects what is in it, so typing replaces it (you get 18, not 018).</p>
 <p>If you pick a different item in the same row, its details replace the old item's. A value you typed yourself is kept.</p>
-<p>The strip under the items adds up as you type: <b>Discount on bill</b> when there is one (see <a href="#bill-discount">Discount on the whole bill</a>), <b>Taxable</b> (quantity × rate for every row, less any discount), <b>CGST</b> and <b>SGST</b> (half the GST each) or <b>IGST</b> for an inter-state bill, <b>Cess</b> when there is any, <b>Round-off</b> when ticked, and <b>Total</b>.</p>
+<p>The <a href="#purchase-totals">totals bar</a> at the bottom adds up as you type: <b>Discount on bill</b> when there is one (see <a href="#bill-discount">Discount on the whole bill</a>), <b>Taxable</b> (quantity × rate for every row, less any discount), <b>CGST</b> and <b>SGST</b> (half the GST each) or <b>IGST</b> for an inter-state bill, <b>Cess</b> when there is any, <b>Round-off</b> when ticked, and <b>Total payable</b>.</p>
 <div class="note info"><strong>HSN, CGST, SGST, IGST?</strong>
 <p><b>HSN</b> is the code for the type of goods (<b>SAC</b> for services). <b>CGST</b> and <b>SGST</b> are the central and state halves of GST, charged when the supplier is in your state; <b>IGST</b> is the single tax charged when they are in another state. See the <a href="glossary.html#terms">glossary</a>.</p></div>
 </section>
@@ -223,7 +229,7 @@ export default [
 <p>When the supplier took a discount off the whole bill before GST (a trade discount, such as "Less: discount 5%" above the GST lines), type it in <b>Discount on whole bill</b> under the items: the number, then <b>₹</b> (an amount) or <b>%</b> (a percent of the items). Leave it empty when there is none. It is on purchase bills only, not purchase orders.</p>
 <ul>
   <li>It is shared over the items by their value (after any line discount), and GST and cess are worked out on what is left. On a bill with items at 18% and 5%, each rate gets its own share, so your input tax credit matches the supplier's bill. For example, ₹1,000 off ₹6,000 at 18% and ₹4,000 at 5% takes ₹600 and ₹400 off them: GST ₹972 + ₹180.</li>
-  <li>The strip under the items shows <b>Discount on bill</b>, then <b>Taxable</b> after it. The view and the PDF show each item at its full value, then <b>Value of goods</b>, <b>Less: discount on bill</b> and <b>Taxable</b>.</li>
+  <li>The totals bar shows <b>Discount on bill</b>, then <b>Taxable</b> after it. The view and the PDF show each item at its full value, then <b>Value of goods</b>, <b>Less: discount on bill</b> and <b>Taxable</b>.</li>
   <li>GSTR-3B, GSTR-2B matching, <b>Owed to suppliers</b>, TDS and the product's <b>Purchase price</b> all use the value after the discount. A <a href="#purchase-returns">return</a> takes its part of the discount back with it.</li>
   <li>Once goods on the bill have gone back on a debit note, its discount cannot be changed: cancel or delete the debit note first (Returns tab).</li>
 </ul>
@@ -232,7 +238,7 @@ export default [
 
 <section id="round-off">
 <h2>Round-off</h2>
-<p>Most suppliers round their bill total to the nearest rupee. If yours did, tick <b>Apply round-off</b> under the items, so your total matches theirs: ₹1,234.56 becomes ₹1,235 (round-off +₹0.44), ₹1,234.40 becomes ₹1,234 (round-off −₹0.40).</p>
+<p>Most suppliers round their bill total to the nearest rupee. If yours did, tick <b>Apply round-off</b> (in <b>TDS and round-off</b>, under the items), so your total matches theirs: ₹1,234.56 becomes ₹1,235 (round-off +₹0.44), ₹1,234.40 becomes ₹1,234 (round-off −₹0.40).</p>
 <p>It is off to start, because many bills already match the items exactly. The round-off is kept separate: it changes the bill's total, not its GST, so your input tax credit stays exactly what the supplier charged. It shows on the view, the PDF and the purchase register.</p>
 <p>An old bill with a round-off amount saved on it opens with the box already ticked.</p>
 </section>
@@ -404,7 +410,7 @@ export default [
   <li><strong>Choose the picture</strong>Click the dashed box, or drag a photo or scan of the bill onto it: PNG, JPG or WebP, up to 8 MB. PDFs are not accepted; take a screenshot of the page instead. A preview appears.</li>
   <li><strong>Read it</strong>Click ${ui('Extract fields')}. <b>Reading image…</b> shows a percentage. It takes a few seconds, longer on an older computer.</li>
   <li><strong>Check everything</strong>The <b>Extracted fields</b> panel appears on the right. Correct anything it read wrong, and add or remove item rows. See <a href="#ocr-review">Checking what was read</a>.</li>
-  <li><strong>Use it</strong>Click ${ui('Use these values')}. The <b>Add Purchase Bill</b> form opens with it all filled in.</li>
+  <li><strong>Use it</strong>Click ${ui('Use these values')}. The <b>New purchase bill</b> page opens with it all filled in.</li>
   <li><strong>Check once more and save</strong>Compare the form's total with the bill, fix any rate or tax, and click ${ui('Save')}.</li>
 </ol>
 <p>Everything is read on your own computer, in English, with no internet needed and nothing uploaded anywhere.</p>
@@ -428,7 +434,7 @@ export default [
 <p><b>Line items</b> shows each row it read, with the number found in brackets. Each row has the name, <b>HSN/SAC</b>, <b>Qty</b>, <b>Rate ₹</b>, <b>GST%</b> and <b>Amount ₹</b>, and a bin to remove it. ${ui('Add row')} adds an empty one. A row that matches one of your saved products shows <b>Matched saved product:</b> <i>name</i> (with a percentage of how close the names are), and takes that product's GST rate and, if the bill had none, its HSN.</p>
 <p>Check each row against the bill. The commonest mistakes: the <b>Rate</b> is really the line amount, the quantity was missed (it then shows 1), or a total line was read as an item. The <b>Amount</b> is only for comparing; the form uses quantity × rate.</p>
 <p><b>Raw OCR text</b> (click to open) shows everything the app read, if you want to copy a figure from it.</p>
-<p>${ui('Use these values')} shows how many rows will go into the form. In the form, items come in with cess 0, so add cess yourself if the bill has it. A row where no GST % was found comes in at 0%: set its real <b>Tax %</b>. If no rows were found but a total was, one row named <b>From OCR — split into real items</b> holds the total: replace it with the real items and their GST rates before saving. <b>Inter-state purchase</b> is ticked when the bill showed IGST and no CGST.</p>
+<p>${ui('Use these values')} shows how many rows will go into the form. In the form, items come in with cess 0, so add cess yourself if the bill has it. A row where no GST % was found comes in at 0%: set its real <b>GST %</b>. If no rows were found but a total was, one row named <b>From OCR — split into real items</b> holds the total: replace it with the real items and their GST rates before saving. <b>Inter-state purchase</b> is ticked when the bill showed IGST and no CGST.</p>
 </section>
 
 <section id="export">
@@ -448,7 +454,7 @@ export default [
 <p>Use this to bring in many bills at once: from another billing program, from Tally, or a sheet your accountant keeps. Click ${ui('Import / export CSV')} (the sheet icon) at the top of Purchases. The window <b>Purchase bills: Import / export CSV</b> opens.</p>
 <div class="table-wrap"><table>
   <tr><th>Button</th><th>What it does</th></tr>
-  <tr><td>${ui('Template')}</td><td>Downloads <code>Purchase-import-template.csv</code>: the right columns and one example bill.</td></tr>
+  <tr><td>${ui('Template')}</td><td>Downloads <code>Purchase-import-template.csv</code>: the right columns and one example bill with two items (the second with an MRP and a 10% discount).</td></tr>
   <tr><td>${ui('Export all as CSV')}</td><td>Downloads every purchase bill of this business as <code>Purchase-bills-</code><i>date</i><code>.csv</code>, one row per item, in the same columns. Good for a backup, or to move bills to another business.</td></tr>
   <tr><td>${ui('Choose CSV or Excel file')}</td><td>Reads your file and shows what will happen. Nothing is saved yet.</td></tr>
   <tr><td>${ui('Import')}</td><td>Saves the bills that are ready. The button shows how many.</td></tr>
@@ -472,12 +478,14 @@ export default [
   <tr><td><b>HSN/SAC</b></td><td>Optional.</td></tr>
   <tr><td><b>Quantity</b></td><td>1 if blank.</td></tr>
   <tr><td><b>Rate</b></td><td>Required. Per unit, before GST.</td></tr>
+  <tr><td><b>MRP</b></td><td>Optional. The MRP printed on one piece. It is kept on the line, and a product's MRP in Products is changed to it when different (the message after importing says for how many).</td></tr>
+  <tr><td><b>Discount Percent</b>, <b>Discount Amount</b></td><td>Optional. A discount off the line before GST, as on the purchase bill page: a percent (up to 100), or rupees off the whole line (not more than quantity × rate). If a row has both, the percent is used. The product's purchase price is the price after the discount.</td></tr>
   <tr><td><b>GST %</b>, <b>Cess %</b></td><td>0 if blank. GST up to 100.</td></tr>
   <tr><td><b>Inter-state</b></td><td>Yes or No. If blank, it is worked out from the supplier's GSTIN and your state.</td></tr>
   <tr><td><b>Payment Status</b></td><td>Unpaid, Partial or Paid. Unpaid if blank.</td></tr>
   <tr><td><b>Note</b></td><td>Optional.</td></tr>
 </table></div>
-<p>Other common headings are understood too: <b>Bill No</b>, <b>Vendor</b>, <b>Party Name</b>, <b>GSTIN</b>, <b>Item</b>, <b>Particulars</b>, <b>HSN</b>, <b>Qty</b>, <b>Price</b>, <b>Tax %</b>, <b>Remarks</b> and so on, so a file from another program often works as it is.</p>
+<p>Other common headings are understood too: <b>Bill No</b>, <b>Vendor</b>, <b>Party Name</b>, <b>GSTIN</b>, <b>Item</b>, <b>Particulars</b>, <b>HSN</b>, <b>Qty</b>, <b>Price</b>, <b>Tax %</b>, <b>Remarks</b>, <b>Disc %</b> or <b>Discount %</b> (a percent), <b>Discount</b> or <b>Disc Amt</b> (rupees), <b>Maximum Retail Price</b> and so on, so a file from another program often works as it is.</p>
 <p>A bill already entered (same supplier and invoice number, matched by GSTIN or by name) is skipped, never changed. Imported bills have no round-off. Quantities are added to product stock and new items become products, as when you type a bill in (see <a href="#stock">What saving does to your products</a>).</p>
 <div class="note tip"><strong>Something wrong?</strong>
 <p><b>"The dates are month first"</b>: your Excel wrote dates as MM/DD/YYYY. Change the date column to DD-MM-YYYY or YYYY-MM-DD. A yellow line saying <b>Dates are read day first</b> is a reminder to check one example date.</p>
@@ -526,7 +534,7 @@ export default [
 
 <section id="new-po">
 <h3>The purchase order form</h3>
-<p>${ui('New purchase order')} opens <b>New purchase order</b> (<b>Edit purchase order</b> from the pencil). It is the purchase bill form with a few changes:</p>
+<p>${ui('New purchase order')} opens the <b>New purchase order</b> page (<b>Edit purchase order</b> from the pencil). It is the purchase bill page with a few changes (no MRP, and <b>Order total</b> in the bottom bar):</p>
 <div class="table-wrap"><table>
   <tr><th>Field</th><th>What to put in</th></tr>
   <tr><td><b>PO date *</b></td><td>The date of the order. Today to start.</td></tr>
@@ -566,7 +574,7 @@ export default [
 <h3>Turning a purchase order into a bill</h3>
 <ol class="steps">
   <li><strong>Click Convert</strong>Click the green ${ui('Convert to purchase bill')} on the row, or the same button in the view.</li>
-  <li><strong>The bill form opens</strong>The <b>Add Purchase Bill</b> form shows <b>From purchase order</b> <i>PO number</i>, with the supplier, the items still to come, their rates, GST and cost centre filled in. The date is today.</li>
+  <li><strong>The bill page opens</strong>The <b>New purchase bill</b> page shows <b>From purchase order</b> <i>PO number</i>, with the supplier, the items still to come, their rates, GST and cost centre filled in. The date is today.</li>
   <li><strong>Type the supplier's bill number</strong>In <b>Supplier bill no.</b>, from the bill that came with the goods. Set the <b>Date</b> to the date on their bill.</li>
   <li><strong>Change quantities</strong>If fewer came, change <b>Qty</b> to what actually came. Change a rate if the bill differs.</li>
   <li><strong>Save</strong>The bill is saved, stock goes up, and the order becomes Partly received or Received.</li>
