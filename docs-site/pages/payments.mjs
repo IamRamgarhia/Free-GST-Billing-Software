@@ -19,7 +19,7 @@ export default [
   <tr><td><b>Date</b></td><td>The date on the receipt.</td></tr>
   <tr><td><b>Receipt No</b></td><td>Its number, such as RCP/2026-27/0012, or RCPT-... on older payments. See <a href="#numbers">Receipt numbers</a>.</td></tr>
   <tr><td><b>Client</b></td><td>Who paid you (<b>Received From</b>).</td></tr>
-  <tr><td><b>Against Invoice</b></td><td>The invoice it was for, or a dash if none.</td></tr>
+  <tr><td><b>Against Invoice</b></td><td>The invoice it was for, the invoices it paid when it was <a href="#settle-oldest">settled oldest first</a> (INV-1, INV-2), or a dash if none.</td></tr>
   <tr><td><b>Amount</b></td><td>The money received.</td></tr>
   <tr><td><b>Mode</b></td><td>Bank Transfer, UPI, Cash, Cheque, Card or Other.</td></tr>
   <tr><td><b>Actions</b></td><td>The printer prints it (<a href="#print">Printing</a>), the pencil edits it (<a href="#edit-receipt">Editing</a>), the bin deletes it (<a href="#delete">Deleting</a>).</td></tr>
@@ -40,7 +40,7 @@ export default [
 <p>Make a receipt whenever a customer pays you and wants a slip, or when you want a record of money received: a payment against an invoice, an advance before you have billed, a security deposit, or any other money in.</p>
 <div class="note info"><strong>Paid against an invoice on the Dashboard?</strong><p>If you record the payment on the invoice itself (the ${ui('₹')} Payment button on the <a href="dashboard.html#payments">Dashboard</a>), a receipt is made for you. You do not need to make another one here.</p></div>
 <ol class="steps">
-  <li><strong>Open the form</strong>Click ${ui('New Receipt')} at the top right. A box titled <b>New Payment Receipt</b> opens, with the next receipt number and today's date filled in.</li>
+  <li><strong>Open the form</strong>Click ${ui('New Receipt')} at the top right. A box titled <b>New Payment Receipt</b> opens, with the next receipt number and today's date filled in. The same box opens over the screen you are on from ${ui('Record payment')} on a client's card in <a href="clients.html#quick-actions">Clients</a>, from ${ui('Receive payment')} at the top of the <a href="dashboard.html#payments">Dashboard</a>, and from <b>Record payment (new receipt)</b> in the <a href="shortcuts.html#command-palette">quick search</a> (<kbd>Ctrl</kbd> + <kbd>K</kbd>); you stay on that screen after saving.</li>
   <li><strong>Pick the invoice, if there is one</strong>Under <b>Quick Select — Unpaid Invoices</b>, click the invoice being paid. The client, the amount still owed and the invoice number are filled in for you (<a href="#quick-select">more</a>).</li>
   <li><strong>Check the amount</strong>If the customer paid only part, change <b>Amount</b> to what they actually paid.</li>
   <li><strong>Choose how they paid</strong>Pick the <b>Payment Mode</b> and type the UPI transaction ID, cheque number or bank reference in <b>Reference / Transaction No</b>.</li>
@@ -53,7 +53,7 @@ export default [
   <tr><td><b>Date</b></td><td>Today to start. Change it if the money came on another day.</td></tr>
   <tr><td><b>Received From (Client Name) *</b></td><td>Required. Who paid you. Filled in when you pick an invoice. As you type, your saved clients are suggested; pick one, or type any other name.</td></tr>
   <tr><td><b>Amount *</b></td><td>Required, more than 0. The money received, in rupees.</td></tr>
-  <tr><td><b>Payment Mode</b></td><td>Bank Transfer (the default), UPI, Cash, Cheque, Card or Other. Receipts in <b>Cash</b> also show in the <a href="cash-book.html#from-elsewhere">Cash book</a>.</td></tr>
+  <tr><td><b>Payment Mode</b></td><td>Bank Transfer, UPI, Cash, Cheque, Card or Other. It starts on the mode of the last payment you recorded anywhere in the app (Cash the very first time), so a shop that is paid by UPI picks UPI once. Receipts in <b>Cash</b> also show in the <a href="cash-book.html#from-elsewhere">Cash book</a>.</td></tr>
   <tr><td><b>Reference / Transaction No</b></td><td>Optional. UPI reference, cheque number, NEFT/IMPS UTR and so on. It prints on the receipt.</td></tr>
   <tr><td><b>Against Invoice</b></td><td>Optional. The invoice number this money is for, typed exactly as on the invoice, for example INV/2026-27/0012. Leave it empty for an advance or other money. See <a href="#against-invoice">below</a>.</td></tr>
   <tr><td><b>Note (optional)</b></td><td>Anything else, such as "Advance for March order". It prints on the receipt.</td></tr>
@@ -76,6 +76,19 @@ export default [
 <div class="note tip"><strong>Something wrong?</strong><p>"Client name required" or "Enter valid amount": fill in <b>Received From</b> and an <b>Amount</b> more than 0. The invoice did not become Paid: the number in <b>Against Invoice</b> must match exactly, including slashes and the year (picking from Quick Select avoids typing it), and the amount must cover what is owed. "Failed to save": the app could not reach its data; see <a href="troubleshooting.html#saving">Saving and working in the app</a>.</p></div>
 </section>
 
+<section id="settle-oldest">
+<h3>Settle oldest first: one payment for several invoices</h3>
+<p>A client often pays one round amount for several bills, such as ₹25,000 against three invoices and their old balance. Instead of a receipt per invoice, make one receipt and let the app share it out.</p>
+<ol class="steps">
+  <li><strong>Type the client</strong>In <b>Received From</b>, and leave <b>Against Invoice</b> empty (do not pick an invoice in Quick Select).</li>
+  <li><strong>Tick Settle oldest first</strong>The box appears under the form when the client owes something, with what they owe in all. If <b>Amount</b> is still empty, ${ui('Fill ₹…')} puts that total in.</li>
+  <li><strong>Check the split</strong>The box lists where the money goes: the client's <a href="clients.html#opening-balance">opening balance</a> first, if any is still due, then their unpaid invoices from the oldest invoice date, each with the amount it gets. The last one may be paid only in part ("of ₹…, rest still due"). Change <b>Amount</b> and the list follows.</li>
+  <li><strong>Save</strong>Click ${ui('Save Receipt')}. You see "Receipt saved: 3 invoices settled". Each invoice gets a payment for its share, with this receipt's number, and becomes Paid or Partial on the Dashboard.</li>
+</ol>
+<p>Money beyond everything the client owes stays as their credit, as a receipt on no invoice always has ("More than all they owe: ₹… stays as their credit"). Only invoices in your own currency (rupees) are settled, and quotations, challans, credit notes and cancelled invoices are never included.</p>
+<p>The receipt prints once, for the full amount, with all its invoices under <b>Against Invoice</b>. On the Dashboard, each invoice's Payment History shows its share; to change or delete a share, edit or delete the receipt here, which changes all its invoices together.</p>
+</section>
+
 <section id="edit-receipt">
 <h2>Editing a receipt (Edit Payment Receipt)</h2>
 <p>Click the pencil on a receipt's row. The same form opens, titled <b>Edit Payment Receipt</b>, with everything filled in. Change what you need and click ${ui('Save Receipt')}. The receipt keeps its number.</p>
@@ -83,6 +96,7 @@ export default [
   <li>Changing the <b>Amount</b>, <b>Date</b> or <b>Payment Mode</b> of a receipt against an invoice updates the same payment on that invoice. It is not added twice.</li>
   <li>Changing <b>Against Invoice</b> to another invoice moves the payment: it is taken off the old invoice and recorded on the new one. Emptying it takes the payment off the old invoice.</li>
   <li>The receipt stays with the business it was made for, even if another business is selected while you edit it.</li>
+  <li>A receipt <a href="#settle-oldest">settled oldest first</a> opens with <b>Settle oldest first</b> ticked. Change the amount and the shares are worked out again: invoices it no longer reaches lose its payment. Untick it and type one invoice in <b>Against Invoice</b> to put the whole amount on that invoice instead.</li>
 </ul>
 <p>A receipt made from a Dashboard payment can be edited here too. You can also edit that payment on the Dashboard (Payment History, pencil), and its receipt follows.</p>
 </section>
@@ -110,8 +124,12 @@ export default [
 
 <section id="delete">
 <h2>Deleting a receipt</h2>
-<p>Click the bin on the receipt's row. The app asks "Delete this receipt?"; click ${ui('Delete')} to remove it. This cannot be undone.</p>
-<p>Deleting a receipt removes only the receipt. A payment it recorded on an invoice stays on the invoice, so the invoice stays Paid or Partial. If the payment itself was a mistake, delete it from the invoice's Payment History on the <a href="dashboard.html#payments">Dashboard</a>; that also removes its receipt.</p>
+<p>Click the bin on the receipt's row. The app asks "Delete this receipt?".</p>
+<ul>
+  <li>When the receipt paid an invoice (or several, when it was <a href="#settle-oldest">settled oldest first</a>), it also asks <b>Also remove this payment from INV-…?</b>, with <b>Yes, remove it from INV-… too</b> chosen. Click ${ui('Delete')}: the receipt goes, and its payment comes off those invoices, which go back to Unpaid or Partial. Pick <b>No, keep the payment on INV-…</b> first to delete only the receipt and leave the invoices as they are.</li>
+  <li>A receipt on no invoice is simply removed.</li>
+</ul>
+<p>The message "Receipt deleted" has an ${ui('Undo')} button for 10 seconds: it brings the receipt back, and its payments on the invoices too.</p>
 </section>
 
 <section id="from-invoice">

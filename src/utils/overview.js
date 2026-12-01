@@ -23,6 +23,7 @@ import {
   trackedStock, findLowStock,
 } from '../utils.js';
 import { billCurrency, billsInInr, baseCurrencyOf } from './fx.js';
+import { allocatedByReceipt, onAccountPart } from './receiptAlloc.js';
 import { costOfGoodsSold } from './products.js';
 import { productSales } from './stock.js';
 import { purchaseTotals } from './purchaseOrders.js';
@@ -111,13 +112,16 @@ export function prepare({ bills = [], purchases = [], expenses = [], receipts = 
   const live = (bills || []).filter((b) => b?.data && own(b) && !isCancelledBill(b) && salesSign(b) !== 0);
   const { bills: sales, missing } = billsInInr(live, base);
   const dns = (debitNotes || []).filter(own);
+  const parts = allocatedByReceipt(bills);
   return {
     base,
     sales,
     noRate: missing.length,
     purchases: withReturns((purchases || []).filter(own), dns),
     expenses: (expenses || []).filter((e) => own(e) && (e.currency || base) === base),
-    receipts: (receipts || []).filter((r) => own(r) && !r.billId && !r.againstInvoice && (r.currency || base) === base),
+    // v1.10.88 - a split receipt (Settle oldest first): only what is on no invoice.
+    receipts: (receipts || []).filter((r) => own(r) && !r.billId && !r.againstInvoice && (r.currency || base) === base)
+      .map((r) => onAccountPart(r, parts)).filter(Boolean),
     debitNotes: dns,
     products: products || [],
   };

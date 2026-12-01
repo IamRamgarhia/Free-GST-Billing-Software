@@ -26,9 +26,13 @@ import { CostCentreFilter } from './CostCentrePicker';
 import { matchesCentre, centreFields, centreLabel, UNTAGGED } from '../utils/costCentres';
 import { isSalesOrder, orderSummary, dispatchDraft, SO_STATUS_LABELS } from '../utils/salesOrders';
 import { periodRange, inPeriod } from '../utils/period';
-import { openingOf, openingDue, clientTotalDue } from '../utils/clientLedger';
+import { openingOf, openingDue, clientTotalDue, remindersByClient } from '../utils/clientLedger';
 import { paymentReceiptNo, withNextReceiptNo } from '../utils/bankMatch';
-import { askPaidMode } from './askPaidMode';
+import { askPaidMode, PAID_MODES, lastPaidMode, rememberPaidMode } from './askPaidMode';
+// v1.10.88 - the receipt window (also on Receipts), Remind All by client.
+import ReceiptForm from './ReceiptForm';
+import RemindByClient from './RemindByClient';
+import { RECEIPTS_CHANGED_EVENT } from '../utils/receiptAlloc';
 import { reorderLines } from '../utils/stock';
 import { findScannedInvoice, creditNoteDraft } from '../utils/scanReturn';
 import ScanReturnCard from './ScanReturnCard';
@@ -432,7 +436,9 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // v1.10.13 — full-edit payment modal. { bill, idx, form: { amount, date, mode, note } }
   const [editPaymentModal, setEditPaymentModal] = useState(null);
   const [paymentInput, setPaymentInput] = useState({ amount: '', date: '', mode: 'bank-transfer', note: '' });
-  const [showRemindAll, setShowRemindAll] = useState(false);
+  // v1.10.88 - Remind All / Send reminders: one message per client (RemindByClient.jsx).
+  const [remindGroups, setRemindGroups] = useState(null);
+  const [showReceiptForm, setShowReceiptForm] = useState(false);
   const [clients, setClients] = useState([]);
   // v1.10.86 (#214) - receipts (read with the bills): what was paid against
   // clients' opening balances.
@@ -578,6 +584,14 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       toast('Failed to load invoices', 'error');
     }
   };
+
+  // v1.10.88 - a receipt saved or deleted in the receipt window: its invoices changed.
+  useEffect(() => {
+    const reload = () => loadBills();
+    window.addEventListener(RECEIPTS_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(RECEIPTS_CHANGED_EVENT, reload);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     loadBills();
@@ -810,7 +824,15 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     // v1.10.85 (#180) - the Act of the invoice's date (credit comes before
     // payment): 393(1) Sl. 6(iii) for one dated from 1 April 2026.
     const fees = tdsSectionsFor(bill.invoiceDate) === TDS_SECTIONS ? '194J' : '393-6iii-prof';
-    setPaymentInput({ amount: '', date: localToday(), mode: 'bank-transfer', note: '', accountId: '', tdsOn: false, tdsSection: fees, tdsRate: 10 });
+    // v1.10.88 - starts on the balance due (Full fills it again) and the way
+    // the last payment was made.
+    const input = { amount: '', date: localToday(), mode: lastPaidMode(), note: '', accountId: '', tdsOn: false, tdsSection: fees, tdsRate: 10 };
+    setPaymentInput({ ...input, amount: String(payBalance(bill, input) || '') });
+  };
+  // v1.10.88 - what is left to receive, with the TDS being entered taken off.
+  const payBalance = (bill, input) => {
+    const b = tdsEntryAllowed(bill) && input.tdsOn ? withClientTds(bill, { section: input.tdsSection, rate: input.tdsRate }) : bill;
+    return Math.max(0, Math.round((amountDue(b) - (Number(b.paidAmount) || 0)) * 100) / 100);
   };
   // TDS can be added while recording a payment on an Indian sales invoice that
   // does not already show TDS (one that does is owed its Net Receivable).
@@ -875,6 +897,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       status: paymentStatusFor(bill, totalPaid),
     };
     await saveBill(updatedBill, { overwrite: true });
+    rememberPaidMode(paymentEntry.mode); // v1.10.88 - offered first next time
     // v1.10.10 — Also persist a Receipt record so this payment shows up
     // in the Receipts view. Prior code only appended to bill.payments —
     // the standalone Receipts page saw "No receipts generated yet"
@@ -939,7 +962,16 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     } catch { return ''; }
   };
 
+  // v1.10.88 - a part of a receipt that settled several invoices is changed
+  // on Receipts, where all its parts change together.
+  const partOfSplitReceipt = (payment) => {
+    if (!payment?.receiptId) return false;
+    toast(`This payment is part of receipt ${payment.receiptNo || ''}, which paid several invoices. Change or delete it on the Receipts page.`, 'info', 6000);
+    return true;
+  };
+
   const deletePaymentAt = async (bill, idx) => {
+    if (partOfSplitReceipt((bill.payments || [])[idx])) return;
     if (!await confirmAction({
       title: 'Delete this payment?',
       message: 'The invoice will revert to unpaid/partial if the sum drops below the total.',
@@ -978,7 +1010,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // guard that recordPayment already enforces.
   const editPaymentAt = (bill, idx) => {
     const target = (bill.payments || [])[idx];
-    if (!target) return;
+    if (!target || partOfSplitReceipt(target)) return;
     setEditPaymentModal({
       bill, idx,
       form: {
@@ -1086,19 +1118,27 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     // quotation or challan is left alone unless it is being un-cancelled.
     const sel = getSelectedBills().filter((b) => isCancelledBill(b) || SALES_INVOICE_TYPES.includes(b.invoiceType || 'tax-invoice'));
     if (sel.length === 0) { toast('Payment status only applies to tax invoices and bills of supply', 'info'); return; }
-    if (!await confirmAction({
-      title: `Mark ${sel.length} invoice${sel.length !== 1 ? 's' : ''} as ${STATUS_CONFIG[newStatus]?.label || newStatus}?`,
+    const title = `Mark ${sel.length} invoice${sel.length !== 1 ? 's' : ''} as ${STATUS_CONFIG[newStatus]?.label || newStatus}?`;
+    // v1.10.85 (#184) - one answer for all of them: how they were paid.
+    // v1.10.88 - asked in the same window as "Mark as Paid?".
+    let paidMode = 'other';
+    if (newStatus === 'paid' && sel.some((b) => balanceLeft(b) > 0.005)) {
+      paidMode = await promptAction({
+        title,
+        message: 'A payment for the balance is recorded on each, dated today, so payment history and reports stay right. How were they paid? Cash payments also go into the Cash book.',
+        options: PAID_MODES,
+        defaultValue: lastPaidMode(),
+        confirmLabel: 'Mark as Paid',
+      });
+      if (!paidMode) return;
+      rememberPaidMode(paidMode);
+    } else if (!await confirmAction({
+      title,
       message: newStatus === 'paid'
         ? 'A payment for the balance is recorded on each, so payment history and reports stay right.'
         : 'The status change is reversible — you can flip it back any time.',
       confirmLabel: `Mark as ${STATUS_CONFIG[newStatus]?.label || newStatus}`,
     })) return;
-    // v1.10.85 (#184) - one answer for all of them: how they were paid.
-    let paidMode = 'other';
-    if (newStatus === 'paid' && sel.some((b) => balanceLeft(b) > 0.005)) {
-      paidMode = await askPaidMode(`How were these ${sel.length} paid?`);
-      if (!paidMode) return;
-    }
     setBulkBusy(true);
     try {
       // Bulk mark-paid must push synthetic payments per bill so payment
@@ -1606,6 +1646,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           {/* v1.10.86 - which blocks show, in what order; the screen the app opens on. */}
           <BarButton icon={SlidersHorizontal} label="Customise Dashboard" onClick={() => setShowCustomise(true)}
             title="Customise Dashboard: show, hide and move the blocks of this page" />
+          <BarButton icon={IndianRupee} label="Receive payment" onClick={() => setShowReceiptForm(true)}
+            title="Receive payment: a receipt for money from a client, for one invoice, or settled over their invoices oldest first" />
           <BulkCsvImport kind="sales" onDone={loadBills} />
           {einvoiceOn && (
             <>
@@ -1694,64 +1736,16 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             </span>
           </div>
           <button title="Send payment reminders to all clients who owe you" className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.3rem 0.75rem', whiteSpace: 'nowrap' }}
-            onClick={(e) => { e.stopPropagation(); setShowRemindAll(true); }}>
+            onClick={(e) => { e.stopPropagation(); setRemindGroups(remindersByClient(overdueBills, getClientPhone)); }}>
             <Send size={13} /> Remind All
           </button>
           <span style={{ fontSize: '0.78rem', color: '#dc2626', fontWeight: 500 }}>View all &rarr;</span>
         </div>
       )}
 
-      {/* Remind All Modal */}
-      {showRemindAll && (
-        <div className="modal-overlay" onClick={() => setShowRemindAll(false)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '550px' }}>
-            <h3 className="section-title">Send Payment Reminders <HelpButton title="Send Payment Reminders" doc="dashboard#remind-all" size={16} /></h3>
-            <p className="text-muted" style={{ marginBottom: '1rem', fontSize: '0.85rem' }}>
-              Click on a client below to send a WhatsApp payment reminder.
-            </p>
-            {overdueBills.length === 0 ? (
-              <p className="text-muted">No overdue invoices.</p>
-            ) : (
-              <div style={{ maxHeight: '400px', overflow: 'auto' }}>
-                {overdueBills.map(bill => {
-                  const phone = getClientPhone(bill);
-                  return (
-                    <div key={bill.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0', borderBottom: '1px solid var(--border)' }}>
-                      <div>
-                        <span className="font-medium">{bill.clientName}</span>
-                        <span className="text-muted" style={{ marginLeft: 8, fontSize: '0.8rem' }}>{bill.invoiceNumber}</span>
-                        {(() => {
-                          // v1.10.23 — signed outstanding label. Show
-                          // "Overpaid ₹1" in blue on the reminder card
-                          // instead of "-₹1" in red for overpayments.
-                          const outCur = bill.currency || bill.data?.invoiceOptions?.currency;
-                          const out = amountDue(bill) - (bill.paidAmount || 0);
-                          if (out < -0.005) {
-                            return <span style={{ marginLeft: 8, fontWeight: 600, color: '#0369a1', fontSize: '0.85rem' }}>
-                              Overpaid {formatCurrency(Math.abs(out), outCur)}
-                            </span>;
-                          }
-                          return <span style={{ marginLeft: 8, fontWeight: 600, color: '#dc2626', fontSize: '0.85rem' }}>
-                            {formatCurrency(Math.max(0, out), outCur)}
-                          </span>;
-                        })()}
-                        {phone && <span className="text-muted" style={{ marginLeft: 8, fontSize: '0.75rem' }}>{phone}</span>}
-                      </div>
-                      <button title="Send this client a payment reminder on WhatsApp" className="btn btn-primary" style={{ fontSize: '0.75rem', padding: '0.3rem 0.75rem' }}
-                        onClick={() => sendReminder({ ...bill, clientPhone: phone })}>
-                        <MessageCircle size={13} /> Remind
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            <div className="flex gap-2 justify-end mt-4">
-              <button title="Close the reminders list" className="btn btn-secondary" onClick={() => setShowRemindAll(false)}>Close</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Remind All: one message per client (v1.10.88). */}
+      {remindGroups && <RemindByClient groups={remindGroups} profile={profile} onClose={() => setRemindGroups(null)} />}
+      {showReceiptForm && <ReceiptForm onClose={() => setShowReceiptForm(false)} />}
 
       {blockOn('totals') && <div style={blockOrder('totals')}>
       {/* v1.10.86 - dash-totals: label and (?) on one line, every card laid out alike (index.css). */}
@@ -1992,6 +1986,13 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><Clock size={13} /> Mark unpaid</button>
             <button title="Mark the ticked invoices as overdue" type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkMarkStatus('overdue')}
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><AlertTriangle size={13} /> Mark overdue</button>
+            <button title="Send a WhatsApp payment reminder for the ticked invoices: one message per client" type="button" className="btn btn-secondary" disabled={bulkBusy}
+              onClick={() => {
+                const groups = remindersByClient(getSelectedBills(), getClientPhone);
+                if (groups.length) setRemindGroups(groups);
+                else toast('None of the ticked invoices has money owed, so there is no reminder to send.', 'info');
+              }}
+              style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><Send size={13} /> Send reminders</button>
             <button title="Download the ticked invoices as a JSON file" type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkExportJSON}
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><FileText size={13} /> Export JSON</button>
             <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkExportPDF()}
@@ -2263,10 +2264,17 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             </p>
             <div className="grid grid-cols-2 gap-4">
               <div className="form-group">
-                <label className="form-label">Amount Received</label>
-                <input type="number" className="form-input" value={paymentInput.amount}
-                  onChange={e => setPaymentInput(prev => ({ ...prev, amount: e.target.value }))}
-                  placeholder={String(Math.max(0, Math.round((amountDue(paymentModal) - (paymentModal.paidAmount || 0)) * 100) / 100))} min="0" />
+                <label className="form-label" htmlFor="dash-pay-amount">Amount Received</label>
+                {/* v1.10.88 - starts on the balance; Full fills it again (as New Invoice's Received now). */}
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <input id="dash-pay-amount" type="number" className="form-input" value={paymentInput.amount}
+                    onFocus={e => e.target.select()}
+                    onChange={e => setPaymentInput(prev => ({ ...prev, amount: e.target.value }))}
+                    placeholder={String(payBalance(paymentModal, paymentInput))} min="0" style={{ flex: 1, minWidth: 0 }} />
+                  <button type="button" className="btn btn-secondary" title="Fill in the balance of this invoice"
+                    onClick={() => setPaymentInput(prev => ({ ...prev, amount: String(payBalance(paymentModal, prev)) }))}
+                    style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}>Full</button>
+                </div>
               </div>
               <div className="form-group">
                 <label className="form-label">Payment Date</label>
@@ -2327,7 +2335,11 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 <div className={paymentInput.tdsOn ? 'notice notice-info' : ''} style={{ display: 'block', marginTop: '0.5rem', padding: '0.6rem', borderRadius: 6, border: paymentInput.tdsOn ? undefined : '1px dashed var(--border)' }}>
                   <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.85rem', cursor: 'pointer' }}>
                     <input type="checkbox" checked={!!paymentInput.tdsOn}
-                      onChange={e => setPaymentInput(prev => ({ ...prev, tdsOn: e.target.checked }))}
+                      onChange={e => setPaymentInput(prev => {
+                        // v1.10.88 - the amount still on the balance follows it (less TDS, or back).
+                        const next = { ...prev, tdsOn: e.target.checked };
+                        return prev.amount === String(payBalance(paymentModal, prev)) ? { ...next, amount: String(payBalance(paymentModal, next)) } : next;
+                      })}
                       style={{ width: 16, height: 16, accentColor: 'var(--primary)' }} />
                     <strong>Client deducted TDS</strong>
                     <span className="text-muted" style={{ fontSize: '0.75rem' }}>paid you less and deposited the rest as TDS against your PAN</span>

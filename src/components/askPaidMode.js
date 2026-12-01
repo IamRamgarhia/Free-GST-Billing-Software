@@ -18,8 +18,15 @@ export function lastPaidMode() {
   return PAID_MODES.some(([v]) => v === last) ? last : 'cash';
 }
 export function rememberPaidMode(mode) {
+  if (!PAID_MODES.some(([v]) => v === mode)) return;
   try { localStorage.setItem(LAST_MODE_KEY, mode); } catch { /* storage blocked */ }
 }
+
+// v1.10.88 - the same for the forms that keep the mode by name (Receipts,
+// Expenses: 'Bank Transfer', 'UPI', 'Cash', 'Cheque', 'Card', 'Other').
+const MODE_NAMES = { 'bank-transfer': 'Bank Transfer', upi: 'UPI', cash: 'Cash', cheque: 'Cheque', card: 'Card', other: 'Other' };
+export const lastPaidModeName = () => MODE_NAMES[lastPaidMode()];
+export const rememberPaidModeName = (name) => rememberPaidMode(Object.keys(MODE_NAMES).find((k) => MODE_NAMES[k] === name));
 
 export async function askPaidMode(title = 'How was it paid?') {
   const mode = await promptAction({

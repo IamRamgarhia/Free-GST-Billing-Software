@@ -26,7 +26,7 @@ const GUIDE_LABEL = 'Read the guide (opens in your browser, needs internet)';
 export default function QuickSearch({
   onClose, navItems, topIds, updateInfo,
   onNewInvoice, onEditInvoice, onView, onSettings, onDarkMode, onShortcuts, onUpdate, onOpenDocs,
-  onNewPurchase, onRecordPayment,
+  onNewPurchase, onRecordPayment, onNewClient, onNewExpense, onCashEntry,
 }) {
   const [query, setQuery] = useState('');
   const [idx, setIdx] = useState(0);
@@ -69,6 +69,11 @@ export default function QuickSearch({
     const on = (id) => navItems.some((i) => i.id === id);
     if (on('purchases') && onNewPurchase) acts.push({ label: 'New purchase bill', hint: 'Ctrl+Alt+N', run: onNewPurchase });
     if (on('receipts') && onRecordPayment) acts.push({ label: 'Record payment (new receipt)', run: onRecordPayment });
+    // v1.10.88 - quick adds: a window over this screen (client, receipt), or
+    // the screen with its form ready (expense, cash).
+    if (on('clients') && onNewClient) acts.push({ label: 'New client', run: onNewClient });
+    if (on('expenses') && onNewExpense) acts.push({ label: 'New expense', run: onNewExpense });
+    if (on('cashbook') && onCashEntry) acts.push({ label: 'Cash in / out (cash book entry)', run: onCashEntry });
     if (on('reports')) acts.push({ label: 'Check my books', run: () => { onView('reports'); spotlight({ text: 'Check my books', click: true }); } });
     navItems.forEach((item) => {
       if (item.id !== 'new') acts.push({ label: `Go to ${item.label}`, run: item.onClick || (() => onView(item.id)) });
@@ -81,7 +86,7 @@ export default function QuickSearch({
     acts.push({ label: 'Show keyboard shortcuts', hint: 'Ctrl+/', run: onShortcuts });
     if (updateInfo?.updateAvailable) acts.push({ label: `View update — v${updateInfo.latest}`, run: onUpdate });
     return acts;
-  }, [navItems, topIds, updateInfo, onNewInvoice, onNewPurchase, onRecordPayment, onView, onOpenDocs, onDarkMode, onShortcuts, onUpdate]);
+  }, [navItems, topIds, updateInfo, onNewInvoice, onNewPurchase, onRecordPayment, onNewClient, onNewExpense, onCashEntry, onView, onOpenDocs, onDarkMode, onShortcuts, onUpdate]);
 
   const records = useMemo(() => ({
     // v1.10.5 - an invoice opens for editing, as a Dashboard row click does.
