@@ -19,6 +19,7 @@ import {
 } from '../utils/bulkCsv';
 import { fileToSheets, bestSheet } from '../utils/importFile';
 import { productKey } from '../utils/purchaseStock';
+import { purchaseUnitCost } from '../utils/purchaseOrders';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
 import { BarButton } from './PageHeader';
@@ -115,6 +116,7 @@ export default function BulkCsvImport({ kind = 'sales', onDone }) {
     setBusy(true);
     let saved = 0;
     let taken = 0;
+    const mrpSet = new Set(); // #255 - products whose MRP the file changed
     try {
       if (sales) {
         const stock = {};
@@ -163,7 +165,10 @@ export default function BulkCsvImport({ kind = 'sales', onDone }) {
             for (const it of purchase.items) {
               const key = productKey(it.name);
               const prev = byName.get(key) || { name: it.name.trim(), hsn: it.hsn, sellingPrice: it.rate, rate: it.rate, taxPercent: it.taxPercent, cessPercent: it.cessPercent, unit: 'Nos', stock: 0, description: '' };
-              byName.set(key, { ...prev, stock: roundQty((Number(prev.stock) || 0) + it.quantity), purchasePrice: it.rate });
+              // #255 - the cost after the line's discount (as a typed bill), and its MRP when the file has one.
+              const mrp = Number(it.mrp) > 0 && Number(it.mrp) !== Number(prev.mrp) ? { mrp: Number(it.mrp) } : {};
+              if (mrp.mrp && prev.id) mrpSet.add(key);
+              byName.set(key, { ...prev, stock: roundQty((Number(prev.stock) || 0) + it.quantity), purchasePrice: purchaseUnitCost(it), ...mrp });
               touched.add(key);
             }
           }
@@ -172,6 +177,7 @@ export default function BulkCsvImport({ kind = 'sales', onDone }) {
         }
       }
       const parts = [`${saved} ${sales ? 'invoice' : 'purchase bill'}${saved === 1 ? '' : 's'} imported`];
+      if (mrpSet.size) parts.push(`MRP updated for ${mrpSet.size} product${mrpSet.size === 1 ? '' : 's'}`);
       if (plan.result.skipped.length + taken) parts.push(`${plan.result.skipped.length + taken} already there, skipped`);
       if (plan.result.errors.length) parts.push(`${plan.result.errors.length} with errors not imported`);
       toast(parts.join(' · '), saved ? 'success' : 'warning', 8000);

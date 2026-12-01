@@ -82,10 +82,37 @@ console.log('\n[#101] Bulk CSV import / export of sales and purchase bills');
 
   const pur = purchaseCsvToRecords(PURCHASE_TEMPLATE, { profile });
   const p = pur.purchases[0];
-  eq([pur.purchases.length, p.taxableAmount, p.totalTax, p.totalAmount, p.ownerGstin].join(','), '1,6000,1080,7080,27AAAAA0000A1Z5', 'purchase: totals as the purchase form, filed under the business');
+  eq([pur.purchases.length, p.taxableAmount, p.totalTax, p.totalAmount, p.ownerGstin].join(','), '1,6450,1161,7611,27AAAAA0000A1Z5', 'purchase: totals as the purchase form (the second template item has 10% off), filed under the business');
   eq(purchaseCsvToRecords(PURCHASE_TEMPLATE, { profile, existing: [{ supplierGstin: '27AAACG1234K1Z2', invoiceNumber: 'sup/552' }] }).skipped.length, 1, 'a supplier bill already booked is skipped');
   eq(purchaseCsvToRecords(PURCHASE_TEMPLATE.replace(',No,', ',,'), { profile, inferInterstate: () => true }).purchases[0].interstate, true, 'blank Inter-state is worked out from the GSTIN');
-  eq(purchaseCsvToRecords(purchasesToCsv([p]), { profile }).purchases[0].totalAmount, 7080, 'purchase export -> import round trip');
+  eq(purchaseCsvToRecords(purchasesToCsv([p]), { profile }).purchases[0].totalAmount, 7611, 'purchase export -> import round trip');
+}
+
+// v1.10.88 (#255) - purchase CSV: MRP on any line, and a discount per line
+// (a percent or rupees) taken before GST as the purchase page takes it (#171).
+console.log('\n[#255] Purchase CSV: MRP and line discounts');
+{
+  const head = 'Invoice Number,Invoice Date,Supplier Name,Item Name,Quantity,Rate';
+  const one = (cols, vals) => purchaseCsvToRecords(`${head},${cols}\nD-1,2026-10-01,DiceCodes Supplies,Pen,10,100,${vals}\n`, {});
+  const pct = one('Disc %', '10').purchases[0];
+  eq(`${pct?.items[0].discount}|${pct?.items[0].discountType}|${pct?.taxableAmount}`, '10|percent|900', '#255 a "Disc %" heading is a percent off the line (1000 less 10% = 900)');
+  eq(one('Discount %', '10').purchases[0]?.taxableAmount, 900, '#255 "Discount %" is a percent too');
+  const amt = one('Discount Amount', '150').purchases[0];
+  eq(`${amt?.items[0].discount}|${amt?.items[0].discountType}|${amt?.taxableAmount}`, '150|fixed|850', '#255 Discount Amount is rupees off the whole line');
+  const plain = one('Discount', '50').purchases[0];
+  eq(`${plain?.items[0].discountType}|${plain?.taxableAmount}`, 'fixed|950', '#255 a plain "Discount" heading is rupees');
+  const both = one('Discount Percent,Discount Amount', '10,100').purchases[0];
+  eq(`${both?.items[0].discountType}|${both?.taxableAmount}`, 'percent|900', '#255 both given: the percent is used');
+  eq(one('Discount Percent', '120').errors.length, 1, '#255 a discount over 100% is refused');
+  eq(one('Discount Amount', '1500').errors.length, 1, '#255 a discount over quantity x rate is refused');
+  eq(one('Discount Amount', 'abc').errors.length, 1, '#255 a discount that is not a number is refused');
+  eq(one('MRP', '-5').errors.length, 1, '#255 a negative MRP is refused');
+  const mrp = one('MRP', '150').purchases[0];
+  eq(`${mrp?.items[0].mrp}|${mrp?.items[0].batch === undefined}|${mrp?.taxableAmount}`, '150|true|1000', '#255 MRP is kept on a line with no batch, and changes no total');
+  const none = one('MRP,Discount Percent', ',').purchases[0];
+  eq(`${'mrp' in (none?.items[0] || {})}|${'discount' in (none?.items[0] || {})}|${none?.taxableAmount}`, 'false|false|1000', '#255 blank MRP and discount add nothing to the line');
+  const back = purchaseCsvToRecords(purchasesToCsv([{ ...pct, items: [{ ...pct.items[0], mrp: 150 }] }, { ...amt, invoiceNumber: 'D-2' }]), {});
+  eq(back.purchases.map((x) => `${x.taxableAmount}/${x.items[0].discountType}/${x.items[0].mrp || ''}`).join(','), '900/percent/150,850/fixed/', '#255 export -> import keeps the MRP and each discount as typed');
 }
 
 console.log('\n[Review] Import never merges different invoices or double-books a bill');
