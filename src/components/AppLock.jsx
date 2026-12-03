@@ -128,6 +128,19 @@ function LockScreen({ length, onUnlock, resetFolder, os }) {
   );
 }
 
+// Shown only if the server takes more than a moment to answer at start-up.
+function StartingNote() {
+  const [late, setLate] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setLate(true), 1500); return () => clearTimeout(t); }, []);
+  if (!late) return null;
+  return (
+    <div role="status" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontFamily: 'inherit', color: 'var(--text-secondary, #6b7280)', textAlign: 'center', padding: '1rem' }}>
+      <div style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--text, #111827)' }}>Opening your books…</div>
+      <div style={{ fontSize: '0.85rem', maxWidth: '34ch' }}>The app is starting up. On the first start of the day it also makes its daily backup, which can take a minute with a lot of data.</div>
+    </div>
+  );
+}
+
 // Shows the app only after the PIN, when a PIN is set. Asked once per
 // browser tab: a reload in the same tab does not ask again.
 export default function AppLockGate({ children }) {
@@ -152,7 +165,10 @@ export default function AppLockGate({ children }) {
     return () => window.removeEventListener(LOCK_EVENT, relock);
   }, []);
 
-  if (!lock.checked) return null;
+  // v1.10.88 - while the server is busy (e.g. the daily backup on a slow PC),
+  // say so instead of a blank window. It still waits for the answer, so a PIN
+  // is never skipped.
+  if (!lock.checked) return <StartingNote />;
   const locked = lock.enabled && !unlocked;
   const onUnlock = () => {
     try { sessionStorage.setItem(UNLOCKED_KEY, '1'); } catch { /* storage blocked */ }

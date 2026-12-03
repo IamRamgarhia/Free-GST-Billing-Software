@@ -2845,38 +2845,52 @@ function backupSourceDir(date) {
   return extra && fs.existsSync(extra) ? extra : local;
 }
 
+// v1.10.88 (maintainer: "for some users it stuck on this screen") - the daily
+// snapshot copies the data folder WITHOUT blocking the server. It used to copy
+// every file synchronously 5 seconds after start-up; with big books, a slow
+// disk or an antivirus checking each file, the server answered nothing for that
+// long, and the app window (which asks /api/lock before drawing) stayed blank
+// on the first start of each day. Copied under a temporary name and renamed,
+// so a half-done copy is never taken for a backup. One run at a time.
+let dailyBackupRun = null;
 function runDailyBackup() {
-  try {
-    ensureDir(BACKUPS_DIR);
-    const today = todayLocalIso();
-    const target = path.join(BACKUPS_DIR, today);
-    // Returns the copy's promise, so POST /api/backup-folder can report it.
-    if (fs.existsSync(target)) return copyBackupToExtraFolder(today);
-    ensureDir(target);
-    const entries = fs.readdirSync(DATA_DIR, { withFileTypes: true });
-    for (const entry of entries) {
-      // v1.10.31 — Data-F7.1: `trash` is now INCLUDED in daily backups.
-      // Previously excluded → users restoring last week's backup lost every
-      // bill they'd trashed since, breaking the 30-day soft-delete promise.
-      // We still skip `backups` (no recursion) and log files.
-      if (NOT_BACKED_UP.has(entry.name)) continue;
-      const src = path.join(DATA_DIR, entry.name);
-      const dst = path.join(target, entry.name);
-      if (entry.isDirectory()) copyDirRecursive(src, dst);
-      else fs.copyFileSync(src, dst);
+  if (dailyBackupRun) return dailyBackupRun;
+  dailyBackupRun = (async () => {
+    try {
+      ensureDir(BACKUPS_DIR);
+      const today = todayLocalIso();
+      const target = path.join(BACKUPS_DIR, today);
+      // Returns the copy's promise, so POST /api/backup-folder can report it.
+      if (fs.existsSync(target)) return copyBackupToExtraFolder(today);
+      const tmp = `${target}.partial`;
+      await fs.promises.rm(tmp, { recursive: true, force: true });
+      await makeDirAsync(tmp);
+      for (const entry of await fs.promises.readdir(DATA_DIR, { withFileTypes: true })) {
+        // v1.10.31 — Data-F7.1: `trash` is now INCLUDED in daily backups.
+        // Previously excluded → users restoring last week's backup lost every
+        // bill they'd trashed since, breaking the 30-day soft-delete promise.
+        // We still skip `backups` (no recursion) and log files.
+        if (NOT_BACKED_UP.has(entry.name)) continue;
+        const src = path.join(DATA_DIR, entry.name);
+        const dst = path.join(tmp, entry.name);
+        if (entry.isDirectory()) await copyDirAsync(src, dst);
+        else await fs.promises.copyFile(src, dst);
+      }
+      await fs.promises.rename(tmp, target);
+      console.log(`[backup] Daily snapshot saved: ${target}`);
+      const copied = copyBackupToExtraFolder(today);
+      const all = fs.readdirSync(BACKUPS_DIR).filter(n => /^\d{4}-\d{2}-\d{2}$/.test(n)).sort();
+      while (all.length > 30) {
+        const oldest = all.shift();
+        const oldestPath = path.join(BACKUPS_DIR, oldest);
+        try { await fs.promises.rm(oldestPath, { recursive: true, force: true }); } catch { /* ignore */ }
+      }
+      return copied;
+    } catch (err) {
+      console.warn('[backup] Daily backup failed:', err.message);
     }
-    console.log(`[backup] Daily snapshot saved: ${target}`);
-    const copied = copyBackupToExtraFolder(today);
-    const all = fs.readdirSync(BACKUPS_DIR).filter(n => /^\d{4}-\d{2}-\d{2}$/.test(n)).sort();
-    while (all.length > 30) {
-      const oldest = all.shift();
-      const oldestPath = path.join(BACKUPS_DIR, oldest);
-      try { fs.rmSync(oldestPath, { recursive: true, force: true }); } catch { /* ignore */ }
-    }
-    return copied;
-  } catch (err) {
-    console.warn('[backup] Daily backup failed:', err.message);
-  }
+  })().finally(() => { dailyBackupRun = null; });
+  return dailyBackupRun;
 }
 
 setTimeout(runDailyBackup, 5000);

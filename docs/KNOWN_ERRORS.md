@@ -730,6 +730,18 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-103 - The app stays on a blank / "Loading" screen for some users
+
+**Version:** every version with daily backups (v1.10.31 on) · fixed in v1.10.88
+**Reported by:** the maintainer, from users (3 Dec 2026)
+
+**Symptom** - for some users the app window stays blank (or on Loading) after start-up, mostly the first start of the day; later starts are fine.
+**Cause** - the daily snapshot (server.js runDailyBackup, 5 s after start-up) copied the whole data folder with synchronous fs calls. With big books, a slow disk or an antivirus checking each file, Node answered no request until the copy ended, and the app draws nothing until /api/lock answers (AppLockGate returned null while waiting). Also: anything that threw in main.jsx before createRoot (startMirroring, applyAppLook, startTooltips) left a blank window with no message.
+**Rule** - nothing that can take long runs synchronously in the server (copies use fs.promises, one run at a time, written under .partial and renamed). The first screen never waits in silence: say what it is waiting for. Steps before the first render are wrapped so they can never stop it.
+**Guard** - review: no `copyFileSync` / `copyDirRecursive` on a start-up or timer path in server.js; AppLock shows "Opening your books…" after 1.5 s; main.jsx `safely(...)`. By hand: a large test data folder, start the app, the window shows the app (or the note) at once while the backup runs.
+
+---
+
 ## ERR-102 - Restore from a Google Drive backup "gets stuck on Restoring backup"
 
 **Version:** every version with Restore Backup on Windows · fixed in v1.10.87

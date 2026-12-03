@@ -416,6 +416,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still prints as before, and you can move it to Branding or remove it.
 
 ### Fixed
+- **The app could stay on a blank screen at start-up** for some users,
+  mostly on the first start of the day: the daily backup kept the app busy
+  until it finished. It now runs in the background, and the window says
+  "Opening your books…" if the app needs a moment.
 - **The Terms preset and template lists forgot your choice.** After picking a
   business type in **Insert preset**, the list jumped back to "Pick a
   business type"; **Load saved template** went back to "Custom" or showed an
