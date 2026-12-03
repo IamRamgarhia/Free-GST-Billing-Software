@@ -419,8 +419,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Terms preset and template lists forgot your choice.** After picking a
   business type in **Insert preset**, the list jumped back to "Pick a
   business type"; **Load saved template** went back to "Custom" or showed an
-  old choice. Each list now keeps showing what you picked, adds **(edited)**
-  once you change the text, and the choice is saved with the invoice so it
+  old choice. Both lists now keep showing what you picked, side by side, add
+  **(edited)** to the one used last once you change the text, and the choice is saved with the invoice so it
   shows again when you open it.
 - **Client form: Opening balance sat lower than As on and It is.** Its label
   wrapped to two lines and pushed the box down. The three boxes now line up,

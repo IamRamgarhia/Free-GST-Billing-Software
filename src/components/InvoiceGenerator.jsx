@@ -2473,9 +2473,12 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       [{ label: 'Undo', onClick: undo }]);
   }, []);
 
+  // v1.10.88 (maintainer: "show what i select in both places all the time") -
+  // each select keeps its own choice; "(edited)" goes only on the one used last.
+  const [termsLast, setTermsLast] = useState('');
   const handleTermsSelect = (templateId) => {
     setSelectedTermsId(templateId);
-    setTermsPresetId('');
+    setTermsLast('template');
     const tpl = termsTemplates.find(t => t.id === templateId);
     if (tpl) setCustomTerms(tpl.content);
   };
@@ -6171,12 +6174,12 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                         }
                       }
                       setCustomTerms(preset.body);
-                      setSelectedTermsId('');
                       setTermsPresetId(preset.id);
+                      setTermsLast('preset');
                       if (preset.body) toast(`Inserted "${preset.label}" preset`, 'success');
                     }}>
                     <option value="">— Pick a business type —</option>
-                    {TERMS_PRESETS.map(p => <option key={p.id} value={p.id}>{p.label}{p.id === termsPresetId && customTerms !== p.body ? ' (edited)' : ''}</option>)}
+                    {TERMS_PRESETS.map(p => <option key={p.id} value={p.id}>{p.label}{p.id === termsPresetId && termsLast !== 'template' && customTerms !== p.body ? ' (edited)' : ''}</option>)}
                   </select>
                   <small style={{ color: '#94a3b8', fontSize: '0.7rem' }}>India-specific starter wording. Edit freely.</small>
                 </div>
@@ -6186,7 +6189,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                     <select className="form-input" value={selectedTermsId} onChange={(e) => handleTermsSelect(e.target.value)}
                       title="Fills the Terms box with one of your saved Terms templates (Settings). Shows (edited) once you change the text.">
                       <option value="">— Custom —</option>
-                      {termsTemplates.map(t => <option key={t.id} value={t.id}>{t.name}{t.id === selectedTermsId && customTerms !== t.content ? ' (edited)' : ''}</option>)}
+                      {termsTemplates.map(t => <option key={t.id} value={t.id}>{t.name}{t.id === selectedTermsId && termsLast !== 'preset' && customTerms !== t.content ? ' (edited)' : ''}</option>)}
                     </select>
                   </div>
                 )}
