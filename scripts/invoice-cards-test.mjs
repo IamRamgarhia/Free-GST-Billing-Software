@@ -1,6 +1,6 @@
 // v1.10.86 - New Invoice cards: order and open / closed (src/utils/invoiceCards.js).
 // Run: `node scripts/invoice-cards-test.mjs`
-import { CARD_IDS, normaliseCardLayout, placeCard, moveCardBy, setCardOpen, slotAt, isSameSlot } from '../src/utils/invoiceCards.js';
+import { CARD_IDS, normaliseCardLayout, placeAt, placeCard, moveCardBy, setCardOpen, slotAt, isSameSlot } from '../src/utils/invoiceCards.js';
 
 let passed = 0, failed = 0;
 const eq = (actual, expected, label) => {
@@ -21,6 +21,11 @@ eq(placeCard(D, 'client', 4).order, ['type', 'items', 'details', 'client', 'term
 eq(placeCard(D, 'items', 2), D, 'Dropped where it was: the same layout');
 eq(placeCard(D, 'items', 3), D, 'Dropped just below itself: the same layout');
 eq(placeCard(D, 'nope', 0), D, 'An unknown card changes nothing');
+// v1.10.88 - invoice lines move the same way (objects, not ids).
+const L = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+eq(placeAt(L, 2, 0).map((x) => x.id), ['c', 'a', 'b'], 'A line dragged to the top');
+eq(placeAt(L, 0, 2).map((x) => x.id), ['b', 'a', 'c'], 'A line moved down one (Alt+Down)');
+eq(placeAt(L, 1, 1), L, 'A line dropped where it was: the same list');
 
 eq(moveCardBy(D, 'client', -1).order, ['client', 'type', 'items', 'details', 'terms'], 'Move up');
 eq(moveCardBy(D, 'client', 1).order, ['type', 'items', 'client', 'details', 'terms'], 'Move down');

@@ -106,13 +106,15 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   // v1.10.83 - Settings → Features → UPI QR code off hides it on every invoice.
   const showUPI = opt('showUPI') && isModuleEnabled('upiQr', getEnabledModules());
   const showLogo = opt('showLogo');
-  const showSignature = opt('showSignature');
-  const showSignatoryText = opt('showSignatoryText');
-  const showTerms = opt('showTerms');
-  const showNotes = opt('showNotes');
   // v1.10.70 - requested (#72, @sangwanmail-eng). OFF unless chosen: most
   // invoices are signed, and this line would contradict a signature.
   const showSystemGeneratedNote = opt('showSystemGeneratedNote', false);
+  // v1.10.88 - so the note hides the signatory block in every design (it
+  // says no signature is needed); turning the note off brings it back.
+  const showSignature = opt('showSignature') && !showSystemGeneratedNote;
+  const showSignatoryText = opt('showSignatoryText');
+  const showTerms = opt('showTerms');
+  const showNotes = opt('showNotes');
   const showAmountWords = opt('showAmountWords');
   const showDueDate = opt('showDueDate');
   const showItemQty = opt('showItemQty');

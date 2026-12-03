@@ -5,7 +5,7 @@
 // changes: never the invoice, its numbers or the PDF. Requested by the
 // maintainer (15 Nov 2026): "add accordion in this page ... the user can drag
 // anything to top or bottom".
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, GripVertical, ArrowUp, ArrowDown, RotateCcw } from 'lucide-react';
 import ActionsMenu from './ActionsMenu';
 import { toast } from './Toast';
@@ -21,19 +21,17 @@ function scrollerOf(el) {
   return document.scrollingElement || document.documentElement;
 }
 
-export function useInvoiceCards() {
-  const [layout, setLayout] = useState(readCardLayout);
-  const update = useCallback((fn) => setLayout((prev) => {
-    const next = fn(prev);
-    if (next !== prev) saveCardLayout(next);
-    return next;
-  }), []);
-
-  // Drag by the grip. Pointer capture keeps the moves coming to the grip; the
-  // form scrolls by itself near its top and bottom edges.
+// Drag by a grip, for the cards and (v1.10.88) the invoice's lines. Pointer
+// capture keeps the moves coming to the grip; the form scrolls by itself near
+// its top and bottom edges. rowsOf(grip) lists the boxes top to bottom, idOf
+// names one, onDrop(id, slot) puts the dragged one before the box at slot.
+// `grip` holds handlers that never change, so a memoised row keeps them.
+function usePointerReorder(rowsOf, idOf, onDrop) {
   const [drag, setDrag] = useState(null); // { id, slot, active }
   const dragRef = useRef(null); // { id, startY, y, active, slot, el }
   const frame = useRef(0);
+  const dropRef = useRef(onDrop);
+  useEffect(() => { dropRef.current = onDrop; });
 
   const stop = useCallback((commit) => {
     const d = dragRef.current;
@@ -41,10 +39,10 @@ export function useInvoiceCards() {
     dragRef.current = null;
     document.body.classList.remove('inv-card-drag-on');
     setDrag(null);
-    if (commit && d?.active && d.slot !== null) update((l) => placeCard(l, d.id, d.slot));
-  }, [update]);
+    if (commit && d?.active && d.slot !== null) dropRef.current(d.id, d.slot);
+  }, []);
 
-  // Esc while dragging puts the card back.
+  // Esc while dragging puts it back.
   const dragging = !!drag;
   useEffect(() => {
     if (!dragging) return undefined;
@@ -66,24 +64,24 @@ export function useInvoiceCards() {
     const edge = 56;
     const speed = d.y < top + edge ? -Math.ceil((top + edge - d.y) / 4) : d.y > r.bottom - edge ? Math.ceil((d.y - (r.bottom - edge)) / 4) : 0;
     if (speed) box.scrollTop += Math.max(-24, Math.min(24, speed));
-    const cards = [...document.querySelectorAll('[data-inv-card]')];
-    const mids = cards.map((c) => { const b = c.getBoundingClientRect(); return b.top + b.height / 2; });
-    const order = cards.map((c) => c.getAttribute('data-inv-card'));
+    const rows = rowsOf(d.el);
+    const mids = rows.map((c) => { const b = c.getBoundingClientRect(); return b.top + b.height / 2; });
+    const order = rows.map(idOf);
     const slot = slotAt(mids, d.y);
     d.slot = isSameSlot(order, d.id, slot) ? null : slot;
     setDrag((cur) => (cur && (cur.slot !== d.slot || !cur.active) ? { ...cur, slot: d.slot, active: true } : cur));
     frame.current = requestAnimationFrame(tick);
-  }, []);
+  }, [rowsOf, idOf]);
 
-  const gripProps = (id) => ({
-    onPointerDown: (e) => {
+  const grip = useMemo(() => ({
+    down: (e, id) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.preventDefault();
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* old browser: drag still works over the grip */ }
       dragRef.current = { id, startY: e.clientY, y: e.clientY, active: false, slot: null, el: e.currentTarget };
       setDrag({ id, slot: null, active: false });
     },
-    onPointerMove: (e) => {
+    move: (e) => {
       const d = dragRef.current;
       if (!d) return;
       d.y = e.clientY;
@@ -93,9 +91,30 @@ export function useInvoiceCards() {
         frame.current = requestAnimationFrame(tick);
       }
     },
-    onPointerUp: () => stop(true),
-    onPointerCancel: () => stop(false),
-  });
+    up: () => stop(true),
+    cancel: () => stop(false),
+  }), [stop, tick]);
+  const gripProps = (id) => ({ onPointerDown: (e) => grip.down(e, id), onPointerMove: grip.move, onPointerUp: grip.up, onPointerCancel: grip.cancel });
+  return { drag, grip, gripProps };
+}
+
+const cardsOf = () => [...document.querySelectorAll('[data-inv-card]')];
+const cardIdOf = (c) => c.getAttribute('data-inv-card');
+const linesOf = (grip) => [...(grip.closest('[data-inv-card]') || document).querySelectorAll('.line-item-row[data-item-id]')];
+const lineIdOf = (row) => row.dataset.itemId;
+
+// v1.10.88 - Line Items: a line moves by dragging its grip, like the cards.
+export const useLineDrag = (onDrop) => usePointerReorder(linesOf, lineIdOf, onDrop);
+
+export function useInvoiceCards() {
+  const [layout, setLayout] = useState(readCardLayout);
+  const update = useCallback((fn) => setLayout((prev) => {
+    const next = fn(prev);
+    if (next !== prev) saveCardLayout(next);
+    return next;
+  }), []);
+  const dropCard = useCallback((id, slot) => update((l) => placeCard(l, id, slot)), [update]);
+  const { drag, gripProps } = usePointerReorder(cardsOf, cardIdOf, dropCard);
 
   return {
     order: layout.order,

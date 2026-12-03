@@ -304,6 +304,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   line before GST, as on the purchase bill; the product's purchase price is
   the price after it. The template and Export all as CSV have the new columns.
 
+- **Signature on invoices** (Settings → Print & PDF → Signature): pick what
+  new invoices print at the bottom right: **Signatory block** (as before),
+  **No signatory block**, or **Computer-generated note instead**. Saved at
+  once. It and "Use these for new invoices" save the same choice, so the one
+  saved last wins; one invoice can still differ in Customise invoice, and
+  saved invoices keep what they printed.
+
+- **Move invoice lines.** On New Invoice each line has a grip (⋮⋮) left of
+  the Item box: drag it to move the line up or down, or focus it and press
+  Alt+Up / Alt+Down. The line keeps its batch, discount, description and
+  hints, and the saved invoice, PDF and print follow the new order.
+
 ### Changed
 - **Authorized Signatory in the usual Indian place.** On printed and PDF
   invoices the signature block now sits at the bottom right of the footer,
@@ -414,6 +426,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   second signature upload in Print & PDF is gone; the card there now has an
   Open Branding button. If you saved a signature there before, it is kept and
   still prints as before, and you can move it to Branding or remove it.
+
+- **The system-generated note no longer prints next to a signatory block.**
+  With "Note: system-generated invoice, no signature or stamp required" ticked,
+  the For <business> / signature / Authorized Signatory block is left off in
+  every design. Boxed grid and Tally style put the sentence in the signature
+  box instead, so the page keeps its size. Customise greys out Signature block
+  and its caption while the note is on; untick the note and they come back.
 
 ### Fixed
 - **The app could stay on a blank screen at start-up** for some users,
