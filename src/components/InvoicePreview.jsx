@@ -1177,6 +1177,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     style: pdfStyle, profile, client, details, items, totals, options, invoiceType, accent, fmt, lineCalc, hsnRows,
     invoiceTitle: customTitle, isIndia, isInterstate, taxLabel, sellerCC, account,
     showGST, hasAnyDiscount, showAmountWords, showBankDetails, showSignatoryText, showSystemGeneratedNote,
+    signatureOn: showSignature, // v1.10.88 - 'No signatory block' empties the box in Boxed / Tally too
     showReverseChargeLine, reverseChargeText, qrDataUrl, upiId,
     showHsnSummary, showTaxInWords, showDeclaration, showCustomerSeal, declarationText, totalTax,
     singleRate: taxedRates.length === 1 ? taxedRates[0] : null,

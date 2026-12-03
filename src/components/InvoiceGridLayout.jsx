@@ -60,6 +60,9 @@ function Signature({ ctx, align = 'right', note }) {
       {note}
     </div>
   );
+  // v1.10.88 - Signature block off ("No signatory block"): the same box, empty,
+  // so the table and the Tally page height stay as they are.
+  if (ctx.signatureOn === false) return <div {...blockProps} data-pdf-signature="" style={{ minHeight: 90, flex: 1 }} />;
   return (
     <div {...blockProps} data-pdf-signature="" style={{ textAlign: align, minHeight: 90, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
       <div style={{ fontWeight: 700 }}>For {ctx.profile?.businessName || 'Your Business'}</div>
