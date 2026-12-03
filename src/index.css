@@ -3526,6 +3526,24 @@ kbd {
    line to itself, so HSN / Qty / Unit / Rate share the next line and
    Discount / GST the one after, none of them stretched alone across the row. */
 .line-item-name-field { flex: 2.5 1 0%; min-width: 220px; position: relative; }
+/* v1.10.88 - the grip left of the Item box: drag it (or Alt+Up / Alt+Down) to
+   move the line. While dragging, the line fades and a blue line shows where it lands. */
+.line-item-name-wrap { display: flex; align-items: flex-start; gap: 0.2rem; }
+.line-item-name-wrap > textarea { flex: 1 1 auto; }
+.line-item-grip {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 2.1rem;
+  margin-left: -0.3rem; padding: 0; border: 0; border-radius: 6px; background: transparent;
+  color: var(--text-muted); cursor: grab; touch-action: none;
+}
+.line-item-grip:hover, .line-item-grip:focus-visible { color: var(--text); background: var(--bg-secondary); }
+.line-item-row { position: relative; }
+.line-item-held { opacity: 0.45; }
+.line-item-drop-before::before, .line-item-drop-after::after {
+  content: ''; position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px;
+  background: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22); pointer-events: none; z-index: 2;
+}
+.line-item-drop-before::before { top: calc(-0.5rem - 2px); }
+.line-item-drop-after::after { bottom: calc(-0.5rem - 2px); }
 /* A drop-down's text stopped short of its arrow (Unit read "No" on a phone). */
 .line-item-field select.form-input { padding-left: 0.45rem; padding-right: 1.3rem; background-position: right 0.4rem center; }
 @media (max-width: 1599px) {

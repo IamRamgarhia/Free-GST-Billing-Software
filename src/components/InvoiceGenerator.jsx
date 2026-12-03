@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo, memo } from 'react';
-import { Maximize2, ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Settings, ChevronUp, ChevronDown, MessageCircle, Check, Loader, Truck, Printer, Eye, EyeOff, QrCode } from 'lucide-react';
+import { Maximize2, ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Settings, ChevronUp, ChevronDown, GripVertical, MessageCircle, Check, Loader, Truck, Printer, Eye, EyeOff, QrCode } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import { saveBill, saveProduct, deleteBill, applyStockChanges, getNextInvoiceNumber, typedNumberInSeries, raiseInvoiceCounter, getTermsTemplates, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, patchInvoiceDefaults, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType, activePriceLevels, saveReceipt, deleteReceipt, reserveReceiptNo, getAllReceipts } from '../store';
@@ -53,7 +53,8 @@ import CreditLimitWarning from './CreditLimitWarning';
 import ClientDues from './ClientDues';
 import SaveLineProduct from './SaveLineProduct';
 import { lastBilledRate, lineStock, hsnSuggestions } from '../utils/lineHints';
-import { useInvoiceCards, InvoiceCard } from './InvoiceCards';
+import { useInvoiceCards, InvoiceCard, useLineDrag } from './InvoiceCards';
+import { placeAt } from '../utils/invoiceCards';
 
 // Rich text editor component that works with contentEditable properly
 function RichEditor({ value, onChange, placeholder, toolbar = false }) {
@@ -586,6 +587,7 @@ const LineItem = memo(function LineItem({
   onAddCustomUnit, onRemoveCustomUnit, onRemove, clampNonNeg,
   isLastRow, onAddRow, isOnlyRow, onSizeChange, sizeLines, onRftChange, notInProducts, onSaveAsProduct,
   lineAmount, lineTax, batchRows, batchAll, onBatchPick, batchWarn, rateNote, showCondition, lastBilled, stockInfo,
+  lineNo, grip, onMoveBy, dragMark,
 }) {
   // v1.10.88 - a blank HSN: up to 3 codes whose description matches the item name (click to fill).
   const hsnHints = useMemo(() => (invoiceOptions.showHSN && !String(item.hsn || '').trim() && !item.isCharge ? hsnSuggestions(item.name) : []),
@@ -625,7 +627,7 @@ const LineItem = memo(function LineItem({
     if (hasContent) onAddRow?.();
   };
   return (
-    <div className="line-item-row" data-item-id={item.id} onKeyDown={handleRowKeyDown}>
+    <div className={`line-item-row${dragMark ? ` line-item-${dragMark}` : ''}`} data-item-id={item.id} onKeyDown={handleRowKeyDown}>
       {/* v1.10.86 - sized in index.css (.line-item-name-field): beside a preview it has the first line to itself. */}
       <div className="line-item-field line-item-name-field">
         {/* v1.10.74 - was "Description", which clashed with "+ Add description" below. */}
@@ -636,14 +638,27 @@ const LineItem = memo(function LineItem({
             commits the highlighted one (or the first if none is
             highlighted). Escape closes the dropdown. v1.10.88 - the first
             match is highlighted as the list shows, so Enter picks it. */}
-        <SuggestingInput
-          item={item}
-          suggestions={suggestions}
-          onFieldChange={onFieldChange}
-          onSelectProduct={onSelectProduct}
-          onSetProductSearch={onSetProductSearch}
-          currency={currency}
-        />
+        {/* v1.10.88 - drag the grip to move the line; with it focused, Alt+Up / Alt+Down. */}
+        <div className="line-item-name-wrap">
+          <button type="button" className="line-item-grip" title="Drag to move this line up or down (or Alt+Up / Alt+Down)"
+            aria-label={`Move line ${lineNo} up or down (Alt+Up / Alt+Down)`}
+            onPointerDown={(e) => grip.down(e, item.id)} onPointerMove={grip.move} onPointerUp={grip.up} onPointerCancel={grip.cancel}
+            onKeyDown={(e) => {
+              if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+              e.preventDefault();
+              onMoveBy(item.id, e.key === 'ArrowUp' ? -1 : 1);
+            }}>
+            <GripVertical size={16} aria-hidden="true" />
+          </button>
+          <SuggestingInput
+            item={item}
+            suggestions={suggestions}
+            onFieldChange={onFieldChange}
+            onSelectProduct={onSelectProduct}
+            onSetProductSearch={onSetProductSearch}
+            currency={currency}
+          />
+        </div>
         {/* v1.10.85 (#183) - a name that is not one of your products: say so, and offer to save it. */}
         {notInProducts && suggestions.length === 0 && (
           <div className="not-in-products" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2 }}>
@@ -2477,6 +2492,28 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     toast(`Line ${at + 1} removed${String(line.name || '').trim() ? `: ${String(line.name).trim()}` : ''}`, 'info', 8000,
       [{ label: 'Undo', onClick: undo }]);
   }, []);
+
+  // v1.10.88 - lines move by their grip: dragged, or Alt+Up / Alt+Down with it
+  // focused. Only the order of `items` changes; each line keeps all its data.
+  const placeLine = useCallback((id, slot) => {
+    setItems(prev => placeAt(prev, prev.findIndex((item) => item.id === id), slot));
+  }, []);
+  const lineDrag = useLineDrag(placeLine);
+  const moveLineBy = useCallback((id, step) => {
+    setItems(prev => {
+      const from = prev.findIndex((item) => item.id === id);
+      return placeAt(prev, from, step > 0 ? from + step + 1 : from + step);
+    });
+    // React may move the row's box, which drops the focus: put it back.
+    requestAnimationFrame(() => document.querySelector(`.line-item-row[data-item-id="${id}"] .line-item-grip`)?.focus());
+  }, []);
+  const lineDragMark = (id, idx) => {
+    const d = lineDrag.drag;
+    if (!d?.active) return '';
+    if (d.id === id) return 'held';
+    if (d.slot === idx) return 'drop-before';
+    return d.slot === items.length && idx === items.length - 1 ? 'drop-after' : '';
+  };
 
   // v1.10.88 (maintainer: "show what i select in both places all the time") -
   // each select keeps its own choice; "(edited)" goes only on the one used last.
@@ -5726,6 +5763,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 showCondition={invoiceType === 'credit-note' && !item.isCharge && !!item.productId}
                 lastBilled={item.productId ? lastBilledMap[`${item.productId}|${item.unit || ''}`] || null : null}
                 stockInfo={item.productId && !readOnlyDoc ? lineStock({ item, product: products.find((p) => p.id === item.productId), products, invoiceType, applied: appliedOnOpen }) : null}
+                lineNo={idx + 1}
+                grip={lineDrag.grip}
+                onMoveBy={moveLineBy}
+                dragMark={lineDragMark(item.id, idx)}
               />
             ))}
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>

@@ -257,6 +257,7 @@ export default [
 <p>One row for each thing you are selling. The amount for each row and the totals are worked out for you and shown in the preview.</p>
 <div class="table-wrap"><table>
   <tr><th>Field</th><th>What to know</th></tr>
+  <tr><td>Grip (⋮⋮)</td><td>Left of the Item box. Drag it to move the line up or down: see <a href="#move-lines">Moving lines</a>.</td></tr>
   <tr><td>Item</td><td>The item name. Typing searches your <a href="products.html">products</a> by name or HSN and shows up to five, with their HSN and price. The first one in the list is highlighted, so <kbd>Enter</kbd> picks it; <kbd>↓</kbd> <kbd>↑</kbd> move the highlight, or click one. To keep the name you typed when it matches a product, press <kbd>Esc</kbd> (or <kbd>↑</kbd> on the first one) and then <kbd>Enter</kbd>. Picking fills in the HSN, selling price, unit and GST rate, and links the row to the product so its stock is counted. With <a href="settings.html#price-levels">Price levels</a> on, a client on a level gets the product's price for that level instead, when it has one. You can also type any name that is not a product.</td></tr>
   <tr><td>HSN/SAC</td><td>The goods (HSN) or services (SAC) code. GST returns need it. For common codes the app knows the usual GST rate since 22 September 2025: from the fourth digit it shows the rate and the item type in green under the box, and if the row's GST is still 18% or 0% it is changed to match. Where the rate depends on the price, size or packing (clothes and shoes up to or above ₹2,500, cars and bikes by engine size, loose or packed food) it shows every possible rate and leaves your GST % alone. Always check it: see <a href="gst-basics.html#which-rate">GST basics: what rate do I charge?</a> Finding your code: see <a href="gst-basics.html#hsn-search">GST basics: HSN and SAC</a>. While the box is blank, up to three codes whose description matches words of the item name show under it (<b>Maybe 9401 7308</b>); point at one to see what it is, click it to fill it in. Nothing is filled in by itself.</td></tr>
   <tr><td>Qty</td><td>1 to start. Clicking the box selects the number, so typing replaces it. Decimals are fine, such as 2.5 kg. With the unit <b>NA</b> there is no quantity: the box shows "-" and the amount is the rate (for a service such as a setup fee). GSTR-1 reports such a line with unit NA and quantity 0, as the portal expects. On a row picked from a product whose stock is counted, <b>Stock N</b> shows under the box: the stock left before this invoice (on a box line, in the product's own unit, such as 120 Pcs; for a kit, how many its items make). It turns red when the row takes more than that. It is a warning only; the invoice still saves. Services and products without a stock figure show nothing.</td></tr>
@@ -277,6 +278,12 @@ export default [
   <li><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd> copies the row the cursor is in, just below it (the last row when the cursor is in none).</li>
   <li>${ui('Delivery charges')} adds a delivery line: see <a href="#delivery-charges">Delivery charges</a>.</li>
 </ul>
+<section id="move-lines">
+<h3>Moving lines</h3>
+<p>Each line has a grip (⋮⋮) left of its Item box. Drag it up or down with the mouse or a finger: the line fades and a blue line shows where it will land. Let go to drop it there; <kbd>Esc</kbd> while dragging puts it back. Near the top or bottom of the form, the form scrolls by itself.</p>
+<p>From the keyboard: <kbd>Tab</kbd> to the grip, then <kbd>Alt</kbd> + <kbd>↑</kbd> or <kbd>Alt</kbd> + <kbd>↓</kbd> moves the line one place; the grip keeps the focus, so you can press it again.</p>
+<p>The line takes everything with it: its description, batch, discount, kit, delivery charge and the hints under it. The invoice, its PDF and its print list the lines in the new order, and saving keeps it. ${ui('Undo')} after removing a line still puts it back.</p>
+</section>
 <h3 id="line-hints">Hints under a row</h3>
 <ul>
   <li><b>Last billed to them at ₹Y on 12 Nov · Use</b>: under a product you picked, when you have sold it to this client before (same unit and currency). Click ${ui('Use')} to put that rate on the row. Your latest sale to them counts; cancelled invoices and quotations do not.</li>
@@ -662,6 +669,7 @@ export default [
   <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Add an item row</td></tr>
   <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd></td><td>Copy the row the cursor is in, just below it (else the last row)</td></tr>
   <tr><td><kbd>Ctrl</kbd> + <kbd>Delete</kbd></td><td>Remove the row the cursor is in (the message has Undo)</td></tr>
+  <tr><td><kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> on a line's grip</td><td>Move that line up or down one place (see <a href="#move-lines">Moving lines</a>)</td></tr>
   <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>Hide or show the preview (remembered, like the <b>Hide Preview</b> button)</td></tr>
   <tr><td><kbd>Enter</kbd> in the last row</td><td>Add a row</td></tr>
   <tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd></td><td>Pick from the client or product suggestions. In the Item box the first product is already highlighted, so <kbd>Enter</kbd> picks it</td></tr>

@@ -311,6 +311,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   saved last wins; one invoice can still differ in Customise invoice, and
   saved invoices keep what they printed.
 
+- **Move invoice lines.** On New Invoice each line has a grip (⋮⋮) left of
+  the Item box: drag it to move the line up or down, or focus it and press
+  Alt+Up / Alt+Down. The line keeps its batch, discount, description and
+  hints, and the saved invoice, PDF and print follow the new order.
+
 ### Changed
 - **Authorized Signatory in the usual Indian place.** On printed and PDF
   invoices the signature block now sits at the bottom right of the footer,

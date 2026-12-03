@@ -16,14 +16,20 @@ export function normaliseCardLayout(saved) {
   return { order, closed: known(saved?.closed) };
 }
 
+// Move list[from] to just before the entry now at `slot` (0..length; length =
+// at the end). The same array when nothing moves. v1.10.88 - also the order
+// of an invoice's lines (dragged by their grip).
+export function placeAt(list, from, slot) {
+  if (from < 0 || from >= list.length || slot < 0 || slot > list.length || slot === from || slot === from + 1) return list;
+  const rest = [...list.slice(0, from), ...list.slice(from + 1)];
+  const at = slot > from ? slot - 1 : slot;
+  return [...rest.slice(0, at), list[from], ...rest.slice(at)];
+}
+
 // Drop `id` before the card now at `slot` (0..length; length = at the end).
 export function placeCard(layout, id, slot) {
-  const from = layout.order.indexOf(id);
-  if (from < 0 || slot < 0 || slot > layout.order.length) return layout;
-  const rest = layout.order.filter((x) => x !== id);
-  const at = slot > from ? slot - 1 : slot;
-  const order = [...rest.slice(0, at), id, ...rest.slice(at)];
-  return order.join() === layout.order.join() ? layout : { ...layout, order };
+  const order = placeAt(layout.order, layout.order.indexOf(id), slot);
+  return order === layout.order ? layout : { ...layout, order };
 }
 
 export const moveCardBy = (layout, id, step) => {
