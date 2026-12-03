@@ -48,18 +48,23 @@ const stateWithCode = (state) => {
   return code ? `${state}, Code : ${code}` : state;
 };
 
+// v1.10.88 - fills its box (flex: 1), so "For <business>" is at the top and
+// the line with "Authorised Signatory" at the bottom, level with the boxes
+// beside it; the signature / stamp (or the space to sign) in between.
 function Signature({ ctx, align = 'right' }) {
   const { sig } = ctx;
   return (
-    <div {...blockProps} data-pdf-signature="" style={{ textAlign: align, minHeight: 90, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-      <div style={{ fontWeight: 700 }}>for {ctx.profile?.businessName || 'Your Business'}</div>
+    <div {...blockProps} data-pdf-signature="" style={{ textAlign: align, minHeight: 90, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+      <div style={{ fontWeight: 700 }}>For {ctx.profile?.businessName || 'Your Business'}</div>
       {sig.show && (
         <div style={{ margin: '4px 0' }}>
           <SignatureImages sigImg={sig.sigImg} stampImg={sig.stampImg} sigHeight={sig.sigHeight} stampHeight={sig.stampHeight}
             layout={sig.layout} align={align} gap={6} sigMaxWidth={160} stampMaxWidth={110} spaceBelow={0} />
         </div>
       )}
-      {ctx.showSignatoryText && <div>Authorised Signatory</div>}
+      <div style={{ borderTop: '1px solid currentColor', marginLeft: align === 'right' ? 'auto' : 0, minWidth: 150, paddingTop: 1 }}>
+        {ctx.showSignatoryText ? 'Authorised Signatory' : '\u00a0'}
+      </div>
     </div>
   );
 }
@@ -418,7 +423,7 @@ function TallyLayout({ ctx }) {
         {ctx.showCustomerSeal ? (
           <div {...blockProps} style={{ padding: '4px 6px', borderTop: B, borderRight: B, minHeight: 80 }}>Customer&apos;s Seal and Signature</div>
         ) : <div style={{ borderTop: B, borderRight: B }} />}
-        <div style={{ padding: '4px 6px', borderTop: B }}><Signature ctx={ctx} /></div>
+        <div style={{ padding: '4px 6px', borderTop: B, display: 'flex', flexDirection: 'column' }}><Signature ctx={ctx} /></div>
       </div>
       <div {...blockProps} style={{ textAlign: 'center', marginTop: 4, ...small }}>
         {ctx.showSystemGeneratedNote ? 'This is a computer generated invoice. No signature or stamp is required.' : 'This is a Computer Generated Invoice'}
@@ -579,7 +584,7 @@ function BoxedLayout({ ctx }) {
               <div {...blockProps} style={{ marginTop: 10, border: B, padding: '4px 6px', minHeight: 60, width: 200 }}>Customer&apos;s Seal and Signature</div>
             )}
           </div>
-          <div style={{ minWidth: 190 }}><Signature ctx={ctx} /></div>
+          <div style={{ minWidth: 190, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}><Signature ctx={ctx} /></div>
         </div>
         <div {...blockProps} style={{ textAlign: 'center', borderTop: B, padding: '3px 6px', ...small, fontStyle: 'italic' }}>
           {ctx.showSystemGeneratedNote ? 'This is a computer generated document. No signature or stamp is required.' : 'This is a computer generated document.'}

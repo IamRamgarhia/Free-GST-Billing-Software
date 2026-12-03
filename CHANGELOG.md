@@ -305,6 +305,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the price after it. The template and Export all as CSV have the new columns.
 
 ### Changed
+- **Authorized Signatory in the usual Indian place.** On printed and PDF
+  invoices the signature block now sits at the bottom right of the footer,
+  level with the bottom of the bank details and terms beside it: **For
+  <your business>** at the top, then the signature and stamp (or a space to
+  sign by hand), a line, and **Authorized Signatory** under it. It used to
+  float mid-right with the caption above the business name and a big gap.
+  Same order in every design, Boxed grid and Tally style included. Saved
+  invoices print this way too; nothing in them changes.
+- **Client form: Advanced options.** SEZ / deemed export, credit limit and
+  credit days, price level, opening balance, PAN and print preferences are
+  now under **Advanced options** at the bottom of the client form. It is
+  closed for a new client, opens by itself when you edit a client who has
+  any of them filled in, and shows how many are set (e.g. "Advanced options
+  · 2 set").
 - **The purchase bill is a full page (#255).** Adding or editing a purchase
   bill (or a purchase order) opens on its own page, like New Invoice, instead
   of a small window: Supplier and bill, Items, and TDS and round-off, with
@@ -402,6 +416,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still prints as before, and you can move it to Branding or remove it.
 
 ### Fixed
+- **The Terms preset and template lists forgot your choice.** After picking a
+  business type in **Insert preset**, the list jumped back to "Pick a
+  business type"; **Load saved template** went back to "Custom" or showed an
+  old choice. Each list now keeps showing what you picked, adds **(edited)**
+  once you change the text, and the choice is saved with the invoice so it
+  shows again when you open it.
+- **Client form: Opening balance sat lower than As on and It is.** Its label
+  wrapped to two lines and pushed the box down. The three boxes now line up,
+  on a phone too.
 - **Deleting a receipt left its invoice Paid.** It now asks "Also remove
   this payment from INV-...?" (yes to start), so the invoice goes back to
   Unpaid or Partly paid, and the message has an **Undo** button that brings
