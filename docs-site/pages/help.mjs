@@ -83,7 +83,7 @@ export default [
 
 <section id="switch-business">
 <h2>Switching business</h2>
-<p>Click the business name at the top of the sidebar to open its list. <b>Edit business details</b> opens your business's details in <a href="settings.html#company-details">Settings</a>. With more than one business saved, choose another to switch. Every screen changes to that business's invoices, purchases, expenses, receipts, recurring invoices, reports and returns. <b>Manage businesses…</b> opens <a href="settings.html#multiple-businesses">Settings</a>.</p>
+<p>Click the business name at the top of the sidebar to open its list. <b>Edit business details</b> opens your business's details in <a href="settings.html#company-details">Settings</a>. With more than one business saved, choose another to switch. Every screen changes to that business's invoices, purchases, expenses, receipts, recurring invoices, reports and returns. <b>+ Add another business</b>, under the names, sets up another business with its own invoices, numbering and GST details: Settings opens on an empty Business details form (the business you were on is kept in <a href="settings.html#business-profiles">Your businesses</a> first). Fill it in and click ${ui('Save business details')}. <b>Manage businesses…</b> opens <a href="settings.html#multiple-businesses">Settings</a>.</p>
 </section>
 
 <section id="notifications">

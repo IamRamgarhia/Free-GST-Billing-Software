@@ -54,6 +54,8 @@ const IncomeTax = lazy(() => import('./components/IncomeTax'));
 const PurchaseBills = lazy(() => import('./components/PurchaseBills'));
 const SupportView = lazy(() => import('./components/SupportView'));
 import WeeklyAsk from './components/WeeklyAsk';
+import ScreenNews from './components/ScreenNews';
+import { ADD_BUSINESS_KEY } from './utils/settingsIndex';
 import AppFooter from './components/AppFooter';
 import OfflineModeButton from './components/OfflineModeButton';
 import PhonePairButton from './components/PhonePairButton';
@@ -1014,6 +1016,8 @@ function App() {
       <WhatsNewAfterUpdate blocked={showWelcome} onOpenSupport={() => setCurrentView('support')} />
       {/* v1.10.88 - the weekly star / support window (replaced the StarBanner line). */}
       <WeeklyAsk onOpenSupport={() => setCurrentView('support')} />
+      {/* v1.10.88 - "New on this screen", once per changed screen after an update. */}
+      <ScreenNews screen={currentView} onOpenSupport={() => setCurrentView('support')} />
       {/* v1.10.66 (#59) — phone-only top bar with the menu button. CSS hides it
           on wider screens, where the sidebar is always shown. */}
       <div className="mobile-topbar">
@@ -1093,6 +1097,20 @@ function App() {
                   {bp.businessName}
                 </button>
               ))}
+              {/* v1.10.88 - Settings -> Business opens on an empty form for the
+                  new business (SettingsView takes ADD_BUSINESS_KEY). */}
+              <button title="Set up another business with its own invoices, numbering and GST details"
+                className="profile-switcher-item profile-switcher-details profile-switcher-add"
+                onClick={() => {
+                  setShowProfileMenu(false);
+                  try { sessionStorage.setItem(ADD_BUSINESS_KEY, '1'); } catch { /* storage blocked */ }
+                  // The Business tab, on the form the empty business opens in
+                  // (Your businesses is just below it); no jump back and forth.
+                  openSettingsSection('section-company');
+                }}
+              >
+                <Plus size={13} /> Add another business
+              </button>
               <button title="Change the name, address and GSTIN of this business"
                 className="profile-switcher-item profile-switcher-details"
                 onClick={() => { setShowProfileMenu(false); openSettingsSection('section-company'); }}

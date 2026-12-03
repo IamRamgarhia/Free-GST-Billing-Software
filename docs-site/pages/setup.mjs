@@ -18,7 +18,7 @@ export default [
   <tr><td>${ui('Features')}</td><td>Features, Cost centres (when turned on), Stock alerts, <a href="#reminders">Reminders</a></td></tr>
   <tr><td>${ui('Privacy &amp; Security')}</td><td>App lock (PIN), <a href="phone.html">Use on phone or tablet</a>, Privacy &amp; internet</td></tr>
   <tr><td>${ui('Data &amp; Backups')}</td><td>One <a href="#backups">Backups</a> card (daily backups, a backup ZIP, and export or import of the parts you choose), <a href="backup.html#close-books">Close the books</a> and the edit history, Google Drive</td></tr>
-  <tr><td>${ui('Appearance')}</td><td><a href="#appearance">App colour, Text size, Compact lists, the menu's red dots, Dark mode and Accessibility</a></td></tr>
+  <tr><td>${ui('Appearance')}</td><td><a href="#appearance">App colour, Text size, Compact lists, the menu's red dots, What's new on each screen, Dark mode and Accessibility</a></td></tr>
   <tr><td>${ui('App &amp; updates')}</td><td><a href="#updates">This copy of the app and its updates</a>, <a href="#app-buttons">Restart, stop or remove the app</a> (the Control Panel's buttons, moved here in version 1.10.86)</td></tr>
 </table></div>
 <p>Click a tab to show it; the tab you are on is filled in blue. On a phone or a small screen the buttons wrap onto two lines; nothing is hidden.</p>
@@ -341,7 +341,7 @@ export default [
 
 <section id="multiple-businesses">
 <h3>More than one business: separate books</h3>
-<p>Each business has its <b>own books</b>. Invoices, totals, purchases, expenses, receipts, recurring invoices, reports and GST returns all follow the business selected at the top of the sidebar. ${ui('Manage businesses…')} there opens Your businesses.</p>
+<p>Each business has its <b>own books</b>. Invoices, totals, purchases, expenses, receipts, recurring invoices, reports and GST returns all follow the business selected at the top of the sidebar. ${ui('+ Add another business')} there opens an empty Business details form for a new one (the same as ${ui('Add another business')} in Your businesses), and ${ui('Manage businesses…')} opens Your businesses.</p>
 <p>Your client list is shared by all businesses. Records made before you had several businesses show under all of them until you <a href="purchases.html#unassigned">assign them</a>.</p>
 </section>
 
@@ -592,6 +592,7 @@ export default [
   <tr><td>${ui('Text size')}</td><td>${ui('Smaller')}, ${ui('Normal')}, ${ui('Larger')} or ${ui('Largest')}. Everything on the screens grows or shrinks together: the menu, lists, forms, buttons and windows. The invoice preview keeps the size the invoice will print at.</td></tr>
   <tr><td>${ui('Compact lists')}</td><td>Shorter rows in the Invoices, Purchases, Expenses and Products lists (and the reports), and smaller client cards, so more fit on the screen without scrolling.</td></tr>
   <tr><td>${ui('Red dots in the menu')}</td><td>On to start. A red dot on a menu item when something there needs you: overdue invoices, low stock, a GST return due, a recurring invoice, an update, or a screen with something new. See <a href="shortcuts.html#menu-dots">Red dots in the menu</a>. Untick it to hide the dots; the 🔔 bell keeps working.</td></tr>
+  <tr><td>${ui("Show what's new on each screen after an update")}</td><td>On to start. After an update, the first time you open a screen that changed, a small <a href="support.html#whats-new">New on this screen</a> window lists what is new there. Untick it to stop the window; the What's new slides still show once after each update.</td></tr>
   <tr><td>${ui('Dark mode')}</td><td>Light writing on a dark background. The same switch is in the <a href="shortcuts.html#gear-menu">gear menu</a> at the top right of every screen: switching one switches the other. See <a href="shortcuts.html#dark-mode">Dark mode</a>.</td></tr>
 </table></div>
 <p><b>Accessibility</b>: four tick switches. They are also in the <a href="shortcuts.html#gear-menu">gear menu</a> at the top right of every screen, and ticking one there or here changes both. Your invoices, PDFs and prints do not change.</p>

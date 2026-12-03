@@ -316,6 +316,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Alt+Up / Alt+Down. The line keeps its batch, discount, description and
   hints, and the saved invoice, PDF and print follow the new order.
 
+- **+ Add another business in the business list.** Click the business name
+  at the top of the menu: **+ Add another business** opens Settings on an
+  empty Business details form for the new one (the business you were on is
+  kept in Your businesses first). Manage businesses is still there.
+- **New on this screen.** After an update, the first time you open a screen
+  that changed, a small window lists what is new there in a few lines, with
+  **Got it** and **See all changes** (the What's new slides). Once per screen
+  for each update; never on your first day, over another window or on the
+  screen where the slides showed. Turn it off in Settings → Appearance →
+  **Show what's new on each screen after an update**.
+
 ### Changed
 - **Authorized Signatory in the usual Indian place.** On printed and PDF
   invoices the signature block now sits at the bottom right of the footer,

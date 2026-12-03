@@ -155,6 +155,7 @@ the wrong version number.
 
 - [ ] `package.json` version bumped
 - [ ] `CHANGELOG.md` entry written, **with** the How to update block
+- [ ] Update src/utils/screenNews.js for the screens this release changes
 - [ ] GitHub Release body has the **same** How to update block
 - [ ] Reporter credited by @handle
 - [ ] Affected buttons/screens named in plain language
