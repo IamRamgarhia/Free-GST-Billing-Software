@@ -1742,15 +1742,20 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
           // stamp image was uploaded (most businesses), so "Authorized
           // Signatory" never printed in Classic / Modern / Minimal. With no
           // image it now leaves a space to sign by hand, as Boxed and Tally do.
+          // v1.10.88 - the usual Indian order, at the bottom right of the
+          // footer: "For <business>", the signature / stamp (or a space to
+          // sign by hand), a line, then "Authorized Signatory". The label used
+          // to sit above the name with a big gap under it.
           if (!showSignature) return null;
           return (
             <div className="inv-signature">
-              {showSignatoryText && <p className="inv-sig-label">{getLabel(_ps_labels, 'authorizedSignatory')}</p>}
+              {sigName && <p className="inv-sig-name">For {sigName}</p>}
               {(sigImg || stampImg)
                 ? <SignatureImages sigImg={sigImg} stampImg={stampImg} sigHeight={sigMaxHeight} stampHeight={stampMaxHeight}
-                    layout={profile?.signLayout} gap={8} />
-                : null /* the label leaves the space to sign by hand */}
-              <p className="inv-sig-name">{sigName}</p>
+                    layout={profile?.signLayout} align="right" gap={8} spaceBelow={0} />
+                : <div className="inv-sig-space" />}
+              <div className="inv-sig-line" />
+              {showSignatoryText && <p className="inv-sig-label">{getLabel(_ps_labels, 'authorizedSignatory')}</p>}
             </div>
           );
         })()}

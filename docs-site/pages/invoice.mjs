@@ -488,8 +488,8 @@ export default [
 <h3>Terms</h3>
 <p>A text box with a small toolbar: <b>B</b>, <i>I</i>, <u>U</u>, ${ui('• List')}, ${ui('1. List')}, ${ui('H')} for a heading, ${ui('¶')} for a normal paragraph, ${ui('🔗')} to turn the selected words into a link, and ${ui('✕')} to clear formatting. You can paste from Word or Google Docs.</p>
 <ul>
-  <li><b>Insert preset (by business type)</b> fills in India-specific starter wording: Generic SME / Trader, Freelancer / Consultant, Manufacturer / Wholesale, Retail Shop, Restaurant / Café, IT / Software Services, Construction / Contractor, Medical / Healthcare, Educational Services / Coaching, Transport / Logistics, Real Estate / Rental Invoice, E-commerce Seller, or Export / International (LUT). <b>— Start from blank —</b> empties the box. If you already have terms, you are asked once (<i>Replace current Terms?</i>); later swaps in the same browser session happen without asking. Edit the wording freely afterwards.</li>
-  <li><b>Load saved template</b> uses one of <a href="settings.html#terms">your saved templates</a>. It only shows when you have saved one. On a brand-new invoice, your first template is loaded for you. Once you edit the text the list shows <b>— Custom —</b>.</li>
+  <li><b>Insert preset (by business type)</b> fills in India-specific starter wording: Generic SME / Trader, Freelancer / Consultant, Manufacturer / Wholesale, Retail Shop, Restaurant / Café, IT / Software Services, Construction / Contractor, Medical / Healthcare, Educational Services / Coaching, Transport / Logistics, Real Estate / Rental Invoice, E-commerce Seller, or Export / International (LUT). <b>— Start from blank —</b> empties the box. If you already have terms, you are asked once (<i>Replace current Terms?</i>); later swaps in the same browser session happen without asking. Edit the wording freely afterwards. The list keeps showing the business type you picked; once you change the text it reads, for example, <b>Retail Shop (edited)</b>.</li>
+  <li><b>Load saved template</b> uses one of <a href="settings.html#terms">your saved templates</a>. It only shows when you have saved one. On a brand-new invoice, your first template is loaded for you. The list keeps showing the template you loaded; once you change the text it adds <b>(edited)</b> to its name. Picking a preset clears it, and picking a template clears the preset. The choice is saved with the invoice, so it shows again when you open the invoice later.</li>
 </ul>
 <h3>Notes / Remarks (optional)</h3>
 <p>Prints on the invoice under the terms, for the client: project details, special instructions, a thank-you. It has the same toolbar as Terms.</p>
@@ -909,8 +909,8 @@ export default [
   <tr><td>Bank details</td><td>The BANK DETAILS block from the <a href="#payment-account">payment account</a>, with your PAN. Off hides the PAN too.</td></tr>
   <tr><td>Show "Pay via: &lt;account&gt;" label</td><td>The account's label above the bank block. Off to start.</td></tr>
   <tr><td>UPI QR (rupee invoices)</td><td>A <b>Scan to pay</b> QR with the amount filled in. Needs a UPI ID on the account and a rupee invoice.</td></tr>
-  <tr><td>Signature block</td><td>Your signature and stamp, uploaded in <a href="settings.html#branding">Settings</a>. Prints only when one is uploaded.</td></tr>
-  <tr><td>Show "Authorized Signatory" caption</td><td>The words under the signature.</td></tr>
+  <tr><td>Signature block</td><td>At the bottom right of the footer: <b>For &lt;your business name&gt;</b>, your signature and stamp (uploaded in <a href="settings.html#branding">Settings</a>) or, with none uploaded, a space to sign by hand, then a line. See <a href="#printed-footer">What prints</a>.</td></tr>
+  <tr><td>Show "Authorized Signatory" caption</td><td>The words under the signing line.</td></tr>
   <tr><td>Terms &amp; Conditions, Notes / Remarks</td><td>What you typed in the <a href="invoices.html#terms-notes">Terms &amp; Conditions card</a>.</td></tr>
   <tr><td>Note: system-generated invoice…</td><td>See <a href="#system-generated-note">below</a>. Off to start.</td></tr>
   <tr><td>Declaration</td><td>A declaration paragraph. When on, a <b>Declaration text</b> box appears to change its wording. It starts as the standard "We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct." On to start only in Tally style.</td></tr>
@@ -1005,7 +1005,7 @@ export default [
   <li><strong>BANK DETAILS</strong>: "Pay via" label if on, account name, bank, account number and type, IFSC, SWIFT, and your PAN.</li>
   <li><strong>EXCHANGE RATE</strong>, on foreign-currency invoices.</li>
   <li><strong>TERMS &amp; CONDITIONS</strong> and <strong>NOTES</strong>, compact or formatted.</li>
-  <li><strong>Signature block</strong>: your signature and stamp side by side, "Authorized Signatory", and your business name. It only prints when a signature or stamp has been uploaded.</li>
+  <li><strong>Signature block</strong>, at the bottom right, level with the bottom of the bank and terms boxes beside it, in the usual Indian order: <b>For &lt;your business name&gt;</b> at the top, then your signature and stamp (or, with none uploaded, a space to sign by hand), a line, and <b>Authorized Signatory</b> under it. Every design, Boxed grid and Tally style included, prints it in this order. Saved invoices print it this way too when opened again; nothing in them changes.</li>
 </ul>
 <p>Export and SEZ invoices print no LUT declaration by themselves. Use the <b>Export / International (LUT)</b> terms preset, or write your own.</p>
 </section>

@@ -3218,27 +3218,33 @@ kbd {
 .rich-editor table { border-collapse: collapse; width: 100%; }
 .rich-editor table th, .rich-editor table td { border: 1px solid var(--border); padding: 0.35rem 0.5rem; }
 
-.inv-signature { text-align: right; min-width: 180px; }
+/* v1.10.88 - bottom right of the footer, level with the bottom of the bank /
+   terms boxes beside it: "For <business>", signature or a space to sign,
+   a line, "Authorized Signatory". */
+.inv-signature { text-align: right; min-width: 180px; align-self: flex-end; margin-left: 1.5rem; }
+
+.inv-sig-name {
+  font-size: 0.825rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 0.35rem;
+}
+
+/* Room to sign by hand when no signature image is uploaded. */
+.inv-sig-space { height: 50px; }
+
+.inv-sig-line {
+  border-bottom: 1px solid #1e293b;
+  width: 180px;
+  margin: 0.3rem 0 0.25rem auto;
+}
 
 .inv-sig-label {
   font-size: 0.75rem;
   /* v1.10.87 - #475569 (was #94a3b8, 2.6:1): it prints on every invoice now
      (#231) and must read in black-and-white print (4.5:1, smoke #64). */
   color: #475569;
-  margin-bottom: 2.5rem;
-}
-
-.inv-sig-line {
-  border-bottom: 1.5px solid #1e293b;
-  width: 180px;
-  margin-left: auto;
-  margin-bottom: 0.4rem;
-}
-
-.inv-sig-name {
-  font-size: 0.825rem;
-  font-weight: 600;
-  color: #0f172a;
+  margin: 0;
 }
 
 /* ========= Toast ========= */

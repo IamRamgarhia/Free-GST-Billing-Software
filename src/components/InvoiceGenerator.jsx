@@ -1155,6 +1155,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const [pdfBusy, setPdfBusy] = useState(false);
   const [termsTemplates, setTermsTemplates] = useState([]);
   const [selectedTermsId, setSelectedTermsId] = useState(draft?.selectedTermsId || '');
+  // v1.10.88 - the business-type preset the Terms came from, so its select
+  // shows it (it used to snap back to "Pick a business type"). Kept with the
+  // invoice (data.termsPresetId / data.termsTemplateId) so reopening shows it.
+  const [termsPresetId, setTermsPresetId] = useState(draft?.termsPresetId || '');
   const [customTerms, setCustomTerms] = useState(draft?.customTerms || '');
   const [customNotes, setCustomNotes] = useState(draft?.customNotes || '');
   const [internalNote, setInternalNote] = useState(draft?.internalNote || '');
@@ -1492,11 +1496,11 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // during a typing burst.
   useEffect(() => {
     const t = setTimeout(() => {
-      const draftData = { invoiceType, client, details, items, customTerms, customNotes, internalNote, extraSections, selectedTermsId, invoiceOptions: { ...invoiceOptions, [START_KEY]: undefined }, taxInclusive }; // v1.10.86 - the setting is not the draft's
+      const draftData = { invoiceType, client, details, items, customTerms, customNotes, internalNote, extraSections, selectedTermsId, termsPresetId, invoiceOptions: { ...invoiceOptions, [START_KEY]: undefined }, taxInclusive }; // v1.10.86 - the setting is not the draft's
       try { sessionStorage.setItem('gst_invoiceDraft', JSON.stringify(draftData)); } catch { /* private mode / quota exceeded — skip */ }
     }, 400);
     return () => clearTimeout(t);
-  }, [invoiceType, client, details, items, customTerms, customNotes, internalNote, extraSections, selectedTermsId, invoiceOptions, taxInclusive]);
+  }, [invoiceType, client, details, items, customTerms, customNotes, internalNote, extraSections, selectedTermsId, termsPresetId, invoiceOptions, taxInclusive]);
 
   // Mark initialized after first render cycle so auto-save doesn't trigger on load
   useEffect(() => {
@@ -1753,6 +1757,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       setItems(d.items);
       setInvoiceType(d.invoiceType || 'tax-invoice');
       if (d.customTerms !== undefined) setCustomTerms(d.customTerms);
+      setSelectedTermsId(d.termsTemplateId || '');
+      setTermsPresetId(d.termsPresetId || '');
       if (d.customNotes !== undefined) setCustomNotes(d.customNotes);
       if (d.internalNote !== undefined) setInternalNote(d.internalNote);
       if (d.extraSections) setExtraSections(d.extraSections);
@@ -2469,6 +2475,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
 
   const handleTermsSelect = (templateId) => {
     setSelectedTermsId(templateId);
+    setTermsPresetId('');
     const tpl = termsTemplates.find(t => t.id === templateId);
     if (tpl) setCustomTerms(tpl.content);
   };
@@ -2874,6 +2881,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       // v1.10.83 - the "TDS certificate received" tick from Reports › TDS & TCS.
       ...(ownBill && (serverCopy?.tdsCertificate || editingBill.tdsCertificate) ? { tdsCertificate: true } : {}),
       data: { profile, client: billClient, details: { ...details, invoiceNumber: finalInvoiceNumber }, items: billItems, totals, invoiceType, customTerms, customNotes, internalNote, extraSections, invoiceOptions: invoiceOptionsWithSnapshot, taxInclusive,
+        termsPresetId, termsTemplateId: selectedTermsId,
         // A converted quotation/proforma/challan's stock moved to its invoice:
         // its own record stays empty, or a save would take the stock twice.
         stockApplied: isIssued && (serverCopy?.convertedTo || editingBill.convertedTo) ? {} : stockEffect(items, invoiceType, seedStatus) }
@@ -4466,7 +4474,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     details.shipToSameAsBilling === false && 'ships to another address',
   ].filter(Boolean).join(' · ');
   const termsLines = htmlLineCount(customTerms);
-  const termsName = termsTemplates.find((t) => t.id === selectedTermsId)?.name || 'Custom';
+  const termsName = termsTemplates.find((t) => t.id === selectedTermsId)?.name || TERMS_PRESETS.find((p) => p.id === termsPresetId)?.label || 'Custom';
   // v1.10.86 - the line each card of this screen shows while it is closed.
   const shortDate = (d) => {
     const at = d ? parseLocalDate(d) : null;
@@ -6139,7 +6147,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
               <div style={{ display: 'grid', gridTemplateColumns: termsTemplates.length > 0 ? '1fr 1fr' : '1fr', gap: '0.75rem', marginBottom: '0.5rem' }}>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="form-label">Insert preset (by business type)</label>
-                  <select className="form-input" defaultValue=""
+                  <select className="form-input" value={termsPresetId}
+                    title="Fills the Terms box with ready wording for this kind of business. Shows (edited) once you change the text."
                     onChange={async (e) => {
                       if (!e.target.value) return;
                       const preset = TERMS_PRESETS.find(p => p.id === e.target.value);
@@ -6157,26 +6166,27 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                             confirmLabel: 'Replace',
                             tone: 'warning',
                           });
-                          if (!proceed) { e.target.value = ''; return; }
+                          if (!proceed) return;
                           try { sessionStorage.setItem('gst_termsPresetConfirmed', '1'); } catch { /* ignore */ }
                         }
                       }
                       setCustomTerms(preset.body);
                       setSelectedTermsId('');
-                      e.target.value = '';
+                      setTermsPresetId(preset.id);
                       if (preset.body) toast(`Inserted "${preset.label}" preset`, 'success');
                     }}>
                     <option value="">— Pick a business type —</option>
-                    {TERMS_PRESETS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                    {TERMS_PRESETS.map(p => <option key={p.id} value={p.id}>{p.label}{p.id === termsPresetId && customTerms !== p.body ? ' (edited)' : ''}</option>)}
                   </select>
                   <small style={{ color: '#94a3b8', fontSize: '0.7rem' }}>India-specific starter wording. Edit freely.</small>
                 </div>
                 {termsTemplates.length > 0 && (
                   <div className="form-group" style={{ marginBottom: 0 }}>
                     <label className="form-label">Load saved template</label>
-                    <select className="form-input" value={selectedTermsId} onChange={(e) => handleTermsSelect(e.target.value)}>
+                    <select className="form-input" value={selectedTermsId} onChange={(e) => handleTermsSelect(e.target.value)}
+                      title="Fills the Terms box with one of your saved Terms templates (Settings). Shows (edited) once you change the text.">
                       <option value="">— Custom —</option>
-                      {termsTemplates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                      {termsTemplates.map(t => <option key={t.id} value={t.id}>{t.name}{t.id === selectedTermsId && customTerms !== t.content ? ' (edited)' : ''}</option>)}
                     </select>
                   </div>
                 )}
@@ -6184,7 +6194,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
               <div className="form-group">
                 <label className="form-label">Terms (appears on invoice — supports rich formatting)</label>
                 <RichEditor toolbar value={customTerms}
-                  onChange={(v) => { setCustomTerms(v); setSelectedTermsId(''); }}
+                  onChange={(v) => setCustomTerms(v)}
                   placeholder="Enter or paste your terms & conditions..." />
               </div>
             </FoldSection>

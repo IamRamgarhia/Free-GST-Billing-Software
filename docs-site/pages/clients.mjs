@@ -56,6 +56,7 @@ export default [
   <li><strong>Fill in the name</strong><b>Client / Business Name</b> is the only required field. Use the name you want printed on the invoice.</li>
   <li><strong>Address and state</strong>Fill in the address, choose the country (it starts as your own) and the state. The state decides whether GST is CGST + SGST or IGST, so get it right.</li>
   <li><strong>GSTIN</strong>For a registered business, type their 15-character GSTIN. When you click out of the box it is checked (see below).</li>
+  <li><strong>Advanced options</strong>The fields most clients never need are folded under ${ui('Advanced options')} at the bottom: SEZ / deemed export, credit limit and credit days, price level, opening balance, PAN and print preferences. Click it to open. It is closed for a new client and opens by itself when you edit a client who has any of them filled in. Closed, it says how many are set, for example <b>Advanced options · 2 set</b>.</li>
   <li><strong>Save</strong>Click ${ui('Save Client')}, or ${ui('Update Client')} when editing. You see "Client added" or "Client updated" and the card appears in the list. ${ui('Cancel')} or the cross at the top closes the form without saving.</li>
 </ol>
 <p>The fields:</p>
@@ -70,12 +71,13 @@ export default [
   <tr><td>GSTIN</td><td>The client's GST number. Leave it blank for an unregistered customer (a B2C sale). For other countries the box asks for their tax number, such as TRN or VAT Number.</td></tr>
   <tr><td>Email</td><td>Used as the "To" address when you email an invoice from the client's account.</td></tr>
   <tr><td>Phone</td><td>Used for WhatsApp. Write it with the country code, such as +91 98765 43210.</td></tr>
-  <tr><td>PAN (optional)</td><td>Shown for a client in India when <a href="settings.html#features">TDS &amp; TCS</a> is on. Only needed when you collect TCS from a buyer without a GSTIN (a GSTIN already holds the PAN): without a PAN the TCS rate is higher. See <a href="invoices.html#tcs">TCS</a>.</td></tr>
-  <tr><td>SEZ unit / Developer</td><td>India only. See <a href="#client-sez">SEZ clients</a>.</td></tr>
-  <tr><td>Credit limit (optional)</td><td>The most they should owe you. See <a href="#credit-limit">Credit limit</a>.</td></tr>
-  <tr><td>Credit days (optional)</td><td>How many days they get to pay. See <a href="#credit-days">Credit days</a>.</td></tr>
-  <tr><td>Price level</td><td>Shown only when <a href="settings.html#price-levels">Price levels</a> is on: the price list this client buys at.</td></tr>
-  <tr><td>Print preferences (optional)</td><td>Preferred paper size, currency and auto-print for this client. See <a href="#client-print-prefs">Print preferences</a>.</td></tr>
+  <tr><td>PAN (optional)</td><td>Under Advanced options. Shown for a client in India when <a href="settings.html#features">TDS &amp; TCS</a> is on. Only needed when you collect TCS from a buyer without a GSTIN (a GSTIN already holds the PAN): without a PAN the TCS rate is higher. See <a href="invoices.html#tcs">TCS</a>.</td></tr>
+  <tr><td>SEZ unit / Developer, Deemed export</td><td>Under Advanced options. India only. See <a href="#client-sez">SEZ clients</a>.</td></tr>
+  <tr><td>Credit limit</td><td>Under Advanced options; optional. The most they should owe you. See <a href="#credit-limit">Credit limit</a>.</td></tr>
+  <tr><td>Credit days</td><td>Under Advanced options; optional. How many days they get to pay. See <a href="#credit-days">Credit days</a>.</td></tr>
+  <tr><td>Price level</td><td>Under Advanced options. Shown only when <a href="settings.html#price-levels">Price levels</a> is on: the price list this client buys at.</td></tr>
+  <tr><td>Opening balance, As on, It is</td><td>Under Advanced options; optional. See <a href="#opening-balance">Opening balance</a>.</td></tr>
+  <tr><td>Print preferences (optional)</td><td>Under Advanced options. Preferred paper size, currency and auto-print for this client. See <a href="#client-print-prefs">Print preferences</a>.</td></tr>
 </table></div>
 <p>Changing a client's details does not change invoices already made: each invoice keeps the details it was saved with. To correct one, open it, pick the client again under <b>Client Name</b>, and save.</p>
 </section>
@@ -118,12 +120,12 @@ export default [
 
 <section id="client-sez">
 <h3>SEZ clients</h3>
-<p>Tick <b>SEZ unit / Developer</b> for a client in a Special Economic Zone. Supplies to them are charged IGST whatever their state, even if they are in your own state (section 16 of the IGST Act). The box only shows when the country is India.</p>
+<p>Tick <b>SEZ unit / Developer</b> (under <b>Advanced options</b> on the client form) for a client in a Special Economic Zone. Supplies to them are charged IGST whatever their state, even if they are in your own state (section 16 of the IGST Act). The box only shows when the country is India.</p>
 </section>
 
 <section id="credit-limit">
 <h3>Credit limit</h3>
-<p>Some clients buy on credit. Type the most they should owe you in <b>Credit limit</b> on the client form (leave it blank for no limit). Then:</p>
+<p>Some clients buy on credit. Type the most they should owe you in <b>Credit limit</b> under <b>Advanced options</b> on the client form (leave it blank for no limit). Then:</p>
 <ul>
   <li>On <a href="invoices.html#credit-limit">New Invoice</a>, when what they already owe plus the new invoice goes over the limit, a warning shows under the items: <b>Over the credit limit by ₹…</b>, with what they owe and the limit. It never stops you saving.</li>
   <li>On the client list, their card shows <b>Over credit limit</b> next to the name while they owe more than the limit.</li>
@@ -138,7 +140,7 @@ export default [
 
 <section id="opening-balance">
 <h3>Opening balance</h3>
-<p>Starting with this app when a client already owes you money from before? Type it in <b>Opening balance</b> on the client form, so their account is right from day one.</p>
+<p>Starting with this app when a client already owes you money from before? Type it in <b>Opening balance</b> under <b>Advanced options</b> on the client form, so their account is right from day one.</p>
 <div class="table-wrap"><table>
   <tr><th>Field</th><th>What to fill in</th></tr>
   <tr><td>Opening balance</td><td>The amount, without a minus sign. Leave it blank (or 0) when there is none.</td></tr>
