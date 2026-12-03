@@ -167,6 +167,9 @@ function FoldSection({ title, help, summary, defaultOpen = false, open, onToggle
   );
 }
 
+// v1.10.88 - switched off (greyed) in Customise while the system-generated note is on.
+const SIGNATORY_KEYS = ['showSignature', 'showSignatoryText'];
+
 const DEFAULT_OPTIONS = {
   showGST: true,
   showState: true,
@@ -1789,7 +1792,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           // v1.10.85 (review) - a bill saved before the before-GST discount existed
           // took its whole-bill discount after GST: never let the last new
           // invoice's choice change an issued bill's GST.
-          mergedOpts = { ...DEFAULT_OPTIONS, ...persisted, showRoundOff: false, invoiceDiscountBeforeGst: false, ...d.invoiceOptions };
+          // v1.10.88 - nor the signature default (Print & PDF): a bill that never
+          // stored these printed the signatory block and no note.
+          mergedOpts = { ...DEFAULT_OPTIONS, ...persisted, showRoundOff: false, invoiceDiscountBeforeGst: false, showSignature: true, showSystemGeneratedNote: false, ...d.invoiceOptions };
         } catch { mergedOpts = { ...DEFAULT_OPTIONS, showRoundOff: false, ...d.invoiceOptions }; }
         // Backfilling only happens if the bill genuinely has no snapshot.
         // Check d.invoiceOptions directly (not mergedOpts) to sidestep any
@@ -5268,9 +5273,12 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                           // v1.10.70 - showSystemGeneratedNote added: without it the box
                           // showed ticked while the invoice printed no note.
                           const checked = invoiceOptionOn(invoiceOptions, key);
+                          // v1.10.88 - the system-generated note hides the signatory block.
+                          const noSig = SIGNATORY_KEYS.includes(key) && invoiceOptionOn(invoiceOptions, 'showSystemGeneratedNote');
                           return (
-                            <label key={key} className="option-toggle" title={hint}>
-                              <input type="checkbox" checked={checked} onChange={() => toggleOption(key)} />
+                            <label key={key} className="option-toggle" title={noSig ? 'Hidden: this invoice says no signature is needed' : hint}
+                              style={noSig ? { opacity: 0.55 } : undefined}>
+                              <input type="checkbox" checked={checked} disabled={noSig} onChange={() => toggleOption(key)} />
                               <span>{label}</span>
                             </label>
                           );

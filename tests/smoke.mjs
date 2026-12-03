@@ -1972,6 +1972,9 @@ try {
   const on72 = await notePos();
   check('#72 ticking it prints the note below the Terms & Conditions',
     on72.note !== -1 && on72.terms !== -1 && on72.note > on72.terms, JSON.stringify(on72));
+  // v1.10.88 - the note says no signature is needed, so the signatory block goes.
+  check('#72 with the note on, the signatory block is not printed',
+    await page.evaluate(() => !document.querySelector('#invoice-preview .inv-signature')));
   // Untick it again: display options are saved, and this must not leak.
   if (await box72.count() && await box72.isChecked()) { await box72.click(); await sleep(2500); }
 

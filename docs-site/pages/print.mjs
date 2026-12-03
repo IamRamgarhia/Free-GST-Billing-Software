@@ -232,6 +232,17 @@ export default [
 <section id="signature">
 <h2>Signature</h2>
 <p>Your signature and stamp are set in <a href="settings.html#branding">Settings → Business → Branding</a>; ${ui('Open Branding')} on this card takes you there. Whether an invoice prints the signature is switched on or off in <a href="invoice-options.html#show-hide">Customize</a>.</p>
+<section id="signature-default">
+<h3>Signature on invoices</h3>
+<p>What new invoices print at the bottom right. It saves as soon as you pick:</p>
+<ul>
+  <li><b>Signatory block</b> (to start): For &lt;your business&gt;, your signature and stamp or a space to sign, a line and Authorized Signatory.</li>
+  <li><b>No signatory block</b>: nothing there, and no note.</li>
+  <li><b>Computer-generated note instead</b>: the line "This is a system-generated invoice. No signature or stamp is required." and no signatory block. See <a href="invoice-options.html#system-generated-note">the system-generated note</a>.</li>
+</ul>
+<p>It changes only new invoices. One invoice can still be different: change it in <a href="invoice-options.html#show-hide">Customise invoice</a>. Invoices you saved before keep what they printed.</p>
+<p><b>Which wins:</b> this choice and ${ui('Use these for new invoices')} on the invoice screen save the same thing, so the one you saved <b>last</b> is what new invoices start with. This box shows the current one.</p>
+</section>
 <h3>An older signature is saved here</h3>
 <p>This card used to have its own signature upload. If you used it, the picture is kept and prints exactly as before: on invoices of a business with no signature in Branding, and on invoices you saved before you added one there. The card shows the picture with:</p>
 <ul>

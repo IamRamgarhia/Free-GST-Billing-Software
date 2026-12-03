@@ -8,7 +8,7 @@ import { DEFAULT_PRINT_SETTINGS, getPrintSettings, savePrintSettings, buildSampl
 import HelpButton from './HelpButton';
 import { addCanvasAsA4Pages } from '../utils/billPdf';
 import { patchInvoiceDefaults, saveProfile, saveBusinessProfile, getAllProfilesWithHidden, visibleProfiles } from '../store';
-import { businessKeyOf } from '../utils';
+import { businessKeyOf, invoiceOptionOn } from '../utils';
 
 // v1.9.9 — Visual design presets. Each is a starting point that flips
 // the pdfTemplate + color palette + thermal typography + a couple of
@@ -687,6 +687,7 @@ export default function PrintSettings() {
 
           {/* v1.10.88 - the signature is set in Settings → Business → Branding (see SignatureNote). */}
           <SettingGroup title="Signature" doc="print-settings#signature">
+            <SignatureDefault />
             <SignatureNote settings={settings} set={set} profile={profile} />
           </SettingGroup>
 
@@ -1457,6 +1458,42 @@ function ColoursAndFonts({ settings, set }) {
         </div>
       </div>
     </details>
+  );
+}
+
+// v1.10.88 - "Signature on invoices": what NEW invoices start with. Kept in
+// the invoice defaults, the same two options Customise -> "Use these for new
+// invoices" saves, so whichever was saved last wins. An invoice's own
+// Customise choice still wins for that invoice; saved invoices keep theirs.
+const SIGNATURE_CHOICES = [
+  ['block', 'Signatory block', 'For <business>, the signature or a space to sign, a line and "Authorized Signatory"', { showSignature: true, showSystemGeneratedNote: false }],
+  ['none', 'No signatory block', 'Nothing at the bottom right: no signature and no note', { showSignature: false, showSystemGeneratedNote: false }],
+  ['note', 'Computer-generated note instead', '"This is a system-generated invoice. No signature or stamp is required." in place of the block', { showSignature: true, showSystemGeneratedNote: true }],
+];
+const signatureChoiceOf = (o) => (invoiceOptionOn(o, 'showSystemGeneratedNote') ? 'note' : invoiceOptionOn(o, 'showSignature') ? 'block' : 'none');
+function SignatureDefault() {
+  const [choice, setChoice] = useState(() => {
+    try { return signatureChoiceOf(JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}')); } catch { return 'block'; }
+  });
+  useEffect(() => { getInvoiceDisplayOptions().then((o) => { if (o) setChoice(signatureChoiceOf(o)); }).catch(() => {}); }, []);
+  const pick = async (id) => {
+    setChoice(id);
+    const ok = await patchInvoiceDefaults(SIGNATURE_CHOICES.find(([v]) => v === id)[3]);
+    toast(ok ? 'Saved: new invoices start with this' : 'Saved on this computer only: the app could not be reached. Try again when it is running.', ok ? 'success' : 'warning');
+  };
+  const current = SIGNATURE_CHOICES.find(([v]) => v === choice);
+  return (
+    <div>
+      <label htmlFor="ps-signature-default" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: 3 }}>Signature on invoices</label>
+      <select id="ps-signature-default" className="form-input" style={{ fontSize: '0.82rem', padding: '0.35rem 0.55rem' }}
+        value={choice} onChange={(e) => pick(e.target.value)}
+        title="What new invoices print at the bottom right. Change it for one invoice in Customise invoice. Invoices you saved before do not change.">
+        {SIGNATURE_CHOICES.map(([v, label, tip]) => <option key={v} value={v} title={tip}>{label}</option>)}
+      </select>
+      <p style={{ margin: '3px 0 0', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+        {current?.[2]}. For new invoices; Customise invoice can still change it for one invoice.
+      </p>
+    </div>
   );
 }
 
