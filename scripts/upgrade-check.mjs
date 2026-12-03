@@ -23,6 +23,7 @@ import os from 'os';
 import path from 'path';
 import { spawn, execSync, execFileSync } from 'child_process';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { SCREEN_NEWS } from '../src/utils/screenNews.js';
 
 const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..');
 const OLD_TAG = 'v1.10.87';
@@ -140,6 +141,8 @@ async function makeOldBooks(oldApi, O) {
     freegstbill_onboarded: 'true', freegstbill_welcomeCard: 'closed', freegstbill_startedDismissed: '1',
     freegstbill_starBanner: json({ done: true }), freegstbill_supportNudge: json({ done: true }), freegstbill_notifyAsked: '1',
     freegstbill_weeklyAsk: json({ firstDay: '9999-12-31', starDone: true }),
+    // v1.10.88 - no "New on this screen" window over the checks (first day in the future does it too).
+    freegstbill_screenNews: json({ version: SCREEN_NEWS.version, seen: Object.keys(SCREEN_NEWS.screens) }),
     freegstbill_lastSeenVersion: '1.10.85',
   }, remove: [] });
 

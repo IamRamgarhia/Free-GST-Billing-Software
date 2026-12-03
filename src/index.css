@@ -845,6 +845,10 @@ html:not([data-theme="dark"]) .sidebar-free { color: #16a34a; }
 .profile-switcher-item.profile-switcher-details { display: flex; align-items: center; gap: 0.45rem; }
 .profile-switcher-item + .profile-switcher-details { border-top: 1px solid rgba(255,255,255,0.08); }
 html:not([data-theme="dark"]) .profile-switcher-item + .profile-switcher-details { border-top-color: var(--border); }
+/* v1.10.88 - "+ Add another business": in the app colour, right under the names. */
+.profile-switcher-item.profile-switcher-add { color: var(--primary-soft); font-weight: 600; }
+html:not([data-theme="dark"]) .profile-switcher-item.profile-switcher-add { color: var(--primary); }
+.profile-switcher-item.profile-switcher-add + .profile-switcher-details { border-top: 0; }
 .profile-switcher-manage {
   border-top: 1px solid rgba(255,255,255,0.08);
   color: #64748b;

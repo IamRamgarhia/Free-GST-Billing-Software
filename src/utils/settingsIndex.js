@@ -10,6 +10,10 @@
 // tab that now has them: tabOf() looks a section up wherever it is.
 import { scoreText } from './howTo';
 
+// v1.10.88 - the menu's business list -> "Add another business": Settings
+// opens on Your businesses and starts the empty form (sessionStorage flag).
+export const ADD_BUSINESS_KEY = 'fgsb_addBusiness';
+
 export const SETTINGS_TABS = [
   ['tab-company',  'Business',           ['section-biztype', 'section-company', 'section-region', 'section-profiles']],
   ['tab-invoices', 'Invoices',           ['section-invnumber', 'section-newinvoice', 'section-terms', 'section-taxrates', 'section-roundoff']],
@@ -69,6 +73,7 @@ export const SETTINGS_ITEMS = [
   { label: 'Appearance: Text size', id: 'section-appearance', k: 'text size font bigger zoom' },
   { label: 'Appearance: Compact lists', id: 'section-appearance', k: 'compact rows dense' },
   { label: 'Appearance: Red dots in the menu', id: 'section-appearance', k: 'red dots menu badge' },
+  { label: "Appearance: What's new on each screen", id: 'section-appearance', find: "Show what's new on each screen", k: 'new on this screen popup update news' },
   { label: 'Dark mode', id: 'section-appearance', find: 'Dark mode', k: 'dark night black theme' },
   { label: 'Accessibility', id: 'section-appearance', find: 'Accessibility', k: 'high contrast bigger buttons reduce motion keyboard focus' },
   { label: 'App & updates', id: 'section-updates', k: 'update version check upgrade' },

@@ -37,7 +37,7 @@ import { QUICK_TERMS } from '../utils/termsDefaults';
 import { batchesOn } from './useBatchStock'; // v1.10.88 (#229)
 import ComboInput from './ComboInput';
 import { TaxRatesSetting, RoundOffSetting } from './InvoiceDefaults';
-import { SETTINGS_TABS, ALL_SECTIONS, tabOf, tabName, sectionsOf, searchSettings } from '../utils/settingsIndex';
+import { SETTINGS_TABS, ALL_SECTIONS, tabOf, tabName, sectionsOf, searchSettings, ADD_BUSINESS_KEY } from '../utils/settingsIndex';
 import { spotlight } from '../utils/spotlight';
 import { markBackupCopied } from '../utils/backupReminder';
 
@@ -814,6 +814,26 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
     setActiveSection('section-company');
     setTimeout(() => companyFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
+
+  // v1.10.88 - "+ Add another business" in the menu's business list: once the
+  // business on screen has loaded (it is kept in Your businesses first), start
+  // the empty form, as the button on Your businesses does. Settings already
+  // open hears it through fgsb:settings-open.
+  const addNewRef = useRef(handleAddNewProfile);
+  useEffect(() => { addNewRef.current = handleAddNewProfile; });
+  useEffect(() => {
+    if (!profileLoaded) return undefined;
+    const take = () => {
+      try {
+        if (sessionStorage.getItem(ADD_BUSINESS_KEY) !== '1') return;
+        sessionStorage.removeItem(ADD_BUSINESS_KEY);
+      } catch { return; }
+      addNewRef.current();
+    };
+    take();
+    window.addEventListener('fgsb:settings-open', take);
+    return () => window.removeEventListener('fgsb:settings-open', take);
+  }, [profileLoaded]);
 
   // v1.10.75 - one Save for the whole page (asked for: "a global save button
   // at the bottom, sticky, that saves all data filled anywhere"). Bank

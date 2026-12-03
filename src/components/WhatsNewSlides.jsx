@@ -121,9 +121,15 @@ export default function WhatsNewSlides({ entry, onClose, onOpenSupport }) {
 const getSeen = () => { try { return localStorage.getItem(SEEN_KEY); } catch { return null; } };
 const setSeen = (v) => { try { localStorage.setItem(SEEN_KEY, v); } catch { /* private window */ } };
 
+// v1.10.88 - "New on this screen" (ScreenNews.jsx) waits for the next
+// screen when the slides showed during the screen it was on.
+let slidesShown = false;
+export const whatsNewShownThisSession = () => slidesShown;
+
 // Mounted once in App. Fetches the notes only when they are to be shown.
 export function WhatsNewAfterUpdate({ blocked, onOpenSupport }) {
   const [entry, setEntry] = useState(null);
+  useEffect(() => { if (entry && !blocked) slidesShown = true; }, [entry, blocked]);
   useEffect(() => {
     const seen = getSeen();
     let existingUser = false;

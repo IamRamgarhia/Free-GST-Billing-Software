@@ -2,6 +2,7 @@
 // Every date is fixed and the browser clock is frozen at FROZEN_AT, so the
 // screens look the same on every run. DiceCodes only, fake GSTINs.
 import { computeInvoiceTotals } from '../src/utils.js';
+import { SCREEN_NEWS } from '../src/utils/screenNews.js';
 
 export const FROZEN_AT = '2026-10-20T10:30:00+05:30';
 export const ID = 'dc-design-';
@@ -158,6 +159,8 @@ export async function seedBooks(app) {
     freegstbill_supportNudge: JSON.stringify({ done: true }),
     // v1.10.88 - no weekly star / support window (a first day in the future) and no thank-you cards.
     freegstbill_weeklyAsk: JSON.stringify({ firstDay: '9999-12-31', starDone: true }),
+    // v1.10.88 - no "New on this screen" window: every screen of this version counts as seen.
+    freegstbill_screenNews: JSON.stringify({ version: SCREEN_NEWS.version, seen: Object.keys(SCREEN_NEWS.screens) }),
     freegstbill_happyMoments: JSON.stringify({ gstr1: 'done', invoices100: 'done', restore: 'done', booksClosed: 'done' }),
     freegstbill_notifyAsked: '1',
     // No "What's new" slides: this version counts as seen.
