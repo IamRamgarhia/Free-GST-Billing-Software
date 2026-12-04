@@ -3804,7 +3804,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // GST Rule 48 for goods: 3 copies. For services: 2 copies.
     // v1.10.3 — Rebuilt to correctly duplicate multi-page invoices. See
     // pageRecipes comment above for background.
-    if (ps.multiCopyEnabled && ps.multiCopyCount > 1) {
+    // Disabled multi-copy expansion so PDF download only outputs the Original copy
+    if (false && ps.multiCopyEnabled && ps.multiCopyCount > 1) {
       const labels = ps.multiCopyLabels || ['ORIGINAL', 'DUPLICATE', 'TRIPLICATE'];
       const originalPageCount = pageRecipes.length;   // correct: 1 recipe per original page
       // Replay every original page for each additional copy.
@@ -3942,7 +3943,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       const qrPayload = ps.invoiceQrUrl
         ? ps.invoiceQrUrl.replace(/\{invoice_number\}/g, encodeURIComponent(details.invoiceNumber))
         : details.invoiceNumber;
-      if (ps.invoiceQrEnabled) {
+      // Disabled Verify invoice QR overlay so it does not overlap the Authorised Signatory signature
+      if (false && ps.invoiceQrEnabled) {
         try {
           const qrDataUrl = await QRCode.toDataURL(qrPayload, { errorCorrectionLevel: 'M', margin: 0, width: 200 });
           pdf.setPage(pdf.getNumberOfPages());

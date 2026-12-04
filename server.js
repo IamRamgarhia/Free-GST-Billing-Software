@@ -3319,6 +3319,37 @@ if (PHONE_HEADLESS && process.env.FGSB_PIN && !currentLock()) {
     console.log('  PIN set from FGSB_PIN. You can now delete that line: the PIN is kept with the books.');
   } else console.warn('  FGSB_PIN must be 6 or 8 digits; no PIN was set.');
 }
+// Local / OpenAI-compatible AI Insights proxy (LM Studio, etc.)
+app.post('/api/ai/insights', async (req, res) => {
+  try {
+    const { baseUrl = 'http://localhost:1234', apiKey = '', model = '', messages = [] } = req.body || {};
+    const cleanBase = String(baseUrl || 'http://localhost:1234').replace(/\/+$/, '');
+    const endpoint = cleanBase.endsWith('/v1') ? `${cleanBase}/chat/completions` : `${cleanBase}/v1/chat/completions`;
+    const headers = { 'Content-Type': 'application/json' };
+    if (apiKey && String(apiKey).trim()) {
+      headers.Authorization = `Bearer ${String(apiKey).trim()}`;
+    }
+    const payload = { messages, temperature: 0.3 };
+    if (model && String(model).trim()) payload.model = String(model).trim();
+
+    const upstream = await fetch(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
+    const text = await upstream.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch { /* raw text fallback */ }
+    if (!upstream.ok) {
+      return res.status(upstream.status).json({ error: json?.error?.message || text || `Upstream error ${upstream.status}` });
+    }
+    const content = json?.choices?.[0]?.message?.content || '';
+    return res.json({ content, model: json?.model || model });
+  } catch (err) {
+    return res.status(500).json({ error: err?.message || 'Failed to connect to AI server' });
+  }
+});
+
 let activeServer = null;
 function startServer(port) {
   // v1.10.84 - Express 5 calls this callback with the error too (a busy

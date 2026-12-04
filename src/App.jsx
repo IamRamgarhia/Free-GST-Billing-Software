@@ -46,6 +46,9 @@ const ClientsView = lazy(() => import('./components/ClientsView'));
 const InventoryView = lazy(() => import('./components/InventoryView'));
 const ReportsView = lazy(() => import('./components/ReportsView'));
 const ExpenseTracker = lazy(() => import('./components/ExpenseTracker'));
+const EmployeeManagement = lazy(() => import('./components/EmployeeManagement'));
+const AiInsights = lazy(() => import('./components/AiInsights'));
+const JobWorkTracker = lazy(() => import('./components/JobWorkTracker'));
 const RecurringInvoices = lazy(() => import('./components/RecurringInvoices'));
 const ReceiptVoucher = lazy(() => import('./components/ReceiptVoucher'));
 const CashBook = lazy(() => import('./components/CashBook'));
@@ -114,7 +117,7 @@ function App() {
       const params = new URLSearchParams(window.location.search);
       const v = params.get('view');
       // v1.10.74 - 'controlpanel' added so ?view=controlpanel deep links work too.
-      const valid = ['dashboard', 'new', 'clients', 'inventory', 'expenses', 'purchases', 'suppliers', 'recurring', 'receipts', 'cashbook', 'reports', 'filing', 'incometax', 'settings', 'controlpanel', 'support'];
+      const valid = ['dashboard', 'new', 'clients', 'inventory', 'expenses', 'employees', 'ai', 'jobwork', 'purchases', 'suppliers', 'recurring', 'receipts', 'cashbook', 'reports', 'filing', 'incometax', 'settings', 'controlpanel', 'support'];
       if (v && valid.includes(v)) {
         // Strip the query string so a refresh doesn't keep snapping back to
         // the shortcut target — only the *first* navigation honours it.
@@ -701,6 +704,9 @@ function App() {
     clients: { icon: Users, label: 'Clients' },
     inventory: { icon: Package, label: 'Products' },
     expenses: { icon: Wallet, label: 'Expenses' },
+    employees: { icon: Users, label: 'Staff & Salary' },
+    ai: { icon: BarChart3, label: 'AI Insights' },
+    jobwork: { icon: Package, label: 'Job Work' },
     purchases: { icon: ShoppingCart, label: 'Purchases' },
     // v1.10.88 - Purchases, opened on its Suppliers tab.
     suppliers: { icon: Truck, label: 'Suppliers' },
@@ -1239,6 +1245,15 @@ function App() {
             business. Remounting makes every one of them read it again. */}
         {currentView === 'expenses' && (
           <ExpenseTracker key={businessKey} />
+        )}
+        {currentView === 'employees' && (
+          <EmployeeManagement key={businessKey} />
+        )}
+        {currentView === 'ai' && (
+          <AiInsights key={businessKey} />
+        )}
+        {currentView === 'jobwork' && (
+          <JobWorkTracker key={businessKey} />
         )}
         {/* v1.10.88 - Suppliers in the menu is this same screen, opened on its
             Suppliers tab. */}
