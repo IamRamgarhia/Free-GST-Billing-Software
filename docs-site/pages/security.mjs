@@ -168,7 +168,7 @@ export default [
 <section id="updates-and-security-fixes">
 <h2>Updates and security fixes</h2>
 <ul>
-  <li><strong>Regular updates.</strong> A new version usually comes out every Saturday, with urgent fixes sooner. The app tells you when one is ready; see <a href="update.html">Updating</a>.</li>
+  <li><strong>Regular updates.</strong> New features come once a month and bug fixes every week, with urgent fixes sooner. The app tells you when one is ready; see <a href="update.html">Updating</a>.</li>
   <li><strong>Watched for known problems.</strong> GitHub's security alerts (Dependabot) watch the code libraries the app uses, and a known security problem in one of them is fixed in an update.</li>
   <li><strong>Only what the app needs.</strong> The download contains the built app and only the packages its server needs to run. Developer tools are left out.</li>
 </ul>

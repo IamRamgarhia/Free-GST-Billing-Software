@@ -2265,18 +2265,14 @@ app.get('/api/check-update', async (req, res) => {
     return;
   }
   try {
-    // Two parallel fetches: package.json (definitive version source) and the
-    // GitHub Releases API (for release notes). Both have a 4s timeout so a
-    // flaky network can't lock the UI.
+    // The GitHub Releases API: the latest release's tag and notes. 4s timeout
+    // so a flaky network can't lock the UI.
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 4000);
-    const [pkgRes, relRes] = await Promise.all([
-      fetch('https://raw.githubusercontent.com/IamRamgarhia/Free-GST-Billing-Software/main/package.json', { signal: ctrl.signal }).catch(() => null),
-      fetch('https://api.github.com/repos/IamRamgarhia/Free-GST-Billing-Software/releases/latest', {
-        signal: ctrl.signal,
-        headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'FreeGSTBill-update-check' },
-      }).catch(() => null),
-    ]);
+    const relRes = await fetch('https://api.github.com/repos/IamRamgarhia/Free-GST-Billing-Software/releases/latest', {
+      signal: ctrl.signal,
+      headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'FreeGSTBill-update-check' },
+    }).catch(() => null);
     clearTimeout(t);
 
     let releaseNotes = null;
@@ -2292,14 +2288,12 @@ app.get('/api/check-update', async (req, res) => {
     }
 
     // #105: the updater installs the latest RELEASE, so its tag is the version
-    // on offer. main's package.json can be ahead of it (merged, not released
-    // yet) and then offered an update that re-installed the same version.
-    // package.json is only the fallback when the Releases API can't be read.
-    let latest = /^v?\d+\.\d+\.\d+$/.test(releaseTag || '') ? releaseTag.replace(/^v/, '') : null;
-    if (!latest) {
-      if (!pkgRes?.ok) throw new Error('GitHub fetch failed');
-      latest = (await pkgRes.json()).version;
-    }
+    // on offer. v1.10.88 (ERR-104): no fallback to package.json on main any
+    // more. When the Releases API can't be read (GitHub allows 60 calls an
+    // hour per connection) main's version, ahead of the release on release
+    // day, was offered with no notes: an update that could not be installed.
+    const latest = /^v?\d+\.\d+\.\d+$/.test(releaseTag || '') ? releaseTag.replace(/^v/, '') : null;
+    if (!latest) throw new Error('GitHub Releases could not be read');
     const updateAvailable = compareSemver(latest, pkg.version) > 0;
 
     res.json({

@@ -160,6 +160,11 @@ export default [
   <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>Quick search (the <b>Search…</b> box)</td></tr>
   <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd></td><td>New invoice (when you are not typing in a box)</td></tr>
   <tr><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>N</kbd></td><td>New purchase bill (when you are not typing in a box). You can also press <kbd>Ctrl</kbd> + <kbd>K</kbd> and type <code>purchase</code>.</td></tr>
+  <tr><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>P</kbd></td><td>Open <b>Products</b> (when you are not typing in a box, and the screen is switched on in <a href="settings.html#features">Settings → Features</a>)</td></tr>
+  <tr><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>B</kbd></td><td>Open <b>Purchases</b> (when you are not typing in a box, and the screen is switched on in <a href="settings.html#features">Settings → Features</a>)</td></tr>
+  <tr><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd></td><td>Open <b>Cash &amp; bank</b> (when you are not typing in a box, and the screen is switched on in <a href="settings.html#features">Settings → Features</a>)</td></tr>
+  <tr><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>R</kbd></td><td>Open <b>Reports</b> (when you are not typing in a box, and the screen is switched on in <a href="settings.html#features">Settings → Features</a>)</td></tr>
+  <tr><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>E</kbd></td><td>Open <b>Expenses</b> (when you are not typing in a box, and the screen is switched on in <a href="settings.html#features">Settings → Features</a>)</td></tr>
   <tr><td><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Save the invoice (on the invoice screen)</td></tr>
   <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>Download the PDF (on the invoice screen)</td></tr>
   <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Add an item row (on the invoice screen)</td></tr>
@@ -712,7 +717,7 @@ export default [
   <li>Add what you did just before it happened, check the text, and submit. This needs a free GitHub account.</li>
 </ol>
 <p>Reporting without the Problem log: the form asks for the version (bottom of the Dashboard, or <b>Settings, App Updates</b>), your computer, what you did and what you saw, and a screenshot (hide your GSTIN and bank details). If the app does not start, add what <code>node -v</code> and <code>npm -v</code> show in Command Prompt; see <a href="terminal.html#windows">Using the Terminal</a>.</p>
-<p>Problems are fixed in the <a href="support.html#weekly">Saturday update</a>, and anything urgent, such as the app not opening, straight away. For a new feature use <a href="${SITE.repo}/issues/new?template=feature_request.yml">Ask for a feature</a>.</p>
+<p>Problems are fixed in the <a href="support.html#weekly">weekly update</a>, and anything urgent, such as the app not opening, straight away. For a new feature use <a href="${SITE.repo}/issues/new?template=feature_request.yml">Ask for a feature</a>.</p>
 </section>
 
 <section id="copy-details">

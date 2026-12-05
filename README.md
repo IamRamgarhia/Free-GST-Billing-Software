@@ -256,30 +256,30 @@ Enter your invoices and purchase bills as usual. At the end of the month open **
 
 ## Roadmap
 
-One update every Saturday. Dates are plans: if a week fills up, the least-used item moves to the next week, and we say so on its issue.
+New features come in one update a month (the first Saturday); bug fixes come every week. Dates are plans: if a month fills up, the least-used item moves to the next one, and we say so on its issue.
 
-**Next:** **21 November**: an MRP column ([#189](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/189), [#192](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/192)), a statement for each supplier ([#148](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/148), [#194](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/194)), add GSTR-2B bills as purchase bills ([#175](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/175)), invoices that always fit A4 ([#188](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/188)), and easier phone pairing and updates. **28 November**: TDS / TCS part 2 ([#180](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/180)). **December**: a balance sheet and separate bank and cash ledgers ([#148](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/148), [#189](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/189)).
+**Next:** the monthly update on **Saturday 2 January 2027**, built from the requests with the most 👍. Bug fixes come every Saturday until then.
 
 <details>
 <summary><b>Just released, waiting for more requests, and not planned</b></summary>
 
-**Just released: v1.10.85 (14 November 2026)**
-- Use the app on a phone or tablet on the same Wi-Fi ([#142](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/142), [#115](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/115)), and a Docker image for a NAS
-- Sales orders with a dispatch status ([#135](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/135), [#112](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/112)); purchase returns / debit notes ([#168](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/168))
-- Barcodes: scan on New Invoice, print labels ([#137](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/137), [#158](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/158))
-- Payment while making the invoice ([#185](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/185), [#187](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/187)), profit on each bill, bank statement matching ([#175](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/175))
-- Box = 12 Pcs units, categories and brands, stock adjustment ([#148](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/148), [#142](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/142)); price levels, credit limit, statement preview and payment history ([#157](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/157))
-- Discount before GST ([#190](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/190)), purchase line discount and serial numbers ([#171](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/171), [#160](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/160)), running-feet lines ([#140](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/140))
-- TDS / TCS under the Income-tax Act, 2025, part 1 ([#180](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/180)), close the books, hide a business behind a PIN ([#125](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/125)), Flipkart order import ([#172](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/172)), paid / unpaid expenses ([#165](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/165))
+**Just released: v1.10.88 (5 December 2026)**
+- Bank and cash accounts with transfers, a ledger for each, Cash flow and a Balance sheet ([#245](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/245), [#148](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/148), [#189](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/189)); opening balances for suppliers ([#238](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/238))
+- Reports → Overview: the whole business on one page; month-wise item sales in Excel ([#223](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/223)); Check my books
+- Batch number and expiry for medicine businesses ([#229](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/229), [#192](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/192)); sell kits straight from stock ([#244](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/244)); online-order returns and RTO ([#239](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/239))
+- TDS on purchase bills worked out for you, with the limits and the no-PAN rate, and a quarterly summary for your CA ([#180](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/180)); TDS on receipts ([#258](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/258))
+- The purchase bill is a full page with MRP on every line ([#255](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/255)); drag invoice lines into order; Total incl. GST column ([#253](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/253))
+- A gear menu at the top with accessibility switches, a tooltip on every button, search in Settings, and more reminders in the bell
+- Invoices fill the paper at any size ([#259](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/259)), the Tally style prints the logo ([#264](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/264)), Today / Yesterday totals ([#261](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/261)), Ctrl+Alt shortcuts to screens ([#260](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/260))
 
-**Waiting for more requests** (add a 👍 to the issue if you need it; we build first what most users ask for): staff logins with roles ([#155](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/155)), warranty tracking ([#122](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/122)), batch and expiry ([#192](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/192)).
+**Waiting for more requests** (add a 👍 to the issue if you need it; we build first what most users ask for): staff logins with roles ([#155](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/155)), warranty tracking ([#122](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/122)).
 
 **Not planned:** anything that needs an online account, a paid GST provider (GSP) or a server of ours and would send your data out of your computer: filing or fetching data directly from the GST portal ([#139](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/139), [#173](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/173)), live bank feeds, payment-gateway links, an online store, cloud sync. Also a separate Android app (use the app on your phone over Wi-Fi instead) and a separate POS screen.
 
 </details>
 
-- 🐛 **[Report a problem](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/new?template=bug_report.yml)**: the version, your computer and the steps help us fix it the same week.
-- 💡 **[Ask for a feature](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/new?template=feature_request.yml)**: we read every request each week. Add a 👍 to an [open request](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues) to vote for it.
+- 🐛 **[Report a problem](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/new?template=bug_report.yml)**: the version, your computer and the steps help us fix it in the next weekly update.
+- 💡 **[Ask for a feature](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/new?template=feature_request.yml)**: we read every request. Add a 👍 to an [open request](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues) to vote for it.
 
 Every change: [CHANGELOG.md](./CHANGELOG.md), also in the app under **Support & About → What's new**.
 

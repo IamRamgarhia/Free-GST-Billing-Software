@@ -64,7 +64,7 @@ eq(normalOrder(moveItem([], 'reports', 'nope')), normalOrder([]), 'unknown group
 console.log('Reorder groups');
 o = moveGroup([], 'money', 'sales');
 eq(menuGroups(o).map(g => g.id), ['money', 'sales', 'stock'], 'Money & reports dragged to the top');
-eq(orderedMenu(o)[0].id, 'cashbook', 'and its items lead the menu');
+eq(orderedMenu(o)[0].id, 'expenses', 'and its items lead the menu'); // v1.10.88 - Expenses leads Money & reports
 eq(menuGroups(moveGroup(o, 'money', null)).map(g => g.id), ['sales', 'stock', 'money'], 'and back to the end');
 eq(menuGroups(stepGroup([], 'stock', -1)).map(g => g.id), ['stock', 'sales', 'money'], 'group up one');
 eq(menuGroups(stepGroup([], 'stock', 1)).map(g => g.id), ['sales', 'money', 'stock'], 'group down one');
@@ -94,14 +94,14 @@ console.log('Saved list survives anything');
 const odd = ['group:money', 'reports', 'group:money', 'dashboard', 'group:nope', 'clients', 'new', 'group:sales', 'reports', 'ghost'];
 eq(menuGroups(odd).map(g => g.id), ['money', 'sales', 'stock'], 'duplicate / unknown markers ignored, missing groups added');
 eq(menuGroups(odd).flatMap(g => g.items).sort(), [...MAIN].sort(), 'every item once');
-eq(items(odd, 'money')[0], 'reports', 'first place wins');
+eq([items(odd, 'money').includes('reports'), items(odd, 'sales').includes('reports')], [true, false], 'first place wins');
 eq(MAIN.filter(id => !menuGroups(['group:sales', 'dashboard']).some(g => g.items.includes(id))), [], 'items new in a later version join their default group');
 eq(items(['group:stock', 'group:sales', 'dashboard'], 'sales'), ['dashboard', 'new', 'clients', 'receipts', 'recurring'], 'missing items go to the end of their default group');
 
 console.log('v1.10.88: Suppliers added, Expenses moved');
 const grouped87 = ['group:sales', 'dashboard', 'new', 'clients', 'receipts', 'recurring', 'group:stock', 'inventory', 'purchases', 'expenses', 'group:money', 'cashbook', 'reports', 'filing', 'incometax', 'settings', 'support'];
 eq(shape(grouped87), DEFAULT, 'a saved menu with the old Stock & buying group gets the new groups');
-const money87 = ['group:money', 'reports', 'cashbook', 'group:sales', 'dashboard', 'group:stock', 'inventory', 'purchases', 'expenses'];
+const money87 = ['group:money', 'reports', 'cashbook', 'filing', 'incometax', 'group:sales', 'dashboard', 'group:stock', 'inventory', 'purchases', 'expenses'];
 eq(items(money87, 'money').slice(0, 3), ['reports', 'expenses', 'cashbook'], 'Expenses goes just before Cash & bank in a rearranged Money & reports');
 const mine87 = ['group:stock', 'expenses', 'inventory', 'purchases', 'group:sales', 'dashboard', 'group:money', 'cashbook'];
 eq(items(mine87, 'stock'), ['expenses', 'inventory', 'purchases', 'suppliers'], 'a Stock & buying group arranged by hand keeps Expenses; Suppliers after Purchases');

@@ -34,7 +34,7 @@ export default function WelcomeCard({ invoiceCount, onOpenSupport }) {
       <ul className="welcome-card-points">
         <li><strong>Free, for good.</strong> No subscription, no ads, no locked features.</li>
         <li><strong>Your data stays yours.</strong> Everything is saved on this PC and works offline.</li>
-        <li><strong>A new update every Saturday.</strong> Fixes and new features each week; tell us what you need on GitHub (Support &amp; About).</li>
+        <li><strong>New features every month, bug fixes every week.</strong> Tell us what you need on GitHub (Support &amp; About).</li>
         <li><strong>Support is welcome, never needed.</strong> If the app saves you time, any amount by UPI keeps it going.</li>
       </ul>
       <div className="welcome-card-actions">

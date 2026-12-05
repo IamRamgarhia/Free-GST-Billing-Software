@@ -39,7 +39,7 @@ export default [
 
 <section id="welcome-card">
 <h2>The welcome note</h2>
-<p>A new install shows a large note at the top: <b>Thank you for choosing Free GST Billing</b>. It says the app is free for good, your data stays on your own computer and works offline, a new update comes every Saturday, and support is welcome but never needed.</p>
+<p>A new install shows a large note at the top: <b>Thank you for choosing Free GST Billing</b>. It says the app is free for good, your data stays on your own computer and works offline, new features come every month and bug fixes every week, and support is welcome but never needed.</p>
 <table>
   <tr><th>Button</th><th>What it does</th></tr>
   <tr><td>${ui('Support with any amount')}</td><td>Opens <a href="shortcuts.html#support">Support &amp; About</a>, where you can pay any amount by <a href="support.html#upi">UPI</a>. Nothing is charged unless you pay yourself.</td></tr>
@@ -127,7 +127,7 @@ export default [
   <li>Quotations, proforma estimates and delivery challans are <b>left out</b>: they are not sales yet.</li>
   <li>Cancelled invoices are <b>left out</b>.</li>
 </ul>
-<p>The totals are for <b>all years</b> together until you choose a period in <b>Totals for</b>, next to the Dashboard title and the number of invoices at the top: <b>This month</b>, <b>Last month</b>, <b>Choose a month…</b> (pick any month), or a financial year (April to March). An invoice counts in the period of its invoice date, and the choice is remembered in this browser. The cards do not follow the filters on the invoice list. For a quarter, or the full figures, use <a href="reports.html">Reports</a> or <a href="gst-returns.html">GST Returns</a>. Sales in a foreign currency get a line of their own on each card (for example ₹4,25,000 and \$1,200), never added to rupees. A card shows <b>—</b> when there are no sales yet.</p>
+<p>The totals are for <b>all years</b> together until you choose a period in <b>Totals for</b>, next to the Dashboard title and the number of invoices at the top: <b>Today</b> or <b>Yesterday</b> (one day: the invoices dated that day), <b>This month</b>, <b>Last month</b>, <b>Choose a month…</b> (pick any month), or a financial year (April to March). An invoice counts in the period of its invoice date, and the choice is remembered in this browser. The cards do not follow the filters on the invoice list. For a quarter, or the full figures, use <a href="reports.html">Reports</a> or <a href="gst-returns.html">GST Returns</a>. Sales in a foreign currency get a line of their own on each card (for example ₹4,25,000 and \$1,200), never added to rupees. A card shows <b>—</b> when there are no sales yet.</p>
 </section>
 
 <section id="total-invoiced">

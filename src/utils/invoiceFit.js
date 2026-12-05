@@ -56,11 +56,11 @@ export function fitItemTable(root) {
 // PDF font scale above 100% used to enlarge the page picture past the paper
 // (140% cut 20% off each side). Above 100% the invoice is now laid out on a
 // narrower sheet (paper width / scale) and that picture fills the paper
-// width, so the text is larger and nothing leaves the page. At or below 100%
-// it is placed smaller and centred, as before.
+// width, so the text is larger and nothing leaves the page.
+// v1.10.88 (#259) - below 100% the same way: laid out on a wider sheet that
+// fills the paper width. It used to be placed smaller and centred, leaving a
+// blank strip down each side (80%: the invoice took 3/4 of the A4 width).
 export function pdfScalePlan(paperWidthMm, scale) {
   const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
-  return s > 1
-    ? { layoutWidthMm: paperWidthMm / s, placeScale: 1 }
-    : { layoutWidthMm: paperWidthMm, placeScale: s };
+  return { layoutWidthMm: paperWidthMm / s, placeScale: 1 };
 }

@@ -8,7 +8,7 @@
 // Invoices tab holds numbering, the new-invoice defaults, terms, tax rates and
 // round off. Old section ids (saved tabs, Ctrl+K, the guide) still open the
 // tab that now has them: tabOf() looks a section up wherever it is.
-import { scoreText } from './howTo';
+import { scoreText } from './howTo.js';
 
 // v1.10.88 - the menu's business list -> "Add another business": Settings
 // opens on Your businesses and starts the empty form (sessionStorage flag).

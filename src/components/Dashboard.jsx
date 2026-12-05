@@ -6,7 +6,7 @@ import CurrencyIcon from './CurrencyIcon';
 import { getAllBills, saveBill, getAllProducts, applyStockChanges, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill, syncTakenChallans } from '../store';
 import { formatCurrency, parseLocalDate, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, countsAsSales, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, appliedStock, stockDelta, SALES_INVOICE_TYPES, localToday, amountDue, paymentStatusFor, isModuleEnabled, TDS_SECTIONS, tdsSectionsFor, findLowStock, trackedStock, billMatchesSearch, clientKey } from '../utils';
 import { billInInr, billCurrency as fxBillCurrency, baseCurrencyOf } from '../utils/fx';
-import { withClientTds } from '../utils/tdsTcs';
+import { withClientTds, tdsEntryAllowed } from '../utils/tdsTcs';
 import { prepareEInvoices, parseIrpResponse, matchIrnEntries, downloadJson, einvoiceFileName } from '../utils/einvoice';
 import { EInvoiceReport } from './EInvoiceModal';
 import { openWhatsAppShare, invoiceShareMessage, sendPdfOnWhatsApp } from '../utils/share';
@@ -878,12 +878,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     const b = tdsEntryAllowed(bill) && input.tdsOn ? withClientTds(bill, { section: input.tdsSection, rate: input.tdsRate }) : bill;
     return Math.max(0, Math.round((amountDue(b) - (Number(b.paidAmount) || 0)) * 100) / 100);
   };
-  // TDS can be added while recording a payment on an Indian sales invoice that
-  // does not already show TDS (one that does is owed its Net Receivable).
-  const tdsEntryAllowed = (bill) => !!bill && SALES_INVOICE_TYPES.includes(bill.invoiceType || 'tax-invoice')
-    && (bill.data?.profile?.country || 'India') === 'India' && !(Number(bill.data?.totals?.tdsAmount) > 0)
-    // v1.10.83 - a client abroad does not deduct Indian TDS.
-    && ['', 'India'].includes(String(bill.data?.client?.country || '').trim());
+  // tdsEntryAllowed (utils/tdsTcs.js): an Indian sales invoice not showing TDS yet.
 
   const recordPayment = async () => {
     // v1.10.74 - a payment used to flip a cancelled invoice to paid/partial
@@ -1675,6 +1670,9 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           <span className="card-period">
             <label htmlFor="card-period">Totals for</label>
             <select id="card-period" className="filter-select" value={cardPeriod} onChange={(e) => setCardPeriod(e.target.value)}>
+              {/* v1.10.88 (#261) - one day: today or yesterday (utils/period.js). */}
+              <option value="today">Today</option>
+              <option value="yesterday">Yesterday</option>
               <option value="all">All time</option>
               <option value="this-month">This month</option>
               <option value="last-month">Last month</option>

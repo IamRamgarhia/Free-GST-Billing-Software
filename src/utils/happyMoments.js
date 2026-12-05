@@ -4,7 +4,7 @@
 // the weekly one. Each moment at most once per browser. State in localStorage
 // (mirrored by utils/prefsMirror.js): { [moment]: 'pending' | 'done' }.
 export const HAPPY_KEY = 'freegstbill_happyMoments';
-export const HAPPY_EVENT = 'freegstbill:happy-moment';
+export const HAPPY_EVENT = 'fgsb:happy-moment';
 
 export const MOMENTS = {
   gstr1: { title: 'Your first GSTR-1 file is ready', line: 'That was a whole return prepared with the app. If it saved you money, any amount by UPI keeps it free for everyone.' },

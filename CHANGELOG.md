@@ -9,7 +9,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.10.88] - 2026-12-05
 
+### How to update
+
+**Current version:** 1.10.87  →  **New version:** 1.10.88
+
+#### If the in-app Update button works for you (1.10.73 and later)
+1. Open the app and click **Update to v1.10.88** in the menu, or
+   **Settings → App & updates → Update Now**.
+2. A progress screen shows while it updates. When it says it is done, reload
+   the page.
+
+#### Installed with the Windows Setup
+Click **Update Now** in the app (or right-click the icon near the clock →
+**Check for updates**). Nothing to download by hand. If the update stops with
+"Could not find file 'FreeGSTBill Backups'" (#225), download
+`Free-GST-Billing-Windows-Setup.exe` from the Releases page and run it once.
+
+#### On 1.10.72 or older
+Use the launcher: **More options → Update to the latest version**, then
+**Open App**.
+
+#### If that does not work (or you are unsure)
+1. Download `Free-GST-Billing.zip` from the
+   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+2. Close the app (**Settings → App & updates → Stop Server**, or the launcher's
+   **More options → Stop the app**).
+3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
+4. Extract over your existing Free GST Billing folder, replacing files when asked.
+5. Double-click **Free GST Billing - WINDOWS**.
+
+#### Mac
+Use the **Update** button in the app. **Never drag the new folder over the
+old one on a Mac**: Finder's Replace swaps the whole folder, including
+`_system/data` with your invoices. Step by step:
+[Updating on a Mac](https://dicecodes.com/free-gst-software-documentation/update.html#mac).
+
+#### Linux / NAS
+Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
+the old folder. Restart the app afterwards. The `.deb` and the AppImage:
+download the new file and install or use it instead of the old one.
+**Docker:** put `1.10.88` in the `image:` line of your `docker-compose.yml`,
+then `docker compose pull` and `docker compose up -d`.
+
+Your invoices, clients, products and settings are never touched by an update;
+a backup is made first.
+
+From now on new features come **once a month**, on the first Saturday; the next one is planned for **Saturday 2 January 2027**. Bug fixes come **every week**, and urgent fixes straight away.
+
+If the app helps you, a ⭐ on [GitHub](https://github.com/IamRamgarhia/Free-GST-Billing-Software) helps other businesses find it.
+
+
 ### Added
+- **TDS on a receipt (#258).** New / Edit Payment Receipt against one invoice
+  has the Dashboard's **Client deducted TDS** tick: section, then the rate or
+  the TDS amount (each fills the other), and a line "Received ₹X + TDS ₹Y =
+  ₹Z settles the invoice". Saving puts the TDS on the invoice exactly as the
+  Dashboard does (TDS & TCS report, balance), then the receipt's payment.
+- **Totals for: Today and Yesterday (#261).** The Dashboard cards can show one
+  day: the invoices dated today, or yesterday.
+- **Shortcuts to screens (#260).** Ctrl+Alt+P Products, Ctrl+Alt+B Purchases,
+  Ctrl+Alt+C Cash & bank, Ctrl+Alt+R Reports, Ctrl+Alt+E Expenses (when the
+  screen is switched on, and not while typing in a box). Listed in Ctrl+/.
 - **Cash & bank (#245, #148, #189).** The Cash book menu item is now **Cash &
   bank**, with a new **Accounts** tab: Cash in hand and a card for each bank
   account in Settings, with its balance today. Every payment, receipt,
@@ -446,6 +506,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and its caption while the note is on; untick the note and they come back.
 
 ### Fixed
+- **"Update available" with no release notes before an update was out.** When
+  GitHub could not be asked about releases (it allows a limited number of
+  checks an hour per internet connection), the app offered the version being
+  prepared, which could not be installed yet. Now it offers only a version
+  that is released, and otherwise just says it could not check.
 - **The app could stay on a blank screen at start-up** for some users,
   mostly on the first start of the day: the daily backup kept the app busy
   until it finished. It now runs in the background, and the window says
@@ -505,6 +570,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   UTGST) is that row's tax, and a row with an odd paisa gives it to CGST and
   SGST in turn, in every A4/PDF design (Tally and Boxed too). Invoices saved
   before print exactly as they did.
+- **Small invoice on A4 with Overall size below 100% (#259).** With Print
+  settings -> Colours and fonts -> Overall size at 80% or 90%, the PDF put the whole invoice smaller in
+  the middle of the page, with a wide blank strip down each side (Tally style
+  took about three quarters of the A4 width). The invoice now always fills the
+  width of the paper (A4, A5, Letter), in every design; the smaller size still
+  fits more on a page. For the largest text, set Overall size to 100%.
+- **Tally style now prints your logo (#264)** when Logo is ticked in
+  Customize: small, at the left of your business details, so the page is no
+  taller.
 
 ---
 

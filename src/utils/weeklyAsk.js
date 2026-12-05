@@ -9,11 +9,11 @@
 // - On a day it showed, the Dashboard's support cards wait for the next day.
 // state (localStorage, mirrored by utils/prefsMirror.js):
 //   { firstDay, shownOn: 'YYYY-MM-DD', starDone: bool }
-import { localDay } from './supporters';
+import { localDay } from './supporters.js';
 
 export const ASK_KEY = 'freegstbill_weeklyAsk';
 const OLD_STAR_KEY = 'freegstbill_starBanner'; // the StarBanner's state, before v1.10.88
-export const ASK_EVENT = 'freegstbill:weekly-ask';
+export const ASK_EVENT = 'fgsb:weekly-ask';
 export const ASK_EVERY_DAYS = 7;
 export const ASK_STARRED_EVERY_DAYS = 30;
 export const MORNING_FROM = 5;

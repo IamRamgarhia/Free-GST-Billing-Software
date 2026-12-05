@@ -429,7 +429,7 @@ bash "_system/start-unix.sh"</code></pre>
   slug: 'update',
   title: 'Updating the app, step by step',
   nav: 'Updating',
-  lead: 'A new version comes out every Saturday. Updating keeps all your invoices, clients and settings, and the app backs them up first. The easiest way is one button inside the app.',
+  lead: 'New features come once a month and bug fixes every week. Updating keeps all your invoices, clients and settings, and the app backs them up first. The easiest way is one button inside the app.',
   body: `
 <section id="in-app">
 <h2>The easy way: the Update button (Windows, Mac, Linux)</h2>

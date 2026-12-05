@@ -89,6 +89,18 @@ export default [
 <p>The receipt prints once, for the full amount, with all its invoices under <b>Against Invoice</b>. On the Dashboard, each invoice's Payment History shows its share; to change or delete a share, edit or delete the receipt here, which changes all its invoices together.</p>
 </section>
 
+<section id="receipt-tds">
+<h3>Client deducted TDS</h3>
+<p>A business client often pays less than the invoice because it kept back income-tax TDS and deposited it against your PAN. When the receipt is against <b>one</b> invoice (<b>Against Invoice</b> matches an Indian tax invoice, bill of supply or composition bill that does not already show TDS, and <b>Settle oldest first</b> is not ticked), a box <b>Client deducted TDS</b> appears under the form. It works as on the Dashboard (<a href="dashboard.html#payment-tds">TDS when recording a payment</a>):</p>
+<ol class="steps">
+  <li><strong>Tick it</strong>A section list, a rate box and a TDS amount box appear. If <b>Amount</b> was still what the invoice is owed, it drops by the TDS (untick it and it goes back).</li>
+  <li><strong>Section, then rate or amount</strong>Pick the section the client used; the usual rate fills in. Type the rate and the amount follows, or type the TDS amount from the client's payment advice and the rate follows. TDS is worked out on the value before GST.</li>
+  <li><strong>Check the line</strong>It says, for example, <b>Received ₹1,08,000 + TDS ₹10,000 = ₹1,18,000 settles INV/2026-27/0012</b>, or what is still due.</li>
+  <li><strong>Save</strong>Click ${ui('Save Receipt')}. The TDS is saved on the invoice first, exactly as the Dashboard does it, so the invoice is owed only its Net Receivable and shows in <a href="reports.html#tds-by-clients">Reports, TDS &amp; TCS</a>. Then the receipt's payment goes on it for the money that came in.</li>
+</ol>
+<p>The receipt itself is for the money received only. Editing or deleting the receipt changes or removes its payment, but the TDS stays on the invoice, as when you delete a payment on the Dashboard: to change or remove it, open the invoice and change TDS under ${ui('Customise')}.</p>
+</section>
+
 <section id="edit-receipt">
 <h2>Editing a receipt (Edit Payment Receipt)</h2>
 <p>Click the pencil on a receipt's row. The same form opens, titled <b>Edit Payment Receipt</b>, with everything filled in. Change what you need and click ${ui('Save Receipt')}. The receipt keeps its number.</p>
