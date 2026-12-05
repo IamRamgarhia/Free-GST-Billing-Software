@@ -94,6 +94,14 @@ function ViewLoading() {
 }
 
 const MENU_BRAND_KEY = 'gst_menuBrand';
+// v1.10.88 (#260) - Ctrl+Alt+letter: [screen, the feature it needs, its name].
+const ALT_JUMPS = {
+  p: ['inventory', 'inventory', 'Products'],
+  b: ['purchases', 'purchases', 'Purchases'],
+  c: ['cashbook', 'cashBook', 'Cash & bank'],
+  r: ['reports', 'reports', 'Reports'],
+  e: ['expenses', 'expenses', 'Expenses'],
+};
 
 // v1.10.86 - the Control Panel moved into Settings -> App & updates: an old
 // ?view=controlpanel link or a saved gst_currentView opens that tab instead.
@@ -866,6 +874,12 @@ function App() {
         // themselves, so a page never sees it.
         e.preventDefault();
         handleNewPurchase();
+      } else if (e.altKey && !e.shiftKey && !editable && ALT_JUMPS[String(e.key).toLowerCase()]) {
+        // v1.10.88 (#260) - Ctrl+Alt+P/B/C/R/E open a screen (not while typing).
+        const [view, mod, name] = ALT_JUMPS[String(e.key).toLowerCase()];
+        e.preventDefault();
+        if (isModuleEnabled(mod, getEnabledModules())) setCurrentView(view);
+        else toast(`${name} is switched off. Turn it on in Settings -> Features.`, 'info');
       } else if ((e.key === 'n' || e.key === 'N') && !editable) {
         e.preventDefault();
         handleNewInvoice();
@@ -1428,6 +1442,12 @@ function App() {
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>K</kbd></td><td>Search or jump to a page (the search box at the top)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>N</kbd></td><td>New invoice (when not typing in a box)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Alt</kbd>&nbsp;+&nbsp;<kbd>N</kbd></td><td>New purchase bill (when not typing in a box)</td></tr>
+                {/* v1.10.88 (#260) - ALT_JUMPS: open a screen, when it is switched on. */}
+                <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Alt</kbd>&nbsp;+&nbsp;<kbd>P</kbd></td><td>Open Products (when not typing in a box)</td></tr>
+                <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Alt</kbd>&nbsp;+&nbsp;<kbd>B</kbd></td><td>Open Purchases (when not typing in a box)</td></tr>
+                <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Alt</kbd>&nbsp;+&nbsp;<kbd>C</kbd></td><td>Open Cash &amp; bank (when not typing in a box)</td></tr>
+                <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Alt</kbd>&nbsp;+&nbsp;<kbd>R</kbd></td><td>Open Reports (when not typing in a box)</td></tr>
+                <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Alt</kbd>&nbsp;+&nbsp;<kbd>E</kbd></td><td>Open Expenses (when not typing in a box)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>S</kbd></td><td>Save the invoice (on New Invoice)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>P</kbd></td><td>Download the PDF (on New Invoice)</td></tr>
                 <tr><td><kbd>Ctrl</kbd>&nbsp;+&nbsp;<kbd>Enter</kbd></td><td>Add an item row (on New Invoice)</td></tr>

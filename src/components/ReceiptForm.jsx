@@ -5,7 +5,7 @@
 // account, the Cash book), plus "Settle oldest first" (utils/receiptAlloc.js).
 import { useState, useEffect, useRef } from 'react';
 import { getAllReceipts, saveReceipt, getAllBills, getAllClients, getProfile, getNextInvoiceNumber, saveBill } from '../store';
-import { formatCurrency, belongsToProfile, countsAsSales, businessKeyOf, localToday, amountDue, paymentStatusFor, isCancelledBill, clientKey } from '../utils';
+import { formatCurrency, belongsToProfile, countsAsSales, businessKeyOf, localToday, amountDue, paymentStatusFor, isCancelledBill, clientKey, TDS_SECTIONS, tdsSectionsFor } from '../utils';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
 import ComboInput from './ComboInput';
@@ -15,6 +15,7 @@ import { openingDue } from '../utils/clientLedger';
 import { billCurrency, baseCurrencyOf } from '../utils/fx';
 import { settleOldestFirst, allocationPayment, isSplitReceipt, RECEIPTS_CHANGED_EVENT } from '../utils/receiptAlloc';
 import { lastPaidModeName, rememberPaidModeName } from './askPaidMode';
+import { withClientTds, tdsEntryAllowed, taxableOf } from '../utils/tdsTcs';
 
 const PAYMENT_MODES = ['Bank Transfer', 'UPI', 'Cash', 'Cheque', 'Card', 'Other'];
 const MODE_NAMES = { 'bank-transfer': 'Bank Transfer', upi: 'UPI', cash: 'Cash', cheque: 'Cheque', card: 'Card', other: 'Other' };
@@ -35,7 +36,12 @@ const emptyForm = {
   note: '',
   accountId: '', // v1.10.88 (#245) - the bank account it went into ('' = the usual one)
   settle: false, // v1.10.88 - Settle oldest first (not saved on the receipt)
+  // v1.10.88 (#258) - Client deducted TDS (one invoice): goes on the invoice,
+  // as the Dashboard's Record payment does; not saved on the receipt.
+  // tdsBy: which box was typed in last, the rate or the amount.
+  tdsOn: false, tdsSection: '', tdsRate: '10', tdsAmt: '', tdsBy: 'rate',
 };
+const TDS_FIELDS = ['tdsOn', 'tdsSection', 'tdsRate', 'tdsAmt', 'tdsBy'];
 
 const formOf = (rcp) => ({
   date: rcp.date || localToday(),
@@ -51,6 +57,7 @@ const formOf = (rcp) => ({
   note: rcp.note || '',
   accountId: rcp.accountId || '',
   settle: isSplitReceipt(rcp),
+  tdsOn: false, tdsSection: '', tdsRate: '10', tdsAmt: '', tdsBy: 'rate',
 });
 
 // A cancelled invoice stays cancelled (un-cancel it on the Dashboard, which
@@ -182,9 +189,35 @@ export default function ReceiptForm({ receipt = null, clientName = '', onClose, 
   const plan = settleOn ? settleOldestFirst(parseFloat(form.amount) || 0, dues, openingLeft) : null;
   const totalDue = r2(openingLeft + dues.reduce((s, d) => s + d.due, 0));
 
+  // v1.10.88 (#258) - Client deducted TDS, on a receipt against one invoice
+  // that does not show TDS yet (tdsEntryAllowed, as on the Dashboard).
+  const oneRef = form.againstInvoice.trim();
+  const oneBill = !settleOn && oneRef ? bills.find((b) => b.invoiceNumber === oneRef || b.id === oneRef) : null;
+  const canTds = tdsEntryAllowed(oneBill) && !isCancelledBill(oneBill);
+  const tdsSections = canTds ? tdsSectionsFor(oneBill.invoiceDate) : [];
+  const tdsSection = tdsSections.some((s) => s.code === form.tdsSection) ? form.tdsSection
+    : (tdsSections === TDS_SECTIONS ? '194J' : '393-6iii-prof'); // professional fees, as the Dashboard starts
+  const tdsTaxable = canTds ? taxableOf(oneBill) : 0;
+  // An amount typed in: the rate that gives it (withClientTds works from the rate).
+  const tdsRate = form.tdsBy === 'amount' ? (tdsTaxable > 0 ? (Number(form.tdsAmt) || 0) * 100 / tdsTaxable : 0) : Number(form.tdsRate) || 0;
+  const tdsBill = canTds && form.tdsOn ? withClientTds(oneBill, { section: tdsSection, rate: tdsRate }) : null;
+  const tdsAmount = tdsBill ? tdsBill.data.totals.tdsAmount : 0;
+  // What the invoice is owed without this receipt (before the TDS).
+  const oneDue = oneBill ? (dues.find((d) => d.id === oneBill.id)?.due ?? r2(amountDue(oneBill) - (Number(oneBill.paidAmount) || 0))) : 0;
+  const balanceOf = (b) => String(Math.max(0, r2(amountDue(b) - (Number(b.paidAmount) || 0))));
+  // Ticking it: an Amount still on the invoice's balance follows it (less the TDS, or back).
+  const toggleTds = (on) => setForm((prev) => {
+    const next = { ...prev, tdsOn: on };
+    const withTds = withClientTds(oneBill, { section: tdsSection, rate: tdsRate });
+    const [from, to] = on ? [balanceOf(oneBill), balanceOf(withTds)] : [balanceOf(withTds), balanceOf(oneBill)];
+    return prev.amount === from ? { ...next, amount: to } : next;
+  });
+
   const handleSave = async () => {
     if (!form.clientName.trim()) { toast('Client name required', 'warning'); return; }
     if (!form.amount || parseFloat(form.amount) <= 0) { toast('Enter valid amount', 'warning'); return; }
+    if (tdsBill && !(tdsAmount > 0)) { toast('Enter the TDS rate or amount the client deducted', 'warning'); return; }
+    if (tdsBill && tdsAmount > oneDue + 0.005) { toast(`The TDS is more than the ${formatCurrency(oneDue)} still owed on ${oneBill.invoiceNumber}`, 'warning'); return; }
     setSaving(true);
     try {
       // v1.10.16 — Edit mode preserves the original receipt number and id so
@@ -211,7 +244,8 @@ export default function ReceiptForm({ receipt = null, clientName = '', onClose, 
       const kept = existing ? { ...existing } : {};
       if (existing && (existing.againstInvoice || '') !== (form.againstInvoice || '')) delete kept.billId;
       delete kept.allocations;
-      const { settle: _settle, ...fields } = form;
+      const { settle: _settle, ...rest } = form;
+      const fields = Object.fromEntries(Object.entries(rest).filter(([k]) => !TDS_FIELDS.includes(k)));
       const paidAmount = parseFloat(form.amount);
       const saved = {
         ...kept,
@@ -270,7 +304,11 @@ export default function ReceiptForm({ receipt = null, clientName = '', onClose, 
           // receipt instead of making a second one.
           // v1.10.86 (#202) - replaces the payment it already has (same id
           // or receipt number), never a second one.
-          await saveBillPayments(target, withReceiptPayment(target.payments, thisReceipt, { ...payment, id: saved.id, amount: paidAmount }));
+          // v1.10.88 (#258) - with the TDS the client deducted put on it
+          // first (withClientTds, the Dashboard's data), so it is owed less.
+          const onto = tdsBill && tdsBill.id === target.id ? tdsBill : target;
+          await saveBillPayments(onto, withReceiptPayment(onto.payments, thisReceipt, { ...payment, id: saved.id, amount: paidAmount }));
+          if (onto === tdsBill) toast(`TDS of ${formatCurrency(tdsAmount)} recorded on ${target.invoiceNumber}`, 'success');
         } catch { failed += 1; /* the receipt is saved; the bill can be updated by hand */ }
       }
 
@@ -390,6 +428,46 @@ export default function ReceiptForm({ receipt = null, clientName = '', onClose, 
                 })}
                 {plan.credit > 0.005 && <div>More than all they owe: <strong>{formatCurrency(plan.credit)}</strong> stays as their credit.</div>}
               </div>
+            )}
+          </div>
+        )}
+
+        {canTds && (
+          <div className={form.tdsOn ? 'notice notice-info' : ''} style={{ display: 'block', marginTop: '0.5rem', padding: '0.6rem', borderRadius: 6, border: form.tdsOn ? undefined : '1px dashed var(--border)' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: '0.88rem', cursor: 'pointer' }}
+              title="The client paid you less and deposited the rest as TDS against your PAN: the TDS goes on this invoice, so it is owed less">
+              <input id="receipt-tds" type="checkbox" checked={form.tdsOn} onChange={(e) => toggleTds(e.target.checked)} />
+              <strong>Client deducted TDS</strong>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>paid you less and deposited the rest as TDS against your PAN</span>
+              <HelpButton title="TDS on a receipt" doc="receipts#receipt-tds" size={14} />
+            </label>
+            {form.tdsOn && (
+              <>
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr)', gap: '0.5rem', marginTop: '0.5rem' }}>
+                  <select className="form-input" aria-label="TDS section" title="The section the client deducted TDS under" value={tdsSection}
+                    onChange={(e) => {
+                      const code = e.target.value;
+                      const sec = tdsSections.find((x) => x.code === code);
+                      setForm((prev) => (code === 'custom' ? { ...prev, tdsSection: code } : { ...prev, tdsSection: code, tdsRate: String(sec?.rate ?? prev.tdsRate), tdsBy: 'rate' }));
+                    }}>
+                    {tdsSections.map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}
+                  </select>
+                  <input type="number" step="any" min="0" max="100" className="form-input" aria-label="TDS rate %" placeholder="Rate %"
+                    title="TDS rate %, on the value before GST (the amount follows)"
+                    value={form.tdsBy === 'amount' ? String(Math.round(tdsRate * 10000) / 10000) : form.tdsRate}
+                    onChange={(e) => setForm((prev) => ({ ...prev, tdsRate: e.target.value, tdsBy: 'rate' }))} />
+                  <input type="number" step="any" min="0" className="form-input" aria-label="TDS amount" placeholder="TDS ₹"
+                    title="The TDS amount the client deducted (the rate follows)"
+                    value={form.tdsBy === 'amount' ? form.tdsAmt : String(tdsAmount)}
+                    onChange={(e) => setForm((prev) => ({ ...prev, tdsAmt: e.target.value, tdsBy: 'amount' }))} />
+                </div>
+                <p style={{ margin: '0.4rem 0 0', fontSize: '0.8rem' }}>
+                  Received {formatCurrency(parseFloat(form.amount) || 0)} + TDS {formatCurrency(tdsAmount)} = <strong>{formatCurrency(r2((parseFloat(form.amount) || 0) + tdsAmount))}</strong>
+                  {r2((parseFloat(form.amount) || 0) + tdsAmount) >= oneDue - 0.005
+                    ? ` settles ${oneBill.invoiceNumber}.`
+                    : ` of ${formatCurrency(oneDue)} on ${oneBill.invoiceNumber}; ${formatCurrency(r2(oneDue - (parseFloat(form.amount) || 0) - tdsAmount))} still due.`}
+                </p>
+              </>
             )}
           </div>
         )}

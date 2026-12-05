@@ -4029,7 +4029,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
         if (!isMeaningfulInvoice()) return; // nothing to save
         e.preventDefault();
         saveInvoiceToDB().then(async (no) => { if (no) { savedToast(); await refreshSavedPdf(no); } }).catch(() => toast('Save failed', 'error'));
-      } else if (e.key === 'p' || e.key === 'P') {
+      } else if ((e.key === 'p' || e.key === 'P') && !e.altKey) { // Ctrl+Alt+P opens Products (App.jsx)
         e.preventDefault();
         // Defer to the next tick so the keydown doesn't race the PDF render.
         setTimeout(() => generatePDF(), 0);

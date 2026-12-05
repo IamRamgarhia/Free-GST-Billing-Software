@@ -10,6 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.10.88] - 2026-12-05
 
 ### Added
+- **TDS on a receipt (#258).** New / Edit Payment Receipt against one invoice
+  has the Dashboard's **Client deducted TDS** tick: section, then the rate or
+  the TDS amount (each fills the other), and a line "Received ₹X + TDS ₹Y =
+  ₹Z settles the invoice". Saving puts the TDS on the invoice exactly as the
+  Dashboard does (TDS & TCS report, balance), then the receipt's payment.
+- **Totals for: Today and Yesterday (#261).** The Dashboard cards can show one
+  day: the invoices dated today, or yesterday.
+- **Shortcuts to screens (#260).** Ctrl+Alt+P Products, Ctrl+Alt+B Purchases,
+  Ctrl+Alt+C Cash & bank, Ctrl+Alt+R Reports, Ctrl+Alt+E Expenses (when the
+  screen is switched on, and not while typing in a box). Listed in Ctrl+/.
 - **Cash & bank (#245, #148, #189).** The Cash book menu item is now **Cash &
   bank**, with a new **Accounts** tab: Cash in hand and a card for each bank
   account in Settings, with its balance today. Every payment, receipt,
