@@ -26,7 +26,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { SCREEN_NEWS } from '../src/utils/screenNews.js';
 
 const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..');
-const OLD_TAG = 'v1.10.87';
+const OLD_TAG = 'v1.10.88';
 const OLD_PORT = 47410;
 const NEW_PORT = 47411;
 const DIR = path.resolve(process.env.UPGRADE_DIR || path.join(os.tmpdir(), 'fgsb-upgrade-check'));

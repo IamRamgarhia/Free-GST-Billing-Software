@@ -24,7 +24,10 @@ const arg = process.argv[2];
 const version = (arg || JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version).replace(/^v/, '');
 const fail = (msg) => { process.stderr.write(`  ${msg}\n`); process.exit(1); };
 
-const res = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/v${version}`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'free-gst-billing-release-script' } });
+// GH_TOKEN (optional): GitHub allows 60 unsigned API calls an hour per connection,
+// often used up by a release day's tests.
+const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+const res = await fetch(`https://api.github.com/repos/${REPO}/releases/tags/v${version}`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'free-gst-billing-release-script', ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
 if (!res.ok) fail(`Release v${version} was not found on GitHub (${res.status}). Publish it first.`);
 const release = await res.json();
 const asset = (release.assets || []).find((a) => a.name === SETUP);
