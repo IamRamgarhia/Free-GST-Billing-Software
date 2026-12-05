@@ -505,6 +505,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   UTGST) is that row's tax, and a row with an odd paisa gives it to CGST and
   SGST in turn, in every A4/PDF design (Tally and Boxed too). Invoices saved
   before print exactly as they did.
+- **Small invoice on A4 with Overall size below 100% (#259).** With Print
+  settings -> Colours and fonts -> Overall size at 80% or 90%, the PDF put the whole invoice smaller in
+  the middle of the page, with a wide blank strip down each side (Tally style
+  took about three quarters of the A4 width). The invoice now always fills the
+  width of the paper (A4, A5, Letter), in every design; the smaller size still
+  fits more on a page. For the largest text, set Overall size to 100%.
+- **Tally style now prints your logo (#264)** when Logo is ticked in
+  Customize: small, at the left of your business details, so the page is no
+  taller.
 
 ---
 

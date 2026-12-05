@@ -28,7 +28,7 @@ eq(table(700, 50, 754, MIN_NAME_WIDTH).level, 0, 'An item-name column at the min
 eq(pickTableFitLevel(() => null), 0, 'Nothing measured: as designed');
 
 eq(pdfScalePlan(210, 1), { layoutWidthMm: 210, placeScale: 1 }, '100%: laid out and placed at paper width');
-eq(pdfScalePlan(210, 0.8), { layoutWidthMm: 210, placeScale: 0.8 }, '80%: placed smaller and centred, as before');
+eq(pdfScalePlan(210, 0.8), { layoutWidthMm: 262.5, placeScale: 1 }, '80%: laid out 262.5mm wide, fills the paper width (#259: no blank strips at the sides)');
 eq(pdfScalePlan(210, 1.4), { layoutWidthMm: 150, placeScale: 1 }, '140%: laid out 150mm wide, placed at paper width (never wider than the paper)');
 eq(pdfScalePlan(148, 1.25).placeScale <= 1, true, 'A5 at 125%: never placed wider than the paper');
 eq(pdfScalePlan(210, NaN), { layoutWidthMm: 210, placeScale: 1 }, 'A bad value means 100%');

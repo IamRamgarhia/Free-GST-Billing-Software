@@ -118,7 +118,7 @@ export default [
 
 <section id="pdf-font-scale">
 <h3>PDF font scale</h3>
-<p>In <b>Colours and fonts</b>. A slider for the <b>Overall size</b> of the PDF, from 80% to 140% (100% to start). Smaller fits more on a page; larger is easier to read. The on-screen preview always shows 100%; download a PDF to see the result.</p>
+<p>In <b>Colours and fonts</b>. A slider for the <b>Overall size</b> of the PDF, from 80% to 140% (100% to start). Smaller fits more on a page; larger is easier to read. At every size the invoice fills the width of the paper. The on-screen preview always shows 100%; download a PDF to see the result.</p>
 </section>
 
 <section id="thermal">
