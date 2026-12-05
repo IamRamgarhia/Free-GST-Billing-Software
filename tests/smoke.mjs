@@ -823,7 +823,7 @@ try {
     JSON.stringify({ all: dash2, thisMonth: dashThis, lastMonth: dashLast }));
 
   // ---- #64 item 2: Reports counted every company's expenses ----------------
-  const expenseCard = async () => { await reopenView('Reports'); return rupees(await cardValues('Expenses (ex. GST)')); };
+  const expenseCard = async () => { await reopenView('Reports'); await page.getByRole('button', { name: /Profit & Loss/ }).first().click(); await sleep(600); return rupees(await cardValues('Expenses (ex. GST)')); };
   const expense = (id, description, amount, gstin, name) => ({ id, date: today, description, category: 'Other',
     amount, gstAmount: 0, gstPercent: 0, paymentMode: 'Cash', ownerGstin: gstin, ownerName: name });
   const rep0 = await expenseCard();
@@ -1023,7 +1023,7 @@ try {
     return !!input;
   });
   if (!(await page.evaluate(() => !!document.querySelector('label.option-toggle')))) {
-    await page.getByRole('button', { name: /Customi[sz]e/ }).first().click();
+    await page.getByRole('button', { name: /^Customi[sz]e invoice$/ }).first().click();
     await sleep(800);
   }
   const toggled = await clickReverseCharge();
@@ -2374,6 +2374,10 @@ try {
     const post79 = (url, body) => page.evaluate(async ({ url, body }) => (await fetch(url, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json().catch(() => null), { url, body });
     const toNew79 = async () => {
+      // The open invoice saves its draft 400 ms after a change (the number
+      // arriving is one): let that land first, or it comes back after the
+      // removeItem below and the reload restores it, number and all.
+      await sleep(800);
       await page.evaluate(() => { sessionStorage.removeItem('gst_editingBill'); sessionStorage.removeItem('gst_invoiceDraft'); sessionStorage.setItem('gst_currentView', 'new'); });
       await page.reload({ waitUntil: 'networkidle' });
       await sleep(1500);
@@ -3019,7 +3023,7 @@ try {
       paymentStatus: 'Unpaid', interstate: false, ownerGstin: prof148.gstin || '', ownerName: prof148.businessName || '',
       items: [{ name: 'Smoke Formal Shirt', hsn: '6205', quantity: 1, rate: 500, taxPercent: 5, cessPercent: 0, serialNo: 'SMKSER148001' }], totalAmount: 525, totalTax: 25, taxableAmount: 500 });
     await toView148('reports');
-    await page.getByRole('button', { name: /Product Performance/ }).click();
+    await page.getByRole('button', { name: 'Product Performance', exact: true }).click();
     await sleep(800);
     await page.getByLabel('Serial number', { exact: true }).fill('SMKSER148');
     await sleep(800);

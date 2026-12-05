@@ -18,6 +18,7 @@ export default function GearMenu({ slotRef, children }) {
   const [a11y, setA11yState] = useState(readA11y);
   const box = useRef(null);
   const btn = useRef(null);
+  const panel = useRef(null);
 
   useEffect(() => {
     const sync = () => setA11yState(readA11y());
@@ -42,10 +43,18 @@ export default function GearMenu({ slotRef, children }) {
   }, [open]);
 
   // A click on any button in the menu closes it, except the Accessibility switches.
-  const onPanelClick = (e) => {
-    const hit = e.target.closest('button, a');
-    if (hit && !hit.closest('.gear-a11y')) setOpen(false);
-  };
+  // A DOM listener, not React's onClick: the screen's own buttons are drawn in
+  // through a portal, and React sends a portal's clicks to the screen that owns
+  // it, not to this panel, so the menu stayed open over the screen.
+  useEffect(() => {
+    const el = panel.current;
+    const onClick = (e) => {
+      const hit = e.target.closest('button, a');
+      if (hit && !hit.closest('.gear-a11y')) setOpen(false);
+    };
+    el.addEventListener('click', onClick);
+    return () => el.removeEventListener('click', onClick);
+  }, []);
 
   return (
     <div className="gear-menu" ref={box}>
@@ -54,7 +63,7 @@ export default function GearMenu({ slotRef, children }) {
         aria-label="More options" aria-haspopup="true" aria-expanded={open}>
         <Settings size={18} />
       </button>
-      <div className={`gear-panel${open ? ' is-open' : ''}`} onClick={onPanelClick}>
+      <div ref={panel} className={`gear-panel${open ? ' is-open' : ''}`}>
         <div className="gear-page" ref={slotRef} />
         <div className="gear-app">{children}</div>
         <div className="gear-a11y" role="group" aria-labelledby="gear-a11y-head">

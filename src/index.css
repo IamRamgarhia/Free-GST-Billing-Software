@@ -1733,7 +1733,7 @@ th[aria-sort="descending"] .th-sort::after { content: "\25BC"; opacity: 1; font-
 .pi-line > .pi-mrp { flex: 1 1 80px; }
 .pi-line > .pi-discount { flex: 1.3 1 128px; }
 .pi-line > .pi-tax { flex: 1 1 96px; }
-.pi-line > .pi-cess { flex: 0.6 1 56px; }
+.pi-line > .pi-cess { flex: 0.8 1 72px; } /* 56px left half the box to the spinner: a click in the middle missed it */
 .pi-line > .pi-amount { flex: 1 1 96px; }
 .pi-line > .pi-remove { flex: 0 0 32px; }
 .purchase-item-row > .pi-extra { margin: 0.4rem 0 0; }

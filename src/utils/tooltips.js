@@ -5,7 +5,9 @@
 // while the mouse is on the element and put back when it leaves) and a styled
 // bubble (.app-tip in index.css) shows instead. Keyboard focus shows it too.
 // Buttons and links with only an aria-label show that.
-const SEL = '[title], [data-tip], button[aria-label], a[aria-label], [role="button"][aria-label]';
+// Not an iframe: its title names it for screen readers, and once the mouse is
+// inside it the page never hears it leave, so the title was never put back.
+const SEL = '[title]:not(iframe), [data-tip], button[aria-label], a[aria-label], [role="button"][aria-label]';
 const GAP = 8, EDGE = 6, DELAY = 350;
 
 let tip, anchor, saved, timer;
