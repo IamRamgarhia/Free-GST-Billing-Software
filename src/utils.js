@@ -609,13 +609,6 @@ export const INVOICE_TYPES = {
     showGST: true,
     description: "The customer's confirmed order - not a tax document. Send it in parts with delivery challans, and invoice it when the goods go",
   },
-  'purchase-order': {
-    label: 'Purchase Order',
-    prefix: 'PO',
-    title: 'PURCHASE ORDER',
-    showGST: true,
-    description: 'Order sent to a supplier for purchasing goods or services — not a tax invoice',
-  },
   'proforma': {
     label: 'Proforma / Estimate',
     prefix: 'EST',
@@ -2193,7 +2186,6 @@ export const MENU_ITEMS = [
   // v1.10.88 - in Money & reports now (utils/menuGroups.js), before Cash & bank.
   { id: 'expenses', label: 'Expenses', module: 'expenses', section: 'main', help: 'Rent, salaries and other running costs.' },
   { id: 'employees', label: 'Staff & Salary', module: 'expenses', section: 'main', help: 'Employee attendance, advances and salary sheet.' },
-  { id: 'ai', label: 'AI Insights', module: 'reports', section: 'main', help: 'Local LM Studio / API business insights.' },
   { id: 'jobwork', label: 'Job Work', module: 'purchases', section: 'main', help: 'Track material sent out for powder coating or outsourcing.' },
   { id: 'cashbook', label: 'Cash & bank', module: 'cashBook', section: 'main', help: 'Cash in hand and bank accounts: cash in and out, money moved to and from the bank, and the ledger of each account.' },
   { id: 'reports', label: 'Reports', module: 'reports', section: 'main', help: 'Sales, profit and loss, dues and stock reports.' },

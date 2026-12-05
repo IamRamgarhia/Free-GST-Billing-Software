@@ -26,16 +26,6 @@ export function CategoryBrandFields({ form, products, onChange }) {
         <ComboInput id="product-brand" type="text" className="form-input" options={brandOptions(products)} listLabel="Brands used before"
           value={form.brand} onChange={(e) => onChange('brand', e.target.value)} placeholder="e.g. DiceCodes" />
       </div>
-      <div className="form-group">
-        <label className="form-label" htmlFor="product-godown">Godown / Location (optional)</label>
-        <input id="product-godown" type="text" className="form-input"
-          value={form.godown || ''} onChange={(e) => onChange('godown', e.target.value)} placeholder="e.g. Main Godown, Rack A" />
-      </div>
-      <div className="form-group">
-        <label className="form-label" htmlFor="product-reorder">Reorder level (optional)</label>
-        <input id="product-reorder" type="number" min="0" step="any" className="form-input"
-          value={form.reorderLevel ?? ''} onChange={(e) => onChange('reorderLevel', e.target.value)} placeholder="e.g. 10" />
-      </div>
     </>
   );
 }

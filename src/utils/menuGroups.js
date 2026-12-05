@@ -23,7 +23,7 @@ import { MENU_ITEMS } from '../utils.js';
 export const MENU_GROUPS = [
   { id: 'sales', label: 'Sales', items: ['dashboard', 'new', 'clients', 'receipts', 'recurring'] },
   { id: 'stock', label: 'Stock & buying', items: ['inventory', 'purchases', 'suppliers', 'jobwork'] },
-  { id: 'money', label: 'Money & reports', items: ['expenses', 'employees', 'cashbook', 'reports', 'ai', 'filing', 'incometax'] },
+  { id: 'money', label: 'Money & reports', items: ['expenses', 'employees', 'cashbook', 'reports', 'filing', 'incometax'] },
 ];
 // v1.10.88 - a saved menu whose Stock & buying group is still exactly the old
 // default (Products, Purchases, Expenses) was never arranged there by hand:

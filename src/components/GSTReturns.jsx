@@ -8,7 +8,6 @@ import { formatCurrency, INVOICE_TYPES, getStateCode, formatDateGST, getFilingPe
 import { toast } from './Toast';
 // v1.10.88 - "See all" on the problems banners.
 import GstProblemsModal from './GstProblemsModal';
-import { runGstAudit } from '../utils/gstAudit';
 import { askBulkEdit } from '../utils/openBulkEdit';
 import { record as recordHappyMoment } from '../utils/happyMoments';
 import { buildXlsxMulti } from '../utils/xlsx';
@@ -1461,23 +1460,9 @@ export default function GSTReturns({ onOpenPurchases, onOpenInvoice, onOpenProdu
         );
       })()}
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '0.6rem' }}>
-        <button type="button" className="btn btn-secondary" onClick={() => {
-          const auditIssues = runGstAudit(bills, profile);
-          if (auditIssues.length === 0) {
-            toast('GST Audit passed: no issues found!');
-          } else {
-            setProblemsOpen('audit');
-          }
-        }}>
-          <AlertTriangle size={14} /> Run GST Audit
-        </button>
-      </div>
-
       {problemsOpen && (
-        <GstProblemsModal
-          title={problemsOpen === 'audit' ? 'GST Audit Results' : problemsOpen === 'error' ? 'Problems to fix' : 'Warnings'}
-          problems={problemsOpen === 'audit' ? runGstAudit(bills, profile) : warnings.filter(w => w.type === problemsOpen)}
+        <GstProblemsModal title={problemsOpen === 'error' ? 'Problems to fix' : 'Warnings'}
+          problems={warnings.filter(w => w.type === problemsOpen)}
           onClose={() => setProblemsOpen(null)}
           onOpen={onOpenInvoice ? openProblemInvoice : null}
           onFixHsn={onOpenProducts ? () => { askBulkEdit(); onOpenProducts(); } : null} />
