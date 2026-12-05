@@ -110,6 +110,9 @@ export const SCREENS = [
     widths: [1366], // phones have no pair-a-phone button (index.css, max-width 480px)
     go: async (page) => {
       await openView(page, 'Dashboard');
+      // v1.10.88 - the button is in the gear menu now.
+      await page.getByRole('button', { name: 'More options' }).click();
+      await sleep(300);
       await page.locator('.topbar-phone:visible').first().click();
       await sleep(800);
     },
