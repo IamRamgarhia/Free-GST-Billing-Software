@@ -41,7 +41,7 @@ import ReturnsView from './ReturnsView';
 import { returnLines, isReturnNote } from '../utils/returns';
 import { putReorderDraft } from '../utils/reorderDraft';
 // v1.10.88 - Getting started: cash and bank opening balances.
-import { getAllTransfers, getAllCashEntries } from '../store';
+import { getAllTransfers, getAllCashEntries, getAllExpenses } from '../store';
 import { moneyAccounts, bookLines } from '../utils/accounts';
 import { accountsWithoutOpening } from '../utils/checkBooks';
 // v1.10.86 - sort by column, Customise Dashboard, remembered and saved filters.
@@ -290,6 +290,50 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   const setCardPeriod = (v) => { setCardPeriodState(v); writePref(CARD_PERIOD_KEY, v); };
   const setCardMonth = (v) => { setCardMonthState(v); writePref(CARD_MONTH_KEY, v); };
   const cardRange = useMemo(() => periodRange(cardPeriod, cardMonth), [cardPeriod, cardMonth]);
+  const [dashExpensesTotal, setDashExpensesTotal] = useState(0);
+  useEffect(() => {
+    getAllExpenses()
+      .then((list) => {
+        const sum = (list || []).reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+        setDashExpensesTotal(sum);
+      })
+      .catch(() => {});
+  }, []);
+
+  const dashSalaryPaidTotal = useMemo(() => {
+    try {
+      const raw = localStorage.getItem('gst_employee_management_v1');
+      if (!raw) return 0;
+      const empData = JSON.parse(raw);
+      const employees = Array.isArray(empData.employees) ? empData.employees : [];
+      const attendance = empData.attendance || {};
+      const paidMonths = empData.paidMonths || {};
+      let total = 0;
+      for (const [key, isPaid] of Object.entries(paidMonths)) {
+        if (!isPaid) continue;
+        const idx = key.indexOf('_');
+        if (idx === -1) continue;
+        const month = key.slice(0, idx);
+        const empId = key.slice(idx + 1);
+        const emp = employees.find((e) => e.id === empId);
+        if (!emp) continue;
+        const [yr, mo] = month.split('-').map(Number);
+        const daysInMonth = yr && mo ? new Date(yr, mo, 0).getDate() : 30;
+        let presentDays = 0;
+        for (const [dateStr, dayMap] of Object.entries(attendance)) {
+          if (!dateStr.startsWith(month)) continue;
+          const st = dayMap?.[empId];
+          if (st === 'P') presentDays += 1;
+          else if (st === 'H') presentDays += 0.5;
+        }
+        total += Math.round((emp.salary / daysInMonth) * presentDays);
+      }
+      return total;
+    } catch {
+      return 0;
+    }
+  }, []);
+
   const stats = useMemo(() => {
     // v1.10.67 (#66 item 7, @sangwanmail-eng) — these cards are turnover, so
     // only real sales count. A proforma is a quote, a delivery challan moves
@@ -1797,6 +1841,14 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         <div className="stat-card">
           <div className="stat-icon stat-icon-purple"><Receipt size={22} /></div>
           <div style={{ flex: 1 }}><p className="stat-label">Invoices <HelpButton title="Invoices count" doc="dashboard#invoice-count" size={14} /></p><h2 className="stat-value stat-value-purple">{stats.count}</h2></div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon" style={{ background: 'var(--warn-bg, #fef3c7)', color: 'var(--warn-text, #92400e)' }}><Receipt size={22} /></div>
+          <div style={{ flex: 1 }}><p className="stat-label">Expenses</p><h2 className="stat-value">{formatCurrency(dashExpensesTotal)}</h2></div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon" style={{ background: 'var(--info-bg, #dbeafe)', color: 'var(--info-text, #1e40af)' }}><Receipt size={22} /></div>
+          <div style={{ flex: 1 }}><p className="stat-label">Staff Salaries Paid</p><h2 className="stat-value">{formatCurrency(dashSalaryPaidTotal)}</h2></div>
         </div>
       </div>
 

@@ -16,6 +16,7 @@ import { clientVisits } from '../utils/phoneClients';
 import { clientPaymentHistory, latestPaymentDate, statementItems, itemLabel, clientAccount, statementShareMessage, agingShareMessage, balanceReminderMessage, clientKey, openingDue, clientTotalDue } from '../utils/clientLedger';
 import PdfPreviewModal from './PdfPreviewModal';
 import ClientPaymentHistory from './ClientPaymentHistory';
+import ClientMaterialLedger from './ClientMaterialLedger';
 import ActionsMenu from './ActionsMenu';
 import PrintPreviewModal from './PrintPreviewModal';
 
@@ -1157,6 +1158,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
                       </div>
                     )}
                     <ClientPaymentHistory rows={clientPaymentHistory(clientName, clientBills, receipts)} />
+                    <ClientMaterialLedger clientName={clientName} />
                     <div className="client-actions-bar" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', padding: '0.75rem 1.5rem', borderTop: '1px solid var(--border)' }}>
                       {savedClient ? (
                         <>

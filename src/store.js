@@ -784,6 +784,8 @@ const EXPORTABLE_LOCALSTORAGE_KEYS = [
   'gst_itrPresumptive',              // v1.8.0 — presumptive taxation state
   'gst_itrAdvanceTax',               // v1.8.0 — advance tax state
   'gst_stockAlertSettings',          // v1.6.3 — low-stock threshold + on/off
+  'gst_employee_management_v1',      // Staff roster, attendance, advances, and salary sheet
+  'gst_job_work_v1',                 // Job work & outsourced processing tracker
   'freegstbill_invoiceOptions',      // per-invoice display preference defaults
   'freegstbill_theme',               // light/dark (was written as 'theme' in the old whitelist — typo)
   'freegstbill_onboarded',           // skip welcome wizard on next launch

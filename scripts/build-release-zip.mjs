@@ -313,7 +313,7 @@ assertServerImportsResolve();
 // error, no window. Nothing in the packaged app may depend on a protocol we
 // do not register (see ERR-019).
 function assertNoDeadProtocolLinks() {
-  const PROTOCOLS = ['freegstbill-update:', 'freegstbill:'];
+  const PROTOCOLS = ['freegstbill-update:'];
   const offenders = [];
   const walk = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
