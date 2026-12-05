@@ -506,6 +506,11 @@ If the app helps you, a ⭐ on [GitHub](https://github.com/IamRamgarhia/Free-GST
   and its caption while the note is on; untick the note and they come back.
 
 ### Fixed
+- **"Update available" with no release notes before an update was out.** When
+  GitHub could not be asked about releases (it allows a limited number of
+  checks an hour per internet connection), the app offered the version being
+  prepared, which could not be installed yet. Now it offers only a version
+  that is released, and otherwise just says it could not check.
 - **The app could stay on a blank screen at start-up** for some users,
   mostly on the first start of the day: the daily backup kept the app busy
   until it finished. It now runs in the background, and the window says

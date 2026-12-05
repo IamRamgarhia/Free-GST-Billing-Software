@@ -730,6 +730,18 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-104 - "Update available" with no release notes, before the release was out
+
+**Version:** v1.10.80 - v1.10.87 · fixed in v1.10.88
+**Reported by:** the maintainer (5 Dec 2026, release day)
+
+**Symptom** - the app offered "Update available - v1.10.88" with "No release notes available" while v1.10.88 was not released yet (only the version bump was on main).
+**Cause** - ERR-057's fix kept package.json on main as the fallback when the GitHub Releases API can't be read. GitHub allows 60 unauthenticated API calls an hour per internet connection; a connection that used them up (here: a day of release tests on the same PC) got a 403, so the check read main's package.json, which the release commit had already bumped. Update Now then fails ("not on GitHub yet") or installs the old release again.
+**Rule** - the version on offer comes only from the latest release's tag. If the Releases API can't be read, say "could not check" and offer nothing; never guess from main.
+**Guard** - server.js /api/check-update has no fetch of main/package.json (review). Until everyone is on v1.10.88, keep pushing the version bump to main only with the release itself (ERR-057).
+
+---
+
 ## ERR-103 - The app stays on a blank / "Loading" screen for some users
 
 **Version:** every version with daily backups (v1.10.31 on) · fixed in v1.10.88
