@@ -816,7 +816,7 @@ export default [
   <tr><td>Modern</td><td>A solid colour block behind your business name, with the logo in white.</td></tr>
   <tr><td>Minimal</td><td>Simple, with no borders.</td></tr>
   <tr><td>Boxed grid</td><td>Every section in ruled boxes: your name large at the top, seller and document details side by side, Billing To and Shipping To, a Work Details line, and an item table filled with empty rows to a fixed height, like a printed quotation pad.</td></tr>
-  <tr><td>Tally style</td><td>The Tally layout: reference and dispatch boxes beside your details, state names with their codes, taxes inside the item table, amount in words with E. &amp; O.E, an HSN/SAC tax summary, tax amount in words, your PAN, a declaration, and a "Customer's Seal and Signature" box.</td></tr>
+  <tr><td>Tally style</td><td>The Tally layout: reference and dispatch boxes beside your details (your logo, when Logo is on, small at their left), state names with their codes, taxes inside the item table, amount in words with E. &amp; O.E, an HSN/SAC tax summary, tax amount in words, your PAN, a declaration, and a "Customer's Seal and Signature" box.</td></tr>
 </table>
 <figure class="pair">
   <img src="assets/img/design-tally.png" alt="A tax invoice in Tally style" loading="lazy">

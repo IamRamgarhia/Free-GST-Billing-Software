@@ -3496,6 +3496,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // v1.10.86 (#188) - PDF font scale above 100% lays the invoice out on a
     // narrower sheet that then fills the paper width (larger text). It used to
     // enlarge the page picture past the paper: 140% cut 20% off each side.
+    // v1.10.88 (#259) - below 100% a wider sheet, also filling the paper width.
     const rawScale = Number(printSettings.pdfFontScale);
     const requestedScale = isFinite(rawScale) && rawScale > 0
       ? Math.max(0.5, Math.min(1.4, rawScale))

@@ -203,9 +203,13 @@ function UpiQr({ ctx }) {
 function SellerBlock({ ctx, tally }) {
   const { profile, t, sellerCC } = ctx;
   return (
-    <div>
-      {t.logo && profile?.logo && !tally && (
-        <img src={profile.logo} alt="Logo" style={{ maxHeight: `${profile.logoHeight || 48}px`, maxWidth: 160, objectFit: 'contain', marginBottom: 4 }} />
+    <div style={tally ? { display: 'flow-root' } : undefined}>
+      {/* v1.10.88 (#264) - Tally too: small, at the left of the seller lines
+          (beside them, not above), so the page is no taller. */}
+      {t.logo && profile?.logo && (
+        <img src={profile.logo} alt="Logo" style={tally
+          ? { maxHeight: `${profile.logoHeight || 48}px`, maxWidth: 120, objectFit: 'contain', float: 'left', marginRight: 8 }
+          : { maxHeight: `${profile.logoHeight || 48}px`, maxWidth: 160, objectFit: 'contain', marginBottom: 4 }} />
       )}
       {t.businessName && <div style={{ fontWeight: 800, fontSize: '1.05em' }}>{profile?.businessName || 'Your Business'}</div>}
       {t.businessAddress && profile?.address && <div style={{ whiteSpace: 'pre-line' }}>{profile.address}</div>}
