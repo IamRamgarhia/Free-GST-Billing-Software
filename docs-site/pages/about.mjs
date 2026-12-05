@@ -107,11 +107,11 @@ export default [
 </section>
 
 <section id="weekly">
-<h2>A new update every Saturday</h2>
-<p>Every Saturday we release one update with that week's fixes and new features. The app tells you when it is ready: click <b>Update</b> in the sidebar, and your invoices and settings are kept. Anything urgent, such as the app not opening, is fixed straight away.</p>
+<h2>New features every month, bug fixes every week</h2>
+<p>New features come in one update a month, on the first Saturday. Bug fixes come every week, and anything urgent, such as the app not opening, is fixed straight away. The app tells you when an update is ready: click <b>Update</b> in the sidebar, and your invoices and settings are kept.</p>
 <ul>
-  <li><strong><a href="${SITE.repo}/issues/new?template=bug_report.yml">Report a problem</a></strong>: say which version, which computer, and what you did. That lets us fix it the same week.</li>
-  <li><strong><a href="${SITE.repo}/issues/new?template=feature_request.yml">Ask for a feature</a></strong>: we read every request each week, and the ones most people ask for come first. Add a 👍 to an <a href="${SITE.repo}/issues">open request</a> to vote for it.</li>
+  <li><strong><a href="${SITE.repo}/issues/new?template=bug_report.yml">Report a problem</a></strong>: say which version, which computer, and what you did. That lets us fix it in the next weekly update.</li>
+  <li><strong><a href="${SITE.repo}/issues/new?template=feature_request.yml">Ask for a feature</a></strong>: we read every request, and the ones most people ask for come first. Add a 👍 to an <a href="${SITE.repo}/issues">open request</a> to vote for it.</li>
 </ul>
 <p>You get a reply on GitHub when it ships. What each update changed is in the app under <b>Support &amp; About → What's new</b>, in the <a href="${SITE.repo}/blob/main/CHANGELOG.md">full changelog</a>, and on <a href="${SITE.repo}/releases">GitHub Releases</a>.</p>
 <p>The card in the app has four buttons:</p>
@@ -150,7 +150,7 @@ ${SERVICES.map(([t, d]) => `  <div class="service"><strong>${t}</strong><span>${
   <li><a href="#about">Free, and it stays free</a></li>
   <li><a href="#upi">Support with UPI</a> and <a href="#free-ways">Help without paying</a>, side by side</li>
   <li><a href="#supporters-card">Received so far</a>, with the supporters list</li>
-  <li><a href="#weekly">A new update every Saturday</a> and <a href="#whats-new">What's new</a></li>
+  <li><a href="#weekly">New features every month, bug fixes every week</a> and <a href="#whats-new">What's new</a></li>
   <li><a href="troubleshooting.html#problem-log">Problem log</a></li>
   <li><a href="#services">Work with DiceCodes</a></li>
 </ul>

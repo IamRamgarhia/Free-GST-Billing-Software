@@ -39,7 +39,7 @@ export default [
 
 <section id="welcome-card">
 <h2>The welcome note</h2>
-<p>A new install shows a large note at the top: <b>Thank you for choosing Free GST Billing</b>. It says the app is free for good, your data stays on your own computer and works offline, a new update comes every Saturday, and support is welcome but never needed.</p>
+<p>A new install shows a large note at the top: <b>Thank you for choosing Free GST Billing</b>. It says the app is free for good, your data stays on your own computer and works offline, new features come every month and bug fixes every week, and support is welcome but never needed.</p>
 <table>
   <tr><th>Button</th><th>What it does</th></tr>
   <tr><td>${ui('Support with any amount')}</td><td>Opens <a href="shortcuts.html#support">Support &amp; About</a>, where you can pay any amount by <a href="support.html#upi">UPI</a>. Nothing is charged unless you pay yourself.</td></tr>

@@ -256,7 +256,7 @@ Enter your invoices and purchase bills as usual. At the end of the month open **
 
 ## Roadmap
 
-One update every Saturday. Dates are plans: if a week fills up, the least-used item moves to the next week, and we say so on its issue.
+New features come in one update a month (the first Saturday); bug fixes come every week. Dates are plans: if a month fills up, the least-used item moves to the next one, and we say so on its issue.
 
 **Next:** **21 November**: an MRP column ([#189](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/189), [#192](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/192)), a statement for each supplier ([#148](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/148), [#194](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/194)), add GSTR-2B bills as purchase bills ([#175](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/175)), invoices that always fit A4 ([#188](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/188)), and easier phone pairing and updates. **28 November**: TDS / TCS part 2 ([#180](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/180)). **December**: a balance sheet and separate bank and cash ledgers ([#148](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/148), [#189](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/189)).
 

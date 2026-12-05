@@ -54,7 +54,7 @@ then `docker compose pull` and `docker compose up -d`.
 Your invoices, clients, products and settings are never touched by an update;
 a backup is made first.
 
-From now on updates come **once a month**, on the first Saturday. The next update is planned for **Saturday 2 January 2027**. Urgent fixes still come straight away.
+From now on new features come **once a month**, on the first Saturday; the next one is planned for **Saturday 2 January 2027**. Bug fixes come **every week**, and urgent fixes straight away.
 
 If the app helps you, a ⭐ on [GitHub](https://github.com/IamRamgarhia/Free-GST-Billing-Software) helps other businesses find it.
 
