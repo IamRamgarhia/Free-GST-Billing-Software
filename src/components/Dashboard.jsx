@@ -308,12 +308,21 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       const employees = Array.isArray(empData.employees) ? empData.employees : [];
       const attendance = empData.attendance || {};
       const paidMonths = empData.paidMonths || {};
+      let targetMonth = null;
+      if (cardPeriod === 'this-month') {
+        targetMonth = new Date().toISOString().slice(0, 7);
+      } else if (cardPeriod === 'last-month') {
+        const d = new Date();
+        d.setMonth(d.getMonth() - 1);
+        targetMonth = d.toISOString().slice(0, 7);
+      }
       let total = 0;
       for (const [key, isPaid] of Object.entries(paidMonths)) {
         if (!isPaid) continue;
         const idx = key.indexOf('_');
         if (idx === -1) continue;
         const month = key.slice(0, idx);
+        if (targetMonth && month !== targetMonth) continue;
         const empId = key.slice(idx + 1);
         const emp = employees.find((e) => e.id === empId);
         if (!emp) continue;
@@ -332,7 +341,30 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     } catch {
       return 0;
     }
-  }, []);
+  }, [bills, cardPeriod]);
+
+  const dashJobWorkTotal = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    const thisMonth = today.slice(0, 7);
+    const d = new Date();
+    d.setMonth(d.getMonth() - 1);
+    const lastMonth = d.toISOString().slice(0, 7);
+    try {
+      const raw = localStorage.getItem('gst_job_work_v1');
+      if (!raw) return 0;
+      const list = JSON.parse(raw);
+      if (!Array.isArray(list)) return 0;
+      return list.reduce((sum, j) => {
+        const dt = String(j.sentDate || '');
+        if (cardPeriod === 'this-month' && !dt.startsWith(thisMonth)) return sum;
+        if (cardPeriod === 'last-month' && !dt.startsWith(lastMonth)) return sum;
+        if (cardPeriod === 'today' && dt !== today) return sum;
+        return sum + (Number(j.cost) || 0);
+      }, 0);
+    } catch {
+      return 0;
+    }
+  }, [bills, cardPeriod]);
 
   const stats = useMemo(() => {
     // v1.10.67 (#66 item 7, @sangwanmail-eng) — these cards are turnover, so
@@ -664,7 +696,15 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     if (folder === 'invoices') result = result.filter((b) => !isCancelledBill(b) && !(soOn && isSalesOrder(b)));
     else if (folder === 'orders') result = result.filter((b) => !isCancelledBill(b) && isSalesOrder(b));
     else if (folder === 'cancelled') result = result.filter((b) => isCancelledBill(b));
-    if (fyFilter !== 'all') {
+    if (fyFilter === 'this-month') {
+      const m = new Date().toISOString().slice(0, 7);
+      result = result.filter((b) => String(b.invoiceDate || b.date || '').startsWith(m));
+    } else if (fyFilter === 'last-month') {
+      const d = new Date();
+      d.setMonth(d.getMonth() - 1);
+      const m = d.toISOString().slice(0, 7);
+      result = result.filter((b) => String(b.invoiceDate || b.date || '').startsWith(m));
+    } else if (fyFilter !== 'all') {
       const fy = fyOptions.find(f => f.value === fyFilter);
       if (fy) result = result.filter(b => b.invoiceDate >= fy.from && b.invoiceDate <= fy.to);
     }
@@ -1795,7 +1835,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         <div className="stat-card">
           <div className="stat-icon stat-icon-blue"><IndianRupee size={22} /></div>
           <div style={{ flex: 1 }}>
-            <p className="stat-label">Total Invoiced <HelpButton title="Total Invoiced" doc="dashboard#total-invoiced" size={14} /></p>
+            <p className="stat-label">Bill Amount <HelpButton title="Bill Amount" doc="dashboard#total-invoiced" size={14} /></p>
             {Object.entries(stats.byCurrency).map(([cur, v]) => (
               <div key={cur} className="stat-value" style={{ fontSize: Object.keys(stats.byCurrency).length > 1 ? '1.1rem' : undefined, '--len': formatCurrency(v.total, cur).length }}>
                 {formatCurrency(v.total, cur)}
@@ -1849,6 +1889,10 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         <div className="stat-card">
           <div className="stat-icon" style={{ background: 'var(--info-bg, #dbeafe)', color: 'var(--info-text, #1e40af)' }}><Receipt size={22} /></div>
           <div style={{ flex: 1 }}><p className="stat-label">Staff Salaries Paid</p><h2 className="stat-value">{formatCurrency(dashSalaryPaidTotal)}</h2></div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-icon" style={{ background: 'var(--warn-bg, #fef3c7)', color: 'var(--warn-text, #92400e)' }}><Receipt size={22} /></div>
+          <div style={{ flex: 1 }}><p className="stat-label">Job Work Cost</p><h2 className="stat-value">{formatCurrency(dashJobWorkTotal)}</h2></div>
         </div>
       </div>
 
@@ -1905,6 +1949,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           {folder !== 'trash' && !showReturns && (<>
           <select className="filter-select" value={fyFilter} onChange={e => setFyFilter(e.target.value)}>
             <option value="all">All Years</option>
+            <option value="this-month">This Month</option>
+            <option value="last-month">Last Month</option>
             {fyOptions.map(fy => <option key={fy.value} value={fy.value}>{fy.label}</option>)}
           </select>
           <select className="filter-select dash-type-select" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>

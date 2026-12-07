@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Download } from 'lucide-react';
 import { toast } from './Toast';
 
 const STORAGE_KEY = 'gst_job_work_v1';
@@ -26,7 +26,7 @@ function fmtDate(d) {
 export default function ClientMaterialLedger({ clientName }) {
   const [allJobs, setAllJobs] = useState(loadAll);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ material: '', unit: 'Kgs', inQty: '', outQty: '', date: new Date().toISOString().slice(0, 10) });
+  const [form, setForm] = useState({ material: '', unit: 'Kgs', inQty: '', outQty: '', date: new Date().toISOString().slice(0, 10), notes: '' });
 
   useEffect(() => {
     try {
@@ -66,10 +66,11 @@ export default function ClientMaterialLedger({ clientName }) {
       inQty: Number(form.inQty) || 0,
       outQty: Number(form.outQty) || 0,
       sentDate: form.date || new Date().toISOString().slice(0, 10),
+      notes: form.notes.trim(),
       cost: 0,
     };
     setAllJobs((prev) => [entry, ...prev]);
-    setForm({ material: '', unit: form.unit, inQty: '', outQty: '', date: new Date().toISOString().slice(0, 10) });
+    setForm({ material: '', unit: form.unit, inQty: '', outQty: '', date: new Date().toISOString().slice(0, 10), notes: '' });
     toast('Material entry added.');
   };
 
@@ -80,6 +81,33 @@ export default function ClientMaterialLedger({ clientName }) {
 
   const removeEntry = (id) => {
     setAllJobs((prev) => prev.filter((j) => j.id !== id));
+  };
+
+  const exportCsv = () => {
+    const header = ['Date', 'Client', 'Material', 'Unit', 'In', 'Out', 'Balance', 'Notes', 'Out Log'];
+    const lines = [header.join(',')];
+    for (const r of rows) {
+      const inQ = Number(r.inQty) || 0;
+      const outQ = Number(r.outQty) || 0;
+      lines.push([
+        fmtDate(r.sentDate),
+        `"${(clientName || '').replace(/"/g, '""')}"`,
+        `"${(r.material || '').replace(/"/g, '""')}"`,
+        `"${(r.unit || 'Kgs').replace(/"/g, '""')}"`,
+        inQ,
+        outQ,
+        inQ - outQ,
+        `"${(r.notes || '').replace(/"/g, '""')}"`,
+        `"${(r.outLog || '').replace(/"/g, '""')}"`,
+      ].join(','));
+    }
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(clientName || 'client').replace(/[^a-z0-9]/gi, '_')}-material-ledger.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   if (rows.length === 0 && !open) {
@@ -96,8 +124,13 @@ export default function ClientMaterialLedger({ clientName }) {
     <div style={{ marginTop: '0.75rem', padding: '0.85rem 1.25rem', borderTop: '1px solid var(--border)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
         <strong style={{ fontSize: '0.88rem' }}>Material In / Out (Job Work)</strong>
-        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-          In: <strong>{totals.totalIn}</strong> · Out: <strong>{totals.totalOut}</strong> · Balance: <strong>{totals.balance}</strong>
+        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <span>In: <strong>{totals.totalIn}</strong> · Out: <strong>{totals.totalOut}</strong> · Balance: <strong>{totals.balance}</strong></span>
+          {rows.length > 0 && (
+            <button type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem' }} onClick={exportCsv}>
+              <Download size={12} /> CSV
+            </button>
+          )}
         </span>
       </div>
 
@@ -112,6 +145,8 @@ export default function ClientMaterialLedger({ clientName }) {
           onChange={(e) => setForm({ ...form, outQty: e.target.value })} placeholder="Out" />
         <input type="date" className="form-input" style={{ width: 'auto', fontSize: '0.8rem' }} value={form.date}
           onChange={(e) => setForm({ ...form, date: e.target.value })} />
+        <input className="form-input" style={{ flex: '1 1 110px', fontSize: '0.8rem' }} value={form.notes}
+          onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Notes / Ref" />
         <button type="submit" className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.35rem 0.65rem' }}>
           <Plus size={13} /> Add
         </button>
@@ -124,6 +159,7 @@ export default function ClientMaterialLedger({ clientName }) {
               <tr>
                 <th>Date</th>
                 <th>Material</th>
+                <th>Notes</th>
                 <th className="col-right">In</th>
                 <th className="col-right">Out</th>
                 <th className="col-right">Balance</th>
@@ -135,7 +171,34 @@ export default function ClientMaterialLedger({ clientName }) {
                 const inQ = Number(r.inQty) || 0;
                 const outQ = Number(r.outQty) || 0;
                 const unit = r.unit || 'Kgs';
-                if (rows.length === 0 && !open) {
+                const exportCsv = () => {
+    const header = ['Date', 'Client', 'Material', 'Unit', 'In', 'Out', 'Balance', 'Notes', 'Out Log'];
+    const lines = [header.join(',')];
+    for (const r of rows) {
+      const inQ = Number(r.inQty) || 0;
+      const outQ = Number(r.outQty) || 0;
+      lines.push([
+        fmtDate(r.sentDate),
+        `"${(clientName || '').replace(/"/g, '""')}"`,
+        `"${(r.material || '').replace(/"/g, '""')}"`,
+        `"${(r.unit || 'Kgs').replace(/"/g, '""')}"`,
+        inQ,
+        outQ,
+        inQ - outQ,
+        `"${(r.notes || '').replace(/"/g, '""')}"`,
+        `"${(r.outLog || '').replace(/"/g, '""')}"`,
+      ].join(','));
+    }
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(clientName || 'client').replace(/[^a-z0-9]/gi, '_')}-material-ledger.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (rows.length === 0 && !open) {
     return (
       <div style={{ marginTop: '0.75rem', padding: '0.65rem 1.25rem', borderTop: '1px solid var(--border)' }}>
         <button type="button" className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.3rem 0.7rem' }} onClick={() => setOpen(true)}>
@@ -149,6 +212,7 @@ export default function ClientMaterialLedger({ clientName }) {
                   <tr key={r.id}>
                     <td>{fmtDate(r.sentDate)}</td>
                     <td>{r.material}</td>
+                    <td style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{r.notes || '-'}</td>
                     <td className="col-right">{inQ} {unit}</td>
                     <td className="col-right">
                       {outQ} {unit}

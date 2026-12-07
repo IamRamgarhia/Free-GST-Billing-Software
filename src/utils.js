@@ -2184,6 +2184,7 @@ export const MENU_ITEMS = [
   // Purchases is on.
   { id: 'suppliers', label: 'Suppliers', module: 'purchases', section: 'main', help: 'Your saved suppliers, their bills and what you owe them. Shown when Purchases is on.' },
   // v1.10.88 - in Money & reports now (utils/menuGroups.js), before Cash & bank.
+  { id: 'partyledger', label: 'Party Ledger', module: 'clients', section: 'main', help: 'Side-by-side bills, payments, and ageing days per party.' },
   { id: 'expenses', label: 'Expenses', module: 'expenses', section: 'main', help: 'Rent, salaries and other running costs.' },
   { id: 'employees', label: 'Staff & Salary', module: 'expenses', section: 'main', help: 'Employee attendance, advances and salary sheet.' },
   { id: 'jobwork', label: 'Job Work', module: 'purchases', section: 'main', help: 'Track material sent out for powder coating or outsourcing.' },
