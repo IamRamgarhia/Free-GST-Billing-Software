@@ -1148,6 +1148,7 @@ const LAYOUTS = [
   ['minimalist', 'Minimalist', 'grey, no colour'],
   ['boxed', 'Boxed grid', 'ruled boxes, like a quotation pad'],
   ['tally', 'Tally style', 'order boxes, HSN tax summary, declaration'],
+  ['compact-gst', 'Compact GST', 'compact layout with GST columns'],
 ];
 const layoutName = (id) => LAYOUTS.find(([v]) => v === id)?.[1] || id;
 // Values as saved since v1.9.3 ('comfortable' is shown as Roomy).

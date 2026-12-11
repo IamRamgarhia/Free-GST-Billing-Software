@@ -287,6 +287,7 @@ const PDF_STYLES = [
   { id: 'minimal', label: 'Minimal', desc: 'Simple, borderless layout' },
   { id: 'boxed', label: 'Boxed grid', desc: 'Every section in ruled boxes, item table filled to a fixed height' },
   { id: 'tally', label: 'Tally style', desc: 'The Tally layout: order and dispatch boxes, HSN tax summary, declaration' },
+  { id: 'compact-gst', label: 'Compact GST', desc: 'Compact layout with GST columns' },
 ];
 
 // v1.10.7 — audit H14. Extracted from the inline `items.map(...)` block
