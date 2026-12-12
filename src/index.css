@@ -1662,6 +1662,12 @@ th[aria-sort="descending"] .th-sort::after { content: "\25BC"; opacity: 1; font-
   gap: 0.5rem;
 }
 
+/* v1.10.89 - bold, italic and size of the item name and description. */
+.item-text-controls { display: grid; gap: 0.4rem; }
+.item-text-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.82rem; }
+.item-text-row > span { flex: 0 0 6.5rem; }
+.item-text-row > select { flex: 1 1 9rem; max-width: 14rem; font-size: 0.8rem; }
+
 .option-toggle {
   display: flex;
   align-items: center;

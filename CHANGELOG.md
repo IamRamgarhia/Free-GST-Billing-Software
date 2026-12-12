@@ -33,6 +33,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Your own expense categories (#269).** Type any name in the Category box.
 - **Drug licence number (#277)** for your business, clients and suppliers.
   Yours and the client's print under the GSTIN.
+- **Save your own terms from the invoice.** Write them on the invoice, click
+  "Save these terms for later" and pick them on any invoice. You can update a
+  saved one, or make new invoices start with it.
+- **Bold, italic and text size for the item name and description,** under the
+  items and in Customise.
 - **Paid by on the thermal receipt (#271):** Cash, UPI and so on, under the
   total. Customise can hide it.
 

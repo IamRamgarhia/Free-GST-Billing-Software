@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, memo } from 'react';
 import { Maximize2, ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Settings, ChevronUp, ChevronDown, GripVertical, MessageCircle, Check, Loader, Truck, Printer, Eye, EyeOff, QrCode } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
-import { saveBill, saveProduct, deleteBill, applyStockChanges, getNextInvoiceNumber, typedNumberInSeries, raiseInvoiceCounter, getTermsTemplates, getDefaultTermsId, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, patchInvoiceDefaults, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType, activePriceLevels, saveReceipt, deleteReceipt, reserveReceiptNo, getAllReceipts } from '../store';
+import { saveBill, saveProduct, deleteBill, applyStockChanges, getNextInvoiceNumber, typedNumberInSeries, raiseInvoiceCounter, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, saveTermsTemplate, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, patchInvoiceDefaults, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType, activePriceLevels, saveReceipt, deleteReceipt, reserveReceiptNo, getAllReceipts } from '../store';
 import { trackedStock, clientPaperPrefs, clientPaperOptions, INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TDS_SECTIONS_2025, TCS_SECTIONS_2025, tdsSectionsFor, tcsSectionsFor, movedSection, sectionOptionLabel, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, GST_SPLIT_EXACT, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, customFieldsOf, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, SALES_INVOICE_TYPES, spreadBillDiscount, amountDue, withReceivedNow, receivedNowPayment } from '../utils';
 import { receiptForPayment, withNextReceiptNo } from '../utils/bankMatch';
 import { PAID_MODES, lastPaidMode, rememberPaidMode } from './askPaidMode';
@@ -29,7 +29,9 @@ import InvoiceCurrency from './InvoiceCurrency';
 import PrintPreviewModal from './PrintPreviewModal';
 import { ensureToken, findOrCreateFolder, uploadPDF } from '../services/googleDrive';
 import { isOfflineMode } from '../utils/offlineMode';
-import DOMPurify from 'dompurify';
+import RichEditor from './RichEditor';
+import ItemTextControls from './ItemTextControls';
+import { itemTextSummary } from '../utils/itemText';
 import InvoicePreview from './InvoicePreview';
 import ScanBarcodeBox from './ScanBarcodeBox';
 import { addScannedLine, findByBarcode } from '../utils/barcode';
@@ -57,76 +59,6 @@ import SaveLineProduct from './SaveLineProduct';
 import { lastBilledRate, lineStock, hsnSuggestions } from '../utils/lineHints';
 import { useInvoiceCards, InvoiceCard, useLineDrag } from './InvoiceCards';
 import { placeAt } from '../utils/invoiceCards';
-
-// Rich text editor component that works with contentEditable properly
-function RichEditor({ value, onChange, placeholder, toolbar = false }) {
-  const ref = useRef(null);
-  const isInitialized = useRef(false);
-
-  useEffect(() => {
-    if (ref.current && !isInitialized.current) {
-      ref.current.innerHTML = DOMPurify.sanitize(value || '');
-      isInitialized.current = true;
-    }
-  }, []);
-
-  // Update if value changes externally (e.g. draft restore, editing bill)
-  useEffect(() => {
-    if (ref.current && isInitialized.current && ref.current.innerHTML !== value) {
-      ref.current.innerHTML = DOMPurify.sanitize(value || '');
-    }
-  }, [value]);
-
-  const handleInput = useCallback(() => {
-    if (ref.current) {
-      onChange(ref.current.innerHTML);
-    }
-  }, [onChange]);
-
-  // Toolbar formatting via document.execCommand. The existing innerHTML setters above
-  // already wrap user content with DOMPurify.sanitize(), and the toolbar only emits
-  // standard formatting tags that the same sanitizer keeps.
-  const applyFormat = (cmd, val) => {
-    if (ref.current) ref.current.focus();
-    document.execCommand(cmd, false, val);
-    if (ref.current) onChange(ref.current.innerHTML);
-  };
-  const btnStyle = { padding: '0.2rem 0.5rem', fontSize: '0.78rem', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)', cursor: 'pointer', minWidth: '28px' };
-
-  return (
-    <>
-      {toolbar && (
-        <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
-          <button type="button" onClick={() => applyFormat('bold')}        title="Bold (Ctrl+B)"      style={{ ...btnStyle, fontWeight: 700 }}>B</button>
-          <button type="button" onClick={() => applyFormat('italic')}      title="Italic (Ctrl+I)"    style={{ ...btnStyle, fontStyle: 'italic' }}>I</button>
-          <button type="button" onClick={() => applyFormat('underline')}   title="Underline (Ctrl+U)" style={{ ...btnStyle, textDecoration: 'underline' }}>U</button>
-          <span style={{ width: 1, background: 'var(--border-color)', margin: '0 0.2rem' }} />
-          <button type="button" onClick={() => applyFormat('insertUnorderedList')} title="Bullet list"  style={btnStyle}>•&nbsp;List</button>
-          <button type="button" onClick={() => applyFormat('insertOrderedList')}   title="Numbered list" style={btnStyle}>1.&nbsp;List</button>
-          <span style={{ width: 1, background: 'var(--border-color)', margin: '0 0.2rem' }} />
-          <button type="button" onClick={() => applyFormat('formatBlock', '<h4>')}  title="Heading"   style={{ ...btnStyle, fontWeight: 700, fontSize: '0.85rem' }}>H</button>
-          <button type="button" onClick={() => applyFormat('formatBlock', '<p>')}   title="Paragraph" style={btnStyle}>¶</button>
-          <button type="button" onClick={async () => {
-            const url = await promptAction({
-              title: 'Insert link',
-              message: 'Paste the URL to link to. Selected text will become the link.',
-              placeholder: 'https://example.com',
-              confirmLabel: 'Insert',
-            });
-            if (url) applyFormat('createLink', url);
-          }} title="Insert link" style={btnStyle}>🔗</button>
-          <span style={{ width: 1, background: 'var(--border-color)', margin: '0 0.2rem' }} />
-          <button type="button" onClick={() => applyFormat('removeFormat')} title="Clear formatting" style={btnStyle}>✕</button>
-        </div>
-      )}
-      <div ref={ref} contentEditable suppressContentEditableWarning
-        className="form-input rich-editor"
-        onInput={handleInput}
-        style={{ minHeight: '100px', whiteSpace: 'pre-wrap' }}
-        data-placeholder={placeholder} />
-    </>
-  );
-}
 
 // Load draft from sessionStorage
 function loadDraft() {
@@ -1175,6 +1107,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const [pdfBusy, setPdfBusy] = useState(false);
   const [termsTemplates, setTermsTemplates] = useState([]);
   const [selectedTermsId, setSelectedTermsId] = useState(draft?.selectedTermsId || '');
+  const [startTermsId, setStartTermsId] = useState(''); // v1.10.89 - the template new invoices start with
   // v1.10.88 - the business-type preset the Terms came from, so its select
   // shows it (it used to snap back to "Pick a business type"). Kept with the
   // invoice (data.termsPresetId / data.termsTemplateId) so reopening shows it.
@@ -1473,6 +1406,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           : { ...DEFAULT_OPTIONS, ...opts, ...startOptionsPatch(opts, type, lastInvoiceType()) }));
       }
       const next = templates.find((t) => t.id === defId);
+      setStartTermsId((next || templates[0])?.id || '');
       if (next && templates.find((t) => t.id === id)?.content === text) { setSelectedTermsId(next.id); setCustomTerms(next.content); }
     };
     window.addEventListener(BUSINESS_SETTINGS_EVENT, take);
@@ -1776,6 +1710,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     getAllProfiles().then(p => { setAllProfiles(p); if (!activeProfile && p.length > 0) setActiveProfile(profileProp); }).catch(() => {});
     Promise.all([getTermsTemplates(), getDefaultTermsId().catch(() => null)]).then(([templates, defId]) => {
       setTermsTemplates(templates);
+      setStartTermsId((templates.find((t) => t.id === defId) || templates[0])?.id || '');
       if (templates.length > 0 && blankNewInvoice.current && !selectedTermsId) {
         const start = templates.find((t) => t.id === defId) || templates[0]; // v1.10.89 (#279) - this business's own
         setSelectedTermsId(start.id);
@@ -2558,6 +2493,45 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     setTermsLast('template');
     const tpl = termsTemplates.find(t => t.id === templateId);
     if (tpl) setCustomTerms(tpl.content);
+  };
+
+  // v1.10.89 (maintainer: "custom terms any user can add and save for future")
+  // - the terms typed here become a saved template, or update the one loaded.
+  const loadedTerms = termsTemplates.find((t) => t.id === selectedTermsId);
+  const termsUnsaved = htmlHasText(customTerms) && !termsTemplates.some((t) => t.content === customTerms);
+  const keepTerms = async (tpl) => {
+    try {
+      const saved = await saveTermsTemplate({ ...tpl, content: customTerms });
+      setTermsTemplates((prev) => (prev.some((t) => t.id === saved.id) ? prev.map((t) => (t.id === saved.id ? saved : t)) : [...prev, saved]));
+      setSelectedTermsId(saved.id);
+      setTermsLast('template');
+      toast(`Terms saved as "${saved.name}". Pick them under Load saved template on any invoice.`, 'success');
+    } catch { toast('The terms could not be saved. Try again.', 'error'); }
+  };
+  const saveTermsAsNew = async () => {
+    const typed = await promptAction({
+      title: 'Save these terms',
+      message: 'Give them a name, to pick them on any invoice later.',
+      placeholder: 'e.g. My shop terms',
+      confirmLabel: 'Save',
+    });
+    if (typed === null) return;
+    const name = String(typed).trim();
+    if (!name) { toast('Type a name to save the terms', 'warning'); return; }
+    const same = termsTemplates.find((t) => String(t.name || '').trim().toLowerCase() === name.toLowerCase());
+    if (same && !(await confirmAction({
+      title: `Replace "${same.name}"?`,
+      message: 'You already have terms with this name. Invoices already made keep their own terms.',
+      confirmLabel: 'Replace', tone: 'warning',
+    }))) return;
+    await keepTerms(same || { name });
+  };
+  const startWithTheseTerms = async () => {
+    try {
+      await setDefaultTermsId(loadedTerms.id);
+      setStartTermsId(loadedTerms.id);
+      toast(`New invoices start with "${loadedTerms.name}"`, 'success');
+    } catch { toast('Could not save. Try again.', 'error'); }
   };
 
   // v1.10.88 - a client with Credit days (Client form): a new invoice for them
@@ -5364,6 +5338,12 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                           );
                         })}
                       </div>
+                      {section.group === 'Items table' && (
+                        <div style={{ marginTop: '0.5rem' }}>
+                          <div style={{ fontSize: '0.78rem', fontWeight: 600, marginBottom: '0.3rem' }}>Name and description text <HelpButton title="Name and description text" doc="invoice-options#item-text" size={16} /></div>
+                          <ItemTextControls options={invoiceOptions} setOptions={setInvoiceOptions} thermal={getPaperSize(invoiceOptions.paperSize, invoiceOptions).kind === 'thermal'} />
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -5827,6 +5807,13 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                   Delivery is taxed like the goods it ships with (composite supply), so it starts at the highest GST rate on this invoice. Change it if needed.
                 </span>
               )}
+            </div>
+            {/* v1.10.89 - also in Customise, under Items table. */}
+            <div style={{ marginTop: '0.75rem' }}>
+            <FoldSection title="Name and description text" testId="fold-item-text" summary={itemTextSummary(invoiceOptions)}
+              help={<HelpButton title="Name and description text" doc="invoice-options#item-text" size={16} />}>
+              <ItemTextControls options={invoiceOptions} setOptions={setInvoiceOptions} thermal={getPaperSize(invoiceOptions.paperSize, invoiceOptions).kind === 'thermal'} />
+            </FoldSection>
             </div>
 
             {/* v1.10.22 — invoice-level (whole-bill) discount. Sits below
@@ -6293,6 +6280,22 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                   onChange={(v) => setCustomTerms(v)}
                   placeholder="Enter or paste your terms & conditions..." />
               </div>
+              {(termsUnsaved || (loadedTerms && loadedTerms.content === customTerms && loadedTerms.id !== startTermsId)) && (
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+                  {termsUnsaved && (
+                    <button type="button" className="btn btn-secondary" data-testid="save-terms" onClick={saveTermsAsNew}
+                      title="Keep this text under a name of your own, to use on any invoice later">Save these terms for later</button>
+                  )}
+                  {termsUnsaved && loadedTerms && termsLast !== 'preset' && (
+                    <button type="button" className="btn btn-secondary" data-testid="update-terms" onClick={() => keepTerms(loadedTerms)}
+                      title="Change the saved template to this text. Invoices already made keep their own terms.">Update &quot;{loadedTerms.name}&quot;</button>
+                  )}
+                  {!termsUnsaved && (
+                    <button type="button" className="btn btn-secondary" data-testid="start-terms" onClick={startWithTheseTerms}
+                      title="Every new invoice of this business starts with these terms">Use for new invoices</button>
+                  )}
+                </div>
+              )}
             </FoldSection>
             <FoldSection title="Notes / Remarks" testId="fold-notes"
               help={<HelpButton title="Notes / Remarks" doc="invoices#terms-notes" size={16} />}

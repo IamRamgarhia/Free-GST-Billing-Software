@@ -358,7 +358,7 @@ export default [
 <ol class="steps">
   <li><strong>Start</strong>Click ${ui('+ New Template')}.</li>
   <li><strong>Name it</strong>Type a <b>Template Name</b>, such as <i>Standard Terms</i> or <i>Export Terms</i>. A name is required.</li>
-  <li><strong>Write or paste the terms</strong>Into <b>Content (paste your terms here)</b>. One point per line reads best.</li>
+  <li><strong>Write or paste the terms</strong>Into <b>Content (paste your terms here)</b>. One point per line reads best. The small toolbar makes words bold, adds lists and more. You can also save terms straight from an invoice: see <a href="invoices.html#terms-notes">Save your own terms</a>.</li>
   <li><strong>Save</strong>Click ${ui('Save template')} (or ${ui('Save all changes')}). ${ui('Cancel')} closes without saving.</li>
 </ol>
 <p><b>Which one new invoices start with:</b> click ${ui('Use for new invoices')} on a template. With more than one business, each can start with a different one: switch to the business first, then click it.</p>

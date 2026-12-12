@@ -17,6 +17,7 @@ import React from 'react';
 import { filledOrderDetails, getStateCode, printedSubtotal, roundQty, sectionPrint } from '../utils';
 import SignatureImages from './SignatureImages';
 import { purposeCodeText } from '../utils/purposeCodes';
+import { itemTextStyle } from '../utils/itemText';
 import { sizeLabel, sizePieces, lineSqft, sizeHasDims } from '../utils/glass';
 import { expiryText } from '../utils/batches'; // v1.10.88 (#229)
 
@@ -352,8 +353,8 @@ function TallyLayout({ ctx }) {
               <tr key={item.id || i}>
                 <td style={{ ...vc, ...center }}>{i + 1}</td>
                 <td className="grid-desc" style={vc}>
-                  <strong>{item.name || '-'}</strong>
-                  {item.description && <div style={{ ...small, whiteSpace: 'pre-wrap' }}>{item.description}</div>}
+                  <strong style={itemTextStyle(ctx.options, 'Name')}>{item.name || '-'}</strong>
+                  {item.description && <div style={{ ...small, whiteSpace: 'pre-wrap', ...itemTextStyle(ctx.options, 'Desc', { baseEm: 0.92 }) }}>{item.description}</div>}
                   {item.size && sizeHasDims(item.size) && <div style={small}>{sizeLine(item)}</div>}
                 </td>
                 {t.hsn && <td style={{ ...vc, ...center }}>{item.hsn || ''}</td>}
@@ -537,8 +538,8 @@ function BoxedLayout({ ctx }) {
                 <tr key={item.id || i}>
                   <td style={{ ...cell, ...center, borderLeft: 'none' }}>{i + 1}</td>
                   <td className="grid-desc" style={cell}>
-                    {item.name || '-'}
-                    {item.description && <div style={{ ...small, whiteSpace: 'pre-wrap' }}>{item.description}</div>}
+                    <span style={itemTextStyle(ctx.options, 'Name')}>{item.name || '-'}</span>
+                    {item.description && <div style={{ ...small, whiteSpace: 'pre-wrap', ...itemTextStyle(ctx.options, 'Desc', { baseEm: 0.92 }) }}>{item.description}</div>}
                   {item.size && sizeHasDims(item.size) && <div style={small}>{sizeLine(item)}</div>}
                   </td>
                   {t.hsn && <td style={{ ...cell, ...center }}>{item.hsn || ''}</td>}

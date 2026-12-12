@@ -497,6 +497,7 @@ export default [
 <ul>
   <li><b>Insert preset (by business type)</b> fills in India-specific starter wording: Generic SME / Trader, Freelancer / Consultant, Manufacturer / Wholesale, Retail Shop, Restaurant / Café, IT / Software Services, Construction / Contractor, Medical / Healthcare, Educational Services / Coaching, Transport / Logistics, Real Estate / Rental Invoice, E-commerce Seller, or Export / International (LUT). <b>— Start from blank —</b> empties the box. If you already have terms, you are asked once (<i>Replace current Terms?</i>); later swaps in the same browser session happen without asking. Edit the wording freely afterwards. The list keeps showing the business type you picked; once you change the text it reads, for example, <b>Retail Shop (edited)</b>.</li>
   <li><b>Load saved template</b> uses one of <a href="settings.html#terms">your saved templates</a>. It only shows when you have saved one. On a brand-new invoice, your first template is loaded for you. The list keeps showing the template you loaded; once you change the text it adds <b>(edited)</b> to its name. Both lists keep showing your choice side by side; <b>(edited)</b> goes on the one you used last. The choice is saved with the invoice, so it shows again when you open the invoice later.</li>
+  <li><b>Save your own terms</b>: type or change the terms, then click ${ui('Save these terms for later')} under the box and give them a name. From then on they are in <b>Load saved template</b> on every invoice. If you changed a saved template, ${ui('Update "name"')} puts the new wording into it instead. With a saved template loaded, ${ui('Use for new invoices')} makes every new invoice of this business start with it. Invoices already made keep their own terms.</li>
 </ul>
 <h3>Notes / Remarks (optional)</h3>
 <p>Prints on the invoice under the terms, for the client: project details, special instructions, a thank-you. It has the same toolbar as Terms.</p>
@@ -897,6 +898,11 @@ export default [
   <tr><td>GST Cess % column</td><td>Off to start. Turning it <em>on</em> adds a Cess % box to each row of the form. The printed invoice shows cess as one line in the totals.</td></tr>
   <tr><td>Total incl. GST column</td><td>Off to start (#253). Turning it <em>on</em> prints a <b>Total incl. GST</b> column after Amount in Classic, Modern, Minimal, Corporate, Minimalist, Boxed grid and Tally style: each line's taxable value plus its GST and cess, so buyers see what one line really costs. The Amount (taxable value) column and the GST columns and totals stay, as Rule 46 needs them. Printed only while GST is charged, and not with reverse charge (the buyer pays that GST). Thermal receipts do not show it.</td></tr>
 </table></div>
+</section>
+
+<section id="item-text">
+<h3>Name and description text</h3>
+<p>Choose how the item name and its description print: <b>Normal</b>, <b>Bold</b>, <b>Italic</b> or <b>Bold italic</b>, and <b>Small</b>, <b>Large</b>, <b>Extra large</b> or <b>Largest</b>. It is in Customise under <b>Items table</b>, and also under the item rows as <b>Name and description text</b>. It applies to every item of the invoice, in every design; a thermal receipt prints the name only. Left as it is, each design prints them its own way. It is remembered for your next new invoice, and ${ui('Use these for new invoices')} saves it too.</p>
 </section>
 
 <section id="show-totals">

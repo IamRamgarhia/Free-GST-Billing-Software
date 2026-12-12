@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { getProfile, saveProfile, exportAllData, importData, inspectBackup, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, saveTermsTemplate, deleteTermsTemplate, getAllProfiles, saveBusinessProfile, deleteBusinessProfile, getRegionMode, setRegionMode, getStockAlertSettings, saveStockAlertSettings, renameNumberSeries, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getCostCentres, saveCostCentres, setCompanyHidePin, keepOpened, switchBusiness } from '../store';
+import RichEditor from './RichEditor';
+import { htmlLines } from '../utils/invoiceStart';
 import { ensureToken, findOrCreateFolder, uploadJSON } from '../services/googleDrive';
 import { getCountryConfig, getStatesForCountry, validateTaxId, gstinFill, getCountriesForRegion, isModuleEnabled, getPaymentAccounts, createEmptyAccount, maskAccountNumber, reorderAccounts, setDefaultAccount, isValidUpiId, findSameBusiness, copyOfBusiness, businessKeyOf, localToday, decodeGstin } from '../utils';
 import { normaliseLutArn, isLikelyLutArn, lutFyOptions, fyOf } from '../utils/lut';
@@ -1990,8 +1992,9 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
             </div>
             <div className="form-group">
               <label className="form-label">Content (paste your terms here)</label>
-              <textarea rows="8" className="form-input" value={editingTemplate.content}
-                onChange={e => setEditingTemplate({ ...editingTemplate, content: e.target.value })}
+              {/* v1.10.89 - the invoice screen's editor: terms saved there may have bold and lists. */}
+              <RichEditor key={editingTemplate.id || 'new'} toolbar value={editingTemplate.content}
+                onChange={(content) => setEditingTemplate((prev) => (prev ? { ...prev, content } : prev))}
                 placeholder="Paste or type your terms & conditions..." />
             </div>
             <div className="flex gap-2 justify-end">
@@ -2018,7 +2021,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                     <button className="icon-btn icon-btn-red" onClick={() => handleDeleteTemplate(tpl.id)} title="Delete"><Trash2 size={14} /></button>
                   </div>
                 </div>
-                <p className="template-card-preview">{tpl.content}</p>
+                <p className="template-card-preview">{htmlLines(tpl.content).join('\n')}</p>
               </div>
             ))}
           </div>

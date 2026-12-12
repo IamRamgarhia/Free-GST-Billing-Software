@@ -4,6 +4,7 @@
 // a bill never reads it.
 import { INVOICE_TYPES, parseLocalDate, toLocalIsoDate } from '../utils.js';
 import { copyKey, liveBusiness } from './bizKeys.js';
+import { ITEM_TEXT_KEYS } from './itemText.js';
 
 export const START_KEY = 'newInvoiceStart';
 // The last document type picked on New Invoice (this browser). v1.10.89 - per
@@ -70,14 +71,16 @@ export function startOptionsPatch(opts, type, lastType) {
   return patch;
 }
 
-// Short words for a folded section's title line, e.g. "Standard (5 lines)".
-export function htmlLineCount(html) {
-  const text = String(html || '')
-    .replace(/<\/(p|div|li|h\d)>|<br\s*\/?>/gi, '\n')
+// Rich text as plain lines.
+export function htmlLines(html) {
+  return String(html || '')
+    .replace(/<\/?(p|div|li|h\d)\b[^>]*>|<br\s*\/?>/gi, '\n')
     .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/g, ' ');
-  return text.split('\n').filter((l) => l.trim()).length;
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+    .split('\n').filter((l) => l.trim());
 }
+// Short words for a folded section's title line, e.g. "Standard (5 lines)".
+export const htmlLineCount = (html) => htmlLines(html).length;
 export function htmlFirstWords(html, max = 40) {
   const text = String(html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
@@ -87,7 +90,7 @@ export function htmlFirstWords(html, max = 40) {
 // that only change how an invoice looks (columns, what prints, paper size,
 // design). Not the money (GST, round-off, TDS / TCS, reverse charge), and not
 // this invoice's own title, currency, bank account, recurring or LUT.
-const LOOK_KEYS = ['pdfStyle', 'accentColor', 'paperSize', 'customPaperWidth', 'customPaperHeight', 'thermalFontSize', 'thermalCompact', 'thermalCutMark', 'declarationText'];
+const LOOK_KEYS = ['pdfStyle', 'accentColor', 'paperSize', 'customPaperWidth', 'customPaperHeight', 'thermalFontSize', 'thermalCompact', 'thermalCutMark', 'declarationText', ...ITEM_TEXT_KEYS];
 // v1.10.87 (review) - showPlaceOfSupply follows the document type (a quotation
 // has none), so saving from a quotation must not take it off new tax invoices.
 const MONEY_SHOW_KEYS = ['showGST', 'showRoundOff', 'showTDS', 'showTCS', 'showPlaceOfSupply'];

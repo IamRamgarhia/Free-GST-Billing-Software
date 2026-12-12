@@ -10,6 +10,7 @@ import { exportDeclaration } from '../utils/lut';
 import { purposeCodeText } from '../utils/purposeCodes';
 import { sizeLabel, sizePieces, lineSqft, sizeHasDims, rftLabel } from '../utils/glass';
 import { fitItemTable } from '../utils/invoiceFit';
+import { itemTextStyle } from '../utils/itemText';
 import { paidByText } from '../utils/clientLedger';
 import { batchNote, expiryText, BATCH_MODULE } from '../utils/batches';
 import { clientPan, validPan } from '../utils/tdsRules';
@@ -821,7 +822,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                 const showLineRate = showRate && !item.size?.manual;
                 return (
                   <div key={idx} style={{ marginBottom: 5, fontSize: '0.95em' }}>
-                    <div style={{ fontWeight: strongWeight, wordBreak: 'break-word' }}>
+                    <div style={{ fontWeight: strongWeight, wordBreak: 'break-word', ...itemTextStyle(options, 'Name', { boldWeight: 900 }) }}>
                       {(idx + 1) + '. ' + cap(item.name || item.description || 'Item')}
                     </div>
                     <div style={{
@@ -1391,13 +1392,13 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
               <tr key={item.id} className={index % 2 === 0 ? 'inv-tr-even' : ''}>
                 <td className="inv-td inv-td-muted">{index + 1}</td>
                 <td className="inv-td inv-td-name">
-                  {item.name || '-'}
+                  <span style={itemTextStyle(options, 'Name')}>{item.name || '-'}</span>
                   {/* v1.10.22 — optional per-line description shown under the
                       name in a smaller, muted font. Renders only when set so
                       pre-existing invoices without a description look
                       identical. */}
                   {item.description && (
-                    <div style={{ fontSize: '0.78em', color: '#475569', marginTop: 2, whiteSpace: 'pre-wrap' }}>
+                    <div style={{ fontSize: '0.78em', color: '#475569', marginTop: 2, whiteSpace: 'pre-wrap', ...itemTextStyle(options, 'Desc', { baseEm: 0.78 }) }}>
                       {item.description}
                     </div>
                   )}
