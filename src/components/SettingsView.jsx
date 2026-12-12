@@ -12,12 +12,13 @@ import { normaliseLutArn, isLikelyLutArn, lutFyOptions, fyOf } from '../utils/lu
 // `new Image()` inside handleImageUpload was trying to construct a
 // React icon. Aliased to `ImageIcon` so `new Image()` resolves to
 // the browser primitive again.
-import { Save, Upload, Download, Plus, Trash2, Edit3, Image as ImageIcon, PenTool, Cloud, CloudOff, Building2, Lock, Search } from 'lucide-react';
+import { Save, Upload, Download, Plus, Trash2, Edit3, Image as ImageIcon, PenTool, Cloud, CloudOff, Building2, Lock, Search, Eye } from 'lucide-react';
 import { initGoogleDrive, isConnected, disconnect } from '../services/googleDrive';
 import { toast } from './Toast';
 import { record as recordHappyMoment } from '../utils/happyMoments';
 import { confirmAction, promptAction } from './ConfirmModal';
 import PrintSettings from './PrintSettings';
+import SettingsInvoicePreview from './SettingsInvoicePreview';
 import HelpButton from './HelpButton';
 import PageHeader from './PageHeader';
 import BooksLockSettings from './BooksLockSettings';
@@ -918,6 +919,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
     }
     await Promise.all(jobs);
   };
+  const [previewOpen, setPreviewOpen] = useState(false); // v1.10.89 - Preview invoice, in the bottom bar
   const discardAll = () => {
     if (profileDirty && savedProfileRef.current) setProfile(JSON.parse(savedProfileRef.current));
     invNumRef.current?.discard();
@@ -2160,10 +2162,15 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
         {unsaved.length > 0 && (
           <button title="Undo the changes you have not saved yet" type="button" className="btn" onClick={discardAll} style={{ fontSize: '0.85rem' }}>Discard</button>
         )}
+        <button type="button" className="btn btn-secondary" data-testid="settings-preview" onClick={() => setPreviewOpen(true)} style={{ fontSize: '0.85rem' }}
+          title="See how a new invoice looks with your settings, without leaving this page">
+          <Eye size={16} /> Preview invoice
+        </button>
         <button title={saving || invNumSaving || stockAlertsSaving ? 'Saving…' : 'Save every unsaved change on this page'} type="button" className="btn btn-primary" disabled={saving || invNumSaving || stockAlertsSaving} onClick={saveAll} style={{ fontSize: '0.85rem' }}>
           <Save size={16} /> {saving || invNumSaving || stockAlertsSaving ? 'Saving…' : 'Save all changes'}
         </button>
       </div>
+      {previewOpen && <SettingsInvoicePreview profile={profile} unsaved={profileDirty} onClose={() => setPreviewOpen(false)} />}
     </div>
   );
 }

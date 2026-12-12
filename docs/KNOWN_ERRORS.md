@@ -730,6 +730,23 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-117 - Insert preset was blank on every new invoice
+
+**Version:** up to v1.10.88 - fixed in v1.10.89
+**Reported by:** the maintainer
+
+**Symptom** - Terms & notes: pick a business type under Insert preset, open New
+Invoice again, and it says "Pick a business type" with the old terms.
+
+**Cause** - v1.10.88 kept the choice with the saved invoice and the draft only.
+A blank new invoice read the starting template and never the preset.
+
+**Rule** - a list that fills in a new invoice remembers its last choice for that
+business, and the box beside it starts with the same wording the list names.
+**Guard** - `startTermsOf` checks in `scripts/businesstype-test.mjs`.
+
+---
+
 ## ERR-116 - Found in the review of v1.10.89, before it shipped
 
 Four mistakes in that week's own work, none of them seen by a user:

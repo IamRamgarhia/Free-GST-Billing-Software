@@ -30,6 +30,7 @@ import { getPaperSize } from '../utils';
 export default function PrintPreviewModal({
   isOpen, onClose, onPrint, onDownloadPdf,
   profile, client, details, items, totals, invoiceType,
+  title = 'Print preview', note, help = 'dashboard#print-preview', // v1.10.89 - no onPrint: only to look at (Settings)
   customTerms, customNotes, extraSections, invoiceOptions, cancelled = false, einvoice = null, madeAt = null, payments = null,
 }) {
   const [printing, setPrinting] = useState(false);
@@ -132,11 +133,11 @@ export default function PrintPreviewModal({
             <h3 id="print-preview-title"
               style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <Printer size={18} style={{ color: 'var(--primary)' }} />
-              Print preview
-              <HelpButton title="Viewing and printing an invoice" doc="dashboard#print-preview" size={16} />
+              {title}
+              <HelpButton title={title} doc={help} size={16} />
             </h3>
             <p style={{ margin: '0.2rem 0 0 1.75rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-              {paperLabel} — click Print to send to your printer
+              {paperLabel} — {note || 'click Print to send to your printer'}
             </p>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} disabled={printing}
@@ -210,18 +211,18 @@ export default function PrintPreviewModal({
               <Download size={15} /> Download PDF
             </button>
           )}
-          <button title="Close without printing" type="button" className="btn btn-secondary"
+          <button title={onPrint ? 'Close without printing' : 'Close the preview'} type="button" className="btn btn-secondary"
             onClick={onClose} disabled={printing}
             style={{ fontSize: '0.85rem', padding: '0.5rem 0.9rem' }}>
-            Cancel
+            {onPrint ? 'Cancel' : 'Close'}
           </button>
-          <button title={printing ? 'Sending to the printer…' : 'Send this to the printer'} type="button" className="btn btn-primary"
+          {onPrint && <button title={printing ? 'Sending to the printer…' : 'Send this to the printer'} type="button" className="btn btn-primary"
             onClick={handlePrint} disabled={printing}
             style={{ fontSize: '0.85rem', padding: '0.5rem 1.1rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
             {printing
               ? <><Loader size={15} className="spin" /> Sending…</>
               : <><Printer size={15} /> Print</>}
-          </button>
+          </button>}
         </div>
       </div>
     </div>

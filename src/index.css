@@ -700,7 +700,8 @@ html:not([data-theme="dark"]) .mobile-topbar .topbar-search { background: rgba(1
   }
   /* Two classes so this outranks the base .main-content padding further down. */
   .app-layout > .main-content { padding: calc(52px + 1rem) 1rem 1.5rem; }
-  .app-layout .settings-savebar { left: 0; } /* the sidebar is off-screen on phones */
+  .app-layout .settings-savebar { left: 0; padding-inline: 0.75rem !important; gap: 0.5rem !important; } /* the sidebar is off-screen on phones */
+  .settings-savebar .btn { flex: 1 1 auto; padding-inline: 0.6rem; white-space: nowrap; } /* v1.10.89 - side by side */
   .app-layout .settings-bar { top: -1rem; } /* just under the fixed mobile header; two classes to outrank the base rule below */
 }
 .sidebar::-webkit-scrollbar { width: 10px; }

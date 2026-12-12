@@ -32,6 +32,7 @@ export default [
   <li><b>● Unsaved changes in …</b>, in amber, with the names of the cards you changed, for example <i>Unsaved changes in Business details, Low-stock alerts</i>. Two buttons appear: ${ui('Discard')} throws away every unsaved change and puts the cards back as they were saved, and ${ui('Save all changes')} saves them all in one click.</li>
 </ul>
 <p>You can change things on several tabs and save once at the end: switching tabs never loses what you typed.</p>
+<p id="preview-invoice">${ui('Preview invoice')}, beside ${ui('Save all changes')} on every tab, opens a sample of your next invoice: your logo, signature, design, columns, terms, bank account, paper size and next number. Business details you have typed but not saved are shown too; a new business type, number format or terms template shows after you save it. Nothing is saved or printed by looking.</p>
 <h3>What waits for a save, and what saves by itself</h3>
 <p>Every card says it under its title, in a small grey line: <i>Saves as you change it</i>, <i>Click Save all changes at the bottom</i>, or the name of its own button.</p>
 <div class="table-wrap"><table>

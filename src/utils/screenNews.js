@@ -43,6 +43,7 @@ export const SCREEN_NEWS = {
       'The app tells you when an expense will not reduce a bank or cash balance, and why',
     ],
     settings: [
+      'Preview invoice, beside Save all changes: see your changes without leaving Settings',
       'Each business keeps its own type, features, print style and terms',
       'Print & PDF, Signature on invoices: signature and stamp with the note, or the note only',
       'New invoice design: Compact GST, for A4 and A5',

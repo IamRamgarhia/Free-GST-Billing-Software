@@ -196,7 +196,20 @@ export const getDefaultTermsId = async () => {
 };
 export const setDefaultTermsId = async (id) => {
   const biz = liveBusiness();
-  if (biz) await setMeta(copyKey('defaultTermsId', biz), id);
+  if (!biz) return;
+  await setMeta(copyKey('defaultTermsId', biz), id);
+  const last = await getLastTermsPreset();
+  if (last?.used) await setLastTermsPreset({ ...last, used: false });
+};
+// v1.10.89 - the business-type preset picked last on a new invoice ({ id, used },
+// see startTermsOf). Picking a saved template after it makes `used` false.
+export const getLastTermsPreset = async () => {
+  const biz = liveBusiness();
+  return biz ? getMeta(copyKey('lastTermsPreset', biz)) : null;
+};
+export const setLastTermsPreset = async (last) => {
+  const biz = liveBusiness();
+  if (biz) await setMeta(copyKey('lastTermsPreset', biz), last);
 };
 
 // v1.10.83 - change some invoice defaults (the options a NEW invoice starts

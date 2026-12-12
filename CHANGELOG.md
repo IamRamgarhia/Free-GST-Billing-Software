@@ -94,6 +94,8 @@ If the app helps you, a ⭐ on [GitHub](https://github.com/IamRamgarhia/Free-GST
   under "Payment account on this invoice".
 - **A freelancer's new invoice always starts in Services.** One click on Goods
   used to change every later invoice.
+- **New invoices start with the terms you picked last.** "Insert preset (by
+  business type)" went back to "Pick a business type" on every new invoice.
 - **Thermal receipt:** a long amount no longer breaks onto two lines.
 
 ### Changed
@@ -111,6 +113,8 @@ If the app helps you, a ⭐ on [GitHub](https://github.com/IamRamgarhia/Free-GST
   boxes. Tick what you need in Customise. A filled box always shows.
 
 ### Added
+- **Preview invoice in Settings.** One button beside Save all changes shows a
+  sample invoice with your logo, design, terms and bank account, before you save.
 - **Compact GST layout (#257),** by @mtk3281: everything in one thin-lined frame
   with small text, for A4 and A5.
 - **Your own expense categories (#269).** Type any name in the Category box.

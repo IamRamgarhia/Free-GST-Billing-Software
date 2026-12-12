@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, memo } from 'react';
 import { Maximize2, ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Settings, ChevronUp, ChevronDown, GripVertical, MessageCircle, Check, Loader, Truck, Printer, Eye, EyeOff, QrCode } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import html2canvas from '../utils/invoiceCanvas';
-import { saveBill, saveProduct, deleteBill, applyStockChanges, getNextInvoiceNumber, typedNumberInSeries, raiseInvoiceCounter, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, saveTermsTemplate, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, patchInvoiceDefaults, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType, activePriceLevels, saveReceipt, deleteReceipt, reserveReceiptNo, getAllReceipts } from '../store';
+import { saveBill, saveProduct, deleteBill, applyStockChanges, getNextInvoiceNumber, typedNumberInSeries, raiseInvoiceCounter, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, getLastTermsPreset, setLastTermsPreset, saveTermsTemplate, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, patchInvoiceDefaults, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType, activePriceLevels, saveReceipt, deleteReceipt, reserveReceiptNo, getAllReceipts } from '../store';
 import { trackedStock, clientPaperPrefs, clientPaperOptions, INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TDS_SECTIONS_2025, TCS_SECTIONS_2025, tdsSectionsFor, tcsSectionsFor, movedSection, sectionOptionLabel, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, GST_SPLIT_EXACT, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, customFieldsOf, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, SALES_INVOICE_TYPES, spreadBillDiscount, amountDue, withReceivedNow, receivedNowPayment } from '../utils';
 import { receiptForPayment, withNextReceiptNo } from '../utils/bankMatch';
 import { PAID_MODES, lastPaidMode, rememberPaidMode } from './askPaidMode';
@@ -52,6 +52,8 @@ import { orderSummary, salesOrderOf, SO_STATUS_LABELS } from '../utils/salesOrde
 // v1.10.85 - price levels and the credit-limit warning.
 import { priceForLevel, lineDiscountFromProduct } from '../utils/priceLevels';
 import { findSavedClient, paidTowards, clientKey, clientTotalDue, openingDue } from '../utils/clientLedger';
+import { DEFAULT_OPTIONS, sampleLines, sampleBuyer } from '../utils/invoiceSample';
+import { startTermsOf } from '../utils/termsDefaults';
 import { START_KEY, lastInvoiceType, rememberInvoiceType, startTypeFor, startDueDate, startTaxRate, startPaidMode, startOptionsPatch, htmlLineCount, htmlFirstWords, displayOptionsOf } from '../utils/invoiceStart';
 import { orderRates, rateLabel, rateTitle, lineRateNote } from '../utils/gstRateRules';
 import { RETURN_CONDITIONS, RETURN_CONDITION_TIP } from '../utils/returns';
@@ -106,88 +108,6 @@ function FoldSection({ title, help, summary, defaultOpen = false, open, onToggle
 
 // v1.10.88 - switched off (greyed) in Customise while the system-generated note is on.
 const SIGNATORY_KEYS = ['showSignature', 'showSignatoryText'];
-
-// v1.10.89 - two lines that show every column in the settings preview.
-const sampleLines = (taxPercent) => [
-  { id: 's1', name: 'Sample product', description: 'Blue, pack of 10', hsn: '4820', quantity: 2, unit: 'Nos', rate: 500, mrp: 600, discount: 5, discountType: 'percent', taxPercent, cessPercent: 0 },
-  { id: 's2', name: 'Second sample product', description: '', hsn: '4821', quantity: 1, unit: 'Nos', rate: 250, mrp: 300, discount: 0, taxPercent, cessPercent: 0 },
-];
-
-const DEFAULT_OPTIONS = {
-  showGST: true,
-  showState: true,
-  showGSTIN: true,
-  showPlaceOfSupply: true,
-  showHSN: true,
-  showDiscount: true,
-  showBankDetails: true,
-  showUPI: true,
-  showLogo: true,
-  showSignature: true,
-  showTerms: true,
-  showNotes: true,
-  showAmountWords: true,
-  showDueDate: true,
-  showItemQty: true,
-  showRoundOff: true, // v1.10.75 - on for new installs; a saved choice still wins
-  invoiceMode: 'goods',    // 'goods' | 'services' | 'mixed' — drives default unit + dropdown filter
-  // Paper / print size (v1.8.1+). See PAPER_SIZES in utils.js.
-  //   Sheet: 'a4' | 'a4Landscape' | 'a5' | 'a5Landscape'
-  //   Thermal: 'thermal80' | 'thermal58'
-  paperSize: 'a4',
-  // Thermal-only settings (v1.8.3) — only apply when paperSize starts with
-  // 'thermal'. Left at defaults for sheet formats (they're ignored).
-  //   thermalFontSize: 'small' | 'medium' (default) | 'large'
-  //   thermalCompact: false → include address/HSN/rate line per item
-  //                   true  → compact mode, shorter format
-  //   thermalCutMark: true  → adds "----- cut here -----" at end for
-  //                          auto-cutter thermal printers
-  thermalFontSize: 'medium',
-  thermalCompact: false,
-  thermalCutMark: true,
-  recurring: null,         // null OR { enabled, frequency, interval, nextDate, endMode, endDate, maxOccurrences }
-  showCess: false,         // when true, exposes per-line Cess % input (India-only)
-  reverseCharge: false,    // when true, GST is paid by the recipient (Section 9(3)/9(4))
-  showTDS: false,
-  tdsSection: '194Q',
-  tdsRate: 0.1,
-  // v1.10.31 — Data-F2.3: `tdsCumulativeThisYear` / `tcsCumulativeThisYear`
-  // were read by the totals memo and by `computeInvoiceTotals`'s ₹50L
-  // threshold logic, but never declared in DEFAULT_OPTIONS. That meant a
-  // fresh invoice had `undefined` for both, so the marginal-only threshold
-  // logic silently charged TDS/TCS from rupee-one instead of only after
-  // the client's running annual cumulative crossed ₹50L. Now the defaults
-  // exist; a future feature can auto-populate them from prior bills.
-  tdsCumulativeThisYear: 0,
-  showTCS: false,
-  tcsSection: '52',
-  tcsRate: 0.5, // CGST section 52: 0.5% since 10 July 2024
-  tcsCumulativeThisYear: 0,
-  customTitle: '',
-  currency: 'INR',
-  exchangeRate: '',
-  selectedAccountId: null,   // null ⇒ resolve via last-used / default / first-active at render time
-  showAccountLabel: false,   // when true, prints "Pay via: <account label>" above the bank block
-  accentColor: '',
-  pdfStyle: 'classic',
-  // v1.10.22 — invoice-level (whole-bill) discount. Treated as a cash
-  // discount / trade allowance applied AFTER tax. Doesn't affect the
-  // GSTR-1 taxable value (which per Section 15(3) requires pre-supply
-  // agreement — user should use per-line discount for that). Renders as
-  // its own line above the grand total when > 0.
-  invoiceDiscountValue: 0,
-  invoiceDiscountType: 'fixed', // 'fixed' | 'percent'
-  // v1.10.85 (#190) - true: taken BEFORE GST (a trade discount, spread over
-  // the lines so GST is worked out on the reduced value). Off by default, so
-  // every older bill computes exactly as before.
-  invoiceDiscountBeforeGst: false,
-  // v1.10.24 — Client-credit auto-apply. When true, opening a new invoice
-  // for a client with an existing overpayment auto-applies the credit up
-  // to the invoice total. When false (default), the user sees a banner
-  // and clicks Apply manually. Reported: "this extra payment can be
-  // added to the next bill of customer if u enabled — auto or manual".
-  autoApplyClientCredit: false,
-};
 
 // v1.10.83 - an invoice's LUT choice and the ARN copied onto it belong to that
 // invoice only. invoiceOptions doubles as the user's defaults (localStorage and
@@ -1138,6 +1058,17 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // invoice (data.termsPresetId / data.termsTemplateId) so reopening shows it.
   const [termsPresetId, setTermsPresetId] = useState(draft?.termsPresetId || '');
   const [customTerms, setCustomTerms] = useState(draft?.customTerms || '');
+  // v1.10.88 (maintainer: "show what i select in both places all the time") -
+  // each select keeps its own choice; "(edited)" goes only on the one used last.
+  const [termsPicked, setTermsLast] = useState('');
+  const presetText = TERMS_PRESETS.find((p) => p.id === termsPresetId)?.body;
+  const termsLast = termsPicked || (presetText && presetText === customTerms ? 'preset' : '');
+  const showStartTerms = (start) => {
+    setSelectedTermsId(start.templateId);
+    setTermsPresetId(start.presetId);
+    setCustomTerms(start.text);
+    setTermsLast(start.from);
+  };
   const [customNotes, setCustomNotes] = useState(draft?.customNotes || '');
   const [internalNote, setInternalNote] = useState(draft?.internalNote || '');
   const [extraSections, setExtraSections] = useState(draft?.extraSections || []);
@@ -1426,13 +1357,13 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // everything, as do a saved invoice, a copy and a conversion: taking part of
   // it printed one business's name with another's terms and GST settings.
   const termsNow = useRef(null);
-  useEffect(() => { termsNow.current = { templates: termsTemplates, id: selectedTermsId, text: customTerms, type: invoiceType, begun: isMeaningfulInvoice() }; });
+  useEffect(() => { termsNow.current = { templates: termsTemplates, id: selectedTermsId, presetId: termsPresetId, text: customTerms, type: invoiceType, begun: isMeaningfulInvoice() }; });
   const savedOptions = !!editingBill?.data;
   useEffect(() => {
     if (savedOptions) return undefined;
     const take = async () => {
-      const [saved, defId, opened] = await Promise.all([getInvoiceDisplayOptions().catch(() => null), getDefaultTermsId().catch(() => null), getProfile().catch(() => null)]);
-      const { templates, id, text, type, begun } = termsNow.current;
+      const [saved, defId, last, opened] = await Promise.all([getInvoiceDisplayOptions().catch(() => null), getDefaultTermsId().catch(() => null), getLastTermsPreset().catch(() => null), getProfile().catch(() => null)]);
+      const { templates, id, presetId, text, type, begun } = termsNow.current;
       if (begun || !opened) return;
       const opts = saved || {};
       delete opts.paymentAccountSnapshot;
@@ -1440,9 +1371,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       optionsBiz.current = liveBusiness();
       setActiveProfile(opened);
       setInvoiceOptions({ ...DEFAULT_OPTIONS, ...opts, ...startOptionsPatch(opts, type, lastInvoiceType(), getBusinessType()) });
-      const next = templates.find((t) => t.id === defId);
-      setStartTermsId((next || templates[0])?.id || '');
-      if (next && templates.find((t) => t.id === id)?.content === text) { setSelectedTermsId(next.id); setCustomTerms(next.content); }
+      const start = startTermsOf(templates, defId, last, TERMS_PRESETS);
+      setStartTermsId(start.templateId);
+      const asPicked = [templates.find((t) => t.id === id)?.content, TERMS_PRESETS.find((p) => p.id === presetId)?.body].includes(text);
+      if (asPicked) showStartTerms(start); // terms typed here are kept
     };
     window.addEventListener(BUSINESS_SETTINGS_EVENT, take);
     return () => window.removeEventListener(BUSINESS_SETTINGS_EVENT, take);
@@ -1743,14 +1675,11 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // Load terms templates and saved clients
   useEffect(() => {
     getAllProfiles().then(p => { setAllProfiles(p); if (!activeProfile && p.length > 0) setActiveProfile(profileProp); }).catch(() => {});
-    Promise.all([getTermsTemplates(), getDefaultTermsId().catch(() => null)]).then(([templates, defId]) => {
+    Promise.all([getTermsTemplates(), getDefaultTermsId().catch(() => null), getLastTermsPreset().catch(() => null)]).then(([templates, defId, last]) => {
       setTermsTemplates(templates);
-      setStartTermsId((templates.find((t) => t.id === defId) || templates[0])?.id || '');
-      if (templates.length > 0 && blankNewInvoice.current && !selectedTermsId) {
-        const start = templates.find((t) => t.id === defId) || templates[0]; // v1.10.89 (#279) - this business's own
-        setSelectedTermsId(start.id);
-        setCustomTerms(start.content);
-      }
+      const start = startTermsOf(templates, defId, last, TERMS_PRESETS); // v1.10.89 (#279) - this business's own
+      setStartTermsId(start.templateId);
+      if (blankNewInvoice.current && !selectedTermsId) showStartTerms(start);
     });
     getAllClients().then(clients => {
       setSavedClients(clients);
@@ -2521,14 +2450,20 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     return d.slot === items.length && idx === items.length - 1 ? 'drop-after' : '';
   };
 
-  // v1.10.88 (maintainer: "show what i select in both places all the time") -
-  // each select keeps its own choice; "(edited)" goes only on the one used last.
-  const [termsLast, setTermsLast] = useState('');
+  // v1.10.89 - terms picked on a new invoice are what the next one starts with.
+  // A saved invoice, copy or conversion changes only itself.
+  const rememberTemplate = (id) => {
+    if (savedOptions) return;
+    setStartTermsId(id);
+    setDefaultTermsId(id).catch((err) => console.error('Terms choice not remembered:', err));
+  };
   const handleTermsSelect = (templateId) => {
     setSelectedTermsId(templateId);
     setTermsLast('template');
     const tpl = termsTemplates.find(t => t.id === templateId);
-    if (tpl) setCustomTerms(tpl.content);
+    if (!tpl) return;
+    setCustomTerms(tpl.content);
+    rememberTemplate(tpl.id);
   };
 
   // v1.10.89 (maintainer: "custom terms any user can add and save for future")
@@ -2541,6 +2476,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       setTermsTemplates((prev) => (prev.some((t) => t.id === saved.id) ? prev.map((t) => (t.id === saved.id ? saved : t)) : [...prev, saved]));
       setSelectedTermsId(saved.id);
       setTermsLast('template');
+      rememberTemplate(saved.id);
       toast(`Terms saved as "${saved.name}". Pick them under Load saved template on any invoice.`, 'success');
     } catch { toast('The terms could not be saved. Try again.', 'error'); }
   };
@@ -4566,7 +4502,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     details.shipToSameAsBilling === false && 'ships to another address',
   ].filter(Boolean).join(' · ');
   const termsLines = htmlLineCount(customTerms);
-  const termsName = termsTemplates.find((t) => t.id === selectedTermsId)?.name || TERMS_PRESETS.find((p) => p.id === termsPresetId)?.label || 'Custom';
+  const termsName = (termsLast === 'preset' && TERMS_PRESETS.find((p) => p.id === termsPresetId)?.label) || termsTemplates.find((t) => t.id === selectedTermsId)?.name || TERMS_PRESETS.find((p) => p.id === termsPresetId)?.label || 'Custom';
   // v1.10.86 - the line each card of this screen shows while it is closed.
   const shortDate = (d) => {
     const at = d ? parseLocalDate(d) : null;
@@ -4838,7 +4774,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     const shown = { profile, client, details, items: billItems, totals, invoiceType, customTerms, customNotes, extraSections, options: invoiceOptions, einvoice, madeAt, payments: printedPayments };
     if (!settingsSample) return shown;
     const lines = sampleLines(items[0]?.taxPercent ?? 18);
-    const buyer = client.name ? client : { ...client, name: 'Sample customer', address: '12 Sample Road', phone: '98765 43210', email: 'customer@example.com', state: profile?.state || '' };
+    const buyer = client.name ? client : { ...client, ...sampleBuyer(profile?.state) };
     const when = { ...details, dueDate: details.dueDate || details.invoiceDate };
     return { ...shown, client: buyer, details: when, items: lines, totals: computeInvoiceTotals({ items: lines, profile, client: buyer, details: when, showGST, taxInclusive, invoiceOptions }) };
   })() : null;
@@ -5917,6 +5853,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                       setCustomTerms(preset.body);
                       setTermsPresetId(preset.id);
                       setTermsLast('preset');
+                      if (!savedOptions) setLastTermsPreset({ id: preset.id, used: true }).catch((err) => console.error('Terms choice not remembered:', err));
                       if (preset.body) toast(`Inserted "${preset.label}" preset`, 'success');
                     }}>
                     <option value="">— Pick a business type —</option>
