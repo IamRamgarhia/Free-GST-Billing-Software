@@ -9,29 +9,91 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.10.89] - 2026-12-13
+
+### How to update
+
+**Current version:** 1.10.88  →  **New version:** 1.10.89
+
+#### If the in-app Update button works for you (1.10.73 and later)
+1. Open the app and click **Update to v1.10.89** in the menu, or
+   **Settings → App & updates → Update Now**.
+2. A progress screen shows while it updates. When it says it is done, reload
+   the page.
+
+#### Installed with the Windows Setup
+Click **Update Now** in the app (or right-click the icon near the clock →
+**Check for updates**). Nothing to download by hand. If the update stops with
+"Could not find file 'FreeGSTBill Backups'" (#225), download
+`Free-GST-Billing-Windows-Setup.exe` from the Releases page and run it once.
+
+#### On 1.10.72 or older
+Use the launcher: **More options → Update to the latest version**, then
+**Open App**.
+
+#### If that does not work (or you are unsure)
+1. Download `Free-GST-Billing.zip` from the
+   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+2. Close the app (**Settings → App & updates → Stop Server**, or the launcher's
+   **More options → Stop the app**).
+3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
+4. Extract over your existing Free GST Billing folder, replacing files when asked.
+5. Double-click **Free GST Billing - WINDOWS**.
+
+#### Mac
+Use the **Update** button in the app. **Never drag the new folder over the
+old one on a Mac**: Finder's Replace swaps the whole folder, including
+`_system/data` with your invoices. Step by step:
+[Updating on a Mac](https://dicecodes.com/free-gst-software-documentation/update.html#mac).
+
+#### Linux / NAS
+Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
+the old folder. Restart the app afterwards. The `.deb` and the AppImage:
+download the new file and install or use it instead of the old one.
+**Docker:** put `1.10.89` in the `image:` line of your `docker-compose.yml`,
+then `docker compose pull` and `docker compose up -d`.
+
+Your invoices, clients, products and settings are never touched by an update;
+a backup is made first.
+
+From now on new features come **once a month**, on the first Saturday; the next one is planned for **Saturday 2 January 2027**. Bug fixes come **every week**, and urgent fixes straight away.
+
+If the app helps you, a ⭐ on [GitHub](https://github.com/IamRamgarhia/Free-GST-Billing-Software) helps other businesses find it.
+
 ### Fixed
 - **Bank accounts kept when you switch business (#151).** Changes saved in
   Settings (bank accounts, logo, address) were lost when you switched business
   in the sidebar and came back. An account that could not be saved now says so.
+  Thanks @fulbandhemanish-droid.
 - **Signature and stamp with the system-generated note (#285, #280).** Choose
   in Print & PDF → Signature on invoices: signature and stamp with the note, or
   the note only. Each business has its own choice.
+  Thanks @theaitechstudio and @sangwanmail-eng.
 - **Each business keeps its own settings (#279):** business type, features,
   print style, what a new invoice starts with and its terms.
+  Thanks @kim-cmyk802.
 - **Imported purchase bills show straight away (#278).** Bills of an older year
   were saved but hidden by the year filter. The import also names each bill it
   skipped.
+  Thanks @AmanKrSarkar.
 - **Suppliers (#272).** Saving a purchase bill saves its new supplier too, and
   "Add … from your bills" adds the suppliers of older bills.
+  Thanks @fnsolutions2020.
 - **Opening balance dated after an expense (#273).** The app now tells you when
   an expense will not reduce a balance, and why.
+  Thanks @AmanKrSarkar.
 - **Letters no longer overlap in the PDF (#290).** On some PCs the letters and
   words ran into each other, and bold text came out extra heavy.
+  Thanks @sanalvv.
 - **Thinner, even table lines in the PDF (#290)** for the Boxed grid and Tally
   designs.
 - **A saved invoice keeps its bank details.** Saving it again could store
   today's details on it. To bring an old invoice up to date, use the new button
   under "Payment account on this invoice".
+- **A freelancer's new invoice always starts in Services.** One click on Goods
+  used to change every later invoice.
 - **Thermal receipt:** a long amount no longer breaks onto two lines.
 
 ### Changed
@@ -40,16 +102,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Shorter item lines.** The line's Discount opens with "+ Discount" (tick
   "Show the Discount box on every line" to keep it open), and the whole-bill
   discount with "+ Discount on the whole bill".
-- **More invoice details follow your business type.** A freelancer no longer
-  sees vehicle and dispatch boxes. "Show more boxes" opens the rest, and you can
-  tick your own set in the card's Settings. A filled box always shows.
+- **The invoice screen follows your business type.** A freelancer no longer sees
+  Delivery charges, Received now, Prices include tax, or vehicle and dispatch
+  boxes. Tick what you need in the card's Settings. A filled box always shows.
 
 ### Added
 - **Compact GST layout (#257),** by @mtk3281: everything in one thin-lined frame
   with small text, for A4 and A5.
 - **Your own expense categories (#269).** Type any name in the Category box.
+  Thanks @ahmadajaz.
 - **Drug licence number (#277)** for your business, clients and suppliers.
   Yours and the client's print under the GSTIN.
+  Thanks @narayanbhatjoshi.
 - **Save your own terms from the invoice.** Write them on the invoice, click
   "Save these terms for later" and pick them on any invoice. You can update a
   saved one, or make new invoices start with it.
@@ -57,6 +121,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Items settings.
 - **Paid by on the thermal receipt (#271):** Cash, UPI and so on, under the
   total. Customise can hide it.
+  Thanks @PurpleHazecbe.
 
 ---
 
