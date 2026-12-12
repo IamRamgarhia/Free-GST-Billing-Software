@@ -69,7 +69,7 @@ export default [
   <tr><td>Everything</td><td>Nothing: every feature is shown</td></tr>
 </table></div>
 <p>Every type keeps Dashboard, New invoice, Clients, Settings, Support &amp; About, User guide, Notifications and Dark mode. E-invoicing is only for businesses with a yearly turnover above ₹5 crore, so only <b>Everything</b> turns it on; tick it in Features if you need it.</p>
-<p>The choice is kept on this computer and is the same for every business you run in the app.</p>
+<p>Each business you run in the app has its own type, kept on this computer. The type also decides which boxes <a href="invoices.html#order-details">More invoice details</a> shows on an invoice.</p>
 <p id="business-type-print">Saving a business type also:</p>
 <ul>
   <li>sets the matching <a href="print-settings.html#business-type">print style</a> (Print &amp; PDF shows <b>Print style: … (from your business type)</b>); Everything leaves your print settings alone;</li>

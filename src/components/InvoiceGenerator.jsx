@@ -31,7 +31,8 @@ import { ensureToken, findOrCreateFolder, uploadPDF } from '../services/googleDr
 import { isOfflineMode } from '../utils/offlineMode';
 import RichEditor from './RichEditor';
 import ItemTextControls from './ItemTextControls';
-import { itemTextSummary } from '../utils/itemText';
+import { DETAIL_CHOICES, shownDetailFields, usedDetailFields } from '../utils/detailFields';
+import InvoicePanelSettings from './InvoicePanelSettings';
 import InvoicePreview from './InvoicePreview';
 import ScanBarcodeBox from './ScanBarcodeBox';
 import { addScannedLine, findByBarcode } from '../utils/barcode';
@@ -104,6 +105,12 @@ function FoldSection({ title, help, summary, defaultOpen = false, open, onToggle
 
 // v1.10.88 - switched off (greyed) in Customise while the system-generated note is on.
 const SIGNATORY_KEYS = ['showSignature', 'showSignatoryText'];
+
+// v1.10.89 - two lines that show every column in the settings preview.
+const sampleLines = (taxPercent) => [
+  { id: 's1', name: 'Sample product', description: 'Blue, pack of 10', hsn: '4820', quantity: 2, unit: 'Nos', rate: 500, mrp: 600, discount: 5, discountType: 'percent', taxPercent, cessPercent: 0 },
+  { id: 's2', name: 'Second sample product', description: '', hsn: '4821', quantity: 1, unit: 'Nos', rate: 250, mrp: 300, discount: 0, taxPercent, cessPercent: 0 },
+];
 
 const DEFAULT_OPTIONS = {
   showGST: true,
@@ -188,7 +195,6 @@ const DEFAULT_OPTIONS = {
 // v1.10.83 - tdsRecorded (TDS recorded with a payment) is per-invoice too.
 const LUT_OPTION_KEYS = ['isLUT', 'lutArn', 'lutFy', 'lutManual', 'tdsRecorded'];
 // v1.10.83 - order-detail boxes that only goods use (hidden on a services invoice).
-const GOODS_ONLY_DETAILS = ['vehicleNo', 'deliveryNote', 'deliveryNoteDate', 'dispatchDocNo', 'dispatchedThrough', 'destination', 'deliveryTerms'];
 const stripLutOptions = (o) => { LUT_OPTION_KEYS.forEach((k) => { delete o[k]; }); return o; };
 const lutOptionsOf = (o) => Object.fromEntries(LUT_OPTION_KEYS.filter((k) => k in (o || {})).map((k) => [k, o[k]]));
 
@@ -521,8 +527,11 @@ const LineItem = memo(function LineItem({
   onAddCustomUnit, onRemoveCustomUnit, onRemove, clampNonNeg,
   isLastRow, onAddRow, isOnlyRow, onSizeChange, sizeLines, onRftChange, notInProducts, onSaveAsProduct,
   lineAmount, lineTax, batchRows, batchAll, onBatchPick, batchWarn, rateNote, showCondition, lastBilled, stockInfo,
-  lineNo, grip, onMoveBy, dragMark,
+  lineNo, grip, onMoveBy, dragMark, anyDiscount,
 }) {
+  const [discountOpen, setDiscountOpen] = useState(false);
+  const discountRef = useRef(null);
+  const discountShown = invoiceOptions.showDiscount && (discountOpen || anyDiscount || !!invoiceOptions.discountOnEveryLine);
   // v1.10.88 - a blank HSN: up to 3 codes whose description matches the item name (click to fill).
   const hsnHints = useMemo(() => (invoiceOptions.showHSN && !String(item.hsn || '').trim() && !item.isCharge ? hsnSuggestions(item.name) : []),
     [invoiceOptions.showHSN, item.hsn, item.name, item.isCharge]);
@@ -748,46 +757,6 @@ const LineItem = memo(function LineItem({
             onChange={(e) => onFieldChange(item.id, 'rate', clampNonNeg(e.target.value))} />
         )}
       </div>
-      {invoiceOptions.showDiscount && (
-        <div className="line-item-field" style={invoiceMode === 'services' ? { flex: 1.2, minWidth: 130 } : { flex: 1.8, minWidth: 200 }}>
-          <label className="form-label">Discount</label>
-          {/* v1.10.22 — two-mode discount: fixed rupees OR percent-of-line.
-              v1.10.23 — wider min-width so value + mode selector stay
-              readable on narrow rows.
-              v1.10.25 — added third selector for the discount BASE when in
-              fixed mode. Options: Net Amount (default), Unit Price (₹ off
-              each unit × qty), Price With Tax (₹ off the tax-inclusive
-              total — tax gets backed out so consumer sees clean round). */}
-          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-            <input type="number" min="0" step="any" className="form-input" value={item.discount}
-              onFocus={(e) => e.target.select()}
-              onChange={(e) => onFieldChange(item.id, 'discount', clampNonNeg(e.target.value))}
-              style={{ flex: 1, minWidth: 55 }} />
-            <select className="form-input"
-              value={item.discountType === 'percent' ? 'percent' : 'fixed'}
-              onChange={(e) => onFieldChange(item.id, 'discountType', e.target.value)}
-              style={{ width: 52, padding: '0.4rem 0.3rem', fontSize: '0.82rem' }}
-              title="Discount mode: fixed amount or percent of line">
-              <option value="fixed">{currencySymbolFor(currency)}</option>
-              <option value="percent">%</option>
-            </select>
-            {/* Base only meaningful for fixed-mode. Percent of any base is
-                mathematically identical (proportional), so hide the
-                selector when type='percent' to avoid dead UI. */}
-            {item.discountType !== 'percent' && invoiceMode !== 'services' && (
-              <select className="form-input"
-                value={item.discountBase || 'net'}
-                onChange={(e) => { onFieldChange(item.id, 'discountBase', e.target.value); onFieldChange(item.id, 'withTaxRule', 2); }}
-                style={{ width: 78, padding: '0.4rem 0.3rem', fontSize: '0.75rem' }}
-                title="What the ₹ discount applies to. Net = qty×rate (default). Unit = ₹X off each unit. WithTax = ₹X off tax-inclusive total.">
-                <option value="net">Net</option>
-                <option value="unit">Unit</option>
-                <option value="with-tax">W/Tax</option>
-              </select>
-            )}
-          </div>
-        </div>
-      )}
       {showGST && (
         <div className="line-item-field" style={{ flex: 1 }}>
           <label className="form-label">{taxLabel} %</label>
@@ -826,6 +795,47 @@ const LineItem = memo(function LineItem({
             onChange={(e) => onFieldChange(item.id, 'cessPercent', clampNonNeg(e.target.value))} />
         </div>
       )}
+      {/* v1.10.89 - opens with + Discount; on every line once one has a discount, or as set in Settings. */}
+      {discountShown && (
+        <div className="line-item-field" style={invoiceMode === 'services' ? { flex: 1.2, minWidth: 130, maxWidth: 320 } : { flex: 1.8, minWidth: 200, maxWidth: 320 }}>
+          <label className="form-label">Discount</label>
+          {/* v1.10.22 — two-mode discount: fixed rupees OR percent-of-line.
+              v1.10.23 — wider min-width so value + mode selector stay
+              readable on narrow rows.
+              v1.10.25 — added third selector for the discount BASE when in
+              fixed mode. Options: Net Amount (default), Unit Price (₹ off
+              each unit × qty), Price With Tax (₹ off the tax-inclusive
+              total — tax gets backed out so consumer sees clean round). */}
+          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+            <input ref={discountRef} type="number" min="0" step="any" className="form-input line-item-discount" aria-label="Discount" value={item.discount}
+              onFocus={(e) => { setDiscountOpen(true); e.target.select(); }}
+              onChange={(e) => onFieldChange(item.id, 'discount', clampNonNeg(e.target.value))}
+              style={{ flex: 1, minWidth: 55 }} />
+            <select className="form-input"
+              value={item.discountType === 'percent' ? 'percent' : 'fixed'}
+              onChange={(e) => onFieldChange(item.id, 'discountType', e.target.value)}
+              style={{ width: 52, padding: '0.4rem 0.3rem', fontSize: '0.82rem' }}
+              title="Discount mode: fixed amount or percent of line">
+              <option value="fixed">{currencySymbolFor(currency)}</option>
+              <option value="percent">%</option>
+            </select>
+            {/* Base only meaningful for fixed-mode. Percent of any base is
+                mathematically identical (proportional), so hide the
+                selector when type='percent' to avoid dead UI. */}
+            {item.discountType !== 'percent' && invoiceMode !== 'services' && (
+              <select className="form-input"
+                value={item.discountBase || 'net'}
+                onChange={(e) => { onFieldChange(item.id, 'discountBase', e.target.value); onFieldChange(item.id, 'withTaxRule', 2); }}
+                style={{ width: 78, padding: '0.4rem 0.3rem', fontSize: '0.75rem' }}
+                title="What the ₹ discount applies to. Net = qty×rate (default). Unit = ₹X off each unit. WithTax = ₹X off tax-inclusive total.">
+                <option value="net">Net</option>
+                <option value="unit">Unit</option>
+                <option value="with-tax">W/Tax</option>
+              </select>
+            )}
+          </div>
+        </div>
+      )}
       {/* v1.10.88 - an old GST rate or a cess for the invoice's date (never blocks). */}
       {rateNote && (
         <div className="notice notice-warn" role="note" data-testid="line-rate-note"
@@ -860,6 +870,14 @@ const LineItem = memo(function LineItem({
           </button>
         )}
       </div>
+      {invoiceOptions.showDiscount && !discountShown && (
+        <button type="button" className="btn btn-secondary" data-testid="line-add-discount"
+          onClick={() => { setDiscountOpen(true); setTimeout(() => discountRef.current?.focus(), 0); }}
+          style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem', color: 'var(--text-muted)' }}
+          title="Give a discount on this line">
+          + Discount
+        </button>
+      )}
       <div className="line-item-end">
         {/* v1.10.86 - the line's amount as the invoice works it out (totals.lines):
             after its discount, with its GST. Shown only, never typed. */}
@@ -1147,7 +1165,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       return { ...DEFAULT_OPTIONS, ...persisted, ...start, ...(draft?.invoiceOptions || {}) };
     } catch { return draft?.invoiceOptions || { ...DEFAULT_OPTIONS }; }
   });
-  const [showOptions, setShowOptions] = useState(false);
+  // v1.10.89 - the open settings part ('' = closed), and the options as they
+  // were when it opened (Undo changes).
+  const [settingsTab, setSettingsTab] = useState('');
+  const [settingsBefore, setSettingsBefore] = useState({});
   // v1.10.36 — Portal-based print preview modal state. Only opens for
   // thermal receipts; A4 users hit Print → OS dialog directly since the
   // OS dialog already shows a preview. See directPrint + executePrint.
@@ -2368,6 +2389,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // column unless the unit is printed, and the whole-bill discount behind a click.
   const servicesMode = (invoiceOptions.invoiceMode || 'goods') === 'services';
   const [wholeDiscountOpen, setWholeDiscountOpen] = useState(false);
+  const [detailsAll, setDetailsAll] = useState(false);
+  const detailsUsed = useMemo(() => usedDetailFields(allBillsForCredit), [allBillsForCredit]);
+  const anyLineDiscount = items.some((i) => Number(i.discount) > 0);
   const addDeliveryCharge = () => {
     if (hasDeliveryCharge) return;
     setItems((prev) => [...prev, deliveryChargeLine(prev)]);
@@ -4572,6 +4596,243 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     }
   };
 
+  // Field-level toggles, grouped: which of them belong to which panel (tab).
+  // Any default field can be left off the PDF without losing its data.
+  const optionGroups = (tab) => (
+    [
+        // The paper-size drop-down is drawn by the .map() below.
+        { group: '__PAPER_SIZE__', tab: 'look', items: [] },
+        { group: 'Header & branding', tab: 'look', items: [
+          ['showLogo', 'Logo'],
+          ['showBusinessName', 'Business name'],
+          ['showBusinessAddress', 'Business address'],
+          ['showBusinessPhone', 'Business phone'],
+          ['showBusinessEmail', 'Business email'],
+          ['showState', 'Business state'],
+          ['showGSTIN', 'Tax ID (GSTIN/VAT/etc.)'],
+        ]},
+        { group: 'Client / Bill-to', tab: 'client', items: [
+          ['showClientAddress', 'Client address'],
+          ['showClientPhone', 'Client phone'],
+          ['showClientEmail', 'Client email'],
+          ['showPlaceOfSupply', 'Place of Supply'],
+        ]},
+        { group: 'Invoice meta', tab: 'details', items: [
+          ['showInvoiceNumber', 'Invoice number'],
+          ['showInvoiceDate', 'Invoice date'],
+          ['showDueDate', 'Due date'],
+          // v1.10.87 (#230) - when the invoice was first saved (a new one: now).
+          ['showTime', 'Date & time it was made (e.g. 28 Nov 2026, 3:12 pm)'],
+        ]},
+        // v1.10.84 (#152, #138) - showGST was labelled "Tax % column" but
+        // has always switched GST off for the whole invoice. It gets
+        // its own group and a name that says so; hiding the columns
+        // alone is showTaxColumns below.
+        { group: 'Tax', tab: 'items', items: [
+          ['showGST', 'Charge GST on this invoice (GST/VAT/etc.) - untick for no tax at all'],
+        ]},
+        { group: 'Items table', tab: 'items', items: [
+          ['showHSN', 'HSN/SAC column'],
+          ['showItemQty', 'Qty column'],
+          // v1.10.33 — Renamed from "Unit column" to match
+          // reality: InvoicePreview renders the unit INSIDE the
+          // Qty cell ("5 Nos", not a separate column). Prior
+          // label misled users into unticking Qty and expecting
+          // Unit to survive as its own column — it just vanished
+          // instead. Label now describes what actually happens.
+          // v1.10.83 - off by itself in Services mode (see the mode chips).
+          ['showItemUnit', 'Unit (Hrs, Nos...) next to Qty'],
+          // v1.10.86 - (#189, #192) information only: never changes the rate or totals.
+          ['showMRP', 'MRP column (printed price; does not change the bill)'],
+          // v1.10.88 (#229) - only with Batch and expiry on; printed only when a line has a batch.
+          ...(batchesOn() ? [['showBatch', 'Batch and Exp. columns (lines with a batch)']] : []),
+          ['showRateColumn', 'Rate column'],
+          ['showDiscount', 'Discount column'],
+          ['showTaxColumns', 'Tax % columns (rate and tax on each line; GST is still charged)'],
+          ['showCess', 'GST Cess % column (India — tobacco/auto/coal)'],
+          // v1.10.88 (#253) - printed only while GST is shown; the Amount (taxable) column stays.
+          ['showTotalInclGst', 'Total incl. GST column', "Adds each item's full price with GST, so buyers see what one line really costs. Taxable value and GST stay on the bill."],
+        ]},
+        { group: 'Totals', tab: 'items', items: [
+          ['showSubtotal', 'Subtotal row'],
+          ['showAmountWords', 'Amount in words'],
+          ['showRoundOff', 'Round-off line'],
+          ['showHsnSummary', 'HSN/SAC tax summary table'],
+          ['showTaxInWords', 'Tax amount in words'],
+          // v1.10.89 (#271) - printed only once money is received.
+          ...(getPaperSize(invoiceOptions.paperSize, invoiceOptions).kind === 'thermal' ? [['showPaidBy', 'Paid by (Cash, UPI...) on the receipt']] : []),
+        ]},
+        { group: 'Compliance flags (India)', tab: 'details', items: [
+          ['reverseCharge', 'Reverse Charge applies (Section 9(3)/9(4)) — recipient pays GST'],
+          // v1.10.88 (#246) - hides "Reverse Charge: No" only; Yes always prints.
+          ['showReverseChargeLine', 'Reverse charge line ("Reverse Charge: No"; Yes always prints)', 'GST Rule 46(p) asks a tax invoice to say whether reverse charge applies. Hide only if your CA agrees.'],
+        ]},
+        { group: 'Footer', tab: 'terms', items: [
+          ['showBankDetails', 'Bank details'],
+          ['showAccountLabel', 'Show "Pay via: <account>" label above bank block'],
+          // v1.10.74 - the QR needs a rupee invoice with a UPI ID, not an Indian business.
+          ['showUPI', 'UPI QR (rupee invoices)'],
+          ['showSignature', 'Signature block'],
+          ['showSignatoryText', 'Show "Authorized Signatory" caption'],
+          ['showTerms', 'Terms & Conditions'],
+          ['showNotes', 'Notes / Remarks'],
+          // v1.10.84 - GST rules want it on export / SEZ invoices: hide only if it is in your terms.
+          ['showExportDeclaration', 'Export / LUT declaration (exports and SEZ; GST rules want it on the invoice)'],
+          ['showSystemGeneratedNote', 'Note: system-generated invoice, no signature or stamp required'],
+          // v1.10.89 (#285) - only with the note on.
+          ...(invoiceOptionOn(invoiceOptions, 'showSystemGeneratedNote') ? [['signatureWithNote', 'Print your uploaded signature and stamp with that note', 'Unticked, only the note prints.']] : []),
+          ['showDeclaration', 'Declaration'],
+          ['showCustomerSeal', "\"Customer's Seal and Signature\" box (Boxed grid / Tally style)"],
+        ]},
+      ].filter((section) => section.tab === tab).map((section) => {
+        if (section.group === '__PAPER_SIZE__') {
+          return (
+            <div key="paper-size" style={{ marginBottom: '0.6rem' }}>
+              <div className="panel-settings-label">Paper / print size <HelpButton title="Paper size" doc="invoice-options#paper-size" size={16} /></div>
+              <select className="form-input" style={{ fontSize: '0.85rem' }}
+                value={invoiceOptions.paperSize || 'a4'}
+                onChange={e => setInvoiceOptions(prev => ({ ...prev, paperSize: e.target.value }))}>
+                {Object.entries(PAPER_SIZES).map(([key, ps]) => (
+                  <option key={key} value={key}>{ps.label}</option>
+                ))}
+              </select>
+              <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', margin: '0.3rem 0 0' }}>
+                {getPaperSize(invoiceOptions.paperSize, invoiceOptions).hint}
+              </p>
+
+              {/* Custom size inputs — shown only when Custom preset picked */}
+              {invoiceOptions.paperSize === 'custom' && (
+                <div style={{ marginTop: '0.5rem', padding: '0.55rem 0.65rem', background: 'var(--bg-secondary)', borderRadius: 6, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                  <div>
+                    <label style={{ fontSize: '0.72rem', fontWeight: 600, display: 'block', marginBottom: 3 }}>Width (mm)</label>
+                    <input type="number" min="30" max="500" step="1"
+                      value={invoiceOptions.customPaperWidth || 80}
+                      onChange={e => setInvoiceOptions(prev => ({ ...prev, customPaperWidth: parseInt(e.target.value, 10) || 80 }))}
+                      className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }} />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '0.72rem', fontWeight: 600, display: 'block', marginBottom: 3 }}>Height (mm)</label>
+                    <input type="number" min="50" max="1200" step="1"
+                      value={invoiceOptions.customPaperHeight || 297}
+                      onChange={e => setInvoiceOptions(prev => ({ ...prev, customPaperHeight: parseInt(e.target.value, 10) || 297 }))}
+                      className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }} />
+                  </div>
+                  <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', gridColumn: 'span 2', margin: 0 }}>
+                    Tip: enter your printer's <strong>printable</strong> width, not the roll width. Most 58mm thermals print at 48mm; 80mm print at 72mm. <strong>Below 100mm width auto-switches to thermal receipt layout</strong> — same rendering as the 58/80mm presets, just at your exact size.
+                  </p>
+                  {/* v1.10.30 — quick-pick chips for uncommon thermal rolls. */}
+                  <div style={{ gridColumn: 'span 2', display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginTop: 4 }}>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', alignSelf: 'center' }}>Quick-pick:</span>
+                    {[
+                      { label: '40mm', w: 32 },
+                      { label: '76mm', w: 68 },
+                      { label: '90mm', w: 80 },
+                      { label: '110mm', w: 102 },
+                    ].map(p => (
+                      <button type="button" key={p.label}
+                        onClick={() => setInvoiceOptions(prev => ({ ...prev, customPaperWidth: p.w, customPaperHeight: 297 }))}
+                        className="btn btn-secondary"
+                        style={{ fontSize: '0.7rem', padding: '0.15rem 0.5rem' }}
+                        title={`Set to ${p.label} roll (${p.w}mm printable × auto height)`}>
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Thermal-only extra settings — only shown when a
+                  thermal paper size is picked. Each control maps
+                  to an invoiceOptions field consumed by the
+                  thermal render path in InvoicePreview. */}
+              {getPaperSize(invoiceOptions.paperSize, invoiceOptions).kind === 'thermal' && (
+                <div style={{ marginTop: '0.6rem', padding: '0.6rem', background: 'var(--bg-secondary)', borderRadius: 6 }}>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.4rem' }}>
+                    Thermal printer settings <HelpButton title="Thermal printer settings" doc="invoice-options#thermal-options" size={16} />
+                  </div>
+
+                  <label style={{ display: 'block', fontSize: '0.78rem', marginBottom: '0.35rem' }}>
+                    <span style={{ fontWeight: 600 }}>Font size</span>
+                    <select className="form-input"
+                      style={{ fontSize: '0.78rem', marginTop: 2 }}
+                      value={invoiceOptions.thermalFontSize || 'medium'}
+                      onChange={e => setInvoiceOptions(prev => ({ ...prev, thermalFontSize: e.target.value }))}>
+                      <option value="small">Small (fits more per page)</option>
+                      <option value="medium">Medium (recommended)</option>
+                      <option value="large">Large (easier to read)</option>
+                    </select>
+                  </label>
+
+                  <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.4rem', fontSize: '0.78rem', marginTop: '0.5rem', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={!!invoiceOptions.thermalCompact}
+                      onChange={e => setInvoiceOptions(prev => ({ ...prev, thermalCompact: e.target.checked }))}
+                      style={{ marginTop: 2, accentColor: 'var(--primary)' }} />
+                    <span>
+                      <strong>Compact mode</strong>
+                      <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                        Tighter item rows, to save paper on long orders. Whether HSN and the quantity × rate line print is set in Print Settings.
+                      </span>
+                    </span>
+                  </label>
+
+                  <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.4rem', fontSize: '0.78rem', marginTop: '0.4rem', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={invoiceOptions.thermalCutMark !== false}
+                      onChange={e => setInvoiceOptions(prev => ({ ...prev, thermalCutMark: e.target.checked }))}
+                      style={{ marginTop: 2, accentColor: 'var(--primary)' }} />
+                    <span>
+                      <strong>Cut mark at bottom</strong>
+                      <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                        Prints a CUT HERE line to tear against. Turn it off if your printer cuts the paper itself.
+                      </span>
+                    </span>
+                  </label>
+                </div>
+              )}
+            </div>
+          );
+        }
+        return (
+          <div key={section.group} style={{ marginBottom: '0.6rem' }}>
+            <div className="panel-settings-label">{section.group} <HelpButton title={section.group} doc={OPTION_GROUP_HELP[section.group]} size={16} /></div>
+            <div className="options-grid" style={section.items.length === 1 ? { gridTemplateColumns: '1fr' } : undefined}>
+              {section.items.map(([key, label, hint]) => {
+                // These default to OFF; everything else defaults to ON.
+                // v1.10.70 - showSystemGeneratedNote added: without it the box
+                // showed ticked while the invoice printed no note.
+                const checked = invoiceOptionOn(invoiceOptions, key);
+                // v1.10.88 - the system-generated note can stand in for the signatory block.
+                const noSig = SIGNATORY_KEYS.includes(key) && invoiceOptionOn(invoiceOptions, 'showSystemGeneratedNote') && !invoiceOptionOn(invoiceOptions, 'signatureWithNote');
+                return (
+                  <label key={key} className="option-toggle" title={noSig ? 'Hidden: this invoice prints only the note' : hint}
+                    style={noSig ? { opacity: 0.55 } : undefined}>
+                    <input type="checkbox" checked={checked} disabled={noSig} onChange={() => toggleOption(key)} />
+                    <span>{label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })
+  );
+
+  // v1.10.89 - More invoice details: the boxes this kind of business uses.
+  const detailArgs = { typeId: getBusinessType(), services: servicesMode, used: detailsUsed, details };
+  const detailShown = shownDetailFields({ ...detailArgs, own: invoiceOptions.detailFields });
+
+  const openSettings = (tab) => { setSettingsBefore({ options: invoiceOptions, taxInclusive }); setSettingsTab(tab); };
+  const closeSettings = () => setSettingsTab('');
+  // What the settings window previews: this invoice, or sample items while it has none.
+  const settingsSample = !!settingsTab && !items.some((i) => String(i.name || '').trim());
+  const settingsPreview = settingsTab ? (() => {
+    const shown = { profile, client, details, items: billItems, totals, invoiceType, customTerms, customNotes, extraSections, options: invoiceOptions, einvoice, madeAt, payments: printedPayments };
+    if (!settingsSample) return shown;
+    const lines = sampleLines(items[0]?.taxPercent ?? 18);
+    const buyer = client.name ? client : { ...client, name: 'Sample customer', address: '12 Sample Road', phone: '98765 43210', email: 'customer@example.com', state: profile?.state || '' };
+    const when = { ...details, dueDate: details.dueDate || details.invoiceDate };
+    return { ...shown, client: buyer, details: when, items: lines, totals: computeInvoiceTotals({ items: lines, profile, client: buyer, details: when, showGST, taxInclusive, invoiceOptions }) };
+  })() : null;
+
   return (
     <div className="generator-container">
       {readOnlyDoc && (
@@ -4776,7 +5037,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           {cards.order.map((cardId) => {
           // Invoice Type
           if (cardId === 'type') return (
-          <InvoiceCard key="type" id="type" cards={cards} title="Document type" summary={cardSummary.type}
+          <InvoiceCard key="type" id="type" cards={cards} title="Document type" onSettings={() => openSettings('look')} summary={cardSummary.type}
             help={<HelpButton title="Invoice Type" doc="invoices#invoice-types" size={16} />}>
             {/* v1.10.86 (#147) - the type is one drop-down (seven chips took
                 half a phone screen) beside Goods / Services; a new invoice
@@ -4840,571 +5101,22 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
               <p className="type-desc" style={{ color: 'var(--text)' }}>Made from sales order <strong>{details.salesOrderNo}</strong>.</p>
             )}
 
-            {/* v1.10.86 - Customize, moved here from the toolbar: right under
-                the type, and the panel opens just below it. */}
+            {/* v1.10.86 - Customize, moved here from the toolbar. v1.10.89 - it opens
+                the settings window; each card's Settings opens its own part. */}
             <div className="invoice-customize-row">
-              <button className="btn btn-secondary" type="button"
-                aria-expanded={showOptions} aria-controls="invoice-options-panel"
-                onClick={() => setShowOptions(v => !v)}
-                title={showOptions ? 'Hide the layout and column options' : 'Choose columns, sections, paper size and PDF style'}>
-                <Settings size={18} /> {showOptions ? 'Hide Options' : 'Customise invoice'}
+              <button className="btn btn-secondary" type="button" aria-haspopup="dialog" onClick={() => openSettings('look')}
+                title="Choose the design, paper size, columns and what prints">
+                <Settings size={18} /> Customise invoice
               </button>
-              {!showOptions && <span className="invoice-customize-hint">Columns, what prints, paper size and PDF style</span>}
+              <span className="invoice-customize-hint">Design, colours, paper size and what prints</span>
             </div>
 
-            {/* Customization Options */}
-            {showOptions && (
-              <div className="invoice-options" id="invoice-options-panel" style={{ scrollMarginTop: 110 }}>
-                <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-                  <label className="form-label">Invoice Title <HelpButton title="Title, currency and exchange rate" doc="invoice-options#title-currency" size={16} /></label>
-                  <input type="text" className="form-input" value={invoiceOptions.customTitle}
-                    onChange={(e) => setInvoiceOptions(prev => ({ ...prev, customTitle: e.target.value }))}
-                    placeholder={typeConfig?.title || 'TAX INVOICE'} />
-                </div>
-                <InvoiceCurrency options={invoiceOptions} baseCurrency={baseCurrency} regionMode={getRegionMode()} compact
-                  invoiceDate={details.invoiceDate} total={totals.total} onCurrency={setCurrency} onRate={setExchangeRate} disabled={readOnlyDoc} />
-
-                {/* Inline recurring — turn any invoice into a recurring template
-                    without leaving the form. On save, this writes both the
-                    invoice AND a recurring template the server auto-fires on
-                    schedule. Edit/cancel the template later via the Recurring
-                    Invoices view in the sidebar. */}
-                {(() => {
-                  const rec = invoiceOptions.recurring;
-                  const isOn = !!rec?.enabled;
-                  const toggle = () => {
-                    if (isOn) {
-                      setInvoiceOptions(prev => ({ ...prev, recurring: { ...prev.recurring, enabled: false } }));
-                    } else {
-                      // One month after the invoice date, kept inside the
-                      // month (31 Jan -> 28 Feb, not 3 Mar) and as a local date.
-                      const from = parseLocalDate(details.invoiceDate || localToday());
-                      const next = new Date(from.getFullYear(), from.getMonth() + 1, 1);
-                      next.setDate(Math.min(from.getDate(), new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate()));
-                      setInvoiceOptions(prev => ({
-                        ...prev,
-                        recurring: {
-                          enabled: true,
-                          frequency: 'monthly',
-                          interval: 1,
-                          nextDate: toLocalIsoDate(next),
-                          endMode: 'never',
-                          endDate: '',
-                          maxOccurrences: '',
-                        },
-                      }));
-                    }
-                  };
-                  const set = (key, val) => setInvoiceOptions(prev => ({
-                    ...prev, recurring: { ...prev.recurring, [key]: val },
-                  }));
-                  return (
-                    <div className={`form-group${isOn ? ' notice notice-info' : ''}`} style={{ marginBottom: '0.75rem', padding: '0.6rem', borderRadius: '6px', display: 'block' }}>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.82rem', cursor: 'pointer' }}>
-                        <input type="checkbox" checked={isOn} onChange={toggle}
-                          style={{ width: 16, height: 16, accentColor: 'var(--primary)' }} />
-                        <strong>🔁 Make this a recurring invoice</strong>
-                        <HelpButton title="Recurring invoice" doc="invoice-options#recurring" size={16} />
-                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                          (auto-generate a new invoice on schedule, same items, new number)
-                        </span>
-                      </label>
-                      {isOn && (
-                        <div style={{ marginTop: '0.6rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                          <div className="form-group" style={{ margin: 0 }}>
-                            <label className="form-label">Frequency</label>
-                            <select className="form-input" value={rec.frequency}
-                              onChange={e => set('frequency', e.target.value)}>
-                              <option value="weekly">Weekly</option>
-                              <option value="monthly">Monthly</option>
-                              <option value="quarterly">Quarterly</option>
-                              <option value="yearly">Yearly</option>
-                            </select>
-                          </div>
-                          <div className="form-group" style={{ margin: 0 }}>
-                            <label className="form-label">Every N (interval)</label>
-                            <input type="number" min="1" max="12" className="form-input"
-                              value={rec.interval || 1}
-                              onChange={e => set('interval', parseInt(e.target.value) || 1)} />
-                          </div>
-                          <div className="form-group" style={{ margin: 0 }}>
-                            <label className="form-label">Next invoice date</label>
-                            <input type="date" className="form-input" value={rec.nextDate || ''}
-                              onChange={e => set('nextDate', e.target.value)} />
-                          </div>
-                          <div className="form-group" style={{ margin: 0 }}>
-                            <label className="form-label">End condition</label>
-                            <select className="form-input" value={rec.endMode || 'never'}
-                              onChange={e => set('endMode', e.target.value)}>
-                              <option value="never">Never (until I stop it)</option>
-                              <option value="onDate">On a specific date</option>
-                              <option value="afterN">After N invoices</option>
-                            </select>
-                          </div>
-                          {rec.endMode === 'onDate' && (
-                            <div className="form-group" style={{ margin: 0, gridColumn: 'span 2' }}>
-                              <label className="form-label">Stop generating after this date</label>
-                              <input type="date" className="form-input" value={rec.endDate || ''}
-                                onChange={e => set('endDate', e.target.value)} />
-                            </div>
-                          )}
-                          {rec.endMode === 'afterN' && (
-                            <div className="form-group" style={{ margin: 0, gridColumn: 'span 2' }}>
-                              <label className="form-label">Stop after this many invoices have been generated</label>
-                              <input type="number" min="1" className="form-input"
-                                value={rec.maxOccurrences || ''}
-                                onChange={e => set('maxOccurrences', parseInt(e.target.value) || '')}
-                                placeholder="e.g. 12 for a 1-year monthly contract" />
-                            </div>
-                          )}
-                          <div style={{ gridColumn: 'span 2', fontSize: '0.7rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                            Auto-generation fires every time you open the app (or daily if it stays running).
-                            Future invoices get fresh sequential numbers, today's date as their invoice date,
-                            and the same client + items + amounts as this one. Edit or pause the template any
-                            time via <strong>Recurring</strong> in the sidebar.
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {/* TCS — collected by seller, ADDS to total (Section 206C, Income Tax Act) */}
-                {(profile?.country || 'India') === 'India' && (tdsTcsOn || invoiceOptions.showTCS) && (
-                  <div className={`form-group${invoiceOptions.showTCS ? ' notice notice-warn' : ''}`} style={{ marginBottom: '0.75rem', padding: '0.6rem', borderRadius: '6px', display: 'block' }}>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.82rem', cursor: 'pointer' }}>
-                      <input type="checkbox" checked={!!invoiceOptions.showTCS}
-                        onChange={() => setInvoiceOptions(prev => {
-                          // Turning TCS on for an invoice whose remembered section can no
-                          // longer be chosen (206C(1H)) starts from the first current one.
-                          const turningOn = !prev.showTCS;
-                          const valid = tcsList.some(s => s.code === prev.tcsSection);
-                          return turningOn && !valid
-                            ? { ...prev, showTCS: true, tcsSection: tcsList[0].code, tcsRate: tcsList[0].rate }
-                            : { ...prev, showTCS: turningOn };
-                        })}
-                        style={{ width: 16, height: 16, accentColor: 'var(--primary)' }} />
-                      <strong>TCS — Tax Collected at Source</strong>
-                      <HelpButton title="TCS" doc="invoices#tcs" size={16} />
-                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>(Adds to invoice total)</span>
-                    </label>
-                    {invoiceOptions.showTCS && (
-                      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.5rem', marginTop: '0.5rem' }}>
-                        <select className="form-input" value={invoiceOptions.tcsSection || tcsList[0].code}
-                          onChange={(e) => {
-                            const code = e.target.value;
-                            const section = tcsList.find(s => s.code === code);
-                            setInvoiceOptions(prev => ({ ...prev, tcsSection: code, tcsRate: code === 'custom' ? prev.tcsRate : section?.rate ?? prev.tcsRate }));
-                          }}>
-                          {/* #180 - a saved invoice keeps its section, even one this date's list no longer has */}
-                          {invoiceOptions.tcsSection && !tcsList.some(s => s.code === invoiceOptions.tcsSection) && (
-                            <option value={invoiceOptions.tcsSection} disabled>{sectionOptionLabel(invoiceOptions.tcsSection)}</option>
-                          )}
-                          {tcsList.map(s => <option key={s.code} value={s.code}>{s.label}</option>)}
-                        </select>
-                        <input type="number" step="any" min="0" max="100" className="form-input"
-                          value={invoiceOptions.tcsRate}
-                          title="TCS rate in %. Filled in from the section; type a different rate if yours is not the same."
-                          onChange={(e) => setInvoiceOptions(prev => ({ ...prev, tcsRate: e.target.value }))}
-                          placeholder="Rate %" />
-                      </div>
-                    )}
-                    {tcsNoPan && (
-                      <p className="tcs-no-pan-note" style={{ margin: '0.4rem 0 0', fontSize: '0.75rem' }}
-                        title="The buyer has no PAN on their client details or GSTIN, so TCS is twice the usual rate, at least 5% and at most 20%. Add their PAN to the client and the usual rate comes back. You can still type a rate.">
-                        No PAN: higher TCS rate (s.397(2), old 206CC): {tcsRule.rate}%.
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {/* TDS — deducted by buyer from payment, INFORMATIONAL on invoice */}
-                {(profile?.country || 'India') === 'India' && (tdsTcsOn || invoiceOptions.showTDS) && (
-                  <div className={`form-group${invoiceOptions.showTDS ? ' notice notice-info' : ''}`} style={{ marginBottom: '0.75rem', padding: '0.6rem', borderRadius: '6px', display: 'block' }}>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.82rem', cursor: 'pointer' }}>
-                      <input type="checkbox" checked={!!invoiceOptions.showTDS}
-                        onChange={() => setInvoiceOptions(prev => ({ ...prev, showTDS: !prev.showTDS }))}
-                        style={{ width: 16, height: 16, accentColor: 'var(--primary)' }} />
-                      <strong>TDS — Tax Deducted at Source</strong>
-                      <HelpButton title="TDS" doc="invoices#tds" size={16} />
-                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>(Buyer deducts; informational)</span>
-                    </label>
-                    {invoiceOptions.showTDS && (
-                      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.5rem', marginTop: '0.5rem' }}>
-                        <select className="form-input" value={invoiceOptions.tdsSection || tdsList[0].code}
-                          onChange={(e) => {
-                            const code = e.target.value;
-                            const section = tdsList.find(s => s.code === code);
-                            setInvoiceOptions(prev => ({ ...prev, tdsSection: code, tdsRate: code === 'custom' ? prev.tdsRate : section?.rate ?? prev.tdsRate }));
-                          }}>
-                          {invoiceOptions.tdsSection && !tdsList.some(s => s.code === invoiceOptions.tdsSection) && (
-                            <option value={invoiceOptions.tdsSection} disabled>{sectionOptionLabel(invoiceOptions.tdsSection)}</option>
-                          )}
-                          {tdsList.map(s => <option key={s.code} value={s.code}>{s.label}</option>)}
-                        </select>
-                        <input type="number" step="any" min="0" max="100" className="form-input"
-                          value={invoiceOptions.tdsRate}
-                          onChange={(e) => setInvoiceOptions(prev => ({ ...prev, tdsRate: e.target.value }))}
-                          placeholder="Rate %" />
-                      </div>
-                    )}
-                  </div>
-                )}
-                {/* Payment account picker — lists the active business profile's active
-                    accounts. Hidden when the profile has 0 accounts (preserves v1.4.3
-                    "no bank block" behaviour). Stored as invoiceOptions.selectedAccountId
-                    so re-opening the invoice produces the same PDF. */}
-                {(() => {
-                  const accounts = getActiveAccounts(profile);
-                  if (accounts.length === 0) return null;
-                  const resolved = getAccountById(profile, invoiceOptions.selectedAccountId);
-                  return (
-                    <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-                      <div className="label-with-toggle">
-                        <label className="form-label">Payment account on this invoice <HelpButton title="Payment account on this invoice" doc="invoice-options#payment-account" size={16} /></label>
-                        <span><PrintToggle optKey="showBankDetails" label="Bank details" options={invoiceOptions} setOptions={setInvoiceOptions} disabled={readOnlyDoc} /><PrintToggle optKey="showUPI" label="UPI QR" options={invoiceOptions} setOptions={setInvoiceOptions} disabled={readOnlyDoc} /></span>
-                      </div>
-                      <select className="form-input" value={resolved?.id || ''}
-                        onChange={(e) => {
-                          // v1.10.21 — reported: "working but on select it is not
-                          // changing have to save and reopen it". Cause: the
-                          // preview reads options.paymentAccountSnapshot first
-                          // (bank frozen at the last save). Picking a new
-                          // account from the dropdown only updated
-                          // selectedAccountId, so the preview kept showing the
-                          // old snapshot until save+reopen re-snapshotted. Fix:
-                          // resnap immediately from the LIVE profile when the
-                          // user picks a different account so the preview
-                          // reflects the new bank without a round trip.
-                          const newId = e.target.value || null;
-                          const newSnap = newId ? getAccountById(profile, newId) : null;
-                          setInvoiceOptions(prev => ({ ...prev, selectedAccountId: newId, paymentAccountSnapshot: newSnap }));
-                        }}>
-                        {accounts.map(a => (
-                          <option key={a.id} value={a.id}>
-                            {a.isDefault ? '⭐ ' : ''}{a.label || a.bankName || 'Untitled account'}
-                            {a.bankName && a.label !== a.bankName ? ` — ${a.bankName}` : ''}
-                          </option>
-                        ))}
-                      </select>
-                      <small style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>
-                        Bank details and UPI QR on the PDF come from the selected account.
-                        Manage accounts in Settings → Payment Accounts.
-                      </small>
-                    </div>
-                  );
-                })()}
-                <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-                  <label className="form-label">PDF Style <HelpButton title="PDF Style" doc="invoice-options#style" size={16} /></label>
-                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    {PDF_STYLES.map(s => (
-                      <button key={s.id} type="button"
-                        className={`type-chip ${(invoiceOptions.pdfStyle || getPrintSettings().pdfTemplate || 'classic') === s.id ? 'type-chip-active' : ''}`}
-                        onClick={() => setInvoiceOptions(prev => ({ ...prev, pdfStyle: s.id }))}
-                        title={s.desc}>{s.label}</button>
-                    ))}
-                  </div>
-                </div>
-                <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-                  <label className="form-label">Accent Color <HelpButton title="Accent Color" doc="invoice-options#accent-colour" size={16} /></label>
-                  <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                    <button type="button" title="Auto (match invoice type)"
-                      style={{ width: '28px', height: '28px', borderRadius: '50%', border: !invoiceOptions.accentColor ? '2.5px solid #334155' : '2px solid #cbd5e1', background: 'conic-gradient(#1e40af, #7c3aed, #0f766e, #be123c, #1e40af)', cursor: 'pointer', position: 'relative' }}
-                      onClick={() => setInvoiceOptions(prev => ({ ...prev, accentColor: '' }))}>
-                      {!invoiceOptions.accentColor && <span style={{ position: 'absolute', inset: '3px', borderRadius: '50%', border: '2px solid white' }} />}
-                    </button>
-                    {ACCENT_PRESETS.map(p => (
-                      <button key={p.color} type="button" title={p.label}
-                        style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: p.color, border: invoiceOptions.accentColor === p.color ? '2.5px solid #334155' : '2px solid #cbd5e1', cursor: 'pointer', position: 'relative' }}
-                        onClick={() => setInvoiceOptions(prev => ({ ...prev, accentColor: p.color }))}>
-                        {invoiceOptions.accentColor === p.color && <span style={{ position: 'absolute', inset: '3px', borderRadius: '50%', border: '2px solid white' }} />}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {/* Field-level toggles, grouped. Lets the user hide any default field on the
-                    PDF without losing the data on the invoice itself. */}
-                {[
-                  { group: 'Header & branding', items: [
-                    ['showLogo', 'Logo'],
-                    ['showBusinessName', 'Business name'],
-                    ['showBusinessAddress', 'Business address'],
-                    ['showBusinessPhone', 'Business phone'],
-                    ['showBusinessEmail', 'Business email'],
-                    ['showState', 'Business state'],
-                    ['showGSTIN', 'Tax ID (GSTIN/VAT/etc.)'],
-                  ]},
-                  { group: 'Client / Bill-to', items: [
-                    ['showClientAddress', 'Client address'],
-                    ['showClientPhone', 'Client phone'],
-                    ['showClientEmail', 'Client email'],
-                    ['showPlaceOfSupply', 'Place of Supply'],
-                  ]},
-                  { group: 'Invoice meta', items: [
-                    ['showInvoiceNumber', 'Invoice number'],
-                    ['showInvoiceDate', 'Invoice date'],
-                    ['showDueDate', 'Due date'],
-                    // v1.10.87 (#230) - when the invoice was first saved (a new one: now).
-                    ['showTime', 'Date & time it was made (e.g. 28 Nov 2026, 3:12 pm)'],
-                  ]},
-                  // v1.10.84 (#152, #138) - showGST was labelled "Tax % column" but
-                  // has always switched GST off for the whole invoice. It gets
-                  // its own group and a name that says so; hiding the columns
-                  // alone is showTaxColumns below.
-                  { group: 'Tax', items: [
-                    ['showGST', 'Charge GST on this invoice (GST/VAT/etc.) - untick for no tax at all'],
-                  ]},
-                  { group: 'Items table', items: [
-                    ['showHSN', 'HSN/SAC column'],
-                    ['showItemQty', 'Qty column'],
-                    // v1.10.33 — Renamed from "Unit column" to match
-                    // reality: InvoicePreview renders the unit INSIDE the
-                    // Qty cell ("5 Nos", not a separate column). Prior
-                    // label misled users into unticking Qty and expecting
-                    // Unit to survive as its own column — it just vanished
-                    // instead. Label now describes what actually happens.
-                    // v1.10.83 - off by itself in Services mode (see the mode chips).
-                    ['showItemUnit', 'Unit (Hrs, Nos...) next to Qty'],
-                    // v1.10.86 - (#189, #192) information only: never changes the rate or totals.
-                    ['showMRP', 'MRP column (printed price; does not change the bill)'],
-                    // v1.10.88 (#229) - only with Batch and expiry on; printed only when a line has a batch.
-                    ...(batchesOn() ? [['showBatch', 'Batch and Exp. columns (lines with a batch)']] : []),
-                    ['showRateColumn', 'Rate column'],
-                    ['showDiscount', 'Discount column'],
-                    ['showTaxColumns', 'Tax % columns (rate and tax on each line; GST is still charged)'],
-                    ['showCess', 'GST Cess % column (India — tobacco/auto/coal)'],
-                    // v1.10.88 (#253) - printed only while GST is shown; the Amount (taxable) column stays.
-                    ['showTotalInclGst', 'Total incl. GST column', "Adds each item's full price with GST, so buyers see what one line really costs. Taxable value and GST stay on the bill."],
-                  ]},
-                  { group: 'Totals', items: [
-                    ['showSubtotal', 'Subtotal row'],
-                    ['showAmountWords', 'Amount in words'],
-                    ['showRoundOff', 'Round-off line'],
-                    ['showHsnSummary', 'HSN/SAC tax summary table'],
-                    ['showTaxInWords', 'Tax amount in words'],
-                    // v1.10.89 (#271) - printed only once money is received.
-                    ...(getPaperSize(invoiceOptions.paperSize, invoiceOptions).kind === 'thermal' ? [['showPaidBy', 'Paid by (Cash, UPI...) on the receipt']] : []),
-                  ]},
-                  { group: 'Compliance flags (India)', items: [
-                    ['reverseCharge', 'Reverse Charge applies (Section 9(3)/9(4)) — recipient pays GST'],
-                    // v1.10.88 (#246) - hides "Reverse Charge: No" only; Yes always prints.
-                    ['showReverseChargeLine', 'Reverse charge line ("Reverse Charge: No"; Yes always prints)', 'GST Rule 46(p) asks a tax invoice to say whether reverse charge applies. Hide only if your CA agrees.'],
-                  ]},
-                  // Paper-size selector rendered outside the checkbox-grid pattern
-                  // — see the block below the .map(). Adding a group marker here
-                  // keeps the visual flow but the actual UI is a dropdown.
-                  { group: '__PAPER_SIZE__', items: [] },
-                  { group: 'Footer', items: [
-                    ['showBankDetails', 'Bank details'],
-                    ['showAccountLabel', 'Show "Pay via: <account>" label above bank block'],
-                    // v1.10.74 - the QR needs a rupee invoice with a UPI ID, not an Indian business.
-                    ['showUPI', 'UPI QR (rupee invoices)'],
-                    ['showSignature', 'Signature block'],
-                    ['showSignatoryText', 'Show "Authorized Signatory" caption'],
-                    ['showTerms', 'Terms & Conditions'],
-                    ['showNotes', 'Notes / Remarks'],
-                    // v1.10.84 - GST rules want it on export / SEZ invoices: hide only if it is in your terms.
-                    ['showExportDeclaration', 'Export / LUT declaration (exports and SEZ; GST rules want it on the invoice)'],
-                    ['showSystemGeneratedNote', 'Note: system-generated invoice, no signature or stamp required'],
-                    // v1.10.89 (#285) - only with the note on.
-                    ...(invoiceOptionOn(invoiceOptions, 'showSystemGeneratedNote') ? [['signatureWithNote', 'Print your uploaded signature and stamp with that note', 'Unticked, only the note prints.']] : []),
-                    ['showDeclaration', 'Declaration'],
-                    ['showCustomerSeal', "\"Customer's Seal and Signature\" box (Boxed grid / Tally style)"],
-                  ]},
-                ].map(section => {
-                  if (section.group === '__PAPER_SIZE__') {
-                    return (
-                      <div key="paper-size" style={{ marginBottom: '0.6rem' }}>
-                        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.3rem' }}>Paper / print size <HelpButton title="Paper size" doc="invoice-options#paper-size" size={16} /></div>
-                        <select className="form-input" style={{ fontSize: '0.85rem' }}
-                          value={invoiceOptions.paperSize || 'a4'}
-                          onChange={e => setInvoiceOptions(prev => ({ ...prev, paperSize: e.target.value }))}>
-                          {Object.entries(PAPER_SIZES).map(([key, ps]) => (
-                            <option key={key} value={key}>{ps.label}</option>
-                          ))}
-                        </select>
-                        <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', margin: '0.3rem 0 0' }}>
-                          {getPaperSize(invoiceOptions.paperSize, invoiceOptions).hint}
-                        </p>
-
-                        {/* Custom size inputs — shown only when Custom preset picked */}
-                        {invoiceOptions.paperSize === 'custom' && (
-                          <div style={{ marginTop: '0.5rem', padding: '0.55rem 0.65rem', background: 'var(--bg-secondary)', borderRadius: 6, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                            <div>
-                              <label style={{ fontSize: '0.72rem', fontWeight: 600, display: 'block', marginBottom: 3 }}>Width (mm)</label>
-                              <input type="number" min="30" max="500" step="1"
-                                value={invoiceOptions.customPaperWidth || 80}
-                                onChange={e => setInvoiceOptions(prev => ({ ...prev, customPaperWidth: parseInt(e.target.value, 10) || 80 }))}
-                                className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }} />
-                            </div>
-                            <div>
-                              <label style={{ fontSize: '0.72rem', fontWeight: 600, display: 'block', marginBottom: 3 }}>Height (mm)</label>
-                              <input type="number" min="50" max="1200" step="1"
-                                value={invoiceOptions.customPaperHeight || 297}
-                                onChange={e => setInvoiceOptions(prev => ({ ...prev, customPaperHeight: parseInt(e.target.value, 10) || 297 }))}
-                                className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }} />
-                            </div>
-                            <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', gridColumn: 'span 2', margin: 0 }}>
-                              Tip: enter your printer's <strong>printable</strong> width, not the roll width. Most 58mm thermals print at 48mm; 80mm print at 72mm. <strong>Below 100mm width auto-switches to thermal receipt layout</strong> — same rendering as the 58/80mm presets, just at your exact size.
-                            </p>
-                            {/* v1.10.30 — quick-pick chips for uncommon thermal rolls. */}
-                            <div style={{ gridColumn: 'span 2', display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginTop: 4 }}>
-                              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', alignSelf: 'center' }}>Quick-pick:</span>
-                              {[
-                                { label: '40mm', w: 32 },
-                                { label: '76mm', w: 68 },
-                                { label: '90mm', w: 80 },
-                                { label: '110mm', w: 102 },
-                              ].map(p => (
-                                <button type="button" key={p.label}
-                                  onClick={() => setInvoiceOptions(prev => ({ ...prev, customPaperWidth: p.w, customPaperHeight: 297 }))}
-                                  className="btn btn-secondary"
-                                  style={{ fontSize: '0.7rem', padding: '0.15rem 0.5rem' }}
-                                  title={`Set to ${p.label} roll (${p.w}mm printable × auto height)`}>
-                                  {p.label}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Thermal-only extra settings — only shown when a
-                            thermal paper size is picked. Each control maps
-                            to an invoiceOptions field consumed by the
-                            thermal render path in InvoicePreview. */}
-                        {getPaperSize(invoiceOptions.paperSize, invoiceOptions).kind === 'thermal' && (
-                          <div style={{ marginTop: '0.6rem', padding: '0.6rem', background: 'var(--bg-secondary)', borderRadius: 6 }}>
-                            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.4rem' }}>
-                              Thermal printer settings <HelpButton title="Thermal printer settings" doc="invoice-options#thermal-options" size={16} />
-                            </div>
-
-                            <label style={{ display: 'block', fontSize: '0.78rem', marginBottom: '0.35rem' }}>
-                              <span style={{ fontWeight: 600 }}>Font size</span>
-                              <select className="form-input"
-                                style={{ fontSize: '0.78rem', marginTop: 2 }}
-                                value={invoiceOptions.thermalFontSize || 'medium'}
-                                onChange={e => setInvoiceOptions(prev => ({ ...prev, thermalFontSize: e.target.value }))}>
-                                <option value="small">Small (fits more per page)</option>
-                                <option value="medium">Medium (recommended)</option>
-                                <option value="large">Large (easier to read)</option>
-                              </select>
-                            </label>
-
-                            <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.4rem', fontSize: '0.78rem', marginTop: '0.5rem', cursor: 'pointer' }}>
-                              <input type="checkbox" checked={!!invoiceOptions.thermalCompact}
-                                onChange={e => setInvoiceOptions(prev => ({ ...prev, thermalCompact: e.target.checked }))}
-                                style={{ marginTop: 2, accentColor: 'var(--primary)' }} />
-                              <span>
-                                <strong>Compact mode</strong>
-                                <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                                  Tighter item rows, to save paper on long orders. Whether HSN and the quantity × rate line print is set in Print Settings.
-                                </span>
-                              </span>
-                            </label>
-
-                            <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.4rem', fontSize: '0.78rem', marginTop: '0.4rem', cursor: 'pointer' }}>
-                              <input type="checkbox" checked={invoiceOptions.thermalCutMark !== false}
-                                onChange={e => setInvoiceOptions(prev => ({ ...prev, thermalCutMark: e.target.checked }))}
-                                style={{ marginTop: 2, accentColor: 'var(--primary)' }} />
-                              <span>
-                                <strong>Cut mark at bottom</strong>
-                                <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                                  Prints a CUT HERE line to tear against. Turn it off if your printer cuts the paper itself.
-                                </span>
-                              </span>
-                            </label>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  }
-                  return (
-                    <div key={section.group} style={{ marginBottom: '0.6rem' }}>
-                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.3rem' }}>{section.group} <HelpButton title={section.group} doc={OPTION_GROUP_HELP[section.group]} size={16} /></div>
-                      <div className="options-grid">
-                        {section.items.map(([key, label, hint]) => {
-                          // These default to OFF; everything else defaults to ON.
-                          // v1.10.70 - showSystemGeneratedNote added: without it the box
-                          // showed ticked while the invoice printed no note.
-                          const checked = invoiceOptionOn(invoiceOptions, key);
-                          // v1.10.88 - the system-generated note can stand in for the signatory block.
-                          const noSig = SIGNATORY_KEYS.includes(key) && invoiceOptionOn(invoiceOptions, 'showSystemGeneratedNote') && !invoiceOptionOn(invoiceOptions, 'signatureWithNote');
-                          return (
-                            <label key={key} className="option-toggle" title={noSig ? 'Hidden: this invoice prints only the note' : hint}
-                              style={noSig ? { opacity: 0.55 } : undefined}>
-                              <input type="checkbox" checked={checked} disabled={noSig} onChange={() => toggleOption(key)} />
-                              <span>{label}</span>
-                            </label>
-                          );
-                        })}
-                      </div>
-                      {section.group === 'Items table' && (
-                        <div style={{ marginTop: '0.5rem' }}>
-                          <div style={{ fontSize: '0.78rem', fontWeight: 600, marginBottom: '0.3rem' }}>Name and description text <HelpButton title="Name and description text" doc="invoice-options#item-text" size={16} /></div>
-                          <ItemTextControls options={invoiceOptions} setOptions={setInvoiceOptions} thermal={getPaperSize(invoiceOptions.paperSize, invoiceOptions).kind === 'thermal'} />
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-                {invoiceOptionOn(invoiceOptions, 'showDeclaration') && (
-                  <div className="form-group" style={{ marginTop: '0.4rem' }}>
-                    <label className="form-label" style={{ fontSize: '0.78rem' }}>Declaration text</label>
-                    <textarea className="form-input" rows={2}
-                      value={invoiceOptions.declarationText ?? DEFAULT_DECLARATION}
-                      onChange={e => setInvoiceOptions(prev => ({ ...prev, declarationText: e.target.value }))} />
-                  </div>
-                )}
-                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                  <button title="Hide every printed detail on this invoice" type="button" className="btn btn-secondary"
-                    onClick={() => {
-                      // v1.10.84 - display only: Charge GST (showGST) and the round-off
-                      // line change the money, so Hide all leaves them alone.
-                      const allKeys = ['showLogo','showBusinessName','showBusinessAddress','showBusinessPhone','showBusinessEmail','showState','showGSTIN','showClientAddress','showClientPhone','showClientEmail','showPlaceOfSupply','showInvoiceNumber','showInvoiceDate','showDueDate','showHSN','showItemQty','showItemUnit','showRateColumn','showDiscount','showTaxColumns','showSubtotal','showAmountWords','showBankDetails','showAccountLabel','showUPI','showSignature','showSignatoryText','showTerms','showNotes','showExportDeclaration'];
-                      setInvoiceOptions(prev => { const out = { ...prev }; allKeys.forEach(k => { out[k] = false; }); return out; });
-                    }}
-                    style={{ fontSize: '0.72rem', padding: '0.3rem 0.6rem' }}>
-                    Hide all
-                  </button>
-                  <button title="Put all display options back to the default" type="button" className="btn btn-secondary"
-                    onClick={() => setInvoiceOptions(prev => ({
-                      ...DEFAULT_OPTIONS,
-                      // v1.10.33 — Preserve per-bill data that lives inside
-                      // invoiceOptions but is NOT a "display option" the
-                      // reset button should touch. Prior code was a raw
-                      // setInvoiceOptions(DEFAULT_OPTIONS) which nulled
-                      // paymentAccountSnapshot (bank details frozen at save
-                      // time, v1.10.20 invariant) and selectedAccountId
-                      // (the account picked for THIS bill) — so an edit-
-                      // then-reset silently repointed the bank block to the
-                      // legacy profile bank.
-                      paymentAccountSnapshot: prev.paymentAccountSnapshot,
-                      selectedAccountId: prev.selectedAccountId,
-                    }))}
-                    style={{ fontSize: '0.72rem', padding: '0.3rem 0.6rem' }}>
-                    Reset to default
-                  </button>
-                  {/* v1.10.87 (#237) - these columns and print choices become the defaults new invoices start with. */}
-                  <button type="button" className="btn btn-secondary" data-testid="options-for-new"
-                    onClick={async () => {
-                      const saved = await patchInvoiceDefaults(displayOptionsOf(invoiceOptions));
-                      if (saved) toast('Saved: new invoices start with these options', 'success');
-                      else toast('Saved on this computer only: the app could not be reached. Try again when it is running.', 'warning');
-                    }}
-                    title="New invoices start with these columns, print choices, paper size and design. Not GST, round-off, currency or bank account."
-                    style={{ fontSize: '0.72rem', padding: '0.3rem 0.6rem' }}>
-                    Use these for new invoices
-                  </button>
-                  <HelpButton title="Use these for new invoices" doc="invoice-options#use-for-new" size={16} />
-                </div>
-              </div>
-            )}
           </InvoiceCard>
           );
 
           // Client Details
           if (cardId === 'client') return (
-          <InvoiceCard key="client" id="client" cards={cards} title="Billed To" summary={cardSummary.client}
+          <InvoiceCard key="client" id="client" cards={cards} title="Billed To" onSettings={() => openSettings('client')} summary={cardSummary.client}
             help={<HelpButton title="Billed To" doc="invoices#billed-to" size={16} />}>
 
             {/* v1.10.24 — Client credit banner. Shows when the picked
@@ -5719,7 +5431,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
 
           // Line Items - v1.10.86 (#147): right under Billed To, before the invoice details
           if (cardId === 'items') return (
-          <InvoiceCard key="items" id="items" cards={cards} title="Line Items" summary={cardSummary.items}
+          <InvoiceCard key="items" id="items" cards={cards} title="Line Items" onSettings={() => openSettings('items')} summary={cardSummary.items}
             help={<HelpButton title="Line Items" doc="invoices#items" size={16} />}>
             {/* v1.10.86 - moved from the title row, which now opens and closes the card. */}
             {showGST && (
@@ -5730,16 +5442,6 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                     style={{ width: 16, height: 16, accentColor: 'var(--primary)', cursor: 'pointer' }} />
                   <span style={{ fontWeight: 500 }}>Prices include tax</span>
                   <HelpButton title="Prices that already include GST" doc="invoices#tax-inclusive" size={16} />
-                </label>
-              )}
-              {/* v1.10.84 (#164) - printing only: the totals stay the same. */}
-              {showGST && taxInclusive && (
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', cursor: 'pointer', userSelect: 'none' }}
-                  title="The Rate column prints each price without GST (rate / (1 + GST%)), so Qty x Rate matches the Amount. The totals do not change.">
-                  <input type="checkbox" checked={!!invoiceOptions.rateBeforeTax}
-                    onChange={e => setInvoiceOptions(prev => ({ ...prev, rateBeforeTax: e.target.checked }))}
-                    style={{ width: 16, height: 16, accentColor: 'var(--primary)', cursor: 'pointer' }} />
-                  <span>Print rates before GST</span>
                 </label>
               )}
               </div>
@@ -5791,6 +5493,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 grip={lineDrag.grip}
                 onMoveBy={moveLineBy}
                 dragMark={lineDragMark(item.id, idx)}
+                anyDiscount={anyLineDiscount}
               />
             ))}
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -5808,19 +5511,11 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 </span>
               )}
             </div>
-            {/* v1.10.89 - also in Customise, under Items table. */}
-            <div style={{ marginTop: '0.75rem' }}>
-            <FoldSection title="Name and description text" testId="fold-item-text" summary={itemTextSummary(invoiceOptions)}
-              help={<HelpButton title="Name and description text" doc="invoice-options#item-text" size={16} />}>
-              <ItemTextControls options={invoiceOptions} setOptions={setInvoiceOptions} thermal={getPaperSize(invoiceOptions.paperSize, invoiceOptions).kind === 'thermal'} />
-            </FoldSection>
-            </div>
-
             {/* v1.10.22 — invoice-level (whole-bill) discount. Sits below
                 the line items so it reads as "…and then take X off the
                 whole bill". Zero value = no line renders in the preview. */}
-            {/* v1.10.83 - a services invoice keeps it behind one click until used. */}
-            {servicesMode && !wholeDiscountOpen && !Number(invoiceOptions.invoiceDiscountValue) ? (
+            {/* v1.10.83 - behind one click until used (v1.10.89: on every invoice, not only services). */}
+            {!wholeDiscountOpen && !Number(invoiceOptions.invoiceDiscountValue) ? (
               <button title="Give a discount on the whole bill" type="button" className="btn-link" onClick={() => setWholeDiscountOpen(true)}
                 style={{ marginTop: '0.75rem', background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                 + Discount on the whole bill
@@ -5830,7 +5525,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
               <label style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Discount on total (whole bill) <HelpButton title="Discounts" doc="invoices#discounts" size={16} /></label>
               <input type="number" min="0" step="any" className="form-input"
                 value={invoiceOptions.invoiceDiscountValue || ''}
-                onFocus={(e) => e.target.select()}
+                onFocus={(e) => { setWholeDiscountOpen(true); e.target.select(); }}
                 onChange={(e) => setInvoiceOptions(prev => ({ ...prev, invoiceDiscountValue: clampNonNeg(e.target.value) }))}
                 style={{ width: 100 }} placeholder="0" />
               <select className="form-input"
@@ -5915,7 +5610,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
 
           // Invoice Details
           if (cardId === 'details') return (
-          <InvoiceCard key="details" id="details" cards={cards} title="Invoice Details" summary={cardSummary.details}
+          <InvoiceCard key="details" id="details" cards={cards} title="Invoice Details" onSettings={() => openSettings('details')} summary={cardSummary.details}
             help={<HelpButton title="Invoice Details" doc="invoices#details" size={16} />}>
             <div className="grid grid-cols-2 gap-4">
               <div className="form-group">
@@ -6079,9 +5774,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 const filled = ORDER_DETAIL_FIELDS.filter(f => String(details[f.key] || '').trim()).length
                   + customFieldsOf(details).filter(f => f.label && f.value).length;
                 const ownFieldNames = savedCustomLabels().length > 0; // #126: open when the user has their own fields
-                // v1.10.83 - a services invoice has no vehicle or dispatch; those
-                // boxes show only if one is already filled.
-                const fields = ORDER_DETAIL_FIELDS.filter(f => !servicesMode || !GOODS_ONLY_DETAILS.includes(f.key) || String(details[f.key] || '').trim());
+                const fields = ORDER_DETAIL_FIELDS.filter((f) => detailsAll || detailShown.includes(f.key));
+                const hiddenCount = DETAIL_CHOICES.filter((f) => !detailShown.includes(f.key)).length;
                 const periodBackwards = details.periodFrom && details.periodTo && details.periodTo < details.periodFrom;
                 const hasAccounts = getActiveAccounts(profile).length > 0;
                 const said = [
@@ -6096,18 +5790,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                   <div className="form-group full-width">
                     <FoldSection title="More invoice details" defaultOpen={ownFieldNames} testId="more-invoice-details"
                       help={<HelpButton title="Order, dispatch and reference details" doc="invoices#order-details" size={16} />}
-                      summary={said || (servicesMode ? "client's PO no, service period, work details" : "buyer's order no, vehicle no, service period, payment details")}>
+                      summary={said || DETAIL_CHOICES.filter((f) => detailShown.includes(f.key)).slice(0, 3).map((f) => f.label).join(', ')}>
                       <div className="grid grid-cols-2 gap-3">
-                        {/* v1.10.84 - the bank block and UPI QR print from the payment
-                            account (picked in Customize); their switches are here too. */}
-                        {hasAccounts && (
-                          <div className="form-group full-width">
-                            <div className="label-with-toggle">
-                              <label className="form-label">Payment details on the invoice</label>
-                              <span><PrintToggle optKey="showBankDetails" label="Bank details" options={invoiceOptions} setOptions={setInvoiceOptions} disabled={readOnlyDoc} /><PrintToggle optKey="showUPI" label="UPI QR" options={invoiceOptions} setOptions={setInvoiceOptions} disabled={readOnlyDoc} /></span>
-                            </div>
-                          </div>
-                        )}
                         {ccOn && (
                           <div className="form-group">
                             <label className="form-label" htmlFor="cost-centre">Cost centre</label>
@@ -6135,7 +5819,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                         {/* v1.10.86 (#209) - the operator (Flipkart, Amazon...) that
                             collects TCS on this sale: GSTR-1 Table 14. Not printed
                             on the invoice, so it is not one of ORDER_DETAIL_FIELDS. */}
-                        {['tax-invoice', 'credit-note'].includes(invoiceType) && (profile?.country || 'India') === 'India' && (() => {
+                        {(detailsAll || detailShown.includes('ecoGstin')) && ['tax-invoice', 'credit-note'].includes(invoiceType) && (profile?.country || 'India') === 'India' && (() => {
                           const eco = details.ecoGstin || '';
                           const ok = !eco || decodeGstin(eco)?.checksumOk;
                           return (
@@ -6162,6 +5846,14 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                           </div>
                         ))}
                       </div>
+                      {/* v1.10.89 - the boxes follow the business type; the rest are one click away. */}
+                      {(hiddenCount > 0 || detailsAll) && (
+                        <button type="button" className="btn-link" data-testid="details-all" onClick={() => setDetailsAll((v) => !v)}
+                          title={detailsAll ? 'Show only the boxes your business uses' : 'Show every box on this invoice. To keep some for good, tick them in Settings on this card.'}
+                          style={{ margin: '0.25rem 0 0.5rem', background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: '0.82rem', color: 'var(--primary)' }}>
+                          {detailsAll ? 'Show fewer boxes' : `Show ${hiddenCount} more box${hiddenCount === 1 ? '' : 'es'}`}
+                        </button>
+                      )}
                       <CustomFields details={details} setDetails={setDetails} />
                       {periodBackwards && (
                         <p style={{ margin: '0.4rem 0 0', fontSize: '0.78rem', color: 'var(--warn-text, #b45309)' }}>
@@ -6181,7 +5873,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           // ("Standard (5 lines)"). Nothing in them moved or changed.
           // v1.10.86 - the card around them has a title and closes too.
           if (cardId === 'terms') return (
-          <InvoiceCard key="terms" id="terms" cards={cards} title="Terms & notes" summary={cardSummary.terms}
+          <InvoiceCard key="terms" id="terms" cards={cards} title="Terms & notes" onSettings={() => openSettings('terms')} summary={cardSummary.terms}
             help={<HelpButton title="Terms & Conditions" doc="invoices#terms-notes" size={16} />}>
             <FoldSection title="Terms & Conditions" testId="fold-terms"
               help={<HelpButton title="Terms & Conditions" doc="invoices#terms-notes" size={16} />}
@@ -6189,43 +5881,6 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.75rem' }}>
                 {/* v1.10.84 - the same switch as Customize → Terms & Conditions, where people look for it. */}
                 <PrintToggle optKey="showTerms" label="Print on invoice" options={invoiceOptions} setOptions={setInvoiceOptions} disabled={readOnlyDoc} />
-                {/* v1.10.37 — Terms rendering mode picker. Reported: PDF was
-                    showing terms as compact all-caps run-together block —
-                    users wanted an option for normal formatted output too.
-                    Compact = tiny 0.6rem, honours global allCaps, saves
-                    paper on invoices where terms are boilerplate.
-                    Formatted = 0.78rem, mixed case, list styles preserved,
-                    reads like a document paragraph. */}
-                <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700 }}>PDF layout <HelpButton title="PDF layout: Compact or Formatted" doc="invoices#terms-layout" size={16} /></span>
-                  {[
-                    { id: 'compact', label: 'Compact', hint: 'Tiny footer text — saves paper' },
-                    { id: 'formatted', label: 'Formatted', hint: 'Larger readable paragraphs' },
-                  ].map(mode => {
-                    // v1.10.74 - same rule InvoicePreview prints with: per-invoice
-                    // choice, then Print Settings, then services -> formatted.
-                    const effectiveMode = invoiceOptions.termsFormatMode || _psPrintForRates.termsFormatMode
-                      || ((invoiceOptions.invoiceMode || 'goods') === 'services' ? 'formatted' : 'compact');
-                    const active = effectiveMode === mode.id;
-                    return (
-                      <button key={mode.id} type="button"
-                        onClick={() => setInvoiceOptions(prev => ({ ...prev, termsFormatMode: mode.id }))}
-                        title={mode.hint}
-                        style={{
-                          fontSize: '0.72rem', fontWeight: 600,
-                          padding: '0.28rem 0.65rem', borderRadius: 999,
-                          background: active
-                            ? 'linear-gradient(135deg, var(--primary), var(--primary-darker))'
-                            : 'var(--bg-secondary)',
-                          color: active ? '#fff' : 'var(--text)',
-                          border: active ? '1px solid transparent' : '1px solid var(--border)',
-                          cursor: 'pointer', transition: 'all 0.15s',
-                        }}>
-                        {mode.label}
-                      </button>
-                    );
-                  })}
-                </div>
                 </div>
               <div style={{ display: 'grid', gridTemplateColumns: termsTemplates.length > 0 ? '1fr 1fr' : '1fr', gap: '0.75rem', marginBottom: '0.5rem' }}>
                 <div className="form-group" style={{ marginBottom: 0 }}>
@@ -6470,6 +6125,437 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           </div>
         </div>
       </div>
+
+      {/* v1.10.89 - the panels' settings, with a small live preview. */}
+      {settingsTab && (
+        <InvoicePanelSettings tab={settingsTab} onTab={setSettingsTab} onClose={closeSettings}
+          canUndo={settingsBefore.options !== invoiceOptions || settingsBefore.taxInclusive !== taxInclusive}
+          onUndo={() => { setInvoiceOptions(settingsBefore.options); setTaxInclusive(settingsBefore.taxInclusive); }}
+          sample={settingsSample} preview={settingsPreview}
+          actions={<>
+                  <button title="Put all display options back to the default" type="button" className="btn btn-secondary"
+                    onClick={() => setInvoiceOptions(prev => ({
+                      ...DEFAULT_OPTIONS,
+                      // v1.10.33 — Preserve per-bill data that lives inside
+                      // invoiceOptions but is NOT a "display option" the
+                      // reset button should touch. Prior code was a raw
+                      // setInvoiceOptions(DEFAULT_OPTIONS) which nulled
+                      // paymentAccountSnapshot (bank details frozen at save
+                      // time, v1.10.20 invariant) and selectedAccountId
+                      // (the account picked for THIS bill) — so an edit-
+                      // then-reset silently repointed the bank block to the
+                      // legacy profile bank.
+                      paymentAccountSnapshot: prev.paymentAccountSnapshot,
+                      selectedAccountId: prev.selectedAccountId,
+                    }))}
+                    style={{ fontSize: '0.72rem', padding: '0.3rem 0.6rem' }}>
+                    Reset to default
+                  </button>
+                  {/* v1.10.87 (#237) - these columns and print choices become the defaults new invoices start with. */}
+                  <button type="button" className="btn btn-secondary" data-testid="options-for-new"
+                    onClick={async () => {
+                      const saved = await patchInvoiceDefaults(displayOptionsOf(invoiceOptions));
+                      if (saved) toast('Saved: new invoices start with these options', 'success');
+                      else toast('Saved on this computer only: the app could not be reached. Try again when it is running.', 'warning');
+                    }}
+                    title="New invoices start with these columns, print choices, paper size and design. Not GST, round-off, currency or bank account."
+                    style={{ fontSize: '0.72rem', padding: '0.3rem 0.6rem' }}>
+                    Use these for new invoices
+                  </button>
+                  <HelpButton title="Use these for new invoices" doc="invoice-options#use-for-new" size={16} />
+          </>}>
+          {settingsTab === 'look' && (<>
+                <div className="form-group" style={{ marginBottom: '0.75rem' }}>
+                  <label className="form-label">Invoice Title <HelpButton title="Title, currency and exchange rate" doc="invoice-options#title-currency" size={16} /></label>
+                  <input type="text" className="form-input" value={invoiceOptions.customTitle}
+                    onChange={(e) => setInvoiceOptions(prev => ({ ...prev, customTitle: e.target.value }))}
+                    placeholder={typeConfig?.title || 'TAX INVOICE'} />
+                </div>
+                <InvoiceCurrency options={invoiceOptions} baseCurrency={baseCurrency} regionMode={getRegionMode()} compact
+                  invoiceDate={details.invoiceDate} total={totals.total} onCurrency={setCurrency} onRate={setExchangeRate} disabled={readOnlyDoc} />
+
+                <div className="form-group" style={{ marginBottom: '0.75rem' }}>
+                  <label className="form-label">PDF Style <HelpButton title="PDF Style" doc="invoice-options#style" size={16} /></label>
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    {PDF_STYLES.map(s => (
+                      <button key={s.id} type="button"
+                        className={`type-chip ${(invoiceOptions.pdfStyle || getPrintSettings().pdfTemplate || 'classic') === s.id ? 'type-chip-active' : ''}`}
+                        onClick={() => setInvoiceOptions(prev => ({ ...prev, pdfStyle: s.id }))}
+                        title={s.desc}>{s.label}</button>
+                    ))}
+                  </div>
+                </div>
+                <div className="form-group" style={{ marginBottom: '0.75rem' }}>
+                  <label className="form-label">Accent Color <HelpButton title="Accent Color" doc="invoice-options#accent-colour" size={16} /></label>
+                  <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <button type="button" title="Auto (match invoice type)"
+                      style={{ width: '28px', height: '28px', borderRadius: '50%', border: !invoiceOptions.accentColor ? '2.5px solid #334155' : '2px solid #cbd5e1', background: 'conic-gradient(#1e40af, #7c3aed, #0f766e, #be123c, #1e40af)', cursor: 'pointer', position: 'relative' }}
+                      onClick={() => setInvoiceOptions(prev => ({ ...prev, accentColor: '' }))}>
+                      {!invoiceOptions.accentColor && <span style={{ position: 'absolute', inset: '3px', borderRadius: '50%', border: '2px solid white' }} />}
+                    </button>
+                    {ACCENT_PRESETS.map(p => (
+                      <button key={p.color} type="button" title={p.label}
+                        style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: p.color, border: invoiceOptions.accentColor === p.color ? '2.5px solid #334155' : '2px solid #cbd5e1', cursor: 'pointer', position: 'relative' }}
+                        onClick={() => setInvoiceOptions(prev => ({ ...prev, accentColor: p.color }))}>
+                        {invoiceOptions.accentColor === p.color && <span style={{ position: 'absolute', inset: '3px', borderRadius: '50%', border: '2px solid white' }} />}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {optionGroups('look')}
+                  <button title="Hide every printed detail on this invoice" type="button" className="btn btn-secondary"
+                    onClick={() => {
+                      // v1.10.84 - display only: Charge GST (showGST) and the round-off
+                      // line change the money, so Hide all leaves them alone.
+                      const allKeys = ['showLogo','showBusinessName','showBusinessAddress','showBusinessPhone','showBusinessEmail','showState','showGSTIN','showClientAddress','showClientPhone','showClientEmail','showPlaceOfSupply','showInvoiceNumber','showInvoiceDate','showDueDate','showHSN','showItemQty','showItemUnit','showRateColumn','showDiscount','showTaxColumns','showSubtotal','showAmountWords','showBankDetails','showAccountLabel','showUPI','showSignature','showSignatoryText','showTerms','showNotes','showExportDeclaration'];
+                      setInvoiceOptions(prev => { const out = { ...prev }; allKeys.forEach(k => { out[k] = false; }); return out; });
+                    }}
+                    style={{ fontSize: '0.72rem', padding: '0.3rem 0.6rem' }}>
+                    Hide all
+                  </button>
+          </>)}
+          {settingsTab === 'client' && optionGroups('client')}
+          {settingsTab === 'items' && (<>
+                <div style={{ marginBottom: '0.9rem' }}>
+                  <div className="panel-settings-label">Name and description text <HelpButton title="Name and description text" doc="invoice-options#item-text" size={16} /></div>
+                  <ItemTextControls options={invoiceOptions} setOptions={setInvoiceOptions} thermal={getPaperSize(invoiceOptions.paperSize, invoiceOptions).kind === 'thermal'} />
+                </div>
+                {showGST && (
+                  <div style={{ marginBottom: '0.6rem' }}>
+                    <div className="panel-settings-label">Prices</div>
+                    <div className="options-grid">
+                      <label className="option-toggle" title="The rates you type already have GST in them">
+                        <input type="checkbox" checked={taxInclusive} onChange={(e) => setTaxInclusive(e.target.checked)} />
+                        <span>Prices include tax</span>
+                      </label>
+                      {/* v1.10.84 (#164) - printing only: the totals stay the same. */}
+                      {taxInclusive && (
+                        <label className="option-toggle" title="The Rate column prints each price without GST (rate / (1 + GST%)), so Qty x Rate matches the Amount. The totals do not change.">
+                          <input type="checkbox" checked={!!invoiceOptions.rateBeforeTax}
+                            onChange={(e) => setInvoiceOptions((prev) => ({ ...prev, rateBeforeTax: e.target.checked }))} />
+                          <span>Print rates before GST</span>
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {invoiceOptions.showDiscount && (
+                  <div style={{ marginBottom: '0.6rem' }}>
+                    <div className="panel-settings-label">While adding items</div>
+                    <label className="option-toggle" title="Unticked, a line shows + Discount and the box opens when you click it">
+                      <input type="checkbox" checked={!!invoiceOptions.discountOnEveryLine}
+                        onChange={(e) => setInvoiceOptions((prev) => ({ ...prev, discountOnEveryLine: e.target.checked }))} />
+                      <span>Show the Discount box on every line</span>
+                    </label>
+                  </div>
+                )}
+                {optionGroups('items')}
+          </>)}
+          {settingsTab === 'details' && (<>
+                {optionGroups('details')}
+                <div style={{ marginBottom: '0.9rem' }} data-testid="detail-boxes">
+                  <div className="panel-settings-label">Boxes in More invoice details <HelpButton title="Boxes in More invoice details" doc="invoices#order-details" size={16} /></div>
+                  <p className="text-muted" style={{ fontSize: '0.75rem', margin: '0 0 0.3rem' }}>
+                    {Array.isArray(invoiceOptions.detailFields) ? 'Your own choice. ' : 'Set by your business type and what you filled before. '}A box with something in it always shows.
+                    {Array.isArray(invoiceOptions.detailFields) && (<>{' '}
+                      <button type="button" className="link-btn" style={LINK_STYLE} title="Go back to the boxes of your business type"
+                        onClick={() => setInvoiceOptions((prev) => ({ ...prev, detailFields: null }))}>Use my business type&apos;s boxes</button>
+                    </>)}
+                  </p>
+                  <div className="options-grid">
+                    {DETAIL_CHOICES.map((f) => {
+                      const on = shownDetailFields({ ...detailArgs, details: null, own: invoiceOptions.detailFields });
+                      return (
+                        <label key={f.key} className="option-toggle">
+                          <input type="checkbox" checked={on.includes(f.key)}
+                            onChange={(e) => setInvoiceOptions((prev) => ({ ...prev, detailFields: e.target.checked ? [...on, f.key] : on.filter((k) => k !== f.key) }))} />
+                          <span>{f.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+                {/* Payment account picker — lists the active business profile's active
+                    accounts. Hidden when the profile has 0 accounts (preserves v1.4.3
+                    "no bank block" behaviour). Stored as invoiceOptions.selectedAccountId
+                    so re-opening the invoice produces the same PDF. */}
+                {(() => {
+                  const accounts = getActiveAccounts(profile);
+                  if (accounts.length === 0) return null;
+                  const resolved = getAccountById(profile, invoiceOptions.selectedAccountId);
+                  return (
+                    <div className="form-group" style={{ marginBottom: '0.75rem' }}>
+                      <div className="label-with-toggle">
+                        <label className="form-label">Payment account on this invoice <HelpButton title="Payment account on this invoice" doc="invoice-options#payment-account" size={16} /></label>
+                        <span><PrintToggle optKey="showBankDetails" label="Bank details" options={invoiceOptions} setOptions={setInvoiceOptions} disabled={readOnlyDoc} /><PrintToggle optKey="showUPI" label="UPI QR" options={invoiceOptions} setOptions={setInvoiceOptions} disabled={readOnlyDoc} /></span>
+                      </div>
+                      <select className="form-input" value={resolved?.id || ''}
+                        onChange={(e) => {
+                          // v1.10.21 — reported: "working but on select it is not
+                          // changing have to save and reopen it". Cause: the
+                          // preview reads options.paymentAccountSnapshot first
+                          // (bank frozen at the last save). Picking a new
+                          // account from the dropdown only updated
+                          // selectedAccountId, so the preview kept showing the
+                          // old snapshot until save+reopen re-snapshotted. Fix:
+                          // resnap immediately from the LIVE profile when the
+                          // user picks a different account so the preview
+                          // reflects the new bank without a round trip.
+                          const newId = e.target.value || null;
+                          const newSnap = newId ? getAccountById(profile, newId) : null;
+                          setInvoiceOptions(prev => ({ ...prev, selectedAccountId: newId, paymentAccountSnapshot: newSnap }));
+                        }}>
+                        {accounts.map(a => (
+                          <option key={a.id} value={a.id}>
+                            {a.isDefault ? '⭐ ' : ''}{a.label || a.bankName || 'Untitled account'}
+                            {a.bankName && a.label !== a.bankName ? ` — ${a.bankName}` : ''}
+                          </option>
+                        ))}
+                      </select>
+                      <small style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>
+                        Bank details and UPI QR on the PDF come from the selected account.
+                        Manage accounts in Settings → Payment Accounts.
+                      </small>
+                    </div>
+                  );
+                })()}
+                {/* Inline recurring — turn any invoice into a recurring template
+                    without leaving the form. On save, this writes both the
+                    invoice AND a recurring template the server auto-fires on
+                    schedule. Edit/cancel the template later via the Recurring
+                    Invoices view in the sidebar. */}
+                {(() => {
+                  const rec = invoiceOptions.recurring;
+                  const isOn = !!rec?.enabled;
+                  const toggle = () => {
+                    if (isOn) {
+                      setInvoiceOptions(prev => ({ ...prev, recurring: { ...prev.recurring, enabled: false } }));
+                    } else {
+                      // One month after the invoice date, kept inside the
+                      // month (31 Jan -> 28 Feb, not 3 Mar) and as a local date.
+                      const from = parseLocalDate(details.invoiceDate || localToday());
+                      const next = new Date(from.getFullYear(), from.getMonth() + 1, 1);
+                      next.setDate(Math.min(from.getDate(), new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate()));
+                      setInvoiceOptions(prev => ({
+                        ...prev,
+                        recurring: {
+                          enabled: true,
+                          frequency: 'monthly',
+                          interval: 1,
+                          nextDate: toLocalIsoDate(next),
+                          endMode: 'never',
+                          endDate: '',
+                          maxOccurrences: '',
+                        },
+                      }));
+                    }
+                  };
+                  const set = (key, val) => setInvoiceOptions(prev => ({
+                    ...prev, recurring: { ...prev.recurring, [key]: val },
+                  }));
+                  return (
+                    <div className={`form-group${isOn ? ' notice notice-info' : ''}`} style={{ marginBottom: '0.75rem', padding: '0.6rem', borderRadius: '6px', display: 'block' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.82rem', cursor: 'pointer' }}>
+                        <input type="checkbox" checked={isOn} onChange={toggle}
+                          style={{ width: 16, height: 16, accentColor: 'var(--primary)' }} />
+                        <strong>🔁 Make this a recurring invoice</strong>
+                        <HelpButton title="Recurring invoice" doc="invoice-options#recurring" size={16} />
+                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                          (auto-generate a new invoice on schedule, same items, new number)
+                        </span>
+                      </label>
+                      {isOn && (
+                        <div style={{ marginTop: '0.6rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                          <div className="form-group" style={{ margin: 0 }}>
+                            <label className="form-label">Frequency</label>
+                            <select className="form-input" value={rec.frequency}
+                              onChange={e => set('frequency', e.target.value)}>
+                              <option value="weekly">Weekly</option>
+                              <option value="monthly">Monthly</option>
+                              <option value="quarterly">Quarterly</option>
+                              <option value="yearly">Yearly</option>
+                            </select>
+                          </div>
+                          <div className="form-group" style={{ margin: 0 }}>
+                            <label className="form-label">Every N (interval)</label>
+                            <input type="number" min="1" max="12" className="form-input"
+                              value={rec.interval || 1}
+                              onChange={e => set('interval', parseInt(e.target.value) || 1)} />
+                          </div>
+                          <div className="form-group" style={{ margin: 0 }}>
+                            <label className="form-label">Next invoice date</label>
+                            <input type="date" className="form-input" value={rec.nextDate || ''}
+                              onChange={e => set('nextDate', e.target.value)} />
+                          </div>
+                          <div className="form-group" style={{ margin: 0 }}>
+                            <label className="form-label">End condition</label>
+                            <select className="form-input" value={rec.endMode || 'never'}
+                              onChange={e => set('endMode', e.target.value)}>
+                              <option value="never">Never (until I stop it)</option>
+                              <option value="onDate">On a specific date</option>
+                              <option value="afterN">After N invoices</option>
+                            </select>
+                          </div>
+                          {rec.endMode === 'onDate' && (
+                            <div className="form-group" style={{ margin: 0, gridColumn: 'span 2' }}>
+                              <label className="form-label">Stop generating after this date</label>
+                              <input type="date" className="form-input" value={rec.endDate || ''}
+                                onChange={e => set('endDate', e.target.value)} />
+                            </div>
+                          )}
+                          {rec.endMode === 'afterN' && (
+                            <div className="form-group" style={{ margin: 0, gridColumn: 'span 2' }}>
+                              <label className="form-label">Stop after this many invoices have been generated</label>
+                              <input type="number" min="1" className="form-input"
+                                value={rec.maxOccurrences || ''}
+                                onChange={e => set('maxOccurrences', parseInt(e.target.value) || '')}
+                                placeholder="e.g. 12 for a 1-year monthly contract" />
+                            </div>
+                          )}
+                          <div style={{ gridColumn: 'span 2', fontSize: '0.7rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                            Auto-generation fires every time you open the app (or daily if it stays running).
+                            Future invoices get fresh sequential numbers, today's date as their invoice date,
+                            and the same client + items + amounts as this one. Edit or pause the template any
+                            time via <strong>Recurring</strong> in the sidebar.
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {/* TCS — collected by seller, ADDS to total (Section 206C, Income Tax Act) */}
+                {(profile?.country || 'India') === 'India' && (tdsTcsOn || invoiceOptions.showTCS) && (
+                  <div className={`form-group${invoiceOptions.showTCS ? ' notice notice-warn' : ''}`} style={{ marginBottom: '0.75rem', padding: '0.6rem', borderRadius: '6px', display: 'block' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.82rem', cursor: 'pointer' }}>
+                      <input type="checkbox" checked={!!invoiceOptions.showTCS}
+                        onChange={() => setInvoiceOptions(prev => {
+                          // Turning TCS on for an invoice whose remembered section can no
+                          // longer be chosen (206C(1H)) starts from the first current one.
+                          const turningOn = !prev.showTCS;
+                          const valid = tcsList.some(s => s.code === prev.tcsSection);
+                          return turningOn && !valid
+                            ? { ...prev, showTCS: true, tcsSection: tcsList[0].code, tcsRate: tcsList[0].rate }
+                            : { ...prev, showTCS: turningOn };
+                        })}
+                        style={{ width: 16, height: 16, accentColor: 'var(--primary)' }} />
+                      <strong>TCS — Tax Collected at Source</strong>
+                      <HelpButton title="TCS" doc="invoices#tcs" size={16} />
+                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>(Adds to invoice total)</span>
+                    </label>
+                    {invoiceOptions.showTCS && (
+                      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.5rem', marginTop: '0.5rem' }}>
+                        <select className="form-input" value={invoiceOptions.tcsSection || tcsList[0].code}
+                          onChange={(e) => {
+                            const code = e.target.value;
+                            const section = tcsList.find(s => s.code === code);
+                            setInvoiceOptions(prev => ({ ...prev, tcsSection: code, tcsRate: code === 'custom' ? prev.tcsRate : section?.rate ?? prev.tcsRate }));
+                          }}>
+                          {/* #180 - a saved invoice keeps its section, even one this date's list no longer has */}
+                          {invoiceOptions.tcsSection && !tcsList.some(s => s.code === invoiceOptions.tcsSection) && (
+                            <option value={invoiceOptions.tcsSection} disabled>{sectionOptionLabel(invoiceOptions.tcsSection)}</option>
+                          )}
+                          {tcsList.map(s => <option key={s.code} value={s.code}>{s.label}</option>)}
+                        </select>
+                        <input type="number" step="any" min="0" max="100" className="form-input"
+                          value={invoiceOptions.tcsRate}
+                          title="TCS rate in %. Filled in from the section; type a different rate if yours is not the same."
+                          onChange={(e) => setInvoiceOptions(prev => ({ ...prev, tcsRate: e.target.value }))}
+                          placeholder="Rate %" />
+                      </div>
+                    )}
+                    {tcsNoPan && (
+                      <p className="tcs-no-pan-note" style={{ margin: '0.4rem 0 0', fontSize: '0.75rem' }}
+                        title="The buyer has no PAN on their client details or GSTIN, so TCS is twice the usual rate, at least 5% and at most 20%. Add their PAN to the client and the usual rate comes back. You can still type a rate.">
+                        No PAN: higher TCS rate (s.397(2), old 206CC): {tcsRule.rate}%.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* TDS — deducted by buyer from payment, INFORMATIONAL on invoice */}
+                {(profile?.country || 'India') === 'India' && (tdsTcsOn || invoiceOptions.showTDS) && (
+                  <div className={`form-group${invoiceOptions.showTDS ? ' notice notice-info' : ''}`} style={{ marginBottom: '0.75rem', padding: '0.6rem', borderRadius: '6px', display: 'block' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.82rem', cursor: 'pointer' }}>
+                      <input type="checkbox" checked={!!invoiceOptions.showTDS}
+                        onChange={() => setInvoiceOptions(prev => ({ ...prev, showTDS: !prev.showTDS }))}
+                        style={{ width: 16, height: 16, accentColor: 'var(--primary)' }} />
+                      <strong>TDS — Tax Deducted at Source</strong>
+                      <HelpButton title="TDS" doc="invoices#tds" size={16} />
+                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>(Buyer deducts; informational)</span>
+                    </label>
+                    {invoiceOptions.showTDS && (
+                      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.5rem', marginTop: '0.5rem' }}>
+                        <select className="form-input" value={invoiceOptions.tdsSection || tdsList[0].code}
+                          onChange={(e) => {
+                            const code = e.target.value;
+                            const section = tdsList.find(s => s.code === code);
+                            setInvoiceOptions(prev => ({ ...prev, tdsSection: code, tdsRate: code === 'custom' ? prev.tdsRate : section?.rate ?? prev.tdsRate }));
+                          }}>
+                          {invoiceOptions.tdsSection && !tdsList.some(s => s.code === invoiceOptions.tdsSection) && (
+                            <option value={invoiceOptions.tdsSection} disabled>{sectionOptionLabel(invoiceOptions.tdsSection)}</option>
+                          )}
+                          {tdsList.map(s => <option key={s.code} value={s.code}>{s.label}</option>)}
+                        </select>
+                        <input type="number" step="any" min="0" max="100" className="form-input"
+                          value={invoiceOptions.tdsRate}
+                          onChange={(e) => setInvoiceOptions(prev => ({ ...prev, tdsRate: e.target.value }))}
+                          placeholder="Rate %" />
+                      </div>
+                    )}
+                  </div>
+                )}
+          </>)}
+          {settingsTab === 'terms' && (<>
+                {/* v1.10.37 — Terms rendering mode picker. Reported: PDF was
+                    showing terms as compact all-caps run-together block —
+                    users wanted an option for normal formatted output too.
+                    Compact = tiny 0.6rem, honours global allCaps, saves
+                    paper on invoices where terms are boilerplate.
+                    Formatted = 0.78rem, mixed case, list styles preserved,
+                    reads like a document paragraph. */}
+                <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', marginBottom: '0.9rem' }}>
+                  <span className="panel-settings-label" style={{ margin: 0 }}>Terms layout <HelpButton title="PDF layout: Compact or Formatted" doc="invoices#terms-layout" size={16} /></span>
+                  {[
+                    { id: 'compact', label: 'Compact', hint: 'Tiny footer text — saves paper' },
+                    { id: 'formatted', label: 'Formatted', hint: 'Larger readable paragraphs' },
+                  ].map(mode => {
+                    // v1.10.74 - same rule InvoicePreview prints with: per-invoice
+                    // choice, then Print Settings, then services -> formatted.
+                    const effectiveMode = invoiceOptions.termsFormatMode || _psPrintForRates.termsFormatMode
+                      || ((invoiceOptions.invoiceMode || 'goods') === 'services' ? 'formatted' : 'compact');
+                    const active = effectiveMode === mode.id;
+                    return (
+                      <button key={mode.id} type="button"
+                        onClick={() => setInvoiceOptions(prev => ({ ...prev, termsFormatMode: mode.id }))}
+                        title={mode.hint}
+                        style={{
+                          fontSize: '0.72rem', fontWeight: 600,
+                          padding: '0.28rem 0.65rem', borderRadius: 999,
+                          background: active
+                            ? 'linear-gradient(135deg, var(--primary), var(--primary-darker))'
+                            : 'var(--bg-secondary)',
+                          color: active ? '#fff' : 'var(--text)',
+                          border: active ? '1px solid transparent' : '1px solid var(--border)',
+                          cursor: 'pointer', transition: 'all 0.15s',
+                        }}>
+                        {mode.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {optionGroups('terms')}
+                {invoiceOptionOn(invoiceOptions, 'showDeclaration') && (
+                  <div className="form-group" style={{ marginTop: '0.4rem' }}>
+                    <label className="form-label" style={{ fontSize: '0.78rem' }}>Declaration text</label>
+                    <textarea className="form-input" rows={2}
+                      value={invoiceOptions.declarationText ?? DEFAULT_DECLARATION}
+                      onChange={e => setInvoiceOptions(prev => ({ ...prev, declarationText: e.target.value }))} />
+                  </div>
+                )}
+          </>)}
+        </InvoicePanelSettings>
+      )}
 
       {/* v1.10.36 — Portal print preview modal for thermal invoices.
           Renders the SAME <InvoicePreview> component with the SAME

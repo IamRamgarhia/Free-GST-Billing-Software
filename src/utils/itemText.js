@@ -18,13 +18,3 @@ export function itemTextStyle(options, part, { baseEm = 1, boldWeight = 800 } = 
     ...(scale ? { fontSize: `${+(baseEm * scale).toFixed(3)}em` } : {}),
   };
 }
-
-// The closed section's one-line summary.
-export function itemTextSummary(options) {
-  const label = (list, v) => (v ? list.find(([k]) => k === v)?.[1].toLowerCase() : '');
-  const say = (word, part) => {
-    const bits = [label(TEXT_STYLES, options?.[`item${part}Style`]), label(TEXT_SIZES, options?.[`item${part}Size`])].filter(Boolean);
-    return bits.length ? `${word}: ${bits.join(', ')}` : '';
-  };
-  return [say('Name', 'Name'), say('Description', 'Desc')].filter(Boolean).join(' · ') || 'as in the design';
-}

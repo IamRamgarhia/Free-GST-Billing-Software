@@ -29,6 +29,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   designs.
 - **Thermal receipt:** a long amount no longer breaks onto two lines.
 
+### Changed
+- **Settings on every card of the invoice screen,** in one window with a small
+  live preview beside the options. It replaces the long Customise list.
+- **Shorter item lines.** The line's Discount opens with "+ Discount" (tick
+  "Show the Discount box on every line" to keep it open), and the whole-bill
+  discount with "+ Discount on the whole bill".
+- **More invoice details follow your business type.** A freelancer no longer
+  sees vehicle and dispatch boxes. "Show more boxes" opens the rest, and you can
+  tick your own set in the card's Settings. A filled box always shows.
+
 ### Added
 - **Your own expense categories (#269).** Type any name in the Category box.
 - **Drug licence number (#277)** for your business, clients and suppliers.
@@ -36,8 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Save your own terms from the invoice.** Write them on the invoice, click
   "Save these terms for later" and pick them on any invoice. You can update a
   saved one, or make new invoices start with it.
-- **Bold, italic and text size for the item name and description,** under the
-  items and in Customise.
+- **Bold, italic and text size for the item name and description,** in the Line
+  Items settings.
 - **Paid by on the thermal receipt (#271):** Cash, UPI and so on, under the
   total. Customise can hide it.
 

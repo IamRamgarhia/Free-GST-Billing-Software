@@ -13,7 +13,7 @@ export default [
 <h2>How the screen is laid out</h2>
 <p>Open it with ${ui('New Invoice')} in the sidebar, or <kbd>Ctrl</kbd> + <kbd>N</kbd>. The same screen opens when you edit, duplicate or convert an invoice from the Dashboard. The form is on the left and a live preview of the printed invoice is on the right. From top to bottom, the form has these cards (the usual order: you can <a href="#cards">move them</a>):</p>
 <ol>
-  <li><a href="#invoice-types"><b>Document type</b></a>: the kind of document (a drop-down), and whether it is for goods or services. Its ${ui('Customise invoice')} button, under the type, opens the <a href="invoice-options.html">Customise panel</a> in this card.</li>
+  <li><a href="#invoice-types"><b>Document type</b></a>: the kind of document (a drop-down), and whether it is for goods or services. Its ${ui('Customise invoice')} button, under the type, opens the <a href="invoice-options.html">Customise window</a>. Every card also has its own ${ui('Settings')} button, which opens that window at the part for that card.</li>
   <li><a href="#billed-to"><b>Billed To</b></a>: the client's name. Their address, state, GSTIN and the <a href="#ship-to">Ship to</a> address are under <b>More client details</b>.</li>
   <li><a href="#items"><b>Line Items</b></a>: what you are selling, with the <a href="#discounts">whole-bill discount</a> and <a href="#received-now">Received now</a> under them.</li>
   <li><a href="#details"><b>Invoice Details</b></a>: number, dates and place of supply. The <a href="#order-details">order, dispatch and reference details</a>, the payment-details switches and the cost centre are under <b>More invoice details</b>.</li>
@@ -51,7 +51,7 @@ export default [
 <section id="invoice-types">
 <h2>Document type: choosing the document</h2>
 <p>The <b>Document type</b> drop-down at the top of the first card decides the printed title, the number series, whether GST is charged, and whether the document counts as a sale in your totals and GST returns. A one-line description of the type you picked shows under it.</p>
-<p id="customize-button">Under the type, ${ui('Customise invoice')} opens the panel that controls what prints, the paper size, currency and more, inside this card. While it is open the button reads ${ui('Hide Options')}. See <a href="invoice-options.html">Customise: what prints and how</a>.</p>
+<p id="customize-button">Under the type, ${ui('Customise invoice')} opens the window that controls what prints, the paper size, currency and more, with a small preview beside it. See <a href="invoice-options.html">Customise: what prints and how</a>.</p>
 <p>A new invoice starts as the type you used last. To always start with one type, choose it in <a href="settings.html#new-invoice">Settings, Invoices, New invoice starts with</a>.</p>
 <div class="table-wrap"><table>
   <tr><th>Type</th><th>Prints as</th><th>Numbered</th><th>Use it for</th><th>GST</th><th>Counts as a sale?</th></tr>
@@ -96,7 +96,7 @@ export default [
   <li>the <b>Ship to</b> box;</li>
   <li>the goods boxes under <b>More invoice details</b> (vehicle no, delivery note, dispatch, destination, terms of delivery). The PO number, service period and work details stay.</li>
 </ul>
-<p>The <b>Discount</b> on a line is just an amount or a percent, and the discount on the whole bill is behind ${ui('+ Discount on the whole bill')}. Anything already filled in still shows. Click <b>Goods</b> or <b>Mixed</b> to get every box back.</p>
+<p>The <b>Discount</b> on a line is just an amount or a percent. Anything already filled in still shows. Click <b>Goods</b> or <b>Mixed</b> to get every box back.</p>
 <p><b>Long item names.</b> The item box grows as you type, so a long name stays readable. Drag its bottom corner to make it taller. Press <kbd>Enter</kbd> to add the next row; a name stays on one line. Use ${ui('+ Add description')} for more detail under the item.</p>
 </section>
 
@@ -172,7 +172,7 @@ export default [
 
 <section id="details">
 <h2>Invoice Details</h2>
-<p>The number, the dates and where the supply happens. This card comes after the items. Under it, <b>More invoice details</b> opens the <a href="#order-details">order, dispatch and reference details</a>, the <b>Payment details on the invoice</b> switches (bank details, UPI QR), the cost centre and the purpose code; its line says what is filled in.</p>
+<p>The number, the dates and where the supply happens. This card comes after the items. Under it, <b>More invoice details</b> opens the <a href="#order-details">order, dispatch and reference details</a>, the cost centre and the purpose code; its line says what is filled in.</p>
 <div class="table-wrap"><table>
   <tr><th>Field</th><th>What to know</th></tr>
   <tr><td>Invoice Number</td><td>Filled in with the next number for this type. It is only taken when you first save, so an invoice you abandon does not use up a number. If another invoice took it meanwhile, yours gets the next free number and you are told. You can also type your own number, such as the next page of a paper bill book: a number you type is kept. See <a href="settings.html#invoice-numbers">Invoice number format</a>.</td></tr>
@@ -233,7 +233,7 @@ export default [
 
 <section id="order-details">
 <h3>Order, dispatch and reference details</h3>
-<p>At the bottom of Invoice Details, click <b>More invoice details</b> to open a set of optional boxes, the ones a Tally invoice carries. While closed it says how many are filled. It opens by itself when you have named fields of your own.</p>
+<p>At the bottom of Invoice Details, click <b>More invoice details</b> to open a set of optional boxes, the ones a Tally invoice carries. You see the boxes your <a href="settings.html#business-type">business type</a> uses, and any you filled on an earlier invoice: a freelancer gets the service period and the client's order number, a wholesaler gets the vehicle and dispatch boxes. ${ui('Show … more boxes')} opens the rest for this invoice. While closed it says how many are filled. It opens by itself when you have named fields of your own.</p>
 <div class="table-wrap"><table>
   <tr><th>Box</th><th>For example</th></tr>
   <tr><td>Work details</td><td>Supply and installation of high mast lights, scope as per annexure</td></tr>
@@ -247,6 +247,7 @@ export default [
   <tr><td>Mode / Terms of payment</td><td>30 days, NEFT</td></tr>
   <tr><td>Terms of delivery</td><td>Ex-works, door delivery, FOR destination</td></tr>
 </table></div>
+<p><b>Choose your own boxes.</b> Click ${ui('Settings')} on the Invoice Details card and tick the boxes you want under <b>Boxes in More invoice details</b>. ${ui('Use these for new invoices')} keeps the choice for this business; ${ui("Use my business type's boxes")} goes back. A box with something in it always shows, so nothing on an old invoice is hidden.</p>
 <p>Only what you fill in prints. The <a href="invoice-options.html#style">Tally style</a> design shows them in its reference boxes, Boxed grid prints Work details on its own line, and the other designs list them under Bill To.</p>
 <h3 id="own-fields">Your own fields</h3>
 <p>Under the boxes, ${ui('Add a field')} adds a box you name yourself: an optician's <b>R SPH</b> and <b>L SPH</b>, a patient name, a job card number. Type the name on the left and the value on the right. A filled one prints with the details above; an empty one does not. The names stay for your next invoice, so you type them once, and the panel opens by itself while you have any. The bin removes a field.</p>
@@ -265,7 +266,7 @@ export default [
   <tr><td>Batch</td><td>Only with <a href="products.html#batches">Batch and expiry</a> turned on, on a product that tracks batches. Lists its batches with expiry and stock left, and starts on the one that expires first. An expired batch asks before it is sold. If the line (with any other line on the same batch) takes more than the batch has left, a note says <i>Only N left in batch X.</i> The bill still saves.</td></tr>
   <tr><td>MRP</td><td>Only while <a href="invoice-options.html#show-items">MRP column</a> is on under Customise. The product's MRP comes in when you pick it; change it or leave it blank. On a line in the product's <a href="products.html#alternate-units">second unit</a> (Box = 12 Pcs) it is the piece MRP × 12, and back in pieces the piece MRP again; an MRP you typed yourself stays. For information only: it never changes the rate, the GST or the total.</td></tr>
   <tr><td>Rate</td><td>Price for one unit. Without GST, unless <a href="#tax-inclusive">Prices include tax</a> is ticked.</td></tr>
-  <tr><td>Discount</td><td>A discount on this row, as an amount or a percentage. See <a href="#discounts">Discounts</a>. Hidden when <b>Discount column</b> is off under Customise.</td></tr>
+  <tr><td>Discount</td><td>Opens with ${ui('+ Discount')} under the row. A discount on this row, as an amount or a percentage. See <a href="#discounts">Discounts</a>. Hidden when <b>Discount column</b> is off under Customise.</td></tr>
   <tr><td>GST %</td><td>0, 0.1, 0.25, 1.5, 3, 5, 18 or 40%, then <b>12% (old)</b> and <b>28% (old)</b> at the end of the list, plus any rates you added in <a href="settings.html#tax-rates">Settings, Invoices, Your own tax rates</a>. ${ui('Custom…')} takes any rate from 0 to 100, up to two decimals. New rows start at 18%. Since 22 September 2025 most goods are at 5%, 18% or 40%; 12% and 28% stay for older invoices. <span id="old-rate-note">On an invoice dated on or after the change, a yellow note under the line says so: 12% on goods from 22 September 2025 ("12% was removed for goods from 22 Sep 2025. Check the rate for this item."), and 28% from 1 February 2026. A line with a SAC code (starting 99) at 12% gets no note, since some services may still be at 12%. The note never stops you saving, and a rate already on a saved product or invoice is never changed.</span> Which rate applies to your item: see <a href="gst-basics.html#which-rate">GST basics: what rate do I charge?</a> Hidden when there is no GST on the invoice. Outside India the label is your country's tax, such as VAT %.</td></tr>
   <tr><td>Cess %</td><td>Compensation cess, for tobacco, cars, coal and the like. Hidden until you turn on <b>GST Cess % column</b> under Customise. From 1 February 2026 compensation cess is nil on all goods (Notification 03/2025): a line with cess on an invoice dated then or later gets a yellow note saying so. It does not stop you saving.</td></tr>
   <tr><td>Amount</td><td>At the right end of each row, under the boxes: the row's amount after its discount, worked out for you (not typed). With GST it reads <b>With GST</b> and includes the row's GST; point at it to see the value before GST and the GST. It is the same figure the totals add up.</td></tr>
@@ -319,14 +320,14 @@ export default [
 <h3>Prices that already include GST</h3>
 <p>If your rates already include GST, such as an MRP or a counter price, tick <b>Prices include tax</b> at the top of the Line Items card. The box only shows when the invoice charges GST.</p>
 <p>The GST is then worked out backwards from each rate: a ₹1,180 item at 18% is ₹1,000 taxable value plus ₹180 GST. The printed Subtotal is the value before tax, so Subtotal + tax = Total, and the client pays exactly the price you typed.</p>
-<p><b>Print rates before GST</b> appears beside it once it is ticked. Tick it and the Rate column prints each price without GST (₹13.25 at 18% prints as ₹11.23), so Qty × Rate matches the Amount on the invoice. Only the printing changes: the GST and the total stay exactly the same.</p>
+<p><b>Print rates before GST</b> is in the Line Items card's ${ui('Settings')} once it is ticked. Tick it and the Rate column prints each price without GST (₹13.25 at 18% prints as ₹11.23), so Qty × Rate matches the Amount on the invoice. Only the printing changes: the GST and the total stay exactly the same.</p>
 </section>
 
 <section id="discounts">
 <h2>Discounts</h2>
 <p>There are two kinds, and they do different things to the GST.</p>
 <h3>On a line (before tax)</h3>
-<p>In the row's <b>Discount</b> box, type the amount and choose ₹ or % in the small list beside it. For a ₹ amount, a second list chooses what it comes off:</p>
+<p>Click ${ui('+ Discount')} under the row. Once one row has a discount, every row shows the box; to keep it open always, tick <b>Show the Discount box on every line</b> in the Line Items card's ${ui('Settings')}. In the <b>Discount</b> box, type the amount and choose ₹ or % in the small list beside it. For a ₹ amount, a second list chooses what it comes off:</p>
 <div class="table-wrap"><table>
   <tr><th>Choice</th><th>Means</th><th>Example: 10 pcs at ₹100, 18% GST, discount 50</th></tr>
   <tr><td>Net</td><td>₹ off the row's total (quantity × rate). The default.</td><td>₹50 off ₹1,000: taxable ₹950</td></tr>
@@ -335,7 +336,7 @@ export default [
 </table></div>
 <p>A % discount is a percentage of the row (at most 100%). A discount can never be more than the row itself. This is the GST-correct way to give a discount, because it comes off before tax and lowers the GST too.</p>
 <h3>On the whole bill: after GST or before GST</h3>
-<p>Under the items, <b>Discount on total (whole bill)</b> takes an amount (fixed) or a percent. A third list says when it comes off:</p>
+<p>Under the items, click ${ui('+ Discount on the whole bill')}. <b>Discount on total (whole bill)</b> takes an amount (fixed) or a percent. A third list says when it comes off:</p>
 <div class="table-wrap"><table>
   <tr><th>Choice</th><th>Means</th><th>Example: ₹10,000 of goods at 18% GST, discount ₹1,000</th></tr>
   <tr><td>After GST (cash discount)</td><td>The default. Taken off the total after tax: the GST stays the same and the GST returns are not changed. Prints as <b>Discount on total</b> above the total. A percent is a % of the total with GST.</td><td>₹10,000 + ₹1,800 GST − ₹1,000 = ₹10,800</td></tr>
@@ -386,7 +387,7 @@ export default [
 <h2>Reverse charge</h2>
 <p>Under reverse charge (RCM), the <em>buyer</em> pays the GST to the government instead of you, under section 9(3) or 9(4). Common cases are goods transport (GTA) services, legal services from an advocate, and supplies from an unregistered person to a registered one. Ask your CA whether it applies.</p>
 <ol class="steps">
-  <li><strong>Open Customise</strong>Click ${ui('Customise invoice')} in the Document type card, under the type.</li>
+  <li><strong>Open the settings</strong>Click ${ui('Settings')} on the <b>Invoice Details</b> card.</li>
   <li><strong>Tick reverse charge</strong>Under <b>Compliance flags (India)</b>, tick <b>Reverse Charge applies (Section 9(3)/9(4)) — recipient pays GST</b>.</li>
   <li><strong>Check the preview</strong>The invoice now says <i>Reverse Charge: Yes</i> and prints a notice that the recipient pays the GST.</li>
 </ol>
@@ -463,7 +464,7 @@ export default [
   <li>The client's country is not India.</li>
   <li>The invoice is already in a currency other than rupees.</li>
 </ul>
-<p>If your Region is <b>India only</b> and you bill an Indian client in rupees, the box stays out of the way. It is always in ${ui('Customise')} at the top of the panel.</p>
+<p>If your Region is <b>India only</b> and you bill an Indian client in rupees, the box stays out of the way. It is always in ${ui('Customise')}, in <b>Look &amp; paper</b>.</p>
 <p>Changing the currency changes every money symbol on the screen and in the preview at once. The Rate box of each line shows the symbol too, such as <b>Rate ($)</b>.</p>
 <h3>Which currency a new invoice starts in</h3>
 <ul>
@@ -507,8 +508,8 @@ export default [
 </section>
 
 <section id="terms-layout">
-<h3>PDF layout: Compact or Formatted</h3>
-<p>Inside Terms &amp; Conditions, beside <b>Print on invoice</b>, <b>PDF layout</b> chooses how the terms and notes print:</p>
+<h3>Terms layout: Compact or Formatted</h3>
+<p>In the Terms &amp; notes card's ${ui('Settings')}, <b>Terms layout</b> chooses how the terms and notes print:</p>
 <div class="table-wrap"><table>
   <tr><th>Choice</th><th>Prints</th><th>Good for</th></tr>
   <tr><td>Compact</td><td>Small footer text, to save paper</td><td>Standard boilerplate terms on goods invoices</td></tr>
@@ -741,28 +742,38 @@ export default [
 {
   slug: 'invoice-options',
   title: 'Customise: what prints and how',
-  nav: 'Customise panel',
-  lead: 'The Customise panel on the invoice screen: title, currency, style, colour, every show-or-hide option, paper size and thermal settings, and exactly what each part of the printed invoice shows.',
+  nav: 'Customise window',
+  lead: 'The Customise window of the invoice screen, opened by the Settings button on each card: title, currency, style, colour, every show-or-hide option, paper size and thermal settings, and exactly what each part of the printed invoice shows.',
   body: `
 <section id="remembered">
 <h2>Your choices become the default</h2>
-<p>Open the panel with ${ui('Customise invoice')} in the Document type card of the invoice screen, under the type. On a <b>new invoice</b>, whatever you change here is used for this invoice <strong>and remembered for your next new invoice</strong>, including the title, reverse charge, TDS and TCS. If a setting was only meant for one invoice, change it back afterwards.</p>
+<p>On the invoice screen every card has a ${ui('Settings')} button. It opens the Customise window at the part for that card, with the options on one side and a small live preview on the other, so you see each change as you make it. The parts are along the top, so you can go through all of them without closing it:</p>
+<div class="table-wrap"><table>
+  <tr><th>Card</th><th>Part</th><th>What is in it</th></tr>
+  <tr><td>Document type</td><td>Look &amp; paper</td><td>Title, currency, PDF style, accent colour, paper size, your logo and business details</td></tr>
+  <tr><td>Billed To</td><td>Client</td><td>What prints about the client</td></tr>
+  <tr><td>Line Items</td><td>Items &amp; totals</td><td>Name and description text, prices with or without tax, Charge GST, columns and totals</td></tr>
+  <tr><td>Invoice Details</td><td>Details &amp; tax</td><td>Number and dates, reverse charge, payment account, recurring, TCS and TDS</td></tr>
+  <tr><td>Terms &amp; notes</td><td>Terms &amp; footer</td><td>Terms layout, bank details, UPI QR, signature, notes and declaration</td></tr>
+</table></div>
+<p>${ui('Customise invoice')}, under the document type, opens the same window. With no items typed yet, the preview shows two sample items. ${ui('Undo changes')} puts everything back as it was when you opened the window; ${ui('Done')} or <kbd>Esc</kbd> closes it. <b>Hide all</b> is at the end of Look &amp; paper.</p>
+<p>On a <b>new invoice</b>, whatever you change here is used for this invoice <strong>and remembered for your next new invoice</strong>, including the title, reverse charge, TDS and TCS. If a setting was only meant for one invoice, change it back afterwards.</p>
 <p>A saved invoice keeps the options it was saved with. Changes made while <b>editing a saved invoice</b> are for that invoice only; to make them the defaults too, use ${ui('Use these for new invoices')} (<a href="#use-for-new">below</a>).</p>
 <p>Some choices also follow the client: a client's paper size and currency come back on their next invoice. <b>New invoice starts with</b> in Settings sets the type, due date, GST % and goods or services.</p>
 <p>These are per-invoice settings. The app-wide look, such as fonts, watermarks, copies and translated labels, is in <a href="print-settings.html">Print and PDF settings</a>.</p>
-<figure><img src="assets/img/app-customize.png" alt="The Customise panel opens inside the Document type card." loading="lazy"><figcaption>The Customise panel opens inside the Document type card.</figcaption></figure>
+<figure><img src="assets/img/app-customize.png" alt="The Customise window: options on the left, a live preview on the right." loading="lazy"><figcaption>The Customise window: options on the left, a live preview on the right.</figcaption></figure>
 </section>
 
 <section id="use-for-new">
 <h3>Use these for new invoices</h3>
-<p>At the bottom of the Customise panel, ${ui('Use these for new invoices')} saves this invoice's look as the start of every new invoice: the columns, what prints (header, client, invoice meta, footer), the date and time line, PDF style, accent colour, paper size and thermal settings. You see "Saved: new invoices start with these options".</p>
+<p>At the bottom of the Customise window, ${ui('Use these for new invoices')} saves this invoice's look as the start of every new invoice: the columns, what prints (header, client, invoice meta, footer), the date and time line, PDF style, accent colour, paper size and thermal settings. You see "Saved: new invoices start with these options".</p>
 <p>It does not save what belongs to this invoice: the client, items, number, title, currency, bank account, recurring, LUT, and the switches that change the money (Charge GST, round-off, TDS, TCS, reverse charge). The round-off default is in <a href="settings.html#round-off">Print &amp; PDF</a>.</p>
 <p>Use it after changing a saved invoice, or on another device, so the next new invoice looks the same.</p>
 </section>
 
 <section id="title-currency">
 <h2>Title, currency and exchange rate</h2>
-<p>The first three boxes at the top of the Customise panel.</p>
+<p>The first boxes of the <b>Look &amp; paper</b> part.</p>
 <div class="table-wrap"><table>
   <tr><th>Box</th><th>What it does</th></tr>
   <tr><td>Invoice Title</td><td>Replaces the printed title, such as TAX INVOICE. The box shows the type's own title in grey; leave it blank to use that. Useful for wording such as <i>INVOICE CUM CHALLAN</i>. Thermal receipts ignore it.</td></tr>
@@ -902,7 +913,7 @@ export default [
 
 <section id="item-text">
 <h3>Name and description text</h3>
-<p>Choose how the item name and its description print: <b>Normal</b>, <b>Bold</b>, <b>Italic</b> or <b>Bold italic</b>, and <b>Small</b>, <b>Large</b>, <b>Extra large</b> or <b>Largest</b>. It is in Customise under <b>Items table</b>, and also under the item rows as <b>Name and description text</b>. It applies to every item of the invoice, in every design; a thermal receipt prints the name only. Left as it is, each design prints them its own way. It is remembered for your next new invoice, and ${ui('Use these for new invoices')} saves it too.</p>
+<p>Choose how the item name and its description print: <b>Normal</b>, <b>Bold</b>, <b>Italic</b> or <b>Bold italic</b>, and <b>Small</b>, <b>Large</b>, <b>Extra large</b> or <b>Largest</b>. Open it with ${ui('Settings')} on the Line Items card; it is at the top. It applies to every item of the invoice, in every design; a thermal receipt prints the name only. Left as it is, each design prints them its own way. It is remembered for your next new invoice, and ${ui('Use these for new invoices')} saves it too.</p>
 </section>
 
 <section id="show-totals">

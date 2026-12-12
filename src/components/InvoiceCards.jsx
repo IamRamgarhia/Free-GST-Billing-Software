@@ -6,7 +6,7 @@
 // maintainer (15 Nov 2026): "add accordion in this page ... the user can drag
 // anything to top or bottom".
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, GripVertical, ArrowUp, ArrowDown, RotateCcw } from 'lucide-react';
+import { Settings, ChevronDown, GripVertical, ArrowUp, ArrowDown, RotateCcw } from 'lucide-react';
 import ActionsMenu from './ActionsMenu';
 import { toast } from './Toast';
 import { DEFAULT_CARD_LAYOUT, readCardLayout, saveCardLayout, placeCard, moveCardBy, setCardOpen, slotAt, isSameSlot } from '../utils/invoiceCards';
@@ -130,7 +130,7 @@ export function useInvoiceCards() {
 
 // One card. `cards` is what useInvoiceCards returned; `summary` is shown while
 // the card is closed. A closed card's form is not drawn at all.
-export function InvoiceCard({ id, title, help, summary, cards, children }) {
+export function InvoiceCard({ id, title, help, summary, cards, onSettings, children }) {
   const open = cards.isOpen(id);
   const at = cards.order.indexOf(id);
   const last = cards.order.length - 1;
@@ -159,6 +159,13 @@ export function InvoiceCard({ id, title, help, summary, cards, children }) {
         </h3>
         {!open && summary ? <span className="inv-card-summary" title={summary}>{summary}</span> : <span className="inv-card-space" />}
         <span className="inv-card-tools">
+          {/* v1.10.89 - what this part prints and how it looks, with a small preview. */}
+          {onSettings && (
+            <button type="button" className="inv-card-settings" onClick={onSettings} aria-haspopup="dialog" data-testid={`settings-${id}`}
+              aria-label={`${title} settings`} title={`${title} settings: what prints and how it looks, with a small preview`}>
+              <Settings size={15} aria-hidden="true" /> <span>Settings</span>
+            </button>
+          )}
           <span className="inv-card-grip" aria-hidden="true" title={`Drag to move ${title} up or down`} {...cards.gripProps(id)}>
             <GripVertical size={16} />
           </span>

@@ -9,6 +9,7 @@ import { planSwitch, copyKey, hasCopy, isBizCopy, BASE } from '../src/utils/bizK
 import { signatureBlockOn, copyOfBusiness } from '../src/utils.js';
 import { paidByText } from '../src/utils/clientLedger.js';
 import { openingAfter } from '../src/utils/accounts.js';
+import { detailFieldsForType, shownDetailFields, usedDetailFields, DETAIL_CHOICES } from '../src/utils/detailFields.js';
 
 const A = '29ABCDE1234F1ZW';
 const B = '29ABCDE1234F2ZV';
@@ -86,4 +87,21 @@ test('an expense before the opening balance is named, one after it is not', () =
   const transfers = [{ kind: 'opening', to: 'cash', amount: 500, date: '2026-12-12' }];
   assert.equal(openingAfter({ date: '2026-12-10', mode: 'cash' }, transfers, accounts)?.date, '2026-12-12');
   assert.equal(openingAfter({ date: '2026-12-12', mode: 'cash' }, transfers, accounts), null);
+});
+
+test('More invoice details: the boxes follow the business type', () => {
+  assert.ok(!detailFieldsForType('freelancer').includes('vehicleNo'));
+  assert.ok(detailFieldsForType('service', true).includes('vehicleNo'), 'a repair shop notes the vehicle');
+  assert.ok(detailFieldsForType('wholesale').includes('deliveryNote'));
+  assert.ok(!detailFieldsForType('wholesale', true).includes('deliveryNote'), 'a services invoice sends no goods');
+  assert.equal(detailFieldsForType(null).length, DETAIL_CHOICES.length, 'no type chosen: every box');
+});
+
+test('a filled box always shows; used before shows; the own choice wins', () => {
+  assert.ok(shownDetailFields({ typeId: 'restaurant', details: { vehicleNo: 'KA01' } }).includes('vehicleNo'));
+  const used = usedDetailFields([{ data: { details: { destination: 'Pune' } } }, {}]);
+  assert.deepEqual(used, ['destination']);
+  assert.ok(shownDetailFields({ typeId: 'restaurant', used }).includes('destination'));
+  assert.deepEqual(shownDetailFields({ own: ['paymentTerms'], typeId: 'wholesale', used }), ['paymentTerms']);
+  assert.deepEqual(shownDetailFields({ own: [], typeId: 'wholesale', used }), []);
 });
