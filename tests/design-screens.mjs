@@ -66,8 +66,8 @@ export const SCREENS = [
   {
     name: 'new-invoice-customize',
     go: async (page) => {
-      // v1.10.86 - Customise is in the Document type card (it was in the toolbar).
-      await page.locator('[data-inv-card="type"] button', { hasText: /Customi[sz]e/ }).first().click();
+      // v1.10.89 - Customise is in the bar at the top, the only one.
+      await page.locator('.generator-toolbar button', { hasText: /Customi[sz]e/ }).first().click();
       await sleep(500);
     },
   },

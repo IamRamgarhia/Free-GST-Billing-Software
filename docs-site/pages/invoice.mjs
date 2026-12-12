@@ -13,16 +13,16 @@ export default [
 <h2>How the screen is laid out</h2>
 <p>Open it with ${ui('New Invoice')} in the sidebar, or <kbd>Ctrl</kbd> + <kbd>N</kbd>. The same screen opens when you edit, duplicate or convert an invoice from the Dashboard. The form is on the left and a live preview of the printed invoice is on the right. From top to bottom, the form has these cards (the usual order: you can <a href="#cards">move them</a>):</p>
 <ol>
-  <li><a href="#invoice-types"><b>Document type</b></a>: the kind of document (a drop-down), and whether it is for goods or services. ${ui('Customise invoice')}, in the bar at the top, opens the <a href="invoice-options.html">Customise window</a>. Every card also has its own ${ui('Settings')} button, which opens that window at the part for that card.</li>
+  <li><a href="#invoice-types"><b>Document type</b></a>: the kind of document (a drop-down), and whether it is for goods or services. ${ui('Customise')}, in the bar at the top, opens the <a href="invoice-options.html">Customise window</a>. Every card also has its own ${ui('Settings')} button, which opens that window at the part for that card.</li>
   <li><a href="#billed-to"><b>Billed To</b></a>: the client's name. Their address, state, GSTIN and the <a href="#ship-to">Ship to</a> address are under <b>More client details</b>.</li>
   <li><a href="#items"><b>Line Items</b></a>: what you are selling, with the <a href="#discounts">whole-bill discount</a> and <a href="#received-now">Received now</a> under them.</li>
   <li><a href="#details"><b>Invoice Details</b></a>: number, dates and place of supply. The <a href="#order-details">order, dispatch and reference details</a>, the payment-details switches and the cost centre are under <b>More invoice details</b>.</li>
   <li><b>Terms &amp; notes</b>: <a href="#terms-notes"><b>Terms &amp; Conditions</b></a>, <b>Notes / Remarks</b>, a <a href="#private-note"><b>Private note</b></a> and <a href="#extra-pages"><b>Additional pages / sections</b></a>.</li>
 </ol>
 <p id="cards"><b>Cards that open, close and move.</b> Click a card's title (or anywhere on its title row) to close it, and again to open it. A closed card shows one line of what is in it, such as <i>Tax Invoice · Goods</i>, <i>Sharma Electronics · Bengaluru, Karnataka · GSTIN 29AAACS…</i>, <i>2 items · ₹6,372.00</i>, <i>INV/2026-27/0012 · 20 Oct 2026 · due 4 Nov 2026</i> or <i>Terms: Standard · Notes: 1 line</i>. To put a card somewhere else, drag it by the ${ui('⋮⋮')} grip at the right of its title row (with the mouse, or your finger on a phone): a blue line shows where it will go. Or click ${ui('⋯')} beside the grip and choose ${ui('Move up')} or ${ui('Move down')}. ${ui('Reset layout')} in the same menu puts the cards back in the usual order with all of them open. The app remembers the order and which cards are closed in this browser. It only changes the screen: the invoice, its number and the PDF stay exactly the same, and what you typed in a closed card is kept and printed.</p>
-<p>If you save with something missing (no client name, or no item with a quantity and rate), the app opens the card it is in, even if it was closed, and puts the cursor in the box. Clicking the amber <b>Draft — click to complete</b> badge does the same.</p>
+<p>If you save with something missing (no client name, or no item with a quantity and rate), the app opens the card it is in, even if it was closed, and puts the cursor in the box. Clicking the amber <b>Draft</b> badge does the same.</p>
 <p id="folded"><b>Parts that open on click.</b> More client details, More invoice details, Terms, Notes, the Private note and Additional pages are folded to keep the screen short. Click the title (or the arrow before it) to open one. While closed, the line under the title says what is in it, such as <i>Standard (5 lines)</i> for the terms or <i>Bengaluru, Karnataka · GSTIN 29AAP…</i> for the client. Nothing is gone: everything is one click away, and what is filled in still prints.</p>
-<p id="total-bar">The totals are not typed anywhere. They are worked out as you type: the bar beside the Save button shows the number of items, the <b>Taxable</b> value, the <b>GST</b>, the <b>Total</b> and, when you fill in <a href="#received-now">Received now</a>, what was <b>Received</b> and the <b>Balance</b>. The bar stays on screen as you scroll (on a phone it is under the Back button). The <a href="#preview">live preview</a> shows the whole invoice.</p>
+<p id="total-bar">The totals are not typed anywhere. They are worked out as you type: the <b>Total</b> at the right of the top bar stays on screen as you scroll, with the <b>Balance</b> when you fill in <a href="#received-now">Received now</a>. Point at it for the number of items, the taxable value and the GST (on a phone they all show, under the buttons). The <a href="#preview">live preview</a> shows the whole invoice.</p>
 <p>Every card title has a small ${ui('?')} next to it. It opens this guide at the part about that card.</p>
 <figure><img src="assets/img/app-invoice-editor.png" alt="The invoice screen: the form on the left, the live preview on the right." loading="lazy"><figcaption>The invoice screen: the form on the left, the live preview on the right.</figcaption></figure>
 </section>
@@ -42,7 +42,7 @@ export default [
   <tr><td>${ui('WhatsApp')}</td><td>Saves the invoice and sends its PDF on WhatsApp with the invoice details typed in. See <a href="#whatsapp">Sending on WhatsApp</a>.</td></tr>
   <tr><td>${ui('E-Way Bill')}</td><td>Only on tax invoices and delivery challans, and only while <b>E-way bill</b> is on in <a href="settings.html#features">Settings, Features</a>. Downloads the e-way bill file. See <a href="#eway-bill">E-way bill</a>.</td></tr>
   <tr><td>${ui('E-invoice')}</td><td>Only when <b>E-invoicing (IRN)</b> is on in Settings, Features, and only on tax invoices and credit notes. Downloads the e-invoice file and takes back the IRN. A ✓ after the name means this invoice already has an IRN. See <a href="gst-returns.html#e-invoice">E-invoicing</a>.</td></tr>
-  <tr id="customize-button"><td>${ui('Customise invoice')}</td><td>Opens the window that controls what prints, the design, paper size, currency and what each card shows, with a small preview beside it. See <a href="invoice-options.html">Customise: what prints and how</a>.</td></tr>
+  <tr id="customize-button"><td>${ui('Customise')}</td><td>Opens the window that controls what prints, the design, paper size, currency and what each card shows, with a small preview beside it. See <a href="invoice-options.html">Customise: what prints and how</a>.</td></tr>
   <tr><td>${ui('Hide Preview')}</td><td>Hides the preview so the form uses the whole width, handy for long invoices. ${ui('Show Preview')} brings it back. The app remembers your choice in this browser. Save PDF and Print still work while it is hidden.</td></tr>
 </table></div>
 <p>While a save, download or print is running, the buttons are greyed out and while the PDF is being made Save PDF reads <b>Generating...</b> with a thin moving bar along its foot. Wait for it to finish. A saved invoice shows a green <i>Invoice saved</i> message at the top right, with a tick that draws itself (no movement if Windows has animations turned off). After ${ui('Save')} or <kbd>Ctrl</kbd> + <kbd>S</kbd> the message has a ${ui('New invoice')} button, to start the next invoice straight away; if you changed this invoice after saving it, you are asked first.</p>
@@ -281,7 +281,7 @@ export default [
 <section id="line-extras">
 <h3>What shows while adding items</h3>
 <p>The options around the lines follow your <a href="settings.html#business-type">business type</a>. A freelancer does not see ${ui('Delivery charges')}, <b>Received now</b> or <b>Prices include tax</b>; a service or repair shop does not see ${ui('Delivery charges')}. One you used on an earlier invoice stays.</p>
-<p>To change this, click ${ui('Customise invoice')}, open <b>Items &amp; totals</b> and tick what you need under <b>While adding items</b> (<b>Prices include tax</b> is just above it). Your ticks are kept for the next invoices of this business.</p>
+<p>To change this, click ${ui('Customise')}, open <b>Items &amp; totals</b> and tick what you need under <b>While adding items</b> (<b>Prices include tax</b> is just above it). Your ticks are kept for the next invoices of this business.</p>
 </section>
 <section id="move-lines">
 <h3>Moving lines</h3>
@@ -647,7 +647,7 @@ export default [
 <p>The badge beside ${ui('Back')} tells you where you are:</p>
 <div class="table-wrap"><table>
   <tr><th>Badge</th><th>Means</th></tr>
-  <tr><td><b>Draft — click to complete</b> (amber)</td><td>A new invoice still missing a client name or an item. Click it to jump to the first missing box.</td></tr>
+  <tr><td><b>Draft</b> (amber)</td><td>A new invoice still missing a client name or an item. Click it to jump to the first missing box.</td></tr>
   <tr><td><b>Not saved yet</b></td><td>Ready to save, but not saved even once. Click ${ui('Save')}.</td></tr>
   <tr><td><b>Saving…</b> (blue)</td><td>An automatic save is running.</td></tr>
   <tr><td><b>All changes saved</b> (green)</td><td>The last change is stored. Shows for a moment after each save.</td></tr>
@@ -751,7 +751,7 @@ export default [
   body: `
 <section id="remembered">
 <h2>Your choices become the default</h2>
-<p>${ui('Customise invoice')}, in the bar at the top of the invoice screen, opens one window for every setting, with the options on one side and a small live preview on the other, so you see each change as you make it. The parts are along the top. To go straight to the part for one card, click its ${ui('⋯')} and choose ${ui('Settings for this card')}:</p>
+<p>${ui('Customise')}, in the bar at the top of the invoice screen, opens one window for every setting, with the options on one side and a small live preview on the other, so you see each change as you make it. The parts are along the top. To go straight to the part for one card, click its ${ui('⋯')} and choose ${ui('Settings for this card')}:</p>
 <div class="table-wrap"><table>
   <tr><th>Card</th><th>Part</th><th>What is in it</th></tr>
   <tr><td>Document type</td><td>Look &amp; paper</td><td>Title, currency, PDF style, accent colour, paper size, your logo and business details</td></tr>

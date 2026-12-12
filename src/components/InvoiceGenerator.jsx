@@ -4891,7 +4891,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
               : 'var(--bg-secondary)';
             const label = saving ? 'Saving…'
               : saved ? 'All changes saved'
-              : isDraft ? 'Draft — click to complete'
+              : isDraft ? 'Draft'
               : ((!editingBill || editingBill._isDuplicate) && !hasBeenSaved.current) ? 'Not saved yet'
               : 'Ready';
             // Focus the first missing input to accelerate the "make it
@@ -4899,7 +4899,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
             const onClick = () => { if (isDraft) focusMissing(); };
             return (
               <button type="button" onClick={onClick} disabled={!isDraft}
-                title={isDraft ? 'Click to focus the first missing field' : label}
+                title={isDraft ? 'Not saved yet: something is missing. Click to go to it.' : `${label}. Saved by itself as you type.`}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 6,
                   fontSize: '0.75rem', fontWeight: 600,
@@ -4923,17 +4923,20 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
               </button>
             );
           })()}
-          <HelpButton title="Saving as you go" doc="invoices#autosave" size={16} />
         </div>
-        {/* v1.10.86 (#147, #189) - the total while typing, in the bar that stays on screen. */}
-        <div className="invoice-total-bar" data-testid="invoice-total-bar" role="group" aria-label="Invoice totals">
-          <span className="itb-cell"><strong>{itemCount}</strong> item{itemCount === 1 ? '' : 's'}</span>
-          <span className="itb-cell">Taxable <strong>{money(totals.taxableAmount)}</strong></span>
-          {showGST && <span className="itb-cell">{taxLabel} <strong>{money(totals.totalTaxAmount)}</strong></span>}
+        {/* v1.10.86 (#147, #189) - the total while typing, in the bar that stays on screen.
+            v1.10.89 - on a computer only the total (and balance), so the bar is one
+            row; the rest is in its tooltip and in the preview. A phone shows all. */}
+        <div className="invoice-total-bar" data-testid="invoice-total-bar" role="group" aria-label="Invoice totals"
+          title={[`${itemCount} item${itemCount === 1 ? '' : 's'}`, `Taxable ${money(totals.taxableAmount)}`, showGST && `${taxLabel} ${money(totals.totalTaxAmount)}`,
+            receivedShown > 0.005 && `${canReceiveNow ? 'Received' : 'Paid'} ${money(receivedShown)}`].filter(Boolean).join(' · ')}>
+          <span className="itb-cell itb-more"><strong>{itemCount}</strong> item{itemCount === 1 ? '' : 's'}</span>
+          <span className="itb-cell itb-more">Taxable <strong>{money(totals.taxableAmount)}</strong></span>
+          {showGST && <span className="itb-cell itb-more">{taxLabel} <strong>{money(totals.totalTaxAmount)}</strong></span>}
           <span className="itb-cell itb-total">Total <strong>{money(totals.total)}</strong></span>
           {receivedShown > 0.005 && (
             <>
-              <span className="itb-cell">{canReceiveNow ? 'Received' : 'Paid'} <strong>{money(receivedShown)}</strong></span>
+              <span className="itb-cell itb-more">{canReceiveNow ? 'Received' : 'Paid'} <strong>{money(receivedShown)}</strong></span>
               <span className="itb-cell itb-balance">Balance <strong>{money(balanceShown)}</strong></span>
             </>
           )}
@@ -5023,8 +5026,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
               card). Its window has a tab for each card; a card's ⋯ menu opens
               it at that card. */}
           <button className="btn btn-secondary" type="button" aria-haspopup="dialog" onClick={() => openSettings('look')}
-            title="Design, colours, paper size, columns and everything else this invoice shows, with a small preview">
-            <Settings size={18} /> Customise invoice
+            aria-label="Customise invoice" title="Design, colours, paper size, columns and everything else this invoice shows, with a small preview">
+            <Settings size={18} /> Customise
           </button>
           <button className="btn btn-secondary" type="button"
             onClick={() => setPreviewCollapsed(v => !v)}

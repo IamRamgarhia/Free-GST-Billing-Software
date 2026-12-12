@@ -20,8 +20,8 @@ export const SCREEN_NEWS = {
   version: '1.10.89',
   screens: {
     new: [
-      'Customise invoice is now in the top bar: one window, a tab for each part, a live preview',
-      "Only the options your kind of business uses show; tick more in Customise invoice",
+      'Customise is now in the top bar: one window, a tab for each part, a live preview',
+      "Only the options your kind of business uses show; tick more in Customise",
       'Write your own terms, then click Save these terms for later',
       'Line Items settings: bold, italic and text size for item names and descriptions',
       "A line's discount opens with + Discount, to keep the lines short",

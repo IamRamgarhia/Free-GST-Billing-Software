@@ -1730,12 +1730,10 @@ try {
   const cust71 = await page.evaluate(() => {
     const bar = document.querySelector('.generator-toolbar');
     const inBar = bar ? [...bar.querySelectorAll('button')].some((b) => /Customi[sz]e|Hide Options/.test(b.innerText)) : true;
-    const all = [...document.querySelectorAll('button')].filter((b) => /^(Customi[sz]e invoice|Hide Options)$/.test(b.innerText.trim()));
-    const card = all[0]?.closest('[data-inv-card]');
-    return { inBar, count: all.length, card: card ? card.getAttribute('data-inv-card') : null, underType: !!card?.querySelector('#invoice-type') };
+    const all = [...document.querySelectorAll('button')].filter((b) => /^Customi[sz]e( invoice)?$/.test(b.innerText.trim()));
+    return { inBar, count: all.length };
   });
-  check('#71.1 Customize sits in the Document type card, under the type, and no longer in the toolbar',
-    !cust71.inBar && cust71.card === 'type' && cust71.underType, JSON.stringify(cust71));
+  check('#71.1 Customise is in the bar that stays on screen (v1.10.89)', cust71.inBar, JSON.stringify(cust71));
   check('#71.1 and there is only one of it', cust71.count === 1, `found ${cust71.count}`);
   // v1.10.86: a card closes from its header and then says in one line what is in it.
   await page.locator('[data-inv-card="client"] .inv-card-toggle').click();
@@ -1919,7 +1917,7 @@ try {
   // Chosen through Customize, the way a person does it. The choice is saved
   // as the default for new invoices, so it is put back to Classic at the end.
   const pickStyle = async (label) => {
-    // v1.10.86 - the button is "Customise invoice", in the Document type card.
+    // v1.10.89 - the button is "Customise" (labelled Customise invoice), in the top bar.
     const custom = page.getByRole('button', { name: /^customi[sz]e invoice$/i }).first();
     if (await custom.count()) { await custom.click(); await sleep(700); }
     await page.locator('button.type-chip', { hasText: label }).first().click();
