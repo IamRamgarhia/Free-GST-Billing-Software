@@ -52,7 +52,7 @@ export default function SettingsInvoicePreview({ profile, unsaved, onClose }) {
   const details = { invoiceNumber: start.number, invoiceDate: today, dueDate: startDueDate(today, start.begin, getBusinessType()), placeOfSupply: profile?.state || '' };
   const totals = computeInvoiceTotals({ items, profile, client, details, showGST: start.options.showGST, taxInclusive: false, invoiceOptions: start.options });
   return (
-    <PrintPreviewModal isOpen onClose={onClose} title="Invoice preview" help="settings#preview-invoice"
+    <PrintPreviewModal isOpen onClose={onClose} title="Invoice preview" help="settings#save-bar"
       note={`a new invoice with sample items${unsaved ? '. Includes business details you have not saved yet' : ''}`}
       profile={profile} client={client} details={details} items={items} totals={totals} invoiceType={start.type}
       customTerms={start.terms} customNotes="" extraSections={[]} invoiceOptions={start.options} madeAt={new Date().toISOString()} />

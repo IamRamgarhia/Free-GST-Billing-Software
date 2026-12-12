@@ -4970,8 +4970,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           </button>
           <button className="btn btn-secondary" type="button"
             onClick={() => setPreviewCollapsed(v => !v)}
+            aria-label={previewCollapsed ? 'Show Preview' : 'Hide Preview'}
             title={previewCollapsed ? 'Show the live preview (Ctrl+Shift+F)' : 'Hide the preview and use the full width for entry (Ctrl+Shift+F)'}>
-            {previewCollapsed ? <><Eye size={18} /> Show Preview</> : <><EyeOff size={18} /> Hide Preview</>}
+            {previewCollapsed ? <><Eye size={18} /> <span className="tb-label">Show Preview</span></> : <><EyeOff size={18} /> <span className="tb-label">Hide Preview</span></>}
           </button>
         </div>
       </div>

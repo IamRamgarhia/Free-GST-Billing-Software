@@ -3650,7 +3650,8 @@ kbd {
 @media (min-width: 769px) and (max-width: 1500px) {
   .generator-toolbar .btn { padding-left: 0.55rem; padding-right: 0.55rem; font-size: 0.82rem; gap: 0.35rem; }
 }
-@media (min-width: 769px) and (max-width: 1340px) {
+@media (min-width: 769px) and (max-width: 1440px) {
+  .generator-actions .tb-label { display: none; } /* its icon and tooltip stay */
   .generator-actions { gap: 0.25rem; }
   .generator-toolbar .btn { padding-left: 0.4rem; padding-right: 0.4rem; font-size: 0.78rem; gap: 0.25rem; }
 }
