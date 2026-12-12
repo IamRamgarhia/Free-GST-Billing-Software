@@ -1727,10 +1727,11 @@ try {
     noBank ? noBank.text.slice(0, 140) : 'card not shown');
 
   await setBank(true);
-  const withBank = await checklist();
+  let withBank = await checklist();
   // v1.10.88 - a fifth step (cash and bank opening balances); not done in
   // either case here, so the count still goes up by one.
   const doneOf = (c) => (c ? Number((c.text.match(/(\d) of \d done/) || [0, -1])[1]) : 99);
+  for (let i = 0; i < 30 && doneOf(withBank) === doneOf(noBank); i++) { await sleep(500); withBank = await checklist(); }
   check('v1.10.69 it ticks itself off from the saved data, not from having been seen',
     doneOf(withBank) === doneOf(noBank) + 1,
     `without bank ${doneOf(noBank)} done, with bank ${doneOf(withBank)} done`);
@@ -2409,7 +2410,7 @@ try {
     const get79 = (url) => page.evaluate(async (url) => (await fetch(url)).json(), url);
     const post79 = (url, body) => page.evaluate(async ({ url, body }) => (await fetch(url, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json().catch(() => null), { url, body });
-    const toNew79 = async () => {
+    const toNew79 = async (want) => {
       // The open invoice saves its draft 400 ms after a change (the number
       // arriving is one): let that land first, or it comes back after the
       // removeItem below and the reload restores it, number and all.
@@ -2423,11 +2424,13 @@ try {
       let text = '';
       for (let i = 0; i < 20; i++) {
         text = await page.locator('#invoice-preview').innerText().catch(() => '');
-        if (/[A-Z][A-Z-]*\/[\d-]+\/\d+/.test(text)) break;
+        // A business opened for the first time shows the shared number until its
+        // own settings are in place: about 2 s on a PC at 100% (13 Dec), so wait
+        // for the number wanted, not for a fixed time.
+        if (want.test(text)) break;
         await sleep(500);
       }
-      // A business opened for the first time may show the shared number for a blink.
-      await sleep(1000);
+      await sleep(1000); // and it must still be there after that
       return page.locator('#invoice-preview').innerText().catch(() => text);
     };
     const profile79 = await get79('/api/profile');
@@ -2439,9 +2442,9 @@ try {
     const other79 = { businessName: 'Smoke Second Firm', state: 'Maharashtra', country: 'India', gstin: '27AAPFS9999Q1Z1' };
     await post79('/api/meta/invoiceNumberSeries', { value: { ...(series79 || {}), '27AAPFS9999Q1Z1': { brandPrefix: 'SMKB', startNumber: 502 } } });
     await post79('/api/profile', other79);
-    const own79 = await toNew79();
+    const own79 = await toNew79(/SMKB\//);
     await post79('/api/profile', profile79);
-    const shared79Shown = await toNew79();
+    const shared79Shown = await toNew79(/(?!SMKB)\b[A-Z][A-Z-]*\/[\d-]+\/\d+/);
     check('v79 #95 a business with its own numbering shows and numbers in its own series',
       /SMKB\/[\d-]*\/?0502\b|SMKB\/0502\b/.test(own79) && !/SMKB/.test(shared79Shown),
       JSON.stringify({ own: (own79.match(/SMKB[^\s]*/) || own79.match(/[A-Z][A-Z-]*\/[\d-]+\/\d+/) || ['-'])[0], shared: (shared79Shown.match(/[A-Z-]+\/[\d-]+\/\d+/) || ['-'])[0] }));
@@ -2460,8 +2463,13 @@ try {
     await sleep(3000);
     await dismissFirstRun(page);
     await page.getByRole('button', { name: /^Save$/ }).first().click();
-    await sleep(3500);
-    const quo79 = (await get79('/api/bills')).filter((x) => x.clientName === 'Smoke Test Client' && x.invoiceType === 'quotation').map((x) => x.id);
+    let quo79 = [];
+    for (let i = 0; i < 40; i++) { // saving takes longer on a busy PC
+      await sleep(500);
+      quo79 = (await get79('/api/bills')).filter((x) => x.clientName === 'Smoke Test Client' && x.invoiceType === 'quotation').map((x) => x.id);
+      if (quo79.some((id) => /^SMKA-QUO\//.test(id))) break;
+    }
+    await sleep(1000);
     check('v79 brand prefix: a quotation is numbered SMKA-QUO/..., apart from SMKA/... invoices', quo79.some((id) => /^SMKA-QUO\//.test(id)), quo79.join(','));
     await post79('/api/meta/invoiceNumberSettings', { value: shared79 });
 
