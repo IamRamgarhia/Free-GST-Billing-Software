@@ -1,0 +1,515 @@
+.template-compact-gst.invoice-preview-container {
+  box-sizing: border-box;
+  padding: 8mm;
+  background: #ffffff !important;
+  color: #111111 !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 11px;
+  line-height: 1.28;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.template-compact-gst.invoice-preview-container > * {
+  position: relative;
+  z-index: 1;
+}
+
+.template-compact-gst,
+.template-compact-gst * {
+  font-family: Arial, Helvetica, sans-serif !important;
+  letter-spacing: 0 !important;
+  word-spacing: 0 !important;
+}
+
+/* Header: compact company block on the left, strong invoice title on right. */
+.template-compact-gst .inv-compact-header {
+  display: block !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  color: #111111 !important;
+  background: #ffffff !important;
+  border: 1px solid #a3a3a3 !important;
+  border-bottom: 0 !important;
+}
+
+.template-compact-gst .inv-compact-heading-row {
+  min-height: 74px;
+  padding: 6px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.template-compact-gst .inv-compact-business {
+  flex: 1 1 58%;
+  min-width: 0;
+}
+
+.template-compact-gst .inv-compact-logo {
+  display: block;
+  max-width: 150px;
+  object-fit: contain;
+  margin: 0 0 5px;
+}
+
+.template-compact-gst .inv-business-name {
+  margin: 0 0 2px !important;
+  color: #111111 !important;
+  font-size: 1.08rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2;
+}
+
+.template-compact-gst .inv-business-details,
+.template-compact-gst .inv-business-details p {
+  margin: 0;
+  color: #202124 !important;
+  font-size: 0.68rem !important;
+  font-weight: 400 !important;
+  line-height: 1.25 !important;
+}
+
+.template-compact-gst .inv-business-details strong {
+  color: #111111 !important;
+  font-weight: 400 !important;
+}
+
+.template-compact-gst .inv-compact-title-block {
+  flex: 0 0 40%;
+  align-self: center;
+  text-align: right;
+}
+
+.template-compact-gst .inv-compact-title-block .inv-title {
+  margin: 0 !important;
+  color: #000000 !important;
+  font-size: 1.65rem !important;
+  font-weight: 400 !important;
+  line-height: 1.05;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.template-compact-gst .inv-compact-title-block p {
+  margin: 4px 0 0;
+  color: #4b5563 !important;
+  font-size: 0.68rem;
+}
+
+/* Invoice metadata mirrors the precise two-column reference grid. */
+.template-compact-gst .inv-compact-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid #a3a3a3;
+  border-bottom: 1px solid #a3a3a3;
+}
+
+.template-compact-gst .inv-compact-meta-column {
+  min-height: 0;
+  padding: 4px 7px;
+}
+
+.template-compact-gst .inv-compact-meta-column + .inv-compact-meta-column {
+  border-left: 1px solid #a3a3a3;
+}
+
+.template-compact-gst .inv-compact-meta-row {
+  display: grid;
+  grid-template-columns: minmax(94px, 43%) 1fr;
+  gap: 7px;
+  color: #222222 !important;
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.template-compact-gst .inv-compact-meta-row span {
+  font-weight: 400 !important;
+}
+
+.template-compact-gst .inv-compact-meta-row strong {
+  position: relative;
+  color: #111111 !important;
+  font-weight: 700 !important;
+}
+
+.template-compact-gst .inv-compact-meta-row strong::before {
+  content: ':';
+  position: absolute;
+  left: -8px;
+  font-weight: 700;
+}
+
+/* Bill-to / ship-to title band and equal-width party cells. */
+.template-compact-gst .inv-compact-parties {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #ffffff !important;
+  border: 1px solid #a3a3a3 !important;
+  border-top: 0 !important;
+  border-radius: 0 !important;
+}
+
+/* Letterhead paper: the header is not drawn, so this is the top of the frame. */
+.template-compact-gst .inv-compact-parties:first-child {
+  border-top: 1px solid #a3a3a3 !important;
+}
+
+.template-compact-gst .inv-compact-parties .inv-party + .inv-party {
+  border-left: 1px solid #a3a3a3;
+}
+
+.template-compact-gst .inv-compact-parties .inv-section-label {
+  margin: 0 !important;
+  padding: 3px 8px !important;
+  color: #303030 !important;
+  background: #f0f0f0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid #a3a3a3 !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2;
+  text-transform: none !important;
+}
+
+.template-compact-gst .inv-compact-party-body {
+  min-height: 0;
+  padding: 5px 7px 6px;
+}
+
+.template-compact-gst .inv-party-name {
+  margin: 0 0 2px !important;
+  color: #111111 !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+}
+
+.template-compact-gst .inv-party-details,
+.template-compact-gst .inv-party-details p {
+  margin: 0;
+  color: #202124 !important;
+  font-size: 0.66rem !important;
+  font-weight: 400 !important;
+  line-height: 1.28 !important;
+}
+
+.template-compact-gst .inv-party-details strong {
+  color: #111111 !important;
+  font-weight: 400 !important;
+}
+
+/* Fine bordered GST table with grouped tax headers. */
+.template-compact-gst .inv-table {
+  width: 100% !important;
+  margin: 0 !important;
+  table-layout: auto !important; /* a long amount widens its column instead of being cut */
+  border-collapse: collapse !important;
+  border: 1px solid #a3a3a3 !important;
+  border-top: 0 !important;
+}
+
+.template-compact-gst .inv-table .inv-th {
+  padding: 3px 4px !important;
+  color: #111111 !important;
+  background: #f3f3f3 !important;
+  border: 1px solid #a3a3a3 !important;
+  font-size: 0.61rem !important;
+  font-weight: 700 !important;
+  line-height: 1.12 !important;
+  text-transform: none !important;
+  vertical-align: bottom;
+  white-space: normal;
+}
+
+.template-compact-gst .inv-table .inv-td {
+  padding: 3px 4px !important;
+  color: #171717 !important;
+  background: #ffffff !important;
+  border: 1px solid #a3a3a3 !important;
+  font-size: 0.65rem !important;
+  font-weight: 400;
+  line-height: 1.16 !important;
+  vertical-align: top;
+}
+
+.template-compact-gst .inv-table .inv-td-name,
+.template-compact-gst .inv-table .inv-td-amount {
+  color: #111111 !important;
+  font-weight: 400 !important;
+}
+
+.template-compact-gst .inv-table .inv-th-hsn,
+.template-compact-gst .inv-table .inv-td-hsn {
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: nowrap;
+}
+
+/* Words and totals form one attached band beneath the table. */
+.template-compact-gst .inv-totals-section {
+  display: grid !important;
+  grid-template-columns: 56% 44%;
+  align-items: stretch !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-left: 1px solid #a3a3a3;
+  border-right: 1px solid #a3a3a3;
+  border-bottom: 1px solid #a3a3a3;
+}
+
+.template-compact-gst .inv-words {
+  min-width: 0;
+  padding: 6px 8px !important;
+  border-right: 1px solid #a3a3a3;
+}
+
+.template-compact-gst .inv-words .inv-section-label,
+.template-compact-gst .inv-footer-block .inv-section-label {
+  margin: 0 0 2px !important;
+  padding: 0 !important;
+  color: #303030 !important;
+  border: 0 !important;
+  font-size: 0.64rem !important;
+  font-weight: 400 !important;
+  text-transform: none !important;
+}
+
+.template-compact-gst .inv-words-text {
+  max-width: 96%;
+  margin: 0;
+  color: #111111 !important;
+  font-size: 0.69rem !important;
+  font-style: italic;
+  font-weight: 700 !important;
+  line-height: 1.3;
+}
+
+.template-compact-gst .inv-totals {
+  width: auto !important;
+  padding: 3px 7px 0;
+}
+
+.template-compact-gst .inv-total-row {
+  padding: 2px 0 !important;
+  color: #222222 !important;
+  font-size: 0.69rem !important;
+  font-weight: 400 !important;
+  line-height: 1.18;
+}
+
+.template-compact-gst .inv-total-row span:last-child {
+  color: #111111 !important;
+  font-weight: 400 !important;
+  text-align: right;
+}
+
+.template-compact-gst .inv-total-final.inv-compact-grand-total {
+  margin: 2px 0 0 !important;
+  padding: 3px 0 !important;
+  border: 0 !important;
+  border-top: 1px solid #a3a3a3 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+.template-compact-gst .inv-total-final.inv-compact-grand-total span {
+  color: #111111 !important;
+  font-size: 0.69rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+}
+
+.template-compact-gst .inv-compact-footer {
+  display: grid !important;
+  grid-template-columns: 56% 44%;
+  align-items: stretch !important;
+  min-height: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-left: 1px solid #a3a3a3 !important;
+  border-right: 1px solid #a3a3a3 !important;
+  border-bottom: 1px solid #a3a3a3 !important;
+}
+
+.template-compact-gst .inv-footer-left {
+  min-width: 0;
+  padding: 7px 8px 8px;
+}
+
+.template-compact-gst .inv-footer-block {
+  margin: 0 0 5px !important;
+  padding: 0 !important;
+  color: #222222 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+.template-compact-gst .inv-footer-details,
+.template-compact-gst .inv-footer-details p,
+.template-compact-gst .inv-terms {
+  color: #202124 !important;
+  font-size: 0.64rem !important;
+  font-weight: 400 !important;
+  line-height: 1.3 !important;
+}
+
+.template-compact-gst .inv-detail-label {
+  color: #303030 !important;
+}
+
+.template-compact-gst .inv-compact-qr {
+  margin-top: 0.4rem !important;
+}
+
+.template-compact-gst .inv-compact-qr .inv-section-label {
+  white-space: nowrap;
+  font-size: 0.55rem !important;
+}
+
+.template-compact-gst .inv-compact-qr img {
+  display: block;
+  width: 58px !important;
+  height: 58px !important;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.template-compact-gst .inv-compact-qr p {
+  margin: 0;
+  color: #303030;
+  font-size: 0.48rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.template-compact-gst .inv-compact-signature {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  margin-left: 0;
+  padding: 7px 10px 6px;
+  border-left: 1px solid #a3a3a3;
+  display: flex;
+  align-self: stretch;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: center;
+}
+
+.template-compact-gst .inv-compact-signature .inv-sig-label,
+.template-compact-gst .inv-compact-signature .inv-sig-name {
+  margin: 0;
+  color: #111111 !important;
+  font-size: 0.64rem;
+  font-weight: 400;
+}
+
+/* Keep the invoice density options usable in this layout. */
+.template-compact-gst.invoice-preview-container[data-row-density="compact"] .inv-table th,
+.template-compact-gst.invoice-preview-container[data-row-density="compact"] .inv-table td {
+  padding: 2px 3px !important;
+  line-height: 1.1 !important;
+}
+
+.template-compact-gst.invoice-preview-container[data-row-density="comfortable"] .inv-table th,
+.template-compact-gst.invoice-preview-container[data-row-density="comfortable"] .inv-table td {
+  padding: 5px 5px !important;
+  line-height: 1.25 !important;
+}
+
+/* Preserve the two-column layout when the header density option is enabled. */
+.template-compact-gst.invoice-preview-container[data-header-compact="1"] {
+  padding: 7mm;
+}
+
+.template-compact-gst.invoice-preview-container[data-header-compact="1"] .inv-compact-heading-row {
+  min-height: 0;
+  padding: 4px 7px;
+}
+
+.template-compact-gst.invoice-preview-container[data-header-compact="1"] .inv-compact-title-block .inv-title {
+  font-size: 1.45rem !important;
+}
+
+.template-compact-gst.invoice-preview-container[data-header-compact="1"] .inv-compact-meta-column {
+  min-height: 0;
+  padding: 3px 6px;
+}
+
+.template-compact-gst.invoice-preview-container[data-header-compact="1"] .inv-compact-meta-row {
+  font-size: 0.62rem;
+  line-height: 1.25;
+}
+
+.template-compact-gst.invoice-preview-container[data-header-compact="1"] .inv-compact-parties {
+  grid-template-columns: 1fr 1fr !important;
+  gap: 0 !important;
+  padding: 0 !important;
+}
+
+.template-compact-gst.invoice-preview-container[data-header-compact="1"] .inv-compact-party-body {
+  min-height: 0;
+  padding: 4px 6px 5px;
+}
+
+.template-compact-gst.invoice-preview-container[data-header-compact="1"] .inv-party-details,
+.template-compact-gst.invoice-preview-container[data-header-compact="1"] .inv-party-details p {
+  font-size: 0.61rem !important;
+  line-height: 1.2 !important;
+}
+
+/* Keep compact papers usable without sacrificing the same visual language. */
+.paper-a5.template-compact-gst,
+.paper-a5-landscape.template-compact-gst {
+  padding: 8mm;
+}
+
+.paper-a5.template-compact-gst .inv-compact-heading-row,
+.paper-a5-landscape.template-compact-gst .inv-compact-heading-row {
+  min-height: 58px;
+}
+
+.paper-a5.template-compact-gst .inv-compact-title-block .inv-title,
+.paper-a5-landscape.template-compact-gst .inv-compact-title-block .inv-title {
+  font-size: 1.45rem !important;
+}
+
+/* Order, dispatch and own fields: one attached band above the items. */
+.template-compact-gst .inv-order-details {
+  padding: 4px 8px !important;
+  background: #ffffff !important;
+  border: 1px solid #a3a3a3 !important;
+  border-top: 0 !important;
+  border-radius: 0 !important;
+  font-size: 0.66rem !important;
+}
+
+.template-compact-gst .inv-order-details strong {
+  color: #111111 !important;
+  font-weight: 700 !important;
+}
+
+/* Amounts stay whole on one line; the narrow A5 page gets smaller figures. */
+.template-compact-gst .inv-table .inv-td-right,
+.template-compact-gst .inv-table .inv-td-center,
+.template-compact-gst .inv-table .inv-td-amount {
+  white-space: nowrap;
+}
+
+.paper-a5.template-compact-gst .inv-table .inv-th,
+.paper-a5.template-compact-gst .inv-table .inv-td {
+  padding: 3px 2px !important;
+  font-size: 0.52rem !important;
+}
+
+.paper-a5.template-compact-gst .inv-compact-meta-row {
+  grid-template-columns: minmax(0, 46%) 1fr;
+}
