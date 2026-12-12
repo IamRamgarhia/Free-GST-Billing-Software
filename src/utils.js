@@ -2184,7 +2184,10 @@ export const MENU_ITEMS = [
   // Purchases is on.
   { id: 'suppliers', label: 'Suppliers', module: 'purchases', section: 'main', help: 'Your saved suppliers, their bills and what you owe them. Shown when Purchases is on.' },
   // v1.10.88 - in Money & reports now (utils/menuGroups.js), before Cash & bank.
+  { id: 'partyledger', label: 'Party Ledger', module: 'clients', section: 'main', help: 'Side-by-side bills, payments, and ageing days per party.' },
   { id: 'expenses', label: 'Expenses', module: 'expenses', section: 'main', help: 'Rent, salaries and other running costs.' },
+  { id: 'employees', label: 'Staff & Salary', module: 'expenses', section: 'main', help: 'Employee attendance, advances and salary sheet.' },
+  { id: 'jobwork', label: 'Job Work', module: 'purchases', section: 'main', help: 'Track material sent out for powder coating or outsourcing.' },
   { id: 'cashbook', label: 'Cash & bank', module: 'cashBook', section: 'main', help: 'Cash in hand and bank accounts: cash in and out, money moved to and from the bank, and the ledger of each account.' },
   { id: 'reports', label: 'Reports', module: 'reports', section: 'main', help: 'Sales, profit and loss, dues and stock reports.' },
   { id: 'filing', label: 'GST returns', module: 'gstReturns', section: 'main', indiaOnly: true, help: 'GSTR-1 and GSTR-3B files, with a filing guide.' },
@@ -2698,7 +2701,12 @@ export const CURRENCY_NAMES = {
 // v1.10.79 (#94) - where the editor keeps an invoice's PDF in Saved Invoices:
 // <client>/<month>/<TYPE>_<number>.pdf (see saveToInvoicesFolder).
 export const savedPdfNameFor = (bill) => ({
-  fileName: `${INVOICE_TYPES[bill?.invoiceType || bill?.data?.invoiceType || 'tax-invoice']?.prefix || 'INV'}_${String(bill?.invoiceNumber || bill?.id || '').replace(/\//g, '-')}.pdf`,
+  fileName: (() => {
+    const prefix = INVOICE_TYPES[bill?.invoiceType || bill?.data?.invoiceType || 'tax-invoice']?.prefix || 'INV';
+    const rawNo = String(bill?.invoiceNumber || bill?.id || '').replace(/\//g, '-');
+    const hasPrefix = new RegExp(`^${prefix}[_\\-/]`, 'i').test(rawNo);
+    return `${hasPrefix ? '' : `${prefix}_`}${rawNo}.pdf`;
+  })(),
   clientName: bill?.data?.client?.name || 'General',
 });
 

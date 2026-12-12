@@ -2947,6 +2947,43 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     let savedNumber = bill.id;
     try {
       await saveBill(bill, { overwrite: shouldOverwrite });
+      const billClientName = (bill.client?.name || bill.clientName || bill.customerName || bill.data?.client?.name || bill.data?.clientName || '').trim().toLowerCase();
+      const billItems = bill.items || bill.data?.items || [];
+      if (!shouldOverwrite && billClientName) {
+        try {
+          const rawJw = localStorage.getItem('gst_job_work_v1');
+          if (rawJw) {
+            const jwList = JSON.parse(rawJw);
+            if (Array.isArray(jwList) && jwList.length > 0) {
+              const clientName = billClientName;
+              const invNo = bill.invoiceNumber || bill.data?.invoiceNumber || '';
+              const invDate = bill.date || bill.data?.date || new Date().toISOString().slice(0, 10);
+              let changed = false;
+              let updated = jwList;
+              for (const it of billItems) {
+                let itemQty = Number(it.qty ?? it.quantity ?? 0) || 0;
+                if (itemQty <= 0) continue;
+                const itemName = (it.name || it.description || '').trim().toLowerCase();
+                updated = updated.map((j) => {
+                  if (itemQty <= 0) return j;
+                  if ((j.vendor || '').trim().toLowerCase() !== clientName) return j;
+                  const matName = (j.material || '').trim().toLowerCase();
+                  if (itemName && matName && !itemName.includes(matName) && !matName.includes(itemName)) return j;
+                  const pending = Math.max(0, (Number(j.inQty) || 0) - (Number(j.outQty) || 0));
+                  if (pending <= 0) return j;
+                  const deduct = Math.min(pending, itemQty);
+                  itemQty -= deduct;
+                  changed = true;
+                  const note = `${invDate}: -${deduct} ${j.unit || 'Kgs'}${invNo ? ` (${invNo})` : ''}`;
+                  const prevLog = j.outLog ? `${j.outLog}, ${note}` : note;
+                  return { ...j, outQty: (Number(j.outQty) || 0) + deduct, outLog: prevLog };
+                });
+              }
+              if (changed) localStorage.setItem('gst_job_work_v1', JSON.stringify(updated));
+            }
+          }
+        } catch { /* ignore job work sync errors */ }
+      }
       if (bill.createdAt && bill.createdAt !== createdAt) setCreatedAt(bill.createdAt);
       // #145 - saved under the typed number: the series carries on after it.
       // A big jump (a typo such as 1200 for 0120) is asked first, because the
@@ -4399,7 +4436,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       const savedNumber = await saveForOutput();
       if (!savedNumber) return;
       const pdf = await buildPDF();
-      const fileName = `${typeConfig.prefix}_${savedNumber.replace(/\//g, '-')}.pdf`;
+      const cleanNo = savedNumber.replace(/\//g, '-');
+      const hasPrefix = new RegExp(`^${typeConfig.prefix}[_\\-/]`, 'i').test(cleanNo);
+      const fileName = `${hasPrefix ? '' : `${typeConfig.prefix}_`}${cleanNo}.pdf`;
       pdf.save(fileName);
 
       const pdfBlob = pdf.output('blob');

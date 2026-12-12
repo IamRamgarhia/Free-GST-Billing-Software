@@ -89,7 +89,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   const hasSize = (items || []).some((i) => i.size);
   const printedQty = (item) => (item.size ? sizePieces(item)
     : item.rft ? rftLabel(item) // v1.10.85 - "19.5 sqft" / "27 rft"
-    : item.unit === 'NA' ? '-'
+    : item.unit === 'NA' ? ''
       : `${item.quantity}${showItemUnit && item.unit ? ` ${item.unit}` : ''}`);
   const showState = opt('showState');
   const showGSTIN = opt('showGSTIN');
@@ -912,7 +912,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                 const qtyBit = item.size
                   ? `${sizeHasDims(item.size) ? `${sizeLabel(item.size)} x ${sizePieces(item)} = ` : ''}${lineSqft(item)} sqft`
                   : item.rft ? rftLabel(item)
-                  : item.unit === 'NA' ? '' : `${qty}${unitBit}`;
+                  : item.unit === 'NA' ? '' : `${item.quantity ?? qty}${unitBit}`;
                 const showLineRate = showRate && !item.size?.manual;
                 return (
                   <div key={idx} style={{ marginBottom: 5, fontSize: '0.95em' }}>

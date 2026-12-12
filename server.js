@@ -116,6 +116,10 @@ const STARTING_PORT = persistedPort || DEFAULT_PORT;
 const MAX_PORT_SCAN = 50; // 47371 → 47420 is enough headroom for any conceivable collision
 
 const app = express();
+app.use((req, res, next) => {
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  next();
+});
 const PHONE_HEADLESS = process.env.FGSB_PHONE_ACCESS === '1';
 
 // v1.10.85 - the first check of every request. On the 127.0.0.1 listener it

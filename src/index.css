@@ -4816,3 +4816,43 @@ button.ov-hbar { cursor: pointer; }
 .support-star-row svg { color: #d97706; fill: currentColor; }
 [data-theme="dark"] .support-star-row svg { color: #fbbf24; }
 .support-star-row + a { border-top-color: transparent !important; } /* the tinted box already separates it */
+
+/* Pure Black Dark Mode Override (Shades of Black) */
+[data-theme="dark"] {
+  --bg-page: #000000;
+  --bg-card: #0d0d0d;
+  --bg-secondary: #161616;
+  --border: #2a2a2a;
+}
+[data-theme="dark"] body,
+[data-theme="dark"] .app-shell,
+[data-theme="dark"] .main-content,
+[data-theme="dark"] .dashboard-container {
+  background-color: #000000 !important;
+}
+[data-theme="dark"] .sidebar {
+  background-color: #080808 !important;
+  border-color: #222222 !important;
+}
+[data-theme="dark"] .glass-panel,
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .modal-content,
+[data-theme="dark"] .gear-panel,
+[data-theme="dark"] .combo-pop {
+  background-color: #0f0f0f !important;
+  border-color: #262626 !important;
+}
+[data-theme="dark"] .form-input,
+[data-theme="dark"] .btn-secondary,
+[data-theme="dark"] .search-input,
+[data-theme="dark"] .filter-select,
+[data-theme="dark"] .filter-date {
+  background-color: #181818 !important;
+  border-color: #2e2e2e !important;
+}
+[data-theme="dark"] .data-table th {
+  background-color: #141414 !important;
+}
+[data-theme="dark"] .data-table tr:hover td {
+  background-color: #1a1a1a !important;
+}
