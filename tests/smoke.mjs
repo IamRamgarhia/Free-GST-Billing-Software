@@ -404,7 +404,7 @@ try {
     const tb = document.querySelector('.generator-toolbar');
     if (!tb) return null;
     const r = tb.getBoundingClientRect();
-    const previewBtn = [...tb.querySelectorAll('button')].find((b) => /Preview/i.test(b.innerText));
+    const previewBtn = [...tb.querySelectorAll('button')].find((b) => /Preview/i.test(b.getAttribute("aria-label") || b.innerText));
     return {
       onScreen: r.top >= -2 && r.top < window.innerHeight,
       hasPreviewButton: !!previewBtn,
