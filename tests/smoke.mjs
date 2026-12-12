@@ -137,6 +137,10 @@ async function dismissFirstRun(page) {
       return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0;
     }));
 
+  // On a busy machine neither may be there yet: wait for the app to decide
+  // (welcome or app), or this returns before the welcome shows (ERR-119).
+  await page.locator('.nav-btn').or(page.getByRole('button', { name: /^skip setup$/i })).first().waitFor();
+
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const hasNav = await page.evaluate(() => !!document.querySelector('.nav-btn'));
     if (hasNav && !(await blockingOverlay())) return;

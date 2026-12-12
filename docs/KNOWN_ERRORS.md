@@ -730,6 +730,24 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-119 - The Dashboard showed for seconds before the Welcome window
+
+**Version:** up to v1.10.88 - fixed in v1.10.89
+**Reported by:** the release gate (the smoke test stopped at its first reload)
+
+**Symptom.** On a new install on a slow PC the app opened on the Dashboard, and
+a few seconds later the Welcome window replaced it, with anything already typed.
+
+**Cause.** The app drew its normal screens while it was still asking the server
+for the profile, which decides whether the welcome is needed.
+
+**Rule.** Never draw a screen that the answer being waited for may replace. A
+browser that has not been through the welcome shows "Opening your books..."
+until the profile is there.
+
+**Guard.** tests/smoke.mjs `dismissFirstRun` waits for the welcome or the app
+before it goes on, against the real packaged build with empty books.
+
 ## ERR-118 - A business just opened showed the shared invoice number
 
 **Version:** v1.10.79 to v1.10.88 (rare), likelier with v1.10.89's change-over - fixed in v1.10.89

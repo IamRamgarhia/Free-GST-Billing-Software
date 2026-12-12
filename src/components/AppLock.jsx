@@ -129,7 +129,7 @@ function LockScreen({ length, onUnlock, resetFolder, os }) {
 }
 
 // Shown only if the server takes more than a moment to answer at start-up.
-function StartingNote() {
+export function StartingNote() {
   const [late, setLate] = useState(false);
   useEffect(() => { const t = setTimeout(() => setLate(true), 1500); return () => clearTimeout(t); }, []);
   if (!late) return null;

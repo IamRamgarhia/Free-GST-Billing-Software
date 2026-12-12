@@ -72,6 +72,7 @@ import HelpButton from './components/HelpButton';
 import GearMenu from './components/GearMenu';
 import LockButton from './components/LockButton';
 import { lockNow } from './utils/appLock';
+import { StartingNote } from './components/AppLock';
 import { takeSettingsOf, onSwitchElsewhere } from './utils/businessSwitch';
 import { PageBarSlots, fitPageBar } from './components/pageBarSlots';
 
@@ -162,6 +163,12 @@ function App() {
     return localStorage.getItem(THEME_KEY) === 'dark';
   });
   const [showWelcome, setShowWelcome] = useState(false);
+  // v1.10.89 (ERR-119) - a browser that has not been through the welcome: until
+  // the profile says whether it is needed, the app does not show. On a slow PC
+  // the Dashboard used to be on screen for seconds and was then replaced.
+  const [firstOpen, setFirstOpen] = useState(() => {
+    try { return !localStorage.getItem('freegstbill_onboarded'); } catch { return false; }
+  });
   const [serverDown, setServerDown] = useState(false);
   const retryTimer = useRef(null);
 
@@ -427,13 +434,14 @@ function App() {
           if (!profileLoaded.current) {
             const res = await fetch('/api/profile', { signal: AbortSignal.timeout(8000) });
             if (!res.ok) throw new Error('not ok');
-            profileLoaded.current = true;
             const p = await res.json();
+            profileLoaded.current = true; // only now: a reply cut short is asked again
             await takeSettingsOf(p); // v1.10.89 (#279)
             setProfile(p);
             if (!p.businessName && !localStorage.getItem('freegstbill_onboarded')) {
               setShowWelcome(true);
             }
+            setFirstOpen(false);
           }
           return;
         }
@@ -1016,6 +1024,8 @@ function App() {
       </div>
     );
   }
+
+  if (firstOpen) return <StartingNote />;
 
   if (showWelcome) {
     return (

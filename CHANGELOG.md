@@ -101,6 +101,8 @@ If the app helps you, a ⭐ on [GitHub](https://github.com/IamRamgarhia/Free-GST
 - **PDFs of thermal and A5 invoices** sent on WhatsApp are on their own paper
   size, not blown up to A4, and no longer get a blank second page.
 - **Thermal receipt:** a long amount no longer breaks onto two lines.
+- **First open on a new computer** goes straight to the Welcome window. On a
+  slow PC the Dashboard showed for a few seconds first.
 
 ### Changed
 - **One Customise button, always in the top bar.** It opens one window with a
