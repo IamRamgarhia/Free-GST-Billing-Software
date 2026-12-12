@@ -1031,6 +1031,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
         console.warn('Reading Products for the purchase failed (non-fatal):', e);
       }
       await savePurchase(purchase);
+      if (unsavedSupplier) await saveSupplier(typedRecord()).catch(() => {}); // #272 - the bill is saved whatever happens here
       if (editingId) await restampDebitNotes([purchase]);
       try {
         if (!plan) throw new Error('no products');
@@ -1334,20 +1335,43 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
   const typedSupplier = String(form.supplierName || '').trim();
   const unsavedSupplier = showForm && typedSupplier
     && !suppliers.some(s => String(s.name || '').trim().toLowerCase() === typedSupplier.toLowerCase()) ? typedSupplier : '';
+  // v1.10.89 (#272) - and saving the bill saves them too (handleSave), so the
+  // Suppliers list fills by itself. A GSTIN that does not check is left out.
+  const supplierRecord = ({ name, gstin, address }) => {
+    const id = String(gstin || '').trim().toUpperCase();
+    const state = gstinState(id);
+    return {
+      name, gstin: state ? id : '', address: String(address || '').trim(), phone: '', email: '', state,
+      ownerGstin: ownerProfile?.gstin || '', ownerName: ownerProfile?.businessName || '',
+    };
+  };
+  const typedRecord = () => supplierRecord({ name: typedSupplier, gstin: form.supplierGstin, address: form.supplierAddress });
   const saveAsSupplier = async () => {
     const gstin = String(form.supplierGstin || '').trim().toUpperCase();
     if (gstin && !gstinState(gstin)) { toast('This GSTIN does not look right (15 characters, the last one a check character). Look for a typo, or clear it to save the supplier without it.', 'warning'); return; }
     try {
-      const saved = await saveSupplier({
-        name: typedSupplier, gstin, address: String(form.supplierAddress || '').trim(),
-        phone: '', email: '', state: gstinState(gstin),
-        ownerGstin: ownerProfile?.gstin || '', ownerName: ownerProfile?.businessName || '',
-      });
+      const saved = await saveSupplier(typedRecord());
       setSuppliers(prev => [...prev, saved]);
       toast(`${typedSupplier} saved as a supplier`, 'success');
     } catch {
       toast('Could not save the supplier', 'error');
     }
+  };
+  // Suppliers named on bills saved before that (or imported) and not in the list.
+  const billSuppliers = supplierChoices.filter(s => !s.saved);
+  const addingSuppliers = useRef(false); // a double click added them twice
+  const addBillSuppliers = async () => {
+    if (addingSuppliers.current) return;
+    addingSuppliers.current = true;
+    let added = 0;
+    try {
+      for (const s of billSuppliers) { await saveSupplier(supplierRecord(s)); added += 1; }
+      toast(`${added} supplier${added === 1 ? '' : 's'} added from your bills`, 'success');
+    } catch {
+      toast(`${added} added, then saving stopped. Try again.`, 'error');
+    }
+    await loadPurchases();
+    addingSuppliers.current = false;
   };
 
   // v1.10.76 (#82) - a full supplier GSTIN sets "Inter-state" from the two
@@ -1596,7 +1620,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
               {/* v1.10.88 - a name that is not a saved supplier: save it, with what is typed. */}
               {unsavedSupplier && (
                 <button type="button" className="link-btn" onClick={saveAsSupplier} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginTop: '0.3rem', fontSize: '0.78rem' }}
-                  title="Save this supplier with the GSTIN and address typed here, so the next bill can pick it">
+                  title="Save this supplier now, with the GSTIN and address typed here. Saving the bill does it too.">
                   <UserPlus size={13} /> Save {unsavedSupplier} as a supplier
                 </button>
               )}
@@ -2000,7 +2024,12 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
         secondary={tab !== 'orders' && tab !== 'suppliers' && <>
           <BarButton icon={Wand2} label="Import from image (OCR)" onClick={() => setShowOCR(true)}
             title="Import from image (OCR): fill in a bill from a photo or scan of it" />
-          <BulkCsvImport kind="purchase" onDone={() => { loadPurchases(); loadProducts(); }} />
+          <BulkCsvImport kind="purchase" onDone={(saved) => {
+            // v1.10.89 (#278) - old bills are dated in other years: show them all,
+            // or they look as if they had not been imported.
+            if (saved) { setFyFilter(''); setSearch(''); setStatusFilter(''); setCentreFilter(''); }
+            loadPurchases(); loadProducts();
+          }} />
         </>}
         primary={tab === 'orders'
           ? <button className="btn btn-primary" onClick={() => openNewPo()} title="Make a new purchase order to send to a supplier"><Plus size={18} /> New purchase order</button>
@@ -2028,7 +2057,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
           <Users size={16} /> Suppliers
         </button>
       </div>
-      {tab === 'suppliers' && <SuppliersTab suppliers={suppliers} ownerProfile={ownerProfile} onChanged={loadPurchases} />}
+      {tab === 'suppliers' && <SuppliersTab suppliers={suppliers} ownerProfile={ownerProfile} onChanged={loadPurchases} fromBills={billSuppliers.length} onAddFromBills={addBillSuppliers} />}
 
       {statementFor !== null && (
         <SupplierStatement purchases={purchases} debitNotes={debitNotes} saved={suppliers} profile={ownerProfile}

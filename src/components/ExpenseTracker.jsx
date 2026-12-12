@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Wallet, Plus, Edit3, Trash2, Search, X, Save, Calendar, CheckCircle, Copy } from 'lucide-react';
-import { getAllExpenses, saveExpense, deleteExpense, getProfile } from '../store';
+import { getAllExpenses, saveExpense, deleteExpense, getProfile, getAllTransfers } from '../store';
+import { moneyAccounts, openingAfter } from '../utils/accounts';
 import { formatCurrency, getFYOptions, belongsToProfile, isUnassignedToBusiness, isInterstateSupply } from '../utils';
 import UnassignedBanner from './UnassignedBanner';
 import { toast } from './Toast';
@@ -65,6 +66,17 @@ const EXPENSE_CATEGORIES = [
   { name: 'Other',                  itrHead: 'business' },
 ];
 const CATEGORY_NAMES = EXPENSE_CATEGORIES.map(c => c.name);
+// v1.10.89 (#269) - any category can be typed; one used on an expense is
+// offered from then on. The same name in other capitals is the same category.
+const categoryNames = (expenses) => {
+  const seen = new Map(CATEGORY_NAMES.map(n => [n.toLowerCase(), n]));
+  for (const e of expenses) {
+    const name = String(e.category || '').trim();
+    if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name);
+  }
+  const own = [...seen.values()].slice(CATEGORY_NAMES.length).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+  return [...CATEGORY_NAMES, ...own];
+};
 
 const PAYMENT_MODES = ['Bank Transfer', 'UPI', 'Cash', 'Cheque', 'Card', 'Other'];
 
@@ -114,6 +126,7 @@ export default function ExpenseTracker() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState({ ...emptyForm });
   const [centreFilter, setCentreFilter] = useState('');
+  const [transfers, setTransfers] = useState([]); // v1.10.89 (#273) - for the opening balances
   const [payFilter, setPayFilter] = useState('all'); // v1.10.85 (#165): 'all' | 'due'
   const { on: ccOn, centres } = useCostCentres(ownerProfile);
 
@@ -142,6 +155,7 @@ export default function ExpenseTracker() {
       // saved before businesses were separated has no owner recorded and is
       // always shown, so nothing disappears from an existing ledger.
       setExpenses((rows || []).filter(r => belongsToProfile(r, prof)));
+      getAllTransfers().then(list => setTransfers((list || []).filter(t => belongsToProfile(t, prof)))).catch(() => {});
     } catch {
       toast('Failed to load expenses', 'error');
     }
@@ -181,6 +195,11 @@ export default function ExpenseTracker() {
   const [bulkBusy, setBulkBusy] = useState(false);
   const vendors = pastVendors(expenses);
   const vendorNames = vendors.map(v => v.name);
+  const categories = categoryNames(expenses);
+  // v1.10.89 (#273) - an expense dated before the account's opening balance is
+  // already inside that balance, so it takes nothing off it. Say so.
+  const lateOpening = showForm && form.paymentStatus !== 'unpaid' && form.date
+    ? openingAfter({ date: form.date, mode: form.paymentMode, accountId: form.accountId }, transfers, moneyAccounts(ownerProfile)) : null;
 
   // Mark an Unpaid / Partly paid expense as fully paid.
   const markPaid = async (exp) => {
@@ -251,7 +270,7 @@ export default function ExpenseTracker() {
         ...(editingId ? { id: editingId } : {}),
         date: form.date,
         description: form.description.trim(),
-        category: form.category,
+        category: categories.find(c => c.toLowerCase() === form.category.trim().toLowerCase()) || form.category.trim() || 'Other',
         amount: parseFloat(form.amount),
         gstAmount: form.gstAmount ? parseFloat(form.gstAmount) : 0,
         gstPercent: form.gstPercent ? parseFloat(form.gstPercent) : 0,
@@ -442,7 +461,7 @@ export default function ExpenseTracker() {
           </div>
           <select className="filter-select" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
             <option value="all">All Categories</option>
-            {CATEGORY_NAMES.map(c => <option key={c} value={c}>{c}</option>)}
+            {categories.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
           <select className="filter-select" value={fyFilter} onChange={e => setFyFilter(e.target.value)}>
             {/* v1.10.74 - '' already means no FY filter. */}
@@ -472,10 +491,10 @@ export default function ExpenseTracker() {
                 <input type="date" className="form-input" value={form.date} onChange={e => updateField('date', e.target.value)} />
               </div>
               <div className="form-group">
-                <label className="form-label">Category</label>
-                <select className="form-input" value={form.category} onChange={e => updateField('category', e.target.value)}>
-                  {CATEGORY_NAMES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
+                <label className="form-label" htmlFor="expense-category">Category</label>
+                <ComboInput id="expense-category" type="text" className="form-input" value={form.category} options={categories} listLabel="Categories" maxLength={40}
+                  onFocus={e => e.target.select()} onChange={e => updateField('category', e.target.value)} placeholder="Pick one, or type your own"
+                  title="Pick a category, or type your own: it is offered next time" />
               </div>
               <div className="form-group" style={{ gridColumn: 'span 2' }}>
                 <label className="form-label">Description *</label>
@@ -523,6 +542,11 @@ export default function ExpenseTracker() {
                   {EXPENSE_PAYMENT.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               </div>
+              {lateOpening && (
+                <p role="status" style={{ gridColumn: 'span 2', margin: 0, fontSize: '0.8rem', color: 'var(--warn-text)' }}>
+                  The balance of {lateOpening.account} will not change: its opening balance is dated {new Date(`${lateOpening.date}T00:00:00`).toLocaleDateString('en-IN')}, after this expense. To count it, set an earlier opening date in Cash &amp; bank → Accounts.
+                </p>
+              )}
               {form.paymentStatus === 'partial' && (
                 <div className="form-group">
                   <label className="form-label" htmlFor="expense-paid">Paid so far</label>

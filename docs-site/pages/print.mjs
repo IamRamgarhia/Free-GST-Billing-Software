@@ -238,9 +238,10 @@ export default [
 <ul>
   <li><b>Signatory block</b> (to start): For &lt;your business&gt;, your signature and stamp or a space to sign, a line and Authorized Signatory.</li>
   <li><b>No signatory block</b>: nothing there, and no note.</li>
-  <li><b>Computer-generated note instead</b>: the line "This is a system-generated invoice. No signature or stamp is required." and no signatory block. See <a href="invoice-options.html#system-generated-note">the system-generated note</a>.</li>
+  <li><b>Signature and stamp, with the note</b>: your uploaded signature and stamp, and under them the line "This is a system-generated invoice. No signature or stamp is required." With nothing uploaded, only the note prints.</li>
+  <li><b>Computer-generated note only</b>: that line, and no signatory block. See <a href="invoice-options.html#system-generated-note">the system-generated note</a>.</li>
 </ul>
-<p>It changes only new invoices. One invoice can still be different: change it in <a href="invoice-options.html#show-hide">Customise invoice</a>. Invoices you saved before keep what they printed.</p>
+<p>With more than one business, each business has its own choice. It changes only new invoices. One invoice can still be different: change it in <a href="invoice-options.html#show-hide">Customise invoice</a>. Invoices you saved before keep what they printed.</p>
 <p><b>Which wins:</b> this choice and ${ui('Use these for new invoices')} on the invoice screen save the same thing, so the one you saved <b>last</b> is what new invoices start with. This box shows the current one.</p>
 </section>
 <h3>An older signature is saved here</h3>

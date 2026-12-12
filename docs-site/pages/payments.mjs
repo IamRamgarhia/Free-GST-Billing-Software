@@ -294,7 +294,8 @@ export default [
 <section id="account-opening">
 <h3>Opening balance of an account</h3>
 <p>Click <b>Set opening balance</b> under a card. Type the money in that account at the start of a day (from your passbook, or the cash you counted) and the <b>As on</b> date, then click ${ui('Save')}. An overdrawn bank account (OD or CC) is typed with a minus, such as -25000.</p>
-<p>Payments of that account dated before the opening balance are taken as already in it, so nothing counts twice. The card then shows "Opening ₹50,000.00 on 01 Apr 2026"; click it to change or delete it. Each account has one opening balance; saving a new one replaces it.</p>
+<p>Payments of that account dated before the opening balance are taken as already in it, so nothing counts twice. Use the day you started, or the day before your first entry: if payments are dated before it, they do not reduce the balance. When you save an expense dated before an account's opening balance, the app tells you so.</p>
+<p>The card then shows "Opening ₹50,000.00 on 01 Apr 2026"; click it to change or delete it. Each account has one opening balance; saving a new one replaces it.</p>
 <p>For cash you can still add an entry with category <b>Opening balance</b> in the cash book, as before. Use one way or the other, not both.</p>
 </section>
 

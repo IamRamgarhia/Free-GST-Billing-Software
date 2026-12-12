@@ -2,12 +2,14 @@ import { useState, useEffect, useRef, useCallback, useMemo, memo } from 'react';
 import { Maximize2, ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Settings, ChevronUp, ChevronDown, GripVertical, MessageCircle, Check, Loader, Truck, Printer, Eye, EyeOff, QrCode } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
-import { saveBill, saveProduct, deleteBill, applyStockChanges, getNextInvoiceNumber, typedNumberInSeries, raiseInvoiceCounter, getTermsTemplates, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, patchInvoiceDefaults, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType, activePriceLevels, saveReceipt, deleteReceipt, reserveReceiptNo, getAllReceipts } from '../store';
+import { saveBill, saveProduct, deleteBill, applyStockChanges, getNextInvoiceNumber, typedNumberInSeries, raiseInvoiceCounter, getTermsTemplates, getDefaultTermsId, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, patchInvoiceDefaults, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType, activePriceLevels, saveReceipt, deleteReceipt, reserveReceiptNo, getAllReceipts } from '../store';
 import { trackedStock, clientPaperPrefs, clientPaperOptions, INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TDS_SECTIONS_2025, TCS_SECTIONS_2025, tdsSectionsFor, tcsSectionsFor, movedSection, sectionOptionLabel, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, GST_SPLIT_EXACT, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, customFieldsOf, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, SALES_INVOICE_TYPES, spreadBillDiscount, amountDue, withReceivedNow, receivedNowPayment } from '../utils';
 import { receiptForPayment, withNextReceiptNo } from '../utils/bankMatch';
 import { PAID_MODES, lastPaidMode, rememberPaidMode } from './askPaidMode';
 import { getPrintSettings, savePrintSettings } from '../utils/printSettings';
-import { fitItemTable, pdfScalePlan } from '../utils/invoiceFit';
+import { BUSINESS_SETTINGS_EVENT } from '../utils/businessSwitch';
+import { liveBusiness } from '../utils/bizKeys';
+import { fitItemTable, pdfScalePlan, singleTableLines } from '../utils/invoiceFit';
 import { sendPdfOnWhatsApp, invoiceShareMessage } from '../utils/share';
 import { confirmAction, promptAction } from './ConfirmModal';
 // v1.10.88 (#229) - Batch and expiry (Settings -> Features); nothing shows while it is off.
@@ -1411,15 +1413,18 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // is now debounced 800ms so quick option-tweak spins settle to one
   // request.
   const optionsPersistTimer = useRef(null);
-  const pendingPersist = useRef(null); // v1.10.87 (#237) - see below
+  const pendingPersist = useRef(null); // v1.10.87 (#237) - see below: { options, biz }
   // v1.10.75 - a saved bill's options are that bill's, not the defaults for
   // new invoices. Opening an old bill used to write its options back as the
   // defaults (here) and then let the server defaults replace the bill's own
   // (the mount load below), so a bill saved without round-off could come back
   // rounded, with a different total, and the Settings switch flipped itself.
   const editingSaved = !!editingBill?.data && !editingBill?._isDuplicate;
+  // v1.10.89 (#279) - the business whose defaults this invoice's options are:
+  // with another one opened since, they are no longer saved as defaults.
+  const optionsBiz = useRef(liveBusiness());
   useEffect(() => {
-    if (editingSaved) return undefined;
+    if (editingSaved || (optionsBiz.current && optionsBiz.current !== liveBusiness())) return undefined;
     // v1.10.20 — Strip paymentAccountSnapshot before persisting. It's per-
     // bill data (bank details frozen at save time), not a user preference.
     // Prior code auto-persisted the entire invoiceOptions to localStorage
@@ -1431,10 +1436,11 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     localStorage.setItem('freegstbill_invoiceOptions', JSON.stringify(persistable));
     if (hasInitialized.current) {
       clearTimeout(optionsPersistTimer.current);
-      pendingPersist.current = persistable;
+      const biz = liveBusiness(); // v1.10.89 (#279) - the business it was changed in
+      pendingPersist.current = { options: persistable, biz };
       optionsPersistTimer.current = setTimeout(() => {
         pendingPersist.current = null;
-        saveInvoiceDisplayOptions(persistable).catch(() => {});
+        saveInvoiceDisplayOptions(persistable, biz).catch(() => {});
       }, 800);
     }
     return () => clearTimeout(optionsPersistTimer.current);
@@ -1443,8 +1449,35 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // dropped with the timer above, and the next invoice then took the older
   // server copy. It is sent on the way out instead.
   useEffect(() => () => {
-    if (pendingPersist.current) saveInvoiceDisplayOptions(pendingPersist.current).catch(() => {});
+    const last = pendingPersist.current;
+    if (last) saveInvoiceDisplayOptions(last.options, last.biz).catch(() => {});
   }, []);
+  // v1.10.89 (#279) - another business opened with New Invoice on screen: an
+  // empty invoice starts again with that business's options; one already begun
+  // takes only its look, never its GST, currency, discount or TDS. Its starting
+  // terms too (terms you changed stay). A saved invoice, a copy and a
+  // conversion keep their own.
+  const termsNow = useRef(null);
+  useEffect(() => { termsNow.current = { templates: termsTemplates, id: selectedTermsId, text: customTerms, type: invoiceType, begun: isMeaningfulInvoice() }; });
+  const savedOptions = !!editingBill?.data;
+  useEffect(() => {
+    if (savedOptions) return undefined;
+    const take = async () => {
+      const [opts, defId] = await Promise.all([getInvoiceDisplayOptions().catch(() => null), getDefaultTermsId().catch(() => null)]);
+      const { templates, id, text, type, begun } = termsNow.current;
+      if (opts) {
+        delete opts.paymentAccountSnapshot;
+        stripLutOptions(opts);
+        if (!begun || !optionsBiz.current) optionsBiz.current = liveBusiness();
+        setInvoiceOptions((prev) => (begun ? { ...prev, ...displayOptionsOf(opts) }
+          : { ...DEFAULT_OPTIONS, ...opts, ...startOptionsPatch(opts, type, lastInvoiceType()) }));
+      }
+      const next = templates.find((t) => t.id === defId);
+      if (next && templates.find((t) => t.id === id)?.content === text) { setSelectedTermsId(next.id); setCustomTerms(next.content); }
+    };
+    window.addEventListener(BUSINESS_SETTINGS_EVENT, take);
+    return () => window.removeEventListener(BUSINESS_SETTINGS_EVENT, take);
+  }, [savedOptions]);
 
   // Load saved display options from server on mount (overrides localStorage if available)
   useEffect(() => {
@@ -1741,11 +1774,12 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // Load terms templates and saved clients
   useEffect(() => {
     getAllProfiles().then(p => { setAllProfiles(p); if (!activeProfile && p.length > 0) setActiveProfile(profileProp); }).catch(() => {});
-    getTermsTemplates().then(templates => {
+    Promise.all([getTermsTemplates(), getDefaultTermsId().catch(() => null)]).then(([templates, defId]) => {
       setTermsTemplates(templates);
       if (templates.length > 0 && blankNewInvoice.current && !selectedTermsId) {
-        setSelectedTermsId(templates[0].id);
-        setCustomTerms(templates[0].content);
+        const start = templates.find((t) => t.id === defId) || templates[0]; // v1.10.89 (#279) - this business's own
+        setSelectedTermsId(start.id);
+        setCustomTerms(start.content);
       }
     });
     getAllClients().then(clients => {
@@ -1809,7 +1843,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           // invoice's choice change an issued bill's GST.
           // v1.10.88 - nor the signature default (Print & PDF): a bill that never
           // stored these printed the signatory block and no note.
-          mergedOpts = { ...DEFAULT_OPTIONS, ...persisted, showRoundOff: false, invoiceDiscountBeforeGst: false, showSignature: true, showSystemGeneratedNote: false, ...d.invoiceOptions };
+          mergedOpts = { ...DEFAULT_OPTIONS, ...persisted, showRoundOff: false, invoiceDiscountBeforeGst: false, showSignature: true, showSystemGeneratedNote: false, signatureWithNote: true, ...d.invoiceOptions };
         } catch { mergedOpts = { ...DEFAULT_OPTIONS, showRoundOff: false, ...d.invoiceOptions }; }
         // Backfilling only happens if the bill genuinely has no snapshot.
         // Check d.invoiceOptions directly (not mergedOpts) to sidestep any
@@ -2122,6 +2156,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const paidWhenOpened = editingBill && !editingBill._isDuplicate ? (editingBill.payments || []) : [];
   const paidSoFar = Math.round(paidWhenOpened.reduce((sum, p) => sum + (Number(p.amount) || 0), 0) * 100) / 100;
   const canReceiveNow = SALES_INVOICE_TYPES.includes(invoiceType) && !readOnlyDoc && paidWhenOpened.length === 0;
+  const printedPayments = canReceiveNow ? [receivedNow] : paidWhenOpened; // v1.10.89 (#271) - "Paid by" on a thermal receipt
   const receivableNow = Math.max(0, Math.round((amountDue({ totalAmount: totals.total, data: { totals } }) - (editingBill ? 0 : creditToApply)) * 100) / 100);
   // v1.10.85 (#189, #147) - profit on this bill: value before GST less what the
   // goods cost (each product's Purchase price, see costOfGoodsSold). Sales in
@@ -2553,6 +2588,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       isSEZ: !!cli.isSEZ,
       isDeemedExport: !!cli.isDeemedExport,
       ...(cli.pan ? { pan: cli.pan } : {}), // v1.10.88 - TCS without a PAN (s.397(2))
+      ...(cli.drugLicence ? { drugLicence: cli.drugLicence } : {}), // v1.10.89 (#277)
     });
     setSelectedClientId(cli.id);
     setShowClientSuggestions(false);
@@ -2661,6 +2697,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       isSEZ: !!data.isSEZ,
       isDeemedExport: !!data.isDeemedExport,
       ...(data.pan ? { pan: data.pan } : {}), // v1.10.88 - TCS without a PAN (s.397(2))
+      ...(data.drugLicence ? { drugLicence: data.drugLicence } : {}), // v1.10.89 (#277)
     });
     // v1.10.83 - a new client abroad gets their currency on a new invoice.
     if (!editingSaved) setCurrency(currencyForClient(data, profile, { preferred: data.preferredCurrency, lastForeign: invoiceOptions.lastForeignCurrency }));
@@ -3564,6 +3601,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           try { if (clonedDoc.fonts?.ready) await clonedDoc.fonts.ready; } catch { /* non-fatal */ }
           domBoundariesPx = collectRowBoundaries(inv);
           cloneLayoutHook = pdfLayoutHook(inv);
+          singleTableLines(inv);
         }
       }
     });
@@ -5170,6 +5208,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                     ['showRoundOff', 'Round-off line'],
                     ['showHsnSummary', 'HSN/SAC tax summary table'],
                     ['showTaxInWords', 'Tax amount in words'],
+                    // v1.10.89 (#271) - printed only once money is received.
+                    ...(getPaperSize(invoiceOptions.paperSize, invoiceOptions).kind === 'thermal' ? [['showPaidBy', 'Paid by (Cash, UPI...) on the receipt']] : []),
                   ]},
                   { group: 'Compliance flags (India)', items: [
                     ['reverseCharge', 'Reverse Charge applies (Section 9(3)/9(4)) — recipient pays GST'],
@@ -5192,6 +5232,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                     // v1.10.84 - GST rules want it on export / SEZ invoices: hide only if it is in your terms.
                     ['showExportDeclaration', 'Export / LUT declaration (exports and SEZ; GST rules want it on the invoice)'],
                     ['showSystemGeneratedNote', 'Note: system-generated invoice, no signature or stamp required'],
+                    // v1.10.89 (#285) - only with the note on.
+                    ...(invoiceOptionOn(invoiceOptions, 'showSystemGeneratedNote') ? [['signatureWithNote', 'Print your uploaded signature and stamp with that note', 'Unticked, only the note prints.']] : []),
                     ['showDeclaration', 'Declaration'],
                     ['showCustomerSeal', "\"Customer's Seal and Signature\" box (Boxed grid / Tally style)"],
                   ]},
@@ -5311,10 +5353,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                           // v1.10.70 - showSystemGeneratedNote added: without it the box
                           // showed ticked while the invoice printed no note.
                           const checked = invoiceOptionOn(invoiceOptions, key);
-                          // v1.10.88 - the system-generated note hides the signatory block.
-                          const noSig = SIGNATORY_KEYS.includes(key) && invoiceOptionOn(invoiceOptions, 'showSystemGeneratedNote');
+                          // v1.10.88 - the system-generated note can stand in for the signatory block.
+                          const noSig = SIGNATORY_KEYS.includes(key) && invoiceOptionOn(invoiceOptions, 'showSystemGeneratedNote') && !invoiceOptionOn(invoiceOptions, 'signatureWithNote');
                           return (
-                            <label key={key} className="option-toggle" title={noSig ? 'Hidden: this invoice says no signature is needed' : hint}
+                            <label key={key} className="option-toggle" title={noSig ? 'Hidden: this invoice prints only the note' : hint}
                               style={noSig ? { opacity: 0.55 } : undefined}>
                               <input type="checkbox" checked={checked} disabled={noSig} onChange={() => toggleOption(key)} />
                               <span>{label}</span>
@@ -5484,7 +5526,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 <div style={{ display: 'flex', gap: '0.4rem' }}>
                   <input type="text" className="form-input" style={{ flex: 1 }} value={client.name} ref={clientNameRef}
                     onChange={(e) => {
-                      setClient({ ...client, name: e.target.value });
+                      const { drugLicence: _dl, ...rest } = client; // the picked client's own (#277)
+                      setClient({ ...rest, name: e.target.value });
                       setSelectedClientId(null);
                       setShowClientSuggestions(true);
                       setClientPickerIdx(-1);
@@ -6419,7 +6462,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
               <InvoicePreview ref={printRef} profile={profile} client={client} details={details}
                 items={billItems} totals={totals} invoiceType={invoiceType} customTerms={customTerms}
                 customNotes={customNotes} extraSections={extraSections} options={invoiceOptions}
-                cancelled={editingBill?.status === 'cancelled'} einvoice={einvoice} madeAt={madeAt} />
+                cancelled={editingBill?.status === 'cancelled'} einvoice={einvoice} madeAt={madeAt} payments={printedPayments} />
             </div>
           </div>
         </div>
@@ -6450,6 +6493,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
         extraSections={extraSections}
         invoiceOptions={invoiceOptions}
         madeAt={madeAt}
+        payments={printedPayments}
       />
 
       {/* P2 #32 — 3-option leave modal. Replaces the previous confusing

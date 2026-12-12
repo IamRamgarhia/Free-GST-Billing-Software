@@ -16,6 +16,7 @@ import PageHeader, { BarButton } from './PageHeader';
 import ActionsMenu from './ActionsMenu';
 import BulkCsvImport from './BulkCsvImport';
 import PrintPreviewModal from './PrintPreviewModal';
+import { singleTableLines } from '../utils/invoiceFit';
 import InvoiceTrash from './InvoiceTrash';
 import SupportNudge from './SupportNudge';
 import WelcomeCard from './WelcomeCard';
@@ -1393,7 +1394,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             customNotes: data.customNotes, extraSections: data.extraSections, options: data.invoiceOptions,
             cancelled: bill.status === 'cancelled', einvoice: bill.einvoice,
         // v1.10.87 (review) - the Date & time line (#230) prints here too.
-        madeAt: bill.createdAt || null,
+        madeAt: bill.createdAt || null, payments: bill.payments,
           }));
           requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 100)));
         });
@@ -1401,6 +1402,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           const canvas = await html2canvas(container.firstElementChild || container, {
             scale: capScale,
             backgroundColor: '#ffffff', useCORS: false, logging: false,
+            onclone: (_doc, el) => singleTableLines(el),
           });
           const breaks = safeBreaks(container.firstElementChild || container, canvas);
           if (mode === 'separate') {
@@ -2241,6 +2243,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           customNotes={viewBill.data.customNotes}
           extraSections={viewBill.data.extraSections || []}
           invoiceOptions={viewBill.data.invoiceOptions || {}}
+          payments={viewBill.payments}
         />
       )}
 

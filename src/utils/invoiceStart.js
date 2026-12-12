@@ -3,18 +3,20 @@
 // key, START_KEY; a saved invoice never stores it, and editing or duplicating
 // a bill never reads it.
 import { INVOICE_TYPES, parseLocalDate, toLocalIsoDate } from '../utils.js';
+import { copyKey, liveBusiness } from './bizKeys.js';
 
 export const START_KEY = 'newInvoiceStart';
-// The last document type picked on New Invoice (this browser).
+// The last document type picked on New Invoice (this browser). v1.10.89 - per
+// business: its saved GST switch goes with it.
 export const LAST_TYPE_KEY = 'fgsb_lastInvoiceType';
 export const DUE_CHOICES = [7, 15, 30];
 export const MODE_CHOICES = [['goods', 'Goods'], ['services', 'Services'], ['mixed', 'Goods and services (mixed)']];
 
 export function lastInvoiceType() {
-  try { return localStorage.getItem(LAST_TYPE_KEY) || ''; } catch { return ''; }
+  try { return localStorage.getItem(copyKey(LAST_TYPE_KEY, liveBusiness())) || localStorage.getItem(LAST_TYPE_KEY) || ''; } catch { return ''; }
 }
 export function rememberInvoiceType(type) {
-  try { localStorage.setItem(LAST_TYPE_KEY, type); } catch { /* storage blocked */ }
+  try { localStorage.setItem(liveBusiness() ? copyKey(LAST_TYPE_KEY, liveBusiness()) : LAST_TYPE_KEY, type); } catch { /* storage blocked */ }
 }
 
 // The type a new invoice opens as: the one chosen in Settings, else the last

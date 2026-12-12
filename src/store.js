@@ -1,7 +1,7 @@
 // File-based storage via local Express API server
 // All data persists as JSON files in the ./data/ folder
 
-import { getFinancialYearLabel, parseLocalDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, seriesNumberOf, INVOICE_TYPES, savedPdfNameFor, stockUpdates, appliedStock, stockDelta, isModuleEnabled, businessKeyOf } from './utils';
+import { getFinancialYearLabel, parseLocalDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, seriesNumberOf, INVOICE_TYPES, savedPdfNameFor, stockUpdates, appliedStock, stockDelta, isModuleEnabled, businessKeyOf, findSameBusiness } from './utils';
 import { poCounterKey, formatPoNumber } from './utils/purchaseOrders';
 import { dnCounterKey, formatDnNumber } from './utils/debitNotes';
 import { salesOrderOf, releaseChallansPlan, reabsorbChallansPlan } from './utils/salesOrders';
@@ -9,7 +9,9 @@ import { DEFAULT_LEVEL_NAMES, normaliseLevelNames, priceLevelList } from './util
 
 import { logProblem } from './utils/problemLog';
 import { setUpdateProgress } from './utils/updateNotice';
-import { defaultTermsFor } from './utils/termsDefaults';
+import { defaultTermsFor, termsForType, isStockTerms } from './utils/termsDefaults';
+import { flushPrefs, readPrefs, writePrefs } from './utils/prefsMirror';
+import { BIZ_MARK, copyKey, isBizCopy, liveBusiness } from './utils/bizKeys';
 
 const API = '/api';
 
@@ -173,16 +175,28 @@ export const applyStockChanges = async (changes) => {
 };
 
 // ---- Invoice Display Options (checkboxes like showGST, showLogo etc.) ----
+// v1.10.89 (#279) - each business has its own (utils/bizKeys.js); the shared
+// copy from before is read until it does. `biz`: a save sent a moment later
+// still goes to the business it was made for.
+export const getMeta = async (key) => (await apiFetch(`${API}/meta/${encodeURIComponent(key)}`)).value ?? null;
+export const setMeta = (key, value) => apiFetch(`${API}/meta/${encodeURIComponent(key)}`, { method: 'POST', body: JSON.stringify({ value }) });
 export const getInvoiceDisplayOptions = async () => {
-  const { value } = await apiFetch(`${API}/meta/invoiceDisplayOptions`);
-  return value || null;
+  const biz = liveBusiness();
+  return (biz && await getMeta(copyKey('invoiceDisplayOptions', biz))) || getMeta('invoiceDisplayOptions');
 };
 
-export const saveInvoiceDisplayOptions = async (options) => {
-  await apiFetch(`${API}/meta/invoiceDisplayOptions`, {
-    method: 'POST',
-    body: JSON.stringify({ value: options }),
-  });
+export const saveInvoiceDisplayOptions = async (options, biz = liveBusiness()) => {
+  await setMeta(biz ? copyKey('invoiceDisplayOptions', biz) : 'invoiceDisplayOptions', options);
+};
+
+// v1.10.89 (#279) - the terms template this business's new invoices start with.
+export const getDefaultTermsId = async () => {
+  const biz = liveBusiness();
+  return biz ? getMeta(copyKey('defaultTermsId', biz)) : null;
+};
+export const setDefaultTermsId = async (id) => {
+  const biz = liveBusiness();
+  if (biz) await setMeta(copyKey('defaultTermsId', biz), id);
 };
 
 // v1.10.83 - change some invoice defaults (the options a NEW invoice starts
@@ -229,7 +243,7 @@ export const getEnabledModules = () => {
 // v1.10.83 - the sidebar listens for this, so a switch in Settings shows
 // at once instead of on the next unrelated re-render.
 const MENU_EVENT = 'fgsb-menu-changed';
-const menuChanged = () => { try { window.dispatchEvent(new Event(MENU_EVENT)); } catch { /* no window */ } };
+export const menuChanged = () => { try { window.dispatchEvent(new Event(MENU_EVENT)); } catch { /* no window */ } };
 export const onMenuChanged = (fn) => {
   window.addEventListener(MENU_EVENT, fn);
   return () => window.removeEventListener(MENU_EVENT, fn);
@@ -240,7 +254,7 @@ export const setEnabledModules = (map) => {
   menuChanged();
 };
 
-// v1.10.83 - business type (one per PC, like the switches it sets; null =
+// v1.10.83 - business type (v1.10.89: one per business, utils/bizKeys.js; null =
 // "Not chosen yet", which is what everyone who updates starts with) and the
 // sidebar order (list of item ids). Both mirrored to the data folder by
 // prefsMirror.
@@ -440,7 +454,10 @@ export const purgeTrashedBill = async (id) => apiFetch(`${API}/trash/${encodeURI
 
 // ---- Profile ----
 export const saveProfile = async (profile) => {
-  return apiFetch(`${API}/profile`, { method: 'POST', body: JSON.stringify(profile) });
+  // v1.10.89 - an opened hidden business: its key, so its copy is saved too.
+  const key = businessKeyOf(profile);
+  const hiddenId = key && [...openedHidden].find(([, o]) => businessKeyOf(o.profile) === key)?.[0];
+  return apiFetch(`${API}/profile`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...hiddenKeyHeader(hiddenId) }, body: JSON.stringify(profile) });
 };
 
 export const getProfile = async () => {
@@ -475,9 +492,23 @@ export const saveTermsTemplate = async (template) => {
 
 // v1.10.86 - a business type rewords the starting "Standard Terms" to the
 // matching ready-made terms, unless the user wrote or changed them.
+// v1.10.89 (#279) - with more than one business the starting terms may be
+// another one's, so they are left alone: the ready-made terms for this type are
+// added (once) and become this business's own.
 export const applyTypeTerms = async (typeId) => {
-  const next = defaultTermsFor(await getTermsTemplates(), typeId);
-  if (next) await saveTermsTemplate(next);
+  const templates = await getTermsTemplates();
+  const others = (await getAllProfilesWithHidden().catch(() => [])).filter((p) => !p.isActive && businessKeyOf(p) !== liveBusiness());
+  if (!others.length) {
+    const next = defaultTermsFor(templates, typeId);
+    if (next) await saveTermsTemplate(next);
+    return;
+  }
+  const preset = termsForType(typeId);
+  const id = await getDefaultTermsId();
+  const now = templates.find((t) => t.id === id) || templates[0];
+  if (!preset || (now && !isStockTerms(now))) return;
+  const tpl = templates.find((t) => t.name === preset.name) || await saveTermsTemplate({ name: preset.name, content: preset.content });
+  await setDefaultTermsId(tpl.id);
 };
 
 export const deleteTermsTemplate = async (id) => {
@@ -733,6 +764,27 @@ export const saveBusinessProfile = async (profile) => {
   return profile;
 };
 
+// v1.10.89 (#151) - open another business: the one open now is kept in Your
+// businesses first (it was lost when it had never been saved there), then the
+// other is read fresh, never from a list loaded earlier. `current` is the
+// Settings form (with its copy's id); else what is saved. Returns its details.
+export const switchBusiness = async (bp, current = null) => {
+  const [now, list] = [current || await getProfile(), await getAllProfilesWithHidden()];
+  const open = visibleProfiles(list);
+  const closedHidden = list.some((p) => p.hidden && p.isActive && !openedHidden.has(p.id));
+  let next = open.find((p) => p.id === bp.id) || bp;
+  if (now?.businessName?.trim() && !closedHidden) {
+    const kept = findSameBusiness(open, now);
+    const saved = await saveBusinessProfile({ ...now, id: current?.id || kept?.id });
+    if (saved.id === bp.id) next = saved; // already open: its latest details, not the older copy
+  }
+  const { id: _id, hidden: _hidden, isActive: _active, ...loaded } = next;
+  await saveProfile(loaded);
+  hideCompaniesAgain(bp.id);
+  window.dispatchEvent(new Event('fgsb:profiles-changed'));
+  return loaded;
+};
+
 // v1.10.85 (#125) - companies hidden behind their own PIN. The list from the
 // server marks them `hidden`; they are left out of every company list until
 // their PIN is typed in this window, and hidden again on a switch to another
@@ -774,6 +826,7 @@ const EXPORTABLE_LOCALSTORAGE_KEYS = [
   'gst_regionMode',                  // 'india' | 'international' | 'both'
   'gst_enabledModules',              // map of disabled feature toggles
   'gst_businessType',                // v1.10.83 — business type picked in Settings / first run
+  BIZ_MARK,                          // v1.10.89 — whose business type, features and print style these are
   'gst_offlineMode',                 // v1.10.83 — Offline mode: no automatic internet use
   'gst_menuOrder',                   // v1.10.83 — sidebar order (v1.10.86: with groups)
   'gst_menuClosed',                  // v1.10.86 — sidebar groups that are closed
@@ -821,7 +874,9 @@ const isRestorable = (k) => EXPORTABLE_LOCALSTORAGE_KEYS.includes(k)
 
 const restoreLocalStorage = (map) => {
   if (!map || typeof map !== 'object') return;
-  Object.entries(map).forEach(([k, v]) => {
+  // v1.10.89 (#279) - whose settings they are first, so they are kept as that business's.
+  const entries = Object.entries(map).sort(([a], [b]) => (b === BIZ_MARK) - (a === BIZ_MARK));
+  entries.forEach(([k, v]) => {
     if (!isRestorable(k)) return; // ignore foreign keys — never let a backup smuggle unrelated writes in
     try { localStorage.setItem(k, v); } catch { /* ignore */ }
   });
@@ -959,7 +1014,12 @@ export const exportAllData = async (selection) => {
   if (sel.purchases)      data.debitNotes = all.debitNotes; // v1.10.85 (#168) - so do purchase returns
   if (sel.purchases)      data.suppliers = all.suppliers; // v1.10.87 (#194) - and saved suppliers
   if (sel.meta)           data.meta = all.meta; // includes regionMode, enabledModules, etc. on server
-  if (sel.localStorage)   data.localStorage = collectLocalStorage();
+  if (sel.localStorage) {
+    // v1.10.89 (#279) - with each business's own settings, kept in the data folder.
+    await flushPrefs();
+    const copies = Object.entries(await readPrefs().catch(() => ({}))).filter(([k]) => isBizCopy(k));
+    data.localStorage = { ...collectLocalStorage(), ...Object.fromEntries(copies) };
+  }
 
   return JSON.stringify(data, null, 2);
 };
@@ -1022,7 +1082,11 @@ export const importData = async (jsonString, selection) => {
 
   const result = await apiFetch(`${API}/import`, { method: 'POST', body: JSON.stringify(payload) });
 
-  if (sel.localStorage && data.localStorage) restoreLocalStorage(data.localStorage);
+  if (sel.localStorage && data.localStorage) {
+    const copies = Object.entries(data.localStorage).filter(([k, v]) => isBizCopy(k) && typeof v === 'string');
+    if (copies.length) await writePrefs(Object.fromEntries(copies)).catch(() => {});
+    restoreLocalStorage(data.localStorage);
+  }
 
   return result;
 };

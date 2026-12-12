@@ -683,6 +683,11 @@ export const invoiceOptionOn = (options, key, style = options?.pdfStyle) => {
   if (OPTIONS_ON_FOR_TALLY.includes(key)) return style === 'tally';
   return true;
 };
+// v1.10.89 (#285, #280) - the system-generated note hid an uploaded signature
+// and stamp. Now they print with it, unless the note alone was chosen
+// (signatureWithNote off); with nothing uploaded the note stands alone.
+export const signatureBlockOn = (options, hasImage) => invoiceOptionOn(options, 'showSignature')
+  && (!invoiceOptionOn(options, 'showSystemGeneratedNote') || (hasImage && invoiceOptionOn(options, 'signatureWithNote')));
 export const DEFAULT_DECLARATION = 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.';
 
 // dd-Mon-yy for printing (31-Aug-26), the way Tally prints dates.
@@ -1761,6 +1766,16 @@ export const splitNumberedTerms = (html) => {
   });
 };
 
+// v1.10.89 - the saved copy of a business. Two entries may share a GSTIN (older
+// versions and restored backups could leave that): then the one of its own name,
+// and none when neither is, so one never replaces the other.
+export const copyOfBusiness = (list, p) => {
+  const key = businessKeyOf(p);
+  const same = key ? (list || []).filter((x) => businessKeyOf(x) === key) : [];
+  const name = (x) => String(x?.businessName || '').trim().replace(/\s+/g, ' ').toUpperCase();
+  return same.find((x) => name(x) === name(p)) || (same.length === 1 ? same[0] : null);
+};
+
 // v1.10.77 (#84) - the saved business profile that is the SAME business as
 // this one: the same GSTIN, or the same name on a saved profile that has no
 // GSTIN yet (ignoring case and spaces). Saving updates that profile instead of
@@ -1771,9 +1786,9 @@ export const splitNumberedTerms = (html) => {
 // with the same name it is the one to update (a corrected GSTIN typo).
 export const findSameBusiness = (list, p, loaded = null) => {
   const norm = (v) => String(v || '').trim().replace(/\s+/g, ' ').toUpperCase();
-  const gstin = norm(p?.gstin);
   const name = norm(p?.businessName);
-  return (list || []).find((bp) => (gstin && norm(bp.gstin) === gstin) || (name && norm(bp.businessName) === name && !norm(bp.gstin)))
+  return copyOfBusiness(list, p)
+    || (list || []).find((bp) => name && norm(bp.businessName) === name && !norm(bp.gstin))
     || (loaded && name && norm(loaded.businessName) === name ? loaded : null);
 };
 

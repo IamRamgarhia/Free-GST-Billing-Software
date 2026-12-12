@@ -3,6 +3,7 @@
 // account's WhatsApp button sends the same PDF). The A4 page helpers moved
 // with it; Dashboard's Bulk PDF imports them from here.
 import { INVOICE_TYPES } from '../utils';
+import { singleTableLines } from './invoiceFit';
 
 // v1.10.79 - put a captured invoice on A4 pages. It used to be drawn into one
 // page whatever its height (`Math.min(h, 297)`), so a long invoice shared on
@@ -65,13 +66,14 @@ export async function billPdfBlob(bill) {
         customNotes: data.customNotes, extraSections: data.extraSections, options: data.invoiceOptions,
         cancelled: bill.status === 'cancelled', einvoice: bill.einvoice,
         // v1.10.87 (review) - the Date & time line (#230) prints here too.
-        madeAt: bill.createdAt || null,
+        madeAt: bill.createdAt || null, payments: bill.payments,
       }));
       requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 100)));
     });
     const capScale = Math.min(4, Math.max(2, Math.round((window.devicePixelRatio || 1) * 1.2)));
     const canvas = await html2canvas(container.firstElementChild || container, {
       scale: capScale, backgroundColor: '#ffffff', useCORS: false, logging: false,
+      onclone: (_doc, el) => singleTableLines(el),
     });
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
     addCanvasAsA4Pages(doc, canvas, false, safeBreaks(container.firstElementChild || container, canvas));

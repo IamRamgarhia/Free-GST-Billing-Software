@@ -76,6 +76,7 @@ export default [
   <li>rewords the <b>Standard Terms</b> a new install starts with to the matching ready-made <a href="#terms">terms</a>: <i>Goods &amp; Products</i> for a shop or wholesale, <i>Restaurant / Cafe</i>, <i>Manufacturing &amp; Trading</i>, <i>Freelancer (Simple)</i>, or <i>Service / Repair Shop</i>. Only while those terms are still word for word as they came: terms you wrote, edited or renamed are never changed;</li>
   <li>for <b>Retail shop / kirana</b> and <b>Restaurant / cafe</b>, switches on <b>Start with "Cash Sale"</b> (<a href="#features">Features</a>), so a new invoice starts with the walk-in customer.</li>
 </ul>
+<p>With more than one business, each has its own business type; see <a href="#multiple-businesses">Separate books</a>.</p>
 <h3>Something wrong?</h3>
 <ul>
   <li><b>A screen I use has gone from the menu</b>: open the <a href="#features">Features</a> tab, tick it, and click ${ui('Save all changes')}.</li>
@@ -98,6 +99,7 @@ export default [
   <tr><td>State</td><td><b>The one to get right.</b> GST depends on it: a sale inside your state is charged CGST + SGST, a sale to another state IGST. Pick it from the list.</td></tr>
   <tr><td>GSTIN</td><td>Your 15-character GST number, such as <code>22AAAAA0000A1Z5</code>. Leave it blank if you are not registered. Typing all 15 characters fills in an empty <b>State</b> and <b>PAN</b> from it (a state or PAN you typed is never changed). When you click out of the box, the app checks the pattern and shows <i>GSTIN format looks unusual</i> in orange if a character looks wrong. It is only a warning; you can still save.</td></tr>
   <tr><td>PAN</td><td>Next to the GSTIN, for Indian businesses: your 10-character PAN, such as <code>AAAAA1234A</code>. A full GSTIN fills it in when it is empty. It prints in the bank details block.</td></tr>
+  <tr><td>Drug licence no. (optional)</td><td>For medical shops and medicine distributors, such as <code>20B/1234, 21B/1235</code>. When filled in, it prints under your GSTIN as <b>DL No</b>.</td></tr>
   <tr><td>Email, Phone</td><td>Printed on the invoice so clients can reach you.</td></tr>
 </table></div>
 <p>Below these come the <a href="#gstr-details">GSTR filing details</a> (Indian businesses only), <a href="#payment-accounts">Payment Accounts</a> and <a href="#branding">Branding</a>. Invoice Number Format is on the <a href="#invoice-numbers">Invoices</a> tab.</p>
@@ -342,12 +344,13 @@ export default [
 <section id="multiple-businesses">
 <h3>More than one business: separate books</h3>
 <p>Each business has its <b>own books</b>. Invoices, totals, purchases, expenses, receipts, recurring invoices, reports and GST returns all follow the business selected at the top of the sidebar. ${ui('+ Add another business')} there opens an empty Business details form for a new one (the same as ${ui('Add another business')} in Your businesses), and ${ui('Manage businesses…')} opens Your businesses.</p>
+<p id="settings-per-business">Each business also keeps its <b>own settings</b> for these, and they change when you switch business: the <a href="#business-type">business type</a>, the <a href="#features">Features</a> switches, everything in <a href="print-settings.html">Print &amp; PDF</a>, what a <a href="#new-invoice">new invoice starts with</a>, and the <a href="#terms">terms</a> a new invoice starts with. A business you have not set up yet starts with the settings in use, and from then on keeps its own. The menu order, price level names, region and your terms templates are shared by all.</p>
 <p>Your client list is shared by all businesses. Records made before you had several businesses show under all of them until you <a href="purchases.html#unassigned">assign them</a>.</p>
 </section>
 
 <section id="terms">
 <h2>Terms &amp; Conditions Templates</h2>
-<p>On the ${ui('Invoices')} tab. The terms you print at the bottom of invoices, such as payment due dates, interest on late payment and returns, kept as templates so you pick one instead of typing it each time. On a new invoice your first template is loaded for you; see <a href="invoices.html#terms-notes">Terms and notes on an invoice</a>.</p>
+<p>On the ${ui('Invoices')} tab. The terms you print at the bottom of invoices, such as payment due dates, interest on late payment and returns, kept as templates so you pick one instead of typing it each time. A new invoice starts with the template marked <b>New invoices start with this</b> (the first one until you choose); see <a href="invoices.html#terms-notes">Terms and notes on an invoice</a>.</p>
 <p>A new install starts with one template, <b>Standard Terms</b>. Choosing your <a href="#business-type">business type</a> rewords it to the matching Quick Start terms while it is still unchanged.</p>
 <h3>Quick Start</h3>
 <p>Under <b>Quick Start — Pick a template for your business</b>, one click adds a ready-made set of Indian terms: <b>Services (IT, Consulting, Freelance)</b>, <b>Goods &amp; Products (Retail, Wholesale)</b>, <b>Manufacturing &amp; Trading</b>, <b>Export / International</b>, <b>Freelancer (Simple)</b>, <b>Restaurant / Cafe</b> or <b>Service / Repair Shop</b>. It is saved straight away; clicking the same one again says <i>You already have this template</i>. Edit it afterwards to put in your own city, days and rates.</p>
@@ -358,11 +361,12 @@ export default [
   <li><strong>Write or paste the terms</strong>Into <b>Content (paste your terms here)</b>. One point per line reads best.</li>
   <li><strong>Save</strong>Click ${ui('Save template')} (or ${ui('Save all changes')}). ${ui('Cancel')} closes without saving.</li>
 </ol>
+<p><b>Which one new invoices start with:</b> click ${ui('Use for new invoices')} on a template. With more than one business, each can start with a different one: switch to the business first, then click it.</p>
 <p>Each saved template is listed with its text. The pencil edits it; the bin deletes it after asking. Deleting or changing a template never changes invoices that already used it.</p>
 <h3>Something wrong?</h3>
 <ul>
   <li><b>The terms run onto a second page</b>: turn on <a href="print-settings.html#terms-page">Print T&amp;C on a separate page</a>, or shorten them.</li>
-  <li><b>A different template loads on new invoices</b>: the first one in the list is used. Pick another on the invoice with <b>Load saved template</b>.</li>
+  <li><b>A different template loads on new invoices</b>: click ${ui('Use for new invoices')} on the one you want. On one invoice, pick another with <b>Load saved template</b>.</li>
 </ul>
 </section>
 

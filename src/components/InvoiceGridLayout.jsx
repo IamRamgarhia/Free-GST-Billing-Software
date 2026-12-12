@@ -53,9 +53,10 @@ const stateWithCode = (state) => {
 // beside it; the signature / stamp (or the space to sign) in between.
 // v1.10.88 - with the "no signature needed" note on, the same box holds that
 // sentence instead, so the box (and the Tally page height) stays the same.
+// v1.10.89 (#285) - or, with a signature / stamp to print, has it as a small last line.
 function Signature({ ctx, align = 'right', note }) {
   const { sig } = ctx;
-  if (ctx.showSystemGeneratedNote) return (
+  if (ctx.showSystemGeneratedNote && !ctx.signatureOn) return (
     <div {...blockProps} data-pdf-signature="" style={{ textAlign: align, minHeight: 90, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', fontStyle: 'italic' }}>
       {note}
     </div>
@@ -75,6 +76,7 @@ function Signature({ ctx, align = 'right', note }) {
       <div style={{ borderTop: '1px solid currentColor', marginLeft: align === 'right' ? 'auto' : 0, minWidth: 150, paddingTop: 1 }}>
         {ctx.showSignatoryText ? 'Authorised Signatory' : '\u00a0'}
       </div>
+      {ctx.showSystemGeneratedNote && <div style={{ ...small, fontStyle: 'italic', marginTop: 3 }}>{note}</div>}
     </div>
   );
 }
@@ -215,6 +217,7 @@ function SellerBlock({ ctx, tally }) {
       {t.businessAddress && profile?.address && <div style={{ whiteSpace: 'pre-line' }}>{profile.address}</div>}
       {t.businessAddress && (profile?.city || profile?.pin) && <div>{[profile.city, profile.pin].filter(Boolean).join(' - ')}</div>}
       {t.gstin && profile?.gstin && <div>{sellerCC.taxIdLabel || 'GSTIN'}{tally ? '/UIN' : ''}: <strong>{profile.gstin}</strong></div>}
+      {profile?.drugLicence && <div>DL No : <strong>{profile.drugLicence}</strong></div>}
       {t.state && profile?.state && <div>State Name : {stateWithCode(profile.state)}</div>}
       {(t.businessPhone && profile?.phone) || (profile?.pan && ctx.isIndia) ? (
         <div>{[t.businessPhone && profile?.phone ? `Mobile: ${profile.phone}` : '', profile?.pan && ctx.isIndia ? `PAN: ${profile.pan}` : ''].filter(Boolean).join(' | ')}</div>
@@ -234,6 +237,7 @@ function PartyBlock({ ctx, heading, party, withContact }) {
       {t.clientAddress && (party.city || party.pin) && <div>{[party.city, party.pin].filter(Boolean).join(' - ')}</div>}
       {withContact && t.clientAddress && ctx.clientAbroad && <div>{ctx.clientCountry}</div>}
       {t.gstin && party.gstin && <div>{withContact && ctx.clientAbroad ? ctx.clientTaxIdLabel : `${sellerCC.taxIdLabel || 'GSTIN'}/UIN`} : <strong>{party.gstin}</strong></div>}
+      {party.drugLicence && <div>DL No : <strong>{party.drugLicence}</strong></div>}
       {t.state && party.state && <div>State Name : {stateWithCode(party.state)}</div>}
       {withContact && ctx.tcsPanText && <div>{ctx.tcsPanText}</div>}
       {withContact && t.clientPhone && party.phone && <div>Ph: {party.phone}</div>}

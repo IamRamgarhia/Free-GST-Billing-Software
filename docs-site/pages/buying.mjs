@@ -142,9 +142,10 @@ export default [
 <ol class="steps">
   <li><strong>Add</strong>Click ${ui('Add supplier')}. Only <b>Supplier name</b> is required.</li>
   <li><strong>GSTIN</strong>Optional. A full GSTIN is checked (15 characters and its own check digit), and the <b>State</b> fills in from it. Without a GSTIN, pick the state from the list: it decides <b>Inter-state purchase</b> on the bill.</li>
-  <li><strong>The rest</strong><b>Address</b>, <b>Phone</b> and <b>Email</b>, all optional. Click ${ui('Save')}.</li>
+  <li><strong>The rest</strong><b>Address</b>, <b>Phone</b>, <b>Email</b> and <b>Drug licence no.</b> (for medicines), all optional. Click ${ui('Save')}.</li>
 </ol>
-<p><b>From a bill:</b> type a supplier's name on a purchase bill that is not saved yet, and ${ui('Save … as a supplier')} shows under the Supplier Name box. Click it to save that supplier with the GSTIN and address typed on the bill (the state comes from the GSTIN).</p>
+<p><b>From a bill:</b> when you save a purchase bill with a new supplier name, that supplier is saved too, with the GSTIN and address on the bill. For suppliers on older or imported bills, ${ui('Add … from your bills')} at the top of this list adds them all at once.</p>
+<p>To save one before the bill, type the name on a purchase bill, and ${ui('Save … as a supplier')} shows under the Supplier Name box. Click it to save that supplier with the GSTIN and address typed on the bill (the state comes from the GSTIN).</p>
 <p>The pencil on a row edits a supplier; the red bin deletes one, after asking. Bills already saved keep the supplier's name, GSTIN and address as they were: editing or deleting a saved supplier changes no bill. Saved suppliers are in your backups with your purchase bills.</p>
 <div class="note tip"><strong>Something wrong?</strong>
 <p><b>"This GSTIN does not look right"</b>: a character is mistyped or missing. Copy it again from the supplier's bill. <b>"… is already saved"</b>: a supplier with that name is in the list already; edit that one.</p></div>
@@ -490,7 +491,8 @@ export default [
 <div class="note tip"><strong>Something wrong?</strong>
 <p><b>"The dates are month first"</b>: your Excel wrote dates as MM/DD/YYYY. Change the date column to DD-MM-YYYY or YYYY-MM-DD. A yellow line saying <b>Dates are read day first</b> is a reminder to check one example date.</p>
 <p><b>"The file has no rows under the header"</b>, or nothing is read: the file is not a real CSV, or the headings are not in the first row. See <a href="troubleshooting.html#csv-import">A CSV import did not work</a>.</p>
-<p><b>A bill was skipped that I wanted.</b> One with the same supplier and invoice number is already there. Delete it first if you want to bring it in again.</p></div>
+<p><b>I imported the bills but do not see them.</b> The list shows one financial year. After an import it now shows all years; before version 1.10.89 pick <b>All years</b> yourself.</p>
+<p><b>A bill was skipped that I wanted.</b> The import window names each skipped bill and the one already there. One with the same supplier and invoice number is already there. Delete it first if you want to bring it in again.</p></div>
 </section>
 
 <section id="purchase-orders">
@@ -663,7 +665,7 @@ export default [
 <div class="table-wrap"><table>
   <tr><th>Field</th><th>What to put in</th></tr>
   <tr><td><b>Date *</b></td><td>The date on the bill, or the day you paid. Today to start. It decides the month the GST credit goes into.</td></tr>
-  <tr><td><b>Category</b></td><td>What kind of cost it is. <b>Other</b> to start. See <a href="#categories">Categories</a>.</td></tr>
+  <tr><td><b>Category</b></td><td>What kind of cost it is. <b>Other</b> to start. Pick one or type your own. See <a href="#categories">Categories</a>.</td></tr>
   <tr><td><b>Description *</b></td><td>Required. What it was for, such as "Shop rent - October" or "AWS Hosting - March".</td></tr>
   <tr><td><b>Amount (incl. GST) *</b></td><td>Required, above zero. The full amount you paid, with GST.</td></tr>
   <tr><td><b>GST % (for ITC)</b></td><td>The GST rate on the bill, such as 18. The GST inside the amount is worked out and shown underneath as <b>GST: ₹...</b>. Leave it blank (or 0) when the bill has no GST: rent from an unregistered owner, salary, bank charges without GST.</td></tr>
@@ -691,7 +693,7 @@ export default [
 
 <section id="categories">
 <h2>Categories</h2>
-<p>Office Rent, Utilities, Internet &amp; Phone, Software &amp; Tools, Travel, Meals &amp; Entertainment, Office Supplies, Salary &amp; Wages, Professional Fees, Insurance, Marketing &amp; Ads, Raw Materials, Shipping &amp; Courier, Repairs &amp; Maintenance, Bank Charges, GST Paid, Asset Purchase, Personal / Drawings, and Other. The list is fixed; use <b>Other</b> with a clear description for anything else.</p>
+<p>Office Rent, Utilities, Internet &amp; Phone, Software &amp; Tools, Travel, Meals &amp; Entertainment, Office Supplies, Salary &amp; Wages, Professional Fees, Insurance, Marketing &amp; Ads, Raw Materials, Shipping &amp; Courier, Repairs &amp; Maintenance, Bank Charges, GST Paid, Asset Purchase, Personal / Drawings, and Other. <b>Your own:</b> type any name in the Category box, such as <i>Diesel</i>, and save the expense. From then on it is in the list, the filter and the reports.</p>
 <div class="table-wrap"><table>
   <tr><th>Category</th><th>Use it for</th></tr>
   <tr><td>Asset Purchase</td><td>Things that last years: a computer, furniture, a machine, a vehicle. The <a href="income-tax.html">Income Tax</a> screen leaves these out of business expenses (assets are written off over years as depreciation, not in one go).</td></tr>

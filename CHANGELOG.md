@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- **Bank accounts kept when you switch business (#151).** Changes saved in
+  Settings (bank accounts, logo, address) were lost when you switched business
+  in the sidebar and came back. An account that could not be saved now says so.
+- **Signature and stamp with the system-generated note (#285, #280).** Choose
+  in Print & PDF → Signature on invoices: signature and stamp with the note, or
+  the note only. Each business has its own choice.
+- **Each business keeps its own settings (#279):** business type, features,
+  print style, what a new invoice starts with and its terms.
+- **Imported purchase bills show straight away (#278).** Bills of an older year
+  were saved but hidden by the year filter. The import also names each bill it
+  skipped.
+- **Suppliers (#272).** Saving a purchase bill saves its new supplier too, and
+  "Add … from your bills" adds the suppliers of older bills.
+- **Opening balance dated after an expense (#273).** The app now tells you when
+  an expense will not reduce a balance, and why.
+- **Thinner, even table lines in the PDF (#290)** for the Boxed grid and Tally
+  designs.
+- **Thermal receipt:** a long amount no longer breaks onto two lines.
+
+### Added
+- **Your own expense categories (#269).** Type any name in the Category box.
+- **Drug licence number (#277)** for your business, clients and suppliers.
+  Yours and the client's print under the GSTIN.
+- **Paid by on the thermal receipt (#271):** Cash, UPI and so on, under the
+  total. Customise can hide it.
+
+---
+
 ## [1.10.88] - 2026-12-05
 
 ### How to update

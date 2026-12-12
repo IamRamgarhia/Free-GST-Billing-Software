@@ -907,6 +907,7 @@ export default [
   <li><b>Round-off line</b>: rounds the grand total to the nearest rupee and shows the difference. The default for new invoices is set in <a href="settings.html#round-off">Print &amp; PDF</a>; a saved invoice keeps what it was saved with.</li>
   <li><b>HSN/SAC tax summary table</b>: the tax grouped by HSN code and rate, as on a Tally invoice. On to start only in Tally style.</li>
   <li><b>Tax amount in words</b>: the total GST in words. On to start only in Tally style.</li>
+  <li><b>Paid by (Cash, UPI...) on the receipt</b>: shown for a thermal paper size. Prints how the client paid under the total, such as <b>Paid by: UPI</b>, or <b>Cash 200.00, UPI 367.00</b> when they paid in two ways. Nothing prints while no payment is recorded. On to start.</li>
 </ul>
 </section>
 
@@ -917,8 +918,8 @@ export default [
   <tr><td>Bank details</td><td>The BANK DETAILS block from the <a href="#payment-account">payment account</a>, with your PAN. Off hides the PAN too.</td></tr>
   <tr><td>Show "Pay via: &lt;account&gt;" label</td><td>The account's label above the bank block. Off to start.</td></tr>
   <tr><td>UPI QR (rupee invoices)</td><td>A <b>Scan to pay</b> QR with the amount filled in. Needs a UPI ID on the account and a rupee invoice.</td></tr>
-  <tr><td>Signature block</td><td>At the bottom right of the footer: <b>For &lt;your business name&gt;</b>, your signature and stamp (uploaded in <a href="settings.html#branding">Settings</a>) or, with none uploaded, a space to sign by hand, then a line. See <a href="#printed-footer">What prints</a>. New invoices start as <a href="print-settings.html#signature-default">Signature on invoices</a> in Print &amp; PDF says. Greyed out while the system-generated note is ticked.</td></tr>
-  <tr><td>Show "Authorized Signatory" caption</td><td>The words under the signing line. Greyed out while the system-generated note is ticked.</td></tr>
+  <tr><td>Signature block</td><td>At the bottom right of the footer: <b>For &lt;your business name&gt;</b>, your signature and stamp (uploaded in <a href="settings.html#branding">Settings</a>) or, with none uploaded, a space to sign by hand, then a line. See <a href="#printed-footer">What prints</a>. New invoices start as <a href="print-settings.html#signature-default">Signature on invoices</a> in Print &amp; PDF says. Greyed out while only the system-generated note prints.</td></tr>
+  <tr><td>Show "Authorized Signatory" caption</td><td>The words under the signing line. Greyed out while only the system-generated note prints.</td></tr>
   <tr><td>Terms &amp; Conditions, Notes / Remarks</td><td>What you typed in the <a href="invoices.html#terms-notes">Terms &amp; Conditions card</a>.</td></tr>
   <tr><td>Note: system-generated invoice…</td><td>See <a href="#system-generated-note">below</a>. Off to start.</td></tr>
   <tr><td>Declaration</td><td>A declaration paragraph. When on, a <b>Declaration text</b> box appears to change its wording. It starts as the standard "We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct." On to start only in Tally style.</td></tr>
@@ -932,8 +933,9 @@ export default [
 <h2>The "system-generated invoice" note</h2>
 <p>In the Footer group, <b>Note: system-generated invoice</b> adds this line below the terms:</p>
 <p><i><b>Note:</b> This is a system-generated invoice. No signature or stamp is required.</i></p>
-<p>It is off unless you turn it on, or unless <a href="print-settings.html#signature-default">Signature on invoices</a> in Print &amp; PDF is set to <b>Computer-generated note instead</b>.</p>
-<p>While it is on, the signatory block (For &lt;your business&gt;, the signature or space to sign, the line and Authorized Signatory) is not printed, in every design, so the invoice does not contradict itself. In Boxed grid and Tally style the signature box keeps its size and holds the sentence instead, so the page does not move. In Customise, <b>Signature block</b> and the caption are greyed out, with "Hidden: this invoice says no signature is needed" when you point at them. Turn the note off and the block comes back as it was.</p>
+<p>It is off unless you turn it on, or unless <a href="print-settings.html#signature-default">Signature on invoices</a> in Print &amp; PDF is set to one of the two choices with the note.</p>
+<p>With the note on, one more tick shows: <b>Print your uploaded signature and stamp with that note</b>. Ticked, your signature and stamp from <a href="settings.html#branding">Branding</a> print as usual and the note goes below. Unticked, or with nothing uploaded, only the note prints:</p>
+<p>The signatory block (For &lt;your business&gt;, the signature or space to sign, the line and Authorized Signatory) is not printed, in every design, so the invoice does not contradict itself. In Boxed grid and Tally style the signature box keeps its size and holds the sentence instead, so the page does not move. In Customise, <b>Signature block</b> and the caption are greyed out, with "Hidden: this invoice says no signature is needed" when you point at them. Turn the note off and the block comes back as it was.</p>
 </section>
 
 <section id="paper-size">

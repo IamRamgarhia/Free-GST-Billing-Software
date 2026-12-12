@@ -32,6 +32,10 @@ const TERMS_FOR_TYPE = {
 
 export const termsForType = (typeId) => QUICK_TERMS.find((q) => q.name === TERMS_FOR_TYPE[typeId]) || null;
 
+// Word-for-word ready-made terms, not changed by the user.
+export const isStockTerms = (t) => ['Standard Terms', ...QUICK_TERMS.map((q) => q.name)].includes(t?.name)
+  && [STANDARD_TERMS, ...QUICK_TERMS.map((q) => q.content)].includes(t?.content);
+
 // The seeded template (id "default"), reworded for the type - or null when
 // there is nothing to do: no matching terms, no seeded template, or the user
 // has renamed or edited it, or already has that one.
@@ -39,9 +43,7 @@ export const defaultTermsFor = (templates, typeId) => {
   const preset = termsForType(typeId);
   const seeded = (templates || []).find((t) => t && t.id === 'default');
   if (!preset || !seeded) return null;
-  const stockNames = ['Standard Terms', ...QUICK_TERMS.map((q) => q.name)];
-  const stockText = [STANDARD_TERMS, ...QUICK_TERMS.map((q) => q.content)];
-  if (!stockNames.includes(seeded.name) || !stockText.includes(seeded.content)) return null;
+  if (!isStockTerms(seeded)) return null;
   if (seeded.content === preset.content) return null;
   // Already added from Quick Start: no second copy with the same name.
   if (templates.some((t) => t && t.id !== 'default' && t.name === preset.name)) return null;

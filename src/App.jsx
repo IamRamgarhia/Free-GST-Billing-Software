@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
 import { PanelLeftOpen, PanelLeftClose, Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Menu, Heart, Banknote, Truck } from 'lucide-react';
-import { getAllProfilesWithHidden, saveProfile, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, hideCompaniesAgain, isOpenedHidden, DATA_SAVED_EVENT } from './store';
+import { getAllProfilesWithHidden, getProfile, switchBusiness, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, isOpenedHidden, DATA_SAVED_EVENT } from './store';
 import { isModuleEnabled, localToday, DOCS_URL, trackedStock } from './utils';
 import { orderedMenu } from './utils/businessTypes';
 import SidebarMenu, { NavDot } from './components/SidebarMenu';
@@ -72,6 +72,7 @@ import HelpButton from './components/HelpButton';
 import GearMenu from './components/GearMenu';
 import LockButton from './components/LockButton';
 import { lockNow } from './utils/appLock';
+import { takeSettingsOf, onSwitchElsewhere } from './utils/businessSwitch';
 import { PageBarSlots, fitPageBar } from './components/pageBarSlots';
 
 const openDocs = () => window.open(DOCS_URL, '_blank', 'noopener,noreferrer');
@@ -428,6 +429,7 @@ function App() {
             if (!res.ok) throw new Error('not ok');
             profileLoaded.current = true;
             const p = await res.json();
+            await takeSettingsOf(p); // v1.10.89 (#279)
             setProfile(p);
             if (!p.businessName && !localStorage.getItem('freegstbill_onboarded')) {
               setShowWelcome(true);
@@ -541,15 +543,23 @@ function App() {
     }
   };
 
+  // v1.10.89 - Settings open on one business starts again when the menu, or
+  // another tab, opens another: its form would save the old one over the new.
+  const [switches, setSwitches] = useState(0);
+  useEffect(() => onSwitchElsewhere(async () => {
+    setProfile(await getProfile());
+    setSwitches((n) => n + 1);
+  }), []);
   const handleSwitchProfile = async (bp) => {
-    hideCompaniesAgain(bp.id);
     setShowProfileMenu(false);
-    const loaded = { ...bp };
-    delete loaded.id;
-    delete loaded.hidden;
-    delete loaded.isActive;
-    await saveProfile(loaded);
-    setProfile(loaded);
+    try {
+      const loaded = await switchBusiness(bp);
+      await takeSettingsOf(loaded); // v1.10.89 (#279) - its own type, features, print style and terms
+      setProfile(loaded);
+      setSwitches((n) => n + 1);
+    } catch {
+      toast(`Could not switch to ${bp.businessName}. Nothing was changed; try again.`, 'error');
+    }
   };
 
   // A restart while a hidden company was open must not reopen it: move to the
@@ -1011,7 +1021,7 @@ function App() {
     return (
       <>
         <WelcomeGuide onComplete={(p) => {
-          if (p) setProfile(p);
+          if (p) { setProfile(p); takeSettingsOf(p); }
           setShowWelcome(false);
         }} />
         {/* v1.10.86 - mounted (and blocked) during the welcome so a new install
@@ -1279,7 +1289,7 @@ function App() {
           <IncomeTax key={businessKey} />
         )}
         {currentView === 'settings' && (
-          <SettingsView onSaved={(p) => setProfile(p)}
+          <SettingsView key={switches} onSaved={async (p) => { await takeSettingsOf(p); setProfile(p); }}
             onOpenTrash={() => { setCurrentView('dashboard'); spotlight({ text: 'Trash', click: true }); }} />
         )}
         {currentView === 'support' && (

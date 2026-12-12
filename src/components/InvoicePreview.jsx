@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffe
 import QRCode from 'qrcode';
 import SignatureImages from './SignatureImages';
 import DOMPurify from 'dompurify';
-import { sectionPrint, numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount, splitRowsGst, htmlHasText, splitNumberedTerms, invoiceOptionOn, DEFAULT_DECLARATION, filledOrderDetails, formatShortDate, isModuleEnabled, getStateCode, COUNTRIES } from '../utils';
+import { sectionPrint, numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount, splitRowsGst, htmlHasText, splitNumberedTerms, invoiceOptionOn, signatureBlockOn, DEFAULT_DECLARATION, filledOrderDetails, formatShortDate, isModuleEnabled, getStateCode, COUNTRIES } from '../utils';
 import { getEnabledModules } from '../store';
 import { getPrintSettings, getLabel, formatCurrencyEx, formatDate, formatDateTime } from '../utils/printSettings';
 import InvoiceGridLayout, { HsnSummaryTable } from './InvoiceGridLayout';
@@ -10,6 +10,7 @@ import { exportDeclaration } from '../utils/lut';
 import { purposeCodeText } from '../utils/purposeCodes';
 import { sizeLabel, sizePieces, lineSqft, sizeHasDims, rftLabel } from '../utils/glass';
 import { fitItemTable } from '../utils/invoiceFit';
+import { paidByText } from '../utils/clientLedger';
 import { batchNote, expiryText, BATCH_MODULE } from '../utils/batches';
 import { clientPan, validPan } from '../utils/tdsRules';
 
@@ -20,7 +21,7 @@ import { clientPan, validPan } from '../utils/tdsRules';
 // instance renders with previewOnly=true so it doesn't create a
 // duplicate id on the page — HTML-invalid + could confuse getElementById
 // lookups.
-const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details, items, totals, invoiceType = 'tax-invoice', customTerms, customNotes, extraSections = [], options = {}, previewOnly = false, cancelled = false, einvoice = null, madeAt = null }, ref) => {
+const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details, items, totals, invoiceType = 'tax-invoice', customTerms, customNotes, extraSections = [], options = {}, previewOnly = false, cancelled = false, einvoice = null, madeAt = null, payments = null }, ref) => {
   // v1.10.76 - the business profile can still be loading on the first render
   // (a page refresh while editing an invoice), and reading a bank field from
   // null blanked the whole app. Empty until it arrives.
@@ -109,9 +110,6 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   // v1.10.70 - requested (#72, @sangwanmail-eng). OFF unless chosen: most
   // invoices are signed, and this line would contradict a signature.
   const showSystemGeneratedNote = opt('showSystemGeneratedNote', false);
-  // v1.10.88 - so the note hides the signatory block in every design (it
-  // says no signature is needed); turning the note off brings it back.
-  const showSignature = opt('showSignature') && !showSystemGeneratedNote;
   const showSignatoryText = opt('showSignatoryText');
   const showTerms = opt('showTerms');
   const showNotes = opt('showNotes');
@@ -181,6 +179,8 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   // measurable hot spot. Now: one lookup + downstream aliases keep
   // JSX shape untouched.
   const _ps = getPrintSettings();
+  const signImages = { sigImg: profile?.signature || (_ps.signatureShow !== false ? _ps.signatureImage : null), stampImg: profile?.stamp || null };
+  const showSignature = signatureBlockOn(options, !!(signImages.sigImg || signImages.stampImg));
   // Room (px; 794 px = 210 mm) to leave above the e-invoice block so the
   // PDF's copy label (drawn 4-10 mm from the top) does not cover its QR code.
   const copyLabelGap = _ps.multiCopyEnabled && Number(_ps.multiCopyCount) > 1
@@ -391,6 +391,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             {showBusinessAddress && (profile?.city || profile?.pin) && <p style={{ margin: 0 }}>{[profile.city, profile.pin].filter(Boolean).join(' - ')}</p>}
             {showState && profile?.state && <p style={{ margin: 0 }}>{profile.state}</p>}
             {showGSTIN && profile?.gstin && <p style={{ margin: 0 }}>{getCountryConfig(profile?.country).taxIdLabel}: {profile.gstin}</p>}
+            {profile?.drugLicence && <p style={{ margin: 0 }}>DL No: {profile.drugLicence}</p>}
             {showBusinessEmail && profile?.email && <p style={{ margin: 0 }}>{profile.email}</p>}
             {showBusinessPhone && profile?.phone && <p style={{ margin: 0 }}>Ph: {profile.phone}</p>}
           </div>
@@ -424,6 +425,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             {showBusinessAddress && (profile?.city || profile?.pin) && <p style={{ margin: 0 }}>{[profile.city, profile.pin].filter(Boolean).join(' - ')}</p>}
             {showState && profile?.state && <p style={{ margin: 0 }}>{profile.state}</p>}
             {showGSTIN && profile?.gstin && <p style={{ margin: 0 }}>{getCountryConfig(profile?.country).taxIdLabel}: {profile.gstin}</p>}
+            {profile?.drugLicence && <p style={{ margin: 0 }}>DL No: {profile.drugLicence}</p>}
             {showBusinessEmail && profile?.email && <p style={{ margin: 0 }}>{profile.email}</p>}
             {showBusinessPhone && profile?.phone && <p style={{ margin: 0 }}>Ph: {profile.phone}</p>}
           </div>
@@ -482,6 +484,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             {showBusinessAddress && (profile?.city || profile?.pin) && <p>{[profile.city, profile.pin].filter(Boolean).join(' - ')}</p>}
             {showState && profile?.state && <p>{profile.state}</p>}
             {showGSTIN && profile?.gstin && <p>{getCountryConfig(profile?.country).taxIdLabel}: <strong>{profile.gstin}</strong></p>}
+            {profile?.drugLicence && <p>DL No: <strong>{profile.drugLicence}</strong></p>}
             {showBusinessEmail && profile?.email && <p>{profile.email}</p>}
             {showBusinessPhone && profile?.phone && <p>Ph: {profile.phone}</p>}
           </div>
@@ -511,6 +514,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             {showState && client?.state && <p>{client.state}</p>}
             {showClientAddress && clientAbroad && <p>{clientCountry}</p>}
             {showGSTIN && client?.gstin && <p>{clientTaxIdLabel}: <strong>{client.gstin}</strong></p>}
+            {client?.drugLicence && <p>DL No: <strong>{client.drugLicence}</strong></p>}
             {tcsPanText && <p>{tcsPanText}</p>}
             {showClientEmail && client?.email && <p>{client.email}</p>}
             {showClientPhone && client?.phone && <p>Ph: {client.phone}</p>}
@@ -740,6 +744,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
           {profile?.gstin && (
             <div style={{ fontSize: '0.9em', fontWeight: strongWeight, marginTop: 2 }}>{cap('GSTIN: ' + profile.gstin)}</div>
           )}
+          {profile?.drugLicence && <div style={{ fontSize: '0.9em', fontWeight: baseWeight }}>{cap('DL No: ' + profile.drugLicence)}</div>}
           {profile?.phone && <div style={{ fontSize: '0.9em', fontWeight: baseWeight }}>{cap('Ph: ' + profile.phone)}</div>}
         </div>
 
@@ -761,6 +766,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             </div>
           )}
           {client?.gstin && <div>{cap(`${clientTaxIdLabel}: ${client.gstin}`)}</div>}
+          {client?.drugLicence && <div>{cap(`DL No: ${client.drugLicence}`)}</div>}
           {tcsPanText && <div>{cap(tcsPanText)}</div>}
           {client?.phone && <div>{cap('Ph: ' + client.phone)}</div>}
         </div>
@@ -782,7 +788,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
           // Amount column width scales with paper: narrow rolls get less
           // space; wider rolls give amounts more room.
           const amountColMm = isNarrow ? 16 : paperCfg.widthMm < 100 ? 22 : 26;
-          const gridCols = `1fr ${amountColMm}mm`;
+          const gridCols = `1fr minmax(${amountColMm}mm, auto)`; // v1.10.89 - a long amount widens its column, never breaks onto two lines
           return (
             <div style={{ padding: secPad, ...dashLine }}>
               <div style={{
@@ -840,9 +846,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
              Grid with fixed-width right column so every amount aligns
              vertically (Subtotal / CGST / SGST / Total all rightmost x). */}
         {(() => {
-          const totalsColMm = isNarrow ? 18 : paperCfg.widthMm < 100 ? 24 : 30;
-          const gridCols = `1fr ${totalsColMm}mm`;
-          const rowStyle = { display: 'grid', gridTemplateColumns: gridCols, gap: '4px' };
+          const rowStyle = { display: 'grid', gridTemplateColumns: '1fr auto', gap: '4px' };
           const amt = (n) => currencySymbol + (Number(n) || 0).toFixed(2);
           return (
             <div style={{ padding: secPad, fontSize: '1em', fontWeight: baseWeight, ...dashLine }}>
@@ -936,6 +940,10 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                     <span style={{ textAlign: 'right' }}>{amt(totals.netReceivable)}</span>
                   </div>
                 </>
+              )}
+              {/* v1.10.89 (#271) - Customise can hide it. */}
+              {opt('showPaidBy') && paidByText(payments) && (
+                <div style={{ marginTop: 4 }}><strong style={{ fontWeight: strongWeight }}>{cap('Paid by')}: </strong>{cap(paidByText(payments))}</div>
               )}
             </div>
           );
@@ -1141,8 +1149,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   const sanitizedNotes = customNotes ? splitNumberedTerms(DOMPurify.sanitize(customNotes)) : '';
   const taxedRates = [...new Set(items.map((it) => lineCalc(it)).filter((l) => l.tax > 0).map((l) => l.rate))];
   const gridSig = (() => {
-    const sigImg = profile?.signature || (_ps.signatureShow !== false ? _ps.signatureImage : null);
-    const stampImg = profile?.stamp || null;
+    const { sigImg, stampImg } = signImages;
     return {
       show: showSignature && !!(sigImg || stampImg), sigImg, stampImg,
       sigHeight: Number(profile?.signatureHeight) || 60, stampHeight: Number(profile?.stampHeight) || 70,

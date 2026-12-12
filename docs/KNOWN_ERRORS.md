@@ -730,6 +730,90 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-111 - Inner table lines twice as thick as the outer ones in the PDF (Boxed, Tally)
+
+**Version:** v1.10.73 (the ruled designs) - v1.10.88 · fixed in v1.10.89
+**Reported by:** #290 (line thickness; the same report's "letters overlap" was not reproduced: Edge and Firefox, normal and all caps, 100% and 125% display scaling all came out clean)
+
+**Symptom** - the lines between cells printed thicker than the frame.
+**Cause** - the tables use border-collapse, so on screen two cells share one line. html2canvas does not collapse: it draws each cell's own border, side by side.
+**Rule** - never judge a ruled table by the screen; open the saved PDF. Every html2canvas capture of an invoice passes its copy through `singleTableLines` (utils/invoiceFit.js).
+**Guard** - review (`grep html2canvas(`: InvoiceGenerator, billPdf, Dashboard); by hand: a Tally PDF, all lines the same.
+
+---
+
+## ERR-110 - Bank accounts "not saving" / gone after switching business
+
+**Version:** multi-business (v1.4) - v1.10.88 · fixed in v1.10.89
+**Reported by:** #151
+
+**Symptom** - a bank account added in Settings was missing later, or an invoice opened again printed the old bank details.
+**Cause** - a business lives twice: profile.json (the open one) and profiles/<id>.json (Your businesses). Settings saved only the first. Switching in the sidebar opened the second, older copy and wrote it over the first; a saved invoice also reads the second. Also: the account buttons said "Account added" even when the save failed, and the rest of the app kept the old accounts until a reload.
+**Rule** - POST /api/profile keeps the copy in step. A switch goes only through `switchBusiness` (store.js): it keeps the open business first, then reads the other one fresh. Never write a business from a list loaded earlier. A success message only after the save answered.
+**Guard** - scripts/hidden-company-test.mjs (the copy follows a save; a hidden business's does not without its key); by hand: add an account, switch away and back in the sidebar.
+
+---
+
+## ERR-109 - Business type, features and print style were shared by every business
+
+**Version:** v1.10.83 - v1.10.88 · fixed in v1.10.89
+**Reported by:** #279
+
+**Symptom** - choosing a type for the second business changed the first one's menu, print style and terms.
+**Cause** - the settings were one set of browser keys, whatever business was open.
+**Rule** - a setting about the business belongs to the business: list its key in utils/bizKeys.js. Screens keep reading the plain key; businessSwitch.js changes the values over.
+**Guard** - scripts/business-settings-test.mjs.
+
+---
+
+## ERR-108 - A supplier typed on a purchase bill was not in Suppliers
+
+**Version:** v1.10.85 - v1.10.88 · fixed in v1.10.89
+**Reported by:** #272
+
+**Symptom** - bills had suppliers, the Suppliers list was empty.
+**Cause** - a bill only kept the name on itself; saving it as a supplier was a separate button.
+**Rule** - entering a party once is enough: saving a bill saves a new supplier too, and the list offers to add the ones on older bills.
+**Guard** - none; by hand: save a bill with a new supplier, open Suppliers.
+
+---
+
+## ERR-107 - Expenses not taken off the balance: the opening balance was dated later
+
+**Version:** v1.10.88 · fixed in v1.10.89
+**Reported by:** #273
+
+**Symptom** - cash and bank balances stayed at the opening amount after adding expenses.
+**Cause** - payments dated before an account's opening balance count as already inside it (right), but nothing said so.
+**Rule** - when a rule leaves a saved entry out of a total, say it at the moment of saving.
+**Guard** - `openingAfter` in utils/accounts.js, checked in scripts/business-settings-test.mjs.
+
+---
+
+## ERR-106 - Imported purchase bills "not there", then "already there (skipped)"
+
+**Version:** v1.10.84 - v1.10.88 · fixed in v1.10.89 (cause from reading the code; not confirmed by the reporter)
+**Reported by:** #278
+
+**Symptom** - an import said it worked but the list stayed empty; deleting all and importing again skipped every bill.
+**Cause** - Purchases opens on the current financial year, so bills of other years were saved but hidden, and stayed when "all" were deleted.
+**Rule** - after adding rows, show them: clear the filters that hide them. A skipped row names what it matched.
+**Guard** - none; by hand: import a bill dated two years ago.
+
+---
+
+## ERR-105 - Signature and stamp missing from invoices with the system-generated note
+
+**Version:** v1.10.88 · fixed in v1.10.89
+**Reported by:** #285, #280
+
+**Symptom** - after the update, the uploaded signature and stamp no longer printed.
+**Cause** - v1.10.88 made the note replace the signatory block in every design. Users who print both lost their stamp.
+**Rule** - never remove something people print without a choice to keep it; an update keeps what each saved setting printed before. Both ways are now offered (`signatureWithNote`, `signatureBlockOn` in utils.js).
+**Guard** - scripts/business-settings-test.mjs.
+
+---
+
 ## ERR-104 - "Update available" with no release notes, before the release was out
 
 **Version:** v1.10.80 - v1.10.87 · fixed in v1.10.88

@@ -885,6 +885,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
           customNotes={viewBill.data.customNotes}
           extraSections={viewBill.data.extraSections || []}
           invoiceOptions={viewBill.data.invoiceOptions || {}}
+          payments={viewBill.payments}
         />
       )}
 

@@ -6,6 +6,7 @@ import { getPrintSettings, savePrintSettings, PRINT_SETTINGS_EVENT } from '../ut
 import { menuGroups, normalOrder, stepGroup, hiddenItems } from '../utils/menuGroups';
 import { openCustomiseMenu } from './MenuCustomise';
 import { getEnabledModules, setEnabledModules, getBusinessType, setBusinessType, getMenuOrder, setMenuOrder, onMenuChanged, setMenuClosed, getMenuHidden, setMenuHidden, getAllRecurring, patchInvoiceDefaults, getPriceLevelNames, setPriceLevelNames, applyTypeTerms } from '../store';
+import { BUSINESS_SETTINGS_EVENT } from '../utils/businessSwitch';
 import { PriceLevelNames } from './PriceLevelFields';
 import { levelNameProblem } from '../utils/listCsv';
 import { toast } from './Toast';
@@ -65,6 +66,18 @@ export function useFeatureDraft() {
     if (orderKey(draft.order) === orderKey(saved.order)) setDraft(d => ({ ...d, order }));
     setSaved(sv => ({ ...sv, order }));
   }), [saved.order, draft.order]);
+  // v1.10.89 (#279) - another business opened: show its type and features. What
+  // is ticked but not saved stays when they are the same (a business just added).
+  useEffect(() => {
+    const reload = () => {
+      const now = readSaved();
+      if (JSON.stringify(now) === JSON.stringify(saved)) return;
+      setSaved(now);
+      setDraft(now);
+    };
+    window.addEventListener(BUSINESS_SETTINGS_EVENT, reload);
+    return () => window.removeEventListener(BUSINESS_SETTINGS_EVENT, reload);
+  }, [saved]);
   return { draft, setDraft, saved, changes, unsaved, save, discard };
 }
 
@@ -104,7 +117,7 @@ export function BusinessTypePanel({ features }) {
       <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>Business type <HelpButton title="Business type" doc="settings#business-type" size={16} style={{ marginLeft: 6 }} /></h3>
       <p className="save-note">Click Save all changes at the bottom.</p>
       <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 }}>
-        Pick what kind of business you run. The tick boxes in Features are filled in for that business, and the print style and the starting terms follow it; nothing changes until you save.
+        Pick what kind of business this is. Each business keeps its own type, features, print style and starting terms. The tick boxes in Features are filled in for that business, and the print style and the starting terms follow it; nothing changes until you save.
       </p>
       <p style={{ fontSize: '0.85rem', margin: '0.85rem 0' }}>
         Your business type: <strong>{chosen ? chosen.label : 'Not chosen yet'}</strong>
