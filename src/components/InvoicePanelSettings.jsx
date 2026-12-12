@@ -1,5 +1,5 @@
-// v1.10.89 - the settings window of the invoice screen's panels. Each panel's
-// Settings button opens it at its own part; the options are on one side and a
+// v1.10.89 - the settings window of the invoice screen (Customise invoice in
+// the top bar; a card's ⋯ menu opens it at its own part); the options are on one side and a
 // small live preview of the invoice on the other, so a change is seen at once.
 // Asked for by the maintainer (12 Dec 2026): "all panels should have their
 // settings ... open a modal and it will show a small preview". It replaced the

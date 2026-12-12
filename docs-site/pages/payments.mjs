@@ -43,7 +43,7 @@ export default [
   <li><strong>Open the form</strong>Click ${ui('New Receipt')} at the top right. A box titled <b>New Payment Receipt</b> opens, with the next receipt number and today's date filled in. The same box opens over the screen you are on from ${ui('Record payment')} on a client's card in <a href="clients.html#quick-actions">Clients</a>, from ${ui('Receive payment')} at the top of the <a href="dashboard.html#payments">Dashboard</a>, and from <b>Record payment (new receipt)</b> in the <a href="shortcuts.html#command-palette">quick search</a> (<kbd>Ctrl</kbd> + <kbd>K</kbd>); you stay on that screen after saving.</li>
   <li><strong>Pick the invoice, if there is one</strong>Under <b>Quick Select — Unpaid Invoices</b>, click the invoice being paid. The client, the amount still owed and the invoice number are filled in for you (<a href="#quick-select">more</a>).</li>
   <li><strong>Check the amount</strong>If the customer paid only part, change <b>Amount</b> to what they actually paid.</li>
-  <li><strong>Choose how they paid</strong>Pick the <b>Payment Mode</b> and type the UPI transaction ID, cheque number or bank reference in <b>Reference / Transaction No</b>.</li>
+  <li><strong>Choose how they paid</strong>Pick the <b>Payment Mode</b> and type the UPI transaction ID, cheque number or bank reference in <b>Reference No</b>.</li>
   <li><strong>Save</strong>Click ${ui('Save Receipt')}. You see "Receipt saved" and it appears in the list. Click the printer on its row to print it.</li>
 </ol>
 <p>The fields in the form:</p>
@@ -54,7 +54,7 @@ export default [
   <tr><td><b>Received From (Client Name) *</b></td><td>Required. Who paid you. Filled in when you pick an invoice. As you type, your saved clients are suggested; pick one, or type any other name.</td></tr>
   <tr><td><b>Amount *</b></td><td>Required, more than 0. The money received, in rupees.</td></tr>
   <tr><td><b>Payment Mode</b></td><td>Bank Transfer, UPI, Cash, Cheque, Card or Other. It starts on the mode of the last payment you recorded anywhere in the app (Cash the very first time), so a shop that is paid by UPI picks UPI once. Receipts in <b>Cash</b> also show in the <a href="cash-book.html#from-elsewhere">Cash book</a>.</td></tr>
-  <tr><td><b>Reference / Transaction No</b></td><td>Optional. UPI reference, cheque number, NEFT/IMPS UTR and so on. It prints on the receipt.</td></tr>
+  <tr><td><b>Reference No</b></td><td>Optional. UPI reference, cheque number, NEFT/IMPS UTR and so on. It prints on the receipt.</td></tr>
   <tr><td><b>Against Invoice</b></td><td>Optional. The invoice number this money is for, typed exactly as on the invoice, for example INV/2026-27/0012. Leave it empty for an advance or other money. See <a href="#against-invoice">below</a>.</td></tr>
   <tr><td><b>Note (optional)</b></td><td>Anything else, such as "Advance for March order". It prints on the receipt.</td></tr>
 </table></div>

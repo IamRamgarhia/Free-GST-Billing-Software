@@ -97,14 +97,17 @@ If the app helps you, a ⭐ on [GitHub](https://github.com/IamRamgarhia/Free-GST
 - **Thermal receipt:** a long amount no longer breaks onto two lines.
 
 ### Changed
-- **Settings on every card of the invoice screen,** in one window with a small
-  live preview beside the options. It replaces the long Customise list.
+- **One Customise invoice button, always in the top bar.** It opens one window
+  with a tab for each part and a small live preview, instead of the long list.
+- **Forms fit the screen.** Add Client, Supplier, Expense, Receipt and Bank
+  account open wider on a computer, so there is no scrolling. Save and Cancel
+  stay in sight on every form.
 - **Shorter item lines.** The line's Discount opens with "+ Discount" (tick
   "Show the Discount box on every line" to keep it open), and the whole-bill
   discount with "+ Discount on the whole bill".
 - **The invoice screen follows your business type.** A freelancer no longer sees
   Delivery charges, Received now, Prices include tax, or vehicle and dispatch
-  boxes. Tick what you need in the card's Settings. A filled box always shows.
+  boxes. Tick what you need in Customise invoice. A filled box always shows.
 
 ### Added
 - **Compact GST layout (#257),** by @mtk3281: everything in one thin-lined frame

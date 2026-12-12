@@ -429,7 +429,7 @@ export default function InventoryView({ onOpenPurchases }) {
               </div>
               {/* v1.10.87 (#219) - filled in as the line's discount when this product is picked on an invoice. */}
               <div className="form-group">
-                <label className="form-label" htmlFor="product-default-discount">Default discount (optional) <HelpButton title="Default discount" doc="products#default-discount" size={14} /></label>
+                <label className="form-label" htmlFor="product-default-discount">Default discount <HelpButton title="Default discount" doc="products#default-discount" size={14} /></label>
                 <div style={{ display: 'flex', gap: 4 }}>
                   <input id="product-default-discount" type="number" className="form-input" value={form.defaultDiscount}
                     onChange={e => updateField('defaultDiscount', e.target.value)}

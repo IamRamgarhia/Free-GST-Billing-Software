@@ -159,17 +159,12 @@ export function InvoiceCard({ id, title, help, summary, cards, onSettings, child
         </h3>
         {!open && summary ? <span className="inv-card-summary" title={summary}>{summary}</span> : <span className="inv-card-space" />}
         <span className="inv-card-tools">
-          {/* v1.10.89 - what this part prints and how it looks, with a small preview. */}
-          {onSettings && (
-            <button type="button" className="inv-card-settings" onClick={onSettings} aria-haspopup="dialog" data-testid={`settings-${id}`}
-              aria-label={`${title} settings`} title={`${title} settings: what prints and how it looks, with a small preview`}>
-              <Settings size={15} aria-hidden="true" /> <span>Settings</span>
-            </button>
-          )}
           <span className="inv-card-grip" aria-hidden="true" title={`Drag to move ${title} up or down`} {...cards.gripProps(id)}>
             <GripVertical size={16} />
           </span>
-          <ActionsMenu label={`Move ${title}`} items={[
+          <ActionsMenu label={`${title}: settings and order`} items={[
+            // v1.10.89 - the window Customise invoice opens, at this card's part.
+            { label: 'Settings for this card', icon: Settings, title: 'What this part prints and how it looks, with a small preview', onClick: onSettings, hidden: !onSettings },
             { label: 'Move up', icon: ArrowUp, onClick: () => moveBy(-1), hidden: at === 0 },
             { label: 'Move down', icon: ArrowDown, onClick: () => moveBy(1), hidden: at === last },
             { label: 'Reset layout', icon: RotateCcw, title: 'The usual order, every card open',

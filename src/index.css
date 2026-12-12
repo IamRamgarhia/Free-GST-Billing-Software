@@ -1720,6 +1720,26 @@ th[aria-sort="descending"] .th-sort::after { content: "\25BC"; opacity: 1; font-
   box-shadow: 0 20px 60px rgba(0,0,0,0.2);
 }
 
+/* v1.10.89 (maintainer, 13 Dec 2026) - a form in a window fits the screen
+   without scrolling: no double space between rows, and on a computer a wider
+   window with four columns (a box that took the whole row takes half). When a
+   long one still scrolls, its Save / Cancel row stays in sight. */
+.modal-content > .grid > .form-group { margin-bottom: 0; }
+.modal-content > .grid:has(> .form-group) { row-gap: 0.8rem; }
+.modal-content:has(> .grid > .form-group) > .justify-end:last-child {
+  position: sticky; bottom: -2rem; z-index: 2; margin: 1rem -2rem -2rem; padding: 0.9rem 2rem;
+  background: inherit; border-top: 1px solid var(--border); border-radius: 0 0 12px 12px;
+}
+.form-fit { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.form-half { grid-column: 1 / -1; }
+@media (min-width: 900px) {
+  .modal-content > .form-fit { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .modal-content > .form-fit > .form-half { grid-column: span 2; }
+  .modal-content:has(> .grid > .form-group) { max-width: 880px !important; padding-top: 1.5rem; max-height: calc(92vh / var(--ui-zoom, 1)); }
+  .modal-content > .grid-cols-2:has(> .form-group) { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
+  .modal-content > .grid > :is(details, .notice, .form-section) { grid-column: 1 / -1 !important; }
+}
+
 /* #242 - the Add / Edit purchase bill (and purchase order) window. At 720px
    the item line squeezed Name and HSN and left Discount ~0 wide. Wider on a
    desktop (90% of the screen, up to 1100px), and each box keeps a readable
@@ -3499,12 +3519,6 @@ kbd {
 }
 .inv-card-space { flex: 1 1 0; }
 .inv-card-tools { display: flex; align-items: center; gap: 0.25rem; margin-left: auto; }
-.inv-card-settings {
-  display: inline-flex; align-items: center; gap: 0.35rem; min-height: 30px; padding: 0.2rem 0.6rem;
-  border: 1px solid var(--border); border-radius: 7px; background: transparent; color: var(--text-secondary);
-  font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer;
-}
-.inv-card-settings:hover { color: var(--text); background: var(--bg-secondary); }
 /* The settings window: options on the left, a small live preview on the right. */
 .modal-content.panel-settings {
   max-width: 1080px; width: 94%; height: calc(88vh / var(--ui-zoom, 1)); max-height: none; padding: 0;
@@ -3528,7 +3542,6 @@ kbd {
   .panel-settings-tabs { flex-wrap: nowrap; overflow-x: auto; }
   .panel-settings-tabs > button { flex: none; }
 }
-@media (max-width: 480px) { .inv-card-settings > span { display: none; } }
 .inv-card-tools .icon-btn { color: var(--text-muted); background: transparent; }
 .inv-card-tools .icon-btn:hover { color: var(--text); background: var(--bg-secondary); }
 .inv-card-grip {
@@ -3554,8 +3567,6 @@ kbd {
 .inv-card-first.inv-card-drop-before::before { top: 0; }
 .inv-card-drop-after::after { bottom: calc(-0.5rem - 2px); }
 /* Customize, in the Document type card under the type. */
-.invoice-customize-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; margin-top: 0.75rem; }
-.invoice-customize-hint { font-size: 0.8rem; color: var(--text-secondary); }
 .inv-items-opts { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-bottom: 1rem; }
 /* An item row's foot: + Add description on the left; the line's amount and
    its delete button at the right, in the same place on every row. */

@@ -1578,8 +1578,8 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                           names). Both fields are optional and print on
                           the invoice PDF when filled. */}
                       <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                        <label className="form-label">Account Holder Name <span style={{ fontWeight: 400, color: 'var(--text-muted)', fontSize: '0.72rem' }}>(name printed on the cheque / registered with the bank)</span></label>
-                        <input type="text" className="form-input" value={editingAccount.accountHolderName || ''}
+                        <label className="form-label">Account Holder Name</label>
+                        <input type="text" title="The name on the cheque, as registered with the bank" className="form-input" value={editingAccount.accountHolderName || ''}
                           onChange={e => setEditingAccount(a => ({ ...a, accountHolderName: e.target.value }))}
                           placeholder={`Leave blank to use "${profile.businessName || 'Business Name'}"`} />
                       </div>
@@ -1626,18 +1626,18 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                           placeholder="Only if a foreign bank gave you one" />
                       </div>
                       <div className="form-group">
-                        <label className="form-label">Purpose code for payments from abroad (optional) <HelpButton title="Purpose codes" doc="settings#paid-from-abroad" size={14} /></label>
+                        <label className="form-label">Purpose code <HelpButton title="Purpose codes" doc="settings#paid-from-abroad" size={14} /></label>
                         <ComboInput type="text" className="form-input" options={PURPOSE_CODE_OPTIONS} listLabel="Purpose codes" value={editingAccount.purposeCode || ''}
                           onChange={e => setEditingAccount(a => ({ ...a, purposeCode: e.target.value.toUpperCase().trim() }))}
                           placeholder="e.g. P0802 for software work" />
-                        <small style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>The RBI code for what you are paid for. Printed with these bank details on invoices to clients abroad, so they can quote it on the transfer. Your bank can confirm it.</small>
+                        <small style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>For payments from abroad, if any.</small>
                       </div>
                       <div className="form-group">
-                        <label className="form-label">Online payment link (optional)</label>
+                        <label className="form-label">Payment link</label>
                         <input type="text" className="form-input" value={editingAccount.paymentLink || ''}
                           onChange={e => setEditingAccount(a => ({ ...a, paymentLink: e.target.value }))}
                           placeholder="PayPal, Wise or Payoneer link" />
-                        <small style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>Printed on invoices in a foreign currency.</small>
+                        <small style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>On foreign currency invoices only.</small>
                       </div>
                       <div className="form-group" style={{ gridColumn: 'span 2' }}>
                         <label className="form-label">UPI ID (optional — drives the QR for this account)</label>
@@ -1654,7 +1654,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                       </div>
                       <div className="form-group" style={{ gridColumn: 'span 2' }}>
                         <label className="form-label">Internal notes (not printed on the PDF)</label>
-                        <textarea rows="2" className="form-input" value={editingAccount.notes}
+                        <textarea rows="1" className="form-input" value={editingAccount.notes}
                           onChange={e => setEditingAccount(a => ({ ...a, notes: e.target.value }))}
                           placeholder="e.g. Use for export clients only" />
                       </div>

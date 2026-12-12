@@ -178,9 +178,9 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
         <div className="modal-overlay" onClick={() => setForm(null)}>
           <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '560px' }}>
             <h3 className="section-title">{form.id ? 'Edit supplier' : 'Add supplier'}</h3>
-            {/* Two columns, one on a phone. */}
-            <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
-              <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+            {/* Four columns, one on a phone (.form-fit). */}
+            <div className="grid form-fit gap-4">
+              <div className="form-group form-half">
                 <label className="form-label" htmlFor="sup-name">Supplier name *</label>
                 <input id="sup-name" type="text" className="form-input" value={form.name} onChange={e => set('name', e.target.value)} autoFocus />
               </div>
@@ -197,7 +197,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
                   {INDIAN_STATES.map(st => <option key={st} value={st}>{st}</option>)}
                 </select>
               </div>
-              <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+              <div className="form-group form-half">
                 <label className="form-label" htmlFor="sup-address">Address</label>
                 <input id="sup-address" type="text" className="form-input" value={form.address} onChange={e => set('address', e.target.value)} placeholder="Street, City" />
               </div>
@@ -210,14 +210,14 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
                 <input id="sup-email" type="email" className="form-input" value={form.email} onChange={e => set('email', e.target.value)} />
               </div>
               {/* v1.10.89 (#277) */}
-              <div className="form-group" style={{ gridColumn: '1 / -1' }}>
-                <label className="form-label" htmlFor="sup-dl">Drug licence no. (optional)</label>
+              <div className="form-group">
+                <label className="form-label" htmlFor="sup-dl">Drug licence no.</label>
                 <input id="sup-dl" type="text" className="form-input" value={form.drugLicence} maxLength={80} onChange={e => set('drugLicence', e.target.value)}
                   placeholder="e.g. 20B/1234, 21B/1235" title="For medicines: this supplier's drug licence number" />
               </div>
               {/* v1.10.88 (#238) - opening balance, optional. */}
               <div className="form-group">
-                <label className="form-label" htmlFor="sup-opening">Opening balance (optional) <HelpButton title="Supplier opening balance" doc="purchases#supplier-opening-balance" size={14} /></label>
+                <label className="form-label" htmlFor="sup-opening">Opening balance <HelpButton title="Supplier opening balance" doc="purchases#supplier-opening-balance" size={14} /></label>
                 <input id="sup-opening" type="number" min="0" step="any" className="form-input" value={form.openingBalance} placeholder="0"
                   onChange={e => set('openingBalance', e.target.value)} title="What you owed this supplier, or they owed you, when you started using this app" />
               </div>

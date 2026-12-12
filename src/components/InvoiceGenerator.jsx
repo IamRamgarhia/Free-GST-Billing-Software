@@ -5018,11 +5018,14 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
               Moved here beside E-Way Bill, and this whole toolbar is now
               sticky (see .generator-toolbar), so it — and Save, Print and the
               rest — stay reachable from anywhere on a long invoice. */}
-          {/* v1.10.86 - Customize moved from here into the Document type card,
-              right under the type, where the panel it opens is (asked for by
-              the maintainer, 15 Nov 2026). In v1.10.69 (#71) it had come up
-              here from that card; the card now opens and closes, and the
-              button sits beside what it changes. */}
+          {/* v1.10.89 - the one settings button of this screen, always in sight
+              (maintainer, 13 Dec 2026: one button instead of one on every
+              card). Its window has a tab for each card; a card's ⋯ menu opens
+              it at that card. */}
+          <button className="btn btn-secondary" type="button" aria-haspopup="dialog" onClick={() => openSettings('look')}
+            title="Design, colours, paper size, columns and everything else this invoice shows, with a small preview">
+            <Settings size={18} /> Customise invoice
+          </button>
           <button className="btn btn-secondary" type="button"
             onClick={() => setPreviewCollapsed(v => !v)}
             title={previewCollapsed ? 'Show the live preview (Ctrl+Shift+F)' : 'Hide the preview and use the full width for entry (Ctrl+Shift+F)'}>
@@ -5110,16 +5113,6 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
             {salesOrderOf({ data: { details } }) && invoiceType !== 'sales-order' && (
               <p className="type-desc" style={{ color: 'var(--text)' }}>Made from sales order <strong>{details.salesOrderNo}</strong>.</p>
             )}
-
-            {/* v1.10.86 - Customize, moved here from the toolbar. v1.10.89 - it opens
-                the settings window; each card's Settings opens its own part. */}
-            <div className="invoice-customize-row">
-              <button className="btn btn-secondary" type="button" aria-haspopup="dialog" onClick={() => openSettings('look')}
-                title="Choose the design, paper size, columns and what prints">
-                <Settings size={18} /> Customise invoice
-              </button>
-              <span className="invoice-customize-hint">Design, colours, paper size and what prints</span>
-            </div>
 
           </InvoiceCard>
           );
