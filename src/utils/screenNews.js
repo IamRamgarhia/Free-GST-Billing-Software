@@ -23,8 +23,12 @@ export const SCREEN_NEWS = {
       'Customise is now in the top bar: one window, a tab for each part, a live preview',
       "Only the options your kind of business uses show; tick more in Customise",
       'Write your own terms, then click Save these terms for later',
-      'Line Items settings: bold, italic and text size for item names and descriptions',
+      'Right-click a word underlined in red to correct its spelling',
       "A line's discount opens with + Discount, to keep the lines short",
+    ],
+    dashboard: [
+      'Tick one invoice and click Download PDF, or use Download PDF in its ⋯ menu',
+      'Tick two or more for one merged PDF or a ZIP of separate PDFs',
     ],
     clients: [
       'Add Client fits the screen: no scrolling to reach Save',

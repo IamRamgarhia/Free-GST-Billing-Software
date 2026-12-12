@@ -1016,17 +1016,26 @@ try {
     pv.rows.some((r) => r.startsWith('CGST')) && !pv.rows.some((r) => r.startsWith('IGST')), pv.rows.join(' | '));
   check('#62 a tax invoice states "Reverse Charge: No"', /Reverse Charge:? No\b/i.test(pv.text));
 
-  // The switch lives in the Customize panel.
+  // v1.10.89 - the options are in the Customise window, a tab for each part.
+  const optionsTab = async (tab) => {
+    if (!(await page.locator('[data-testid="panel-settings"]').count())) {
+      await page.getByRole('button', { name: 'Customise invoice', exact: true }).first().click();
+      await sleep(800);
+    }
+    await page.locator('[data-testid="panel-settings"]').getByRole('tab', { name: tab, exact: true }).click();
+    await sleep(400);
+  };
+  const closeOptions = async () => {
+    await page.locator('[data-testid="panel-settings"]').getByRole('button', { name: 'Done', exact: true }).click();
+    await sleep(400);
+  };
   const clickReverseCharge = () => page.evaluate(() => {
     const label = [...document.querySelectorAll('label.option-toggle')].find((l) => /Reverse Charge applies/.test(l.innerText));
     const input = label?.querySelector('input');
     if (input) input.click();
     return !!input;
   });
-  if (!(await page.evaluate(() => !!document.querySelector('label.option-toggle')))) {
-    await page.getByRole('button', { name: /^Customi[sz]e invoice$/ }).first().click();
-    await sleep(800);
-  }
+  await optionsTab('Details & tax');
   const toggled = await clickReverseCharge();
   await sleep(1000);
   check('#62 turning Reverse Charge on prints "Reverse Charge: Yes"',
@@ -1046,6 +1055,7 @@ try {
     head: [...document.querySelectorAll('#invoice-preview .inv-table thead th')].map((t) => t.innerText.trim()),
     totals: document.querySelector('#invoice-preview .inv-totals')?.innerText || '',
   }));
+  await optionsTab('Items & totals');
   const tvBefore = await taxView();
   const tcToggled = await clickOption('^Tax % columns');
   await sleep(1000);
@@ -1057,6 +1067,7 @@ try {
   if (tcToggled) { await clickOption('^Tax % columns'); await sleep(1500); }
   check('#152 the switch that turns GST off is called "Charge GST on this invoice"',
     await page.evaluate(() => [...document.querySelectorAll('label.option-toggle')].some((l) => /Charge GST on this invoice/.test(l.innerText))));
+  await closeOptions();
 
   // #156: the invoice form's WhatsApp button sends the same full message as
   // the Invoices list (client, total, status...), not the old short one.
@@ -1643,8 +1654,11 @@ try {
   const roundOffBefore = await roundOffBox.isChecked();
   await roundOffBox.click();
   await sleep(1500);
-  const roundOffSaved = await page.evaluate(async () =>
-    ((await (await fetch('/api/meta/invoiceDisplayOptions')).json()).value || {}).showRoundOff);
+  // v1.10.89 (#279) - kept per business.
+  const roundOffSaved = await page.evaluate(async () => {
+    const biz = localStorage.getItem('gst_settingsBusiness');
+    return ((await (await fetch(`/api/meta/${encodeURIComponent(`invoiceDisplayOptions${biz ? `@@${biz}` : ''}`)}`)).json()).value || {}).showRoundOff;
+  });
   await roundOffBox.click(); // put it back
   await sleep(1500);
   check('v75 Settings round-off switch saves the invoice default',
@@ -1917,13 +1931,10 @@ try {
   // Chosen through Customize, the way a person does it. The choice is saved
   // as the default for new invoices, so it is put back to Classic at the end.
   const pickStyle = async (label) => {
-    // v1.10.89 - the button is "Customise" (labelled Customise invoice), in the top bar.
-    const custom = page.getByRole('button', { name: /^customi[sz]e invoice$/i }).first();
-    if (await custom.count()) { await custom.click(); await sleep(700); }
-    await page.locator('button.type-chip', { hasText: label }).first().click();
+    await optionsTab('Look & paper');
+    await page.locator('[data-testid="panel-settings"] button.type-chip:not([role="tab"])', { hasText: label }).first().click();
     await sleep(1500); // display options save after 800 ms
-    const hide = page.getByRole('button', { name: /hide options/i }).first();
-    if (await hide.count()) { await hide.click(); await sleep(400); }
+    await closeOptions();
   };
   await openDraft(seamDraft(1));
   await pickStyle('Tally style');
@@ -1959,11 +1970,7 @@ try {
   });
   const off72 = await notePos();
   check('#72 the system-generated note is off unless chosen', off72.note === -1, JSON.stringify(off72));
-  await page.evaluate(() => {
-    const b = [...document.querySelectorAll('[data-inv-card="type"] button')].find((x) => /^Customi[sz]e invoice$/.test(x.innerText.trim()));
-    if (b) b.click();
-  });
-  await sleep(1000);
+  await optionsTab('Terms & footer');
   const box72 = page.locator('label.option-toggle', { hasText: /system-generated invoice/i }).locator('input[type=checkbox]');
   const shownTicked = (await box72.count()) ? await box72.isChecked() : null;
   check('#72 its Customize box shows unticked while the note is off', shownTicked === false, `ticked=${shownTicked}`);
@@ -1971,11 +1978,18 @@ try {
   const on72 = await notePos();
   check('#72 ticking it prints the note below the Terms & Conditions',
     on72.note !== -1 && on72.terms !== -1 && on72.note > on72.terms, JSON.stringify(on72));
-  // v1.10.88 - the note says no signature is needed, so the signatory block goes.
-  check('#72 with the note on, the signatory block is not printed',
-    await page.evaluate(() => !document.querySelector('#invoice-preview .inv-signature')));
+  // v1.10.89 (#285, #280) - an uploaded signature and stamp print with the note
+  // (this profile has both, from the ERR-024 test), unless the note alone is chosen.
+  const sig72 = () => page.evaluate(() => !!document.querySelector('#invoice-preview .inv-signature'));
+  const both72 = page.locator('label.option-toggle', { hasText: /signature and stamp with that note/i }).locator('input[type=checkbox]');
+  const withNote = await sig72();
+  await both72.click(); await sleep(800);
+  const noteOnly = await sig72();
+  await both72.click(); await sleep(800);
+  check('#285 the uploaded signature prints with the note, and "only the note" hides it', withNote && !noteOnly, JSON.stringify({ withNote, noteOnly }));
   // Untick it again: display options are saved, and this must not leak.
   if (await box72.count() && await box72.isChecked()) { await box72.click(); await sleep(2500); }
+  await closeOptions();
 
   // ---- v1.10.72 (#73): the Control Panel finds its scripts ---------------------
   // The release ZIP puts them next to server.js in _system/; the server looked
@@ -2024,6 +2038,26 @@ try {
     await sleep(800);
     const row = page.locator('tr', { hasText: gen.invoiceNumber }).first();
     await row.locator('input[type="checkbox"]').check();
+    // v1.10.89 - one invoice ticked: one plain Download PDF, also in its ⋯ menu.
+    const pdfName = `${String(gen.invoiceNumber).replace(/[\\/:*?"<>|]+/g, '-')}.pdf`;
+    const saves = async (click) => {
+      const [d] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }).catch(() => null), click()]);
+      return d ? d.suggestedFilename() : 'no download';
+    };
+    const barName = await saves(() => page.getByRole('button', { name: 'Download PDF', exact: true }).first().click());
+    check('v89 one invoice ticked: Download PDF instead of merged / ZIP',
+      barName.endsWith(pdfName) && !(await page.locator('button', { hasText: 'One merged PDF' }).count()), barName);
+    await sleep(600);
+    const menuName = await saves(async () => {
+      await row.getByRole('button', { name: /^More actions/ }).click();
+      await page.getByRole('menuitem', { name: 'Download PDF' }).click();
+    });
+    check('v89 the row\'s more menu downloads the same invoice', menuName === barName, menuName);
+    await page.fill('input[placeholder^="Search client, invoice"]', '');
+    await sleep(800);
+    // Clearing the search unticks: tick this one and another.
+    await row.locator('input[type="checkbox"]').check();
+    await page.locator('tbody tr', { hasNotText: gen.invoiceNumber }).locator('input[type="checkbox"]').first().check();
     const [dl] = await Promise.all([
       page.waitForEvent('download', { timeout: 60000 }).catch(() => null),
       page.locator('button', { hasText: 'One merged PDF' }).first().click(),
@@ -2035,7 +2069,6 @@ try {
       page.locator('button', { hasText: 'Separate PDFs (ZIP)' }).first().click(),
     ]);
     const zipBytes = zipDl ? readFileSync(await zipDl.path()) : null;
-    const pdfName = `${String(gen.invoiceNumber).replace(/[\\/:*?"<>|]+/g, '-')}.pdf`;
     check('v83 Separate PDFs downloads a ZIP with the invoice\'s own PDF',
       !!zipBytes && /\.zip$/i.test(zipDl.suggestedFilename()) && zipBytes.includes(Buffer.from(pdfName)), zipDl ? `${zipDl.suggestedFilename()} (looked for ${pdfName})` : 'no download');
     await page.fill('input[placeholder^="Search client, invoice"]', '');
@@ -2389,7 +2422,9 @@ try {
         if (/[A-Z][A-Z-]*\/[\d-]+\/\d+/.test(text)) break;
         await sleep(500);
       }
-      return text;
+      // A business opened for the first time may show the shared number for a blink.
+      await sleep(1000);
+      return page.locator('#invoice-preview').innerText().catch(() => text);
     };
     const profile79 = await get79('/api/profile');
     const shared79 = (await get79('/api/meta/invoiceNumberSettings')).value;

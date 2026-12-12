@@ -1839,8 +1839,11 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     getNextInvoiceNumber(prefix, { peek: true, explicitPrefix: !!overridePrefix, invoiceType, businessKey: bizKey })
       .then((num) => {
         if (seq !== peekSeq.current || numberReserved.current) return;
-        setDetails((prev) => (prev.invoiceNumber && prev.invoiceNumber !== peekedNumber.current ? prev : { ...prev, invoiceNumber: num }));
+        // Read before it changes: React may run the updater below later, when the
+        // ref already holds the new number, and it then kept the old one (ERR-118).
+        const was = peekedNumber.current;
         peekedNumber.current = num;
+        setDetails((prev) => (prev.invoiceNumber && prev.invoiceNumber !== was ? prev : { ...prev, invoiceNumber: num }));
       })
       .catch(() => {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2455,7 +2458,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const rememberTemplate = (id) => {
     if (savedOptions) return;
     setStartTermsId(id);
-    setDefaultTermsId(id).catch((err) => console.error('Terms choice not remembered:', err));
+    setDefaultTermsId(id, optionsBiz.current || undefined).catch((err) => console.error('Terms choice not remembered:', err));
   };
   const handleTermsSelect = (templateId) => {
     setSelectedTermsId(templateId);
@@ -2500,7 +2503,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   };
   const startWithTheseTerms = async () => {
     try {
-      await setDefaultTermsId(loadedTerms.id);
+      await setDefaultTermsId(loadedTerms.id, optionsBiz.current || undefined);
       setStartTermsId(loadedTerms.id);
       toast(`New invoices start with "${loadedTerms.name}"`, 'success');
     } catch { toast('Could not save. Try again.', 'error'); }
@@ -5853,7 +5856,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                       setCustomTerms(preset.body);
                       setTermsPresetId(preset.id);
                       setTermsLast('preset');
-                      if (!savedOptions) setLastTermsPreset({ id: preset.id, used: true }).catch((err) => console.error('Terms choice not remembered:', err));
+                      if (!savedOptions) setLastTermsPreset({ id: preset.id, used: true }, optionsBiz.current || undefined).catch((err) => console.error('Terms choice not remembered:', err));
                       if (preset.body) toast(`Inserted "${preset.label}" preset`, 'success');
                     }}>
                     <option value="">— Pick a business type —</option>

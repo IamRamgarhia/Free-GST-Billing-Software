@@ -96,6 +96,10 @@ If the app helps you, a ⭐ on [GitHub](https://github.com/IamRamgarhia/Free-GST
   used to change every later invoice.
 - **New invoices start with the terms you picked last.** "Insert preset (by
   business type)" went back to "Pick a business type" on every new invoice.
+- **The first invoice of a business with its own numbering** could show the
+  shared number after you switched to it.
+- **PDFs of thermal and A5 invoices** sent on WhatsApp are on their own paper
+  size, not blown up to A4, and no longer get a blank second page.
 - **Thermal receipt:** a long amount no longer breaks onto two lines.
 
 ### Changed
@@ -113,6 +117,10 @@ If the app helps you, a ⭐ on [GitHub](https://github.com/IamRamgarhia/Free-GST
   boxes. Tick what you need in Customise. A filled box always shows.
 
 ### Added
+- **Download PDF in the invoice list.** Tick one invoice and the bar shows one
+  Download PDF button. It is in each row's ⋯ menu too.
+- **Spelling help from Windows.** A misspelled word is underlined in red while
+  you type; right-click it to pick the right one. Not on names, GSTINs or codes.
 - **Preview invoice in Settings.** One button beside Save all changes shows a
   sample invoice with your logo, design, terms and bank account, before you save.
 - **Compact GST layout (#257),** by @mtk3281: everything in one thin-lined frame

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { getProfile, saveProfile, exportAllData, importData, inspectBackup, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, saveTermsTemplate, deleteTermsTemplate, getAllProfiles, saveBusinessProfile, deleteBusinessProfile, getRegionMode, setRegionMode, getStockAlertSettings, saveStockAlertSettings, renameNumberSeries, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getCostCentres, saveCostCentres, setCompanyHidePin, keepOpened, switchBusiness } from '../store';
+import { getProfile, saveProfile, exportAllData, importData, inspectBackup, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, getLastTermsPreset, saveTermsTemplate, deleteTermsTemplate, getAllProfiles, saveBusinessProfile, deleteBusinessProfile, getRegionMode, setRegionMode, getStockAlertSettings, saveStockAlertSettings, renameNumberSeries, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getCostCentres, saveCostCentres, setCompanyHidePin, keepOpened, switchBusiness } from '../store';
 import RichEditor from './RichEditor';
 import { htmlLines } from '../utils/invoiceStart';
 import { ensureToken, findOrCreateFolder, uploadJSON } from '../services/googleDrive';
@@ -254,9 +254,10 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
   }, []);
 
   const loadTemplates = async () => {
-    const [list, id] = await Promise.all([getTermsTemplates(), getDefaultTermsId().catch(() => null)]);
+    const [list, id, last] = await Promise.all([getTermsTemplates(), getDefaultTermsId().catch(() => null), getLastTermsPreset().catch(() => null)]);
     setTermsTemplates(list);
-    setStartTermsId(list.some((t) => t.id === id) ? id : list[0]?.id || '');
+    // A business-type preset picked last on an invoice: no template here is the starting one.
+    setStartTermsId(last?.used ? '' : list.some((t) => t.id === id) ? id : list[0]?.id || '');
   };
   // v1.10.89 (#279) - another business opened: every panel reads its settings afresh.
   const [bizTick, setBizTick] = useState(0);

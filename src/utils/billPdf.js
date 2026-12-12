@@ -2,7 +2,7 @@
 // of Dashboard.jsx, where it was made for the WhatsApp button, so the Clients
 // account's WhatsApp button sends the same PDF). The A4 page helpers moved
 // with it; Dashboard's Bulk PDF imports them from here.
-import { INVOICE_TYPES } from '../utils';
+import { INVOICE_TYPES, getPaperSize } from '../utils';
 import { singleTableLines } from './invoiceFit';
 
 // v1.10.79 - put a captured invoice on A4 pages. It used to be drawn into one
@@ -12,12 +12,14 @@ import { singleTableLines } from './invoiceFit';
 // `breaks` are canvas heights where a page may end (row and block bottoms,
 // see safeBreaks): a page ends at the last one that fits, so rows and the
 // signature are not cut in half.
-export function addCanvasAsA4Pages(doc, canvas, startOnNewPage, breaks = []) {
-  const pageW = 210;
-  const pageH = 297;
+// `paper`: another page size (v1.10.89).
+export function addCanvasAsA4Pages(doc, canvas, startOnNewPage, breaks = [], { pageW = 210, pageH = 297 } = {}) {
   const slicePx = Math.floor((canvas.width * pageH) / pageW);
   for (let y = 0, page = 0; y < canvas.height; page++) {
     let h = Math.min(slicePx, canvas.height - y);
+    // v1.10.89 - a sheet exactly one page tall is a pixel or two over after
+    // rounding: it goes on this page whole, not onto a blank second one.
+    if (canvas.height - y <= slicePx * 1.01) h = canvas.height - y;
     if (y + h < canvas.height) {
       const cut = breaks.filter((b) => b > y + slicePx * 0.5 && b <= y + slicePx).pop();
       if (cut) h = cut - y;
@@ -31,7 +33,7 @@ export function addCanvasAsA4Pages(doc, canvas, startOnNewPage, breaks = []) {
     ctx.fillRect(0, 0, slice.width, slice.height);
     ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
     if (page > 0 || startOnNewPage) doc.addPage();
-    doc.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pageW, (h * pageW) / canvas.width, undefined, 'FAST');
+    doc.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pageW, Math.min(pageH, (h * pageW) / canvas.width), undefined, 'FAST');
     y += h;
   }
 }
@@ -54,8 +56,11 @@ export async function billPdfBlob(bill) {
   const InvoicePreviewMod = await import('../components/InvoicePreview');
   const { createRoot } = await import('react-dom/client');
   const { createElement } = await import('react');
+  // v1.10.89 - on the invoice's own paper: an A5 or thermal one used to be
+  // blown up to A4. A thermal receipt is one page as long as the receipt.
+  const paper = getPaperSize(data.invoiceOptions?.paperSize, data.invoiceOptions || {});
   const container = document.createElement('div');
-  container.style.cssText = 'position:fixed;left:-99999px;top:0;width:794px;background:#fff;';
+  container.style.cssText = `position:fixed;left:-99999px;top:0;width:${Math.ceil((paper.widthMm * 96) / 25.4)}px;background:#fff;`;
   document.body.appendChild(container);
   const root = createRoot(container);
   try {
@@ -75,8 +80,10 @@ export async function billPdfBlob(bill) {
       scale: capScale, backgroundColor: '#ffffff', useCORS: false, logging: false,
       onclone: (_doc, el) => singleTableLines(el),
     });
-    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
-    addCanvasAsA4Pages(doc, canvas, false, safeBreaks(container.firstElementChild || container, canvas));
+    const pageW = paper.widthMm;
+    const pageH = paper.kind === 'thermal' ? Math.ceil((canvas.height * pageW) / canvas.width) + 1 : paper.heightMm;
+    const doc = new jsPDF({ orientation: pageW > pageH ? 'landscape' : 'portrait', unit: 'mm', format: [pageW, pageH], compress: true });
+    addCanvasAsA4Pages(doc, canvas, false, safeBreaks(container.firstElementChild || container, canvas), { pageW, pageH });
     return doc.output('blob');
   } finally {
     root.unmount();

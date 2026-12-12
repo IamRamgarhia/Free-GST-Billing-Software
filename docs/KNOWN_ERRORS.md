@@ -730,6 +730,24 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-118 - A business just opened showed the shared invoice number
+
+**Version:** v1.10.79 to v1.10.88 (rare), likelier with v1.10.89's change-over - fixed in v1.10.89
+**Reported by:** the smoke test, before release
+
+**Symptom** - the first New Invoice of a business with its own numbering showed
+the shared series' number and kept it. Saved, it would have counted as typed.
+
+**Cause** - the state updater compared the shown number with a ref that the next
+line had already changed. React runs an updater at once or later, so it only
+failed when another update was waiting.
+
+**Rule** - never read a ref inside a state updater when the same code changes it;
+copy it to a const first.
+**Guard** - "v79 #95" in `tests/smoke.mjs`.
+
+---
+
 ## ERR-117 - Insert preset was blank on every new invoice
 
 **Version:** up to v1.10.88 - fixed in v1.10.89
@@ -759,6 +777,10 @@ Four mistakes in that week's own work, none of them seen by a user:
 - Adding a bank account also saved a half-typed GSTIN, which looked like a new
   business and reset the type and print style.
 - Old invoices took the new item text size when opened.
+- (second review) Terms picked on one business's half-written invoice, after
+  another business was opened, became that other business's starting terms. A
+  setting kept per business is saved under the invoice's business (`optionsBiz`),
+  not the one on screen.
 
 **Rule** - a change to how everything is drawn is tested on an invoice that
 repeats its words (name, description, terms), old and new side by side.

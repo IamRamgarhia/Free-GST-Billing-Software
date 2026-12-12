@@ -1900,7 +1900,7 @@ app.post('/api/import', (req, res) => {
       for (const [k, v] of Object.entries(data.meta)) {
         if (k.startsWith('counter_') && Number(v) > (Number(meta[k]) || 0)) meta[k] = Number(v);
         // v1.10.89 (#279) - what each business's new invoices start with.
-        if (/^(invoiceDisplayOptions|defaultTermsId)@@/.test(k) && meta[k] == null) meta[k] = v;
+        if (/^(invoiceDisplayOptions|defaultTermsId|lastTermsPreset)@@/.test(k) && meta[k] == null) meta[k] = v;
       }
       writeJSON(META_PATH, meta);
     }

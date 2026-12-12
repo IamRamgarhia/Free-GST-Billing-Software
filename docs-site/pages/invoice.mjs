@@ -504,6 +504,9 @@ export default [
   <li><b>Load saved template</b> uses one of <a href="settings.html#terms">your saved templates</a>. It only shows when you have saved one. A brand-new invoice starts with the terms you picked last, from this list or the one above. The list keeps showing the template you loaded; once you change the text it adds <b>(edited)</b> to its name. Both lists keep showing your choice side by side; <b>(edited)</b> goes on the one you used last. The choice is saved with the invoice, so it shows again when you open the invoice later.</li>
   <li><b>Save your own terms</b>: type or change the terms, then click ${ui('Save these terms for later')} under the box and give them a name. From then on they are in <b>Load saved template</b> on every invoice. If you changed a saved template, ${ui('Update "name"')} puts the new wording into it instead. The terms you pick or save on a new invoice are also what this business's next one starts with; on a saved invoice, ${ui('Use for new invoices')} does the same. Invoices already made keep their own terms.</li>
 </ul>
+<h3 id="spelling">Spelling help</h3>
+<p>While you type an item name, a description, terms or a note, a misspelled word gets a wavy red underline. Right-click the word and choose the right spelling, or add it to the dictionary. In a one-line box the underline goes when you leave the box; click in it again to see it. Names, addresses, GSTINs, codes and numbers are not checked.</p>
+<p>The checking is done by Windows (or your browser), in the languages added in Windows <b>Settings &rarr; Time &amp; language &rarr; Language &amp; region</b>. No underline at all? In Edge, look at <b>Settings &rarr; Languages &rarr; Check spelling</b>.</p>
 <h3>Notes / Remarks (optional)</h3>
 <p>Prints on the invoice under the terms, for the client: project details, special instructions, a thank-you. It has the same toolbar as Terms.</p>
 <div class="note tip"><strong>Something wrong?</strong>

@@ -10,7 +10,7 @@
 // Pure apart from liveBusiness. Tested in scripts/business-settings-test.mjs.
 
 export const BIZ_PREFS = ['gst_businessType', 'gst_enabledModules', 'gst_printSettings'];
-export const BIZ_META = ['invoiceDisplayOptions', 'defaultTermsId'];
+export const BIZ_META = ['invoiceDisplayOptions', 'defaultTermsId', 'lastTermsPreset'];
 export const BIZ_MARK = 'gst_settingsBusiness';
 
 export const copyKey = (key, biz) => `${key}@@${biz}`;

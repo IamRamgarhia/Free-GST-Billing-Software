@@ -9,7 +9,7 @@ import { billInInr, billCurrency as fxBillCurrency, baseCurrencyOf } from '../ut
 import { withClientTds, tdsEntryAllowed } from '../utils/tdsTcs';
 import { prepareEInvoices, parseIrpResponse, matchIrnEntries, downloadJson, einvoiceFileName } from '../utils/einvoice';
 import { EInvoiceReport } from './EInvoiceModal';
-import { openWhatsAppShare, invoiceShareMessage, sendPdfOnWhatsApp } from '../utils/share';
+import { downloadBlob, openWhatsAppShare, invoiceShareMessage, sendPdfOnWhatsApp } from '../utils/share';
 // v1.10.86 - the single-invoice PDF moved to utils/billPdf.js (Clients uses it too).
 import { addCanvasAsA4Pages, safeBreaks, billPdfBlob, billPdfName } from '../utils/billPdf';
 import PageHeader, { BarButton } from './PageHeader';
@@ -1354,8 +1354,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     try {
       const { jsPDF } = await import('jspdf');
       const html2canvas = (await import('../utils/invoiceCanvas')).default;
-      const newDoc = () => new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
-      const doc = newDoc();
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
       const files = {};
       // Build each bill in a hidden container, snap it, add as a page.
       // Reuses InvoicePreview via a dynamic import so its CSS + fonts
@@ -1387,6 +1386,17 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         if (sel.length > 5 && (i % 5 === 0)) {
           toast(`Exporting ${i + 1} of ${sel.length}…`, 'info', 1500);
         }
+        // v1.10.89 - the same PDF as Download PDF (its own paper size).
+        if (mode === 'separate') {
+          try {
+            const base = String(bill.invoiceNumber || `invoice-${i + 1}`).replace(/[\\/:*?"<>|]+/g, '-');
+            let name = `${base}.pdf`;
+            for (let n = 2; files[name]; n++) name = `${base} (${n}).pdf`;
+            files[name] = new Uint8Array(await (await billPdfBlob(bill)).arrayBuffer());
+            ok++;
+          } catch { /* skip broken bill silently */ }
+          continue;
+        }
         await new Promise((resolve) => {
           root.render(createElement(InvoicePreviewMod.default, {
             profile: data.profile, client: data.client, details: data.details, items: data.items,
@@ -1405,16 +1415,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             onclone: (_doc, el) => singleTableLines(el),
           });
           const breaks = safeBreaks(container.firstElementChild || container, canvas);
-          if (mode === 'separate') {
-            const one = newDoc();
-            addCanvasAsA4Pages(one, canvas, false, breaks);
-            const base = String(bill.invoiceNumber || `invoice-${i + 1}`).replace(/[\\/:*?"<>|]+/g, '-');
-            let name = `${base}.pdf`;
-            for (let n = 2; files[name]; n++) name = `${base} (${n}).pdf`;
-            files[name] = new Uint8Array(one.output('arraybuffer'));
-          } else {
-            addCanvasAsA4Pages(doc, canvas, ok > 0, breaks);
-          }
+          addCanvasAsA4Pages(doc, canvas, ok > 0, breaks);
           ok++;
         } catch { /* skip broken bill silently */ }
         // Yield to the event loop between invoices so the browser can
@@ -1488,6 +1489,19 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     phone: getClientPhone(bill), toast,
     prepare: async () => ({ blob: await billPdfBlob(bill), fileName: billPdfName(bill), message: buildShareMessage(bill) }),
   });
+
+  // v1.10.89 - one invoice as its own PDF: the row's menu, and the bar when one row is ticked.
+  const downloadBill = async (bill) => {
+    setBulkBusy(true);
+    try {
+      downloadBlob(await billPdfBlob(bill), billPdfName(bill));
+      toast(`${bill.invoiceNumber} downloaded`, 'success');
+    } catch (err) {
+      console.error('Invoice download failed:', err);
+      toast('The PDF could not be made. Open the invoice and use Save PDF.', 'error');
+    }
+    setBulkBusy(false);
+  };
 
   const shareEmail = (bill) => {
     // v1.10.24 — same rich payment status as the WhatsApp share (strip
@@ -1996,10 +2010,15 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><Send size={13} /> Send reminders</button>
             <button title="Download the ticked invoices as a JSON file" type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkExportJSON}
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><FileText size={13} /> Export JSON</button>
+            {selectedIds.size === 1 ? (
+              <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => { const [bill] = getSelectedBills(); if (bill) downloadBill(bill); }}
+                style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }} title="Download this invoice as a PDF"><Download size={13} /> Download PDF</button>
+            ) : (<>
             <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkExportPDF()}
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }} title="Combine the ticked invoices into one multi-page PDF, for filing or your CA"><Download size={13} /> One merged PDF</button>
             <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkExportPDF(null, 'separate')}
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }} title="One PDF file per ticked invoice, named by invoice number, downloaded together in a ZIP"><Download size={13} /> Separate PDFs (ZIP)</button>
+            </>)}
             {einvoiceOn && (
               <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkExportEInvoice}
                 style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }} title="One e-invoice JSON with the ticked invoices, to upload on einvoice1.gst.gov.in"><QrCode size={13} /> E-invoice JSON</button>
@@ -2026,12 +2045,12 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             )}
             <button title="Cancel the ticked invoices" type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkCancel}
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--danger)', borderColor: 'var(--danger)' }}>
-              <Ban size={13} /> Cancel invoices
+              <Ban size={13} /> {selectedIds.size === 1 ? 'Cancel invoice' : 'Cancel invoices'}
             </button>
             <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkDelete}
               title="Move the ticked invoices to the Trash tab for 30 days (Restore there puts them back)"
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--danger)', borderColor: 'var(--danger)' }}>
-              <Trash2 size={13} /> Delete invoices
+              <Trash2 size={13} /> {selectedIds.size === 1 ? 'Delete invoice' : 'Delete invoices'}
             </button>
             <button type="button" className="icon-btn" onClick={clearSelection} title="Clear selection" style={{ marginLeft: 'auto' }}>
               <X size={14} />
@@ -2195,6 +2214,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                           {/* v1.10.77 (#86) - cancelled and converted documents are read-only:
                               View and Duplicate only (Undo is in the Status column). */}
                           <ActionsMenu label={`More actions for ${bill.invoiceNumber}`} items={[
+                            { label: 'Download PDF', icon: Download, onClick: () => downloadBill(bill) },
                             { label: 'Duplicate', icon: Copy, onClick: () => onDuplicate(bill) },
                             // v1.10.85 (#135) - the customer accepted the quotation: their order.
                             { label: 'Make sales order', icon: ClipboardList, onClick: () => onConvert(bill, 'sales-order'),
@@ -2231,6 +2251,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           isOpen
           onClose={() => setViewBill(null)}
           onPrint={() => onPrint(viewBill)}
+          onDownloadPdf={() => downloadBill(viewBill)}
           cancelled={isCancelledBill(viewBill)}
           einvoice={viewBill.einvoice}
           profile={viewBill.data.profile}
