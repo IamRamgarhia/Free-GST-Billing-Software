@@ -25,8 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "Add … from your bills" adds the suppliers of older bills.
 - **Opening balance dated after an expense (#273).** The app now tells you when
   an expense will not reduce a balance, and why.
+- **Letters no longer overlap in the PDF (#290).** On some PCs the letters and
+  words ran into each other, and bold text came out extra heavy.
 - **Thinner, even table lines in the PDF (#290)** for the Boxed grid and Tally
   designs.
+- **A saved invoice keeps its bank details.** Saving it again could store
+  today's details on it. To bring an old invoice up to date, use the new button
+  under "Payment account on this invoice".
 - **Thermal receipt:** a long amount no longer breaks onto two lines.
 
 ### Changed
@@ -40,6 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tick your own set in the card's Settings. A filled box always shows.
 
 ### Added
+- **Compact GST layout (#257),** by @mtk3281: everything in one thin-lined frame
+  with small text, for A4 and A5.
 - **Your own expense categories (#269).** Type any name in the Category box.
 - **Drug licence number (#277)** for your business, clients and suppliers.
   Yours and the client's print under the GSTIN.

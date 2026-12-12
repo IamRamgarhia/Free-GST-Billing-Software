@@ -2374,6 +2374,10 @@ th[aria-sort="descending"] .th-sort::after { content: "\25BC"; opacity: 1; font-
 .invoice-preview-container[data-pdf-font-weight="normal"] { font-weight: 400; }
 .invoice-preview-container[data-pdf-font-weight="bold"]   { font-weight: 600; }
 .invoice-preview-container[data-pdf-font-weight="ultra"]  { font-weight: 800; }
+/* v1.10.89 (#290) - "bolder" than 600 is 900, which is Arial Black where the PC
+   has no Helvetica: a heavy figure sitting higher than its label. */
+.invoice-preview-container[data-text-bold="1"] strong,
+.invoice-preview-container[data-text-bold="1"] b { font-weight: 700; }
 .invoice-preview-container[data-pdf-font-weight="ultra"] .inv-title,
 .invoice-preview-container[data-pdf-font-weight="ultra"] .inv-business-name,
 .invoice-preview-container[data-pdf-font-weight="ultra"] .inv-table thead th,

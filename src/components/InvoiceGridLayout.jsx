@@ -214,7 +214,7 @@ function SellerBlock({ ctx, tally }) {
           ? { maxHeight: `${profile.logoHeight || 48}px`, maxWidth: 120, objectFit: 'contain', float: 'left', marginRight: 8 }
           : { maxHeight: `${profile.logoHeight || 48}px`, maxWidth: 160, objectFit: 'contain', marginBottom: 4 }} />
       )}
-      {t.businessName && <div style={{ fontWeight: 800, fontSize: '1.05em' }}>{profile?.businessName || 'Your Business'}</div>}
+      {t.businessName && <div style={{ fontWeight: 700, fontSize: '1.05em' }}>{profile?.businessName || 'Your Business'}</div>}
       {t.businessAddress && profile?.address && <div style={{ whiteSpace: 'pre-line' }}>{profile.address}</div>}
       {t.businessAddress && (profile?.city || profile?.pin) && <div>{[profile.city, profile.pin].filter(Boolean).join(' - ')}</div>}
       {t.gstin && profile?.gstin && <div>{sellerCC.taxIdLabel || 'GSTIN'}{tally ? '/UIN' : ''}: <strong>{profile.gstin}</strong></div>}
@@ -233,7 +233,7 @@ function PartyBlock({ ctx, heading, party, withContact }) {
   return (
     <div>
       <div style={label}>{heading}</div>
-      <div style={{ fontWeight: 800 }}>{party.name || 'Client Name'}</div>
+      <div style={{ fontWeight: 700 }}>{party.name || 'Client Name'}</div>
       {t.clientAddress && party.address && <div style={{ whiteSpace: 'pre-line' }}>{party.address}</div>}
       {t.clientAddress && (party.city || party.pin) && <div>{[party.city, party.pin].filter(Boolean).join(' - ')}</div>}
       {withContact && t.clientAddress && ctx.clientAbroad && <div>{ctx.clientCountry}</div>}
@@ -293,7 +293,7 @@ function TallyLayout({ ctx }) {
 
   return (
     <div className="grid-inv grid-inv-tally" style={{ padding: '7mm 8mm', color: '#111827', fontSize: '0.78rem', lineHeight: 1.35 }}>
-      <div {...blockProps} style={{ textAlign: 'center', fontWeight: 800, fontSize: '1.15rem', marginBottom: 4 }}>{invoiceTitle}</div>
+      <div {...blockProps} style={{ textAlign: 'center', fontWeight: 700, fontSize: '1.15rem', marginBottom: 4 }}>{invoiceTitle}</div>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <tbody>
           <tr {...blockProps}>
@@ -389,7 +389,7 @@ function TallyLayout({ ctx }) {
           {spacer > 0 && (
             <tr data-pdf-spacer="stretch">{blank(colCount + (t.inclGst ? 1 : 0), spacer)}</tr>
           )}
-          <tr style={{ fontWeight: 800 }}>
+          <tr style={{ fontWeight: 700 }}>
             <td style={cell} />
             <td style={{ ...cell, ...right }}>Total</td>
             {t.hsn && <td style={cell} />}
@@ -407,7 +407,7 @@ function TallyLayout({ ctx }) {
 
       <div {...blockProps} style={{ ...cell, borderTop: 'none', display: 'flex', justifyContent: 'space-between', gap: 8 }}>
         <div>
-          {ctx.showAmountWords && (<><div style={small}>Amount Chargeable (in words)</div><div style={{ fontWeight: 800 }}>{ctx.words(totals.total)}</div></>)}
+          {ctx.showAmountWords && (<><div style={small}>Amount Chargeable (in words)</div><div style={{ fontWeight: 700 }}>{ctx.words(totals.total)}</div></>)}
         </div>
         <div style={{ fontStyle: 'italic', whiteSpace: 'nowrap' }}>E. &amp; O.E</div>
       </div>
@@ -483,7 +483,7 @@ function BoxedLayout({ ctx }) {
           {t.logo && profile?.logo && (
             <img src={profile.logo} alt="Logo" style={{ maxHeight: `${profile.logoHeight || 48}px`, maxWidth: 160, objectFit: 'contain', display: 'block', margin: '0 auto 4px' }} />
           )}
-          {t.businessName && <div style={{ fontSize: '1.7rem', fontWeight: 800, color: accent, letterSpacing: '0.02em' }}>{profile?.businessName || 'Your Business'}</div>}
+          {t.businessName && <div style={{ fontSize: '1.7rem', fontWeight: 700, color: accent, letterSpacing: '0.02em' }}>{profile?.businessName || 'Your Business'}</div>}
           <div style={{ fontWeight: 700, color: '#4b5563', letterSpacing: '0.06em' }}>{invoiceTitle}</div>
         </div>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -574,7 +574,7 @@ function BoxedLayout({ ctx }) {
               {rows.map(([k, v]) => (
                 <tr key={k}><td style={{ ...cell, ...right }}>{k}</td><td style={{ ...cell, borderRight: 'none', ...right }}>{v < 0 ? `-${num(-v)}` : num(v)}</td></tr>
               ))}
-              <tr style={{ fontWeight: 800 }}>
+              <tr style={{ fontWeight: 700 }}>
                 <td style={{ ...cell, borderBottom: 'none', ...right }}>{ctx.invoiceType === 'credit-note' ? 'Credit Amount' : 'Grand Total'}</td>
                 <td style={{ ...cell, borderBottom: 'none', borderRight: 'none', ...right }}>{fmt(totals.total)}</td>
               </tr>

@@ -815,7 +815,7 @@ export default [
 <ul>
   <li>New invoices start with your ⭐ default account (or, with no default, the one you used last).</li>
   <li>The preview changes as soon as you pick another account.</li>
-  <li>The bank details and UPI ID are copied onto the invoice when you save it, so editing or removing the account in Settings later never changes an invoice you have already sent.</li>
+  <li>The bank details and UPI ID are copied onto the invoice when you save it, so editing or removing the account in Settings later never changes an invoice you have already sent. If they differ, a line under the list says so, with ${ui('Use the details now in Settings')} to bring this invoice up to date. A duplicate starts with today's details.</li>
 </ul>
 </section>
 
@@ -829,6 +829,7 @@ export default [
   <tr><td>Minimal</td><td>Simple, with no borders.</td></tr>
   <tr><td>Boxed grid</td><td>Every section in ruled boxes: your name large at the top, seller and document details side by side, Billing To and Shipping To, a Work Details line, and an item table filled with empty rows to a fixed height, like a printed quotation pad.</td></tr>
   <tr><td>Tally style</td><td>The Tally layout: reference and dispatch boxes beside your details (your logo, when Logo is on, small at their left), state names with their codes, taxes inside the item table, amount in words with E. &amp; O.E, an HSN/SAC tax summary, tax amount in words, your PAN, a declaration, and a "Customer's Seal and Signature" box.</td></tr>
+  <tr><td>Compact GST</td><td>Everything in one thin-lined frame with small text: the number, dates and place of supply in a grid, Bill To and Ship To side by side, the GST columns, then the totals, bank details, terms and signature. Fits many items on a page. Contributed by <a href="https://github.com/IamRamgarhia/Free-GST-Billing-Software/pull/291">mtk3281</a>.</td></tr>
 </table>
 <figure class="pair">
   <img src="assets/img/design-tally.png" alt="A tax invoice in Tally style" loading="lazy">
@@ -907,7 +908,7 @@ export default [
   <tr><td>Tax % columns</td><td>Hides the GST rate and tax amount on each line. GST is still charged: CGST/SGST or IGST still print in the totals. (Until v1.10.84 this switch was called "Tax % column" and turned GST off; that is now <b>Charge GST on this invoice</b>, below.)</td></tr>
   <tr><td>Charge GST on this invoice (group Tax)</td><td>Untick it and no GST is charged at all: the tax columns and tax rows disappear, and the GST % box goes from the form. Bill of Supply, Composition and Delivery Challan turn it off for you.</td></tr>
   <tr><td>GST Cess % column</td><td>Off to start. Turning it <em>on</em> adds a Cess % box to each row of the form. The printed invoice shows cess as one line in the totals.</td></tr>
-  <tr><td>Total incl. GST column</td><td>Off to start (#253). Turning it <em>on</em> prints a <b>Total incl. GST</b> column after Amount in Classic, Modern, Minimal, Corporate, Minimalist, Boxed grid and Tally style: each line's taxable value plus its GST and cess, so buyers see what one line really costs. The Amount (taxable value) column and the GST columns and totals stay, as Rule 46 needs them. Printed only while GST is charged, and not with reverse charge (the buyer pays that GST). Thermal receipts do not show it.</td></tr>
+  <tr><td>Total incl. GST column</td><td>Off to start (#253). Turning it <em>on</em> prints a <b>Total incl. GST</b> column after Amount in Classic, Modern, Minimal, Corporate, Minimalist, Boxed grid, Tally style and Compact GST: each line's taxable value plus its GST and cess, so buyers see what one line really costs. The Amount (taxable value) column and the GST columns and totals stay, as Rule 46 needs them. Printed only while GST is charged, and not with reverse charge (the buyer pays that GST). Thermal receipts do not show it.</td></tr>
 </table></div>
 </section>
 

@@ -271,7 +271,7 @@ export default function PrintSettings() {
     setTimeout(async () => {
       try {
         const { jsPDF } = await import('jspdf');
-        const html2canvas = (await import('html2canvas')).default;
+        const html2canvas = (await import('../utils/invoiceCanvas')).default;
         if (!previewRef.current) { toast('Preview not ready', 'error'); return; }
 
         // v1.10.3 — await fonts + capped scale + blob leak fix.

@@ -1322,7 +1322,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     <div
       className={`invoice-preview-container ${paperCfg.cssClass} template-${pdfStyleVariant}`}
       data-user-colors={_ps_final.userColorsEnabled ? '1' : '0'}
-      data-row-density={_ps_final.rowDensity || 'normal'}
+      data-text-bold={pdfFontWeightCss === 600 ? '1' : undefined} data-row-density={_ps_final.rowDensity || 'normal'}
       data-header-compact={_ps_final.headerCompact ? '1' : '0'}
       ref={setSheetRef} {...(previewOnly ? {} : { id: 'invoice-preview' })} style={finalContainerStyle}>
       {cancelled && (

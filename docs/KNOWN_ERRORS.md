@@ -730,10 +730,34 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-113 - Saving an old invoice again changed its bank details
+
+**Version:** v1.10.18 - v1.10.88 · fixed in v1.10.89
+**Reported by:** found while checking #290
+
+**Symptom** - after the bank details changed in Settings, an old invoice saved again printed the old bank, then the new one the next time it was opened.
+**Cause** - the frozen copy (`paymentAccountSnapshot`) was kept only when its id equalled `selectedAccountId`. That is empty unless an account was picked by hand, so every save took today's details, after the PDF was drawn.
+**Rule** - a saved invoice's bank details change only when the user asks (another account, or "Use the details now in Settings"). A duplicate or conversion drops the frozen copy.
+**Guard** - by hand: save an invoice, change the account number in Settings, save the invoice again: the number stays, and the button changes it.
+
+---
+
+## ERR-112 - Letters overlap in the PDF; bold text extra heavy
+
+**Version:** every version with html2canvas PDFs - v1.10.88 · fixed in v1.10.89
+**Reported by:** #290
+
+**Symptom** - labels such as DATED or REFERENCE NO. with letters on top of each other and a gap after M; bold figures in a very heavy type, sitting higher than their label. Only on some PCs.
+**Cause** - two things a developer's PC may hide. (1) Where the browser rounds each small letter to whole pixels (font smoothing off, some Firefox set-ups), the rounding is enlarged with the PDF. (2) `<strong>` inside weight-600 text asks for 900. Windows has no Helvetica, so it uses Arial, whose 900 is Arial Black. A PC with Helvetica installed never shows this.
+**Rule** - capture only through utils/invoiceCanvas.js, never html2canvas directly. No weight above 700 in the ruled designs.
+**Guard** - scripts/invoice-fit-test.mjs (letterFit, and no direct html2canvas import); by hand: Firefox with `gfx.font_rendering.cleartype_params.rendering_mode` = 2 and the invoice font set to Arial, save a Tally PDF.
+
+---
+
 ## ERR-111 - Inner table lines twice as thick as the outer ones in the PDF (Boxed, Tally)
 
 **Version:** v1.10.73 (the ruled designs) - v1.10.88 · fixed in v1.10.89
-**Reported by:** #290 (line thickness; the same report's "letters overlap" was not reproduced: Edge and Firefox, normal and all caps, 100% and 125% display scaling all came out clean)
+**Reported by:** #290 (line thickness; the same report's "letters overlap" is ERR-112)
 
 **Symptom** - the lines between cells printed thicker than the frame.
 **Cause** - the tables use border-collapse, so on screen two cells share one line. html2canvas does not collapse: it draws each cell's own border, side by side.

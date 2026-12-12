@@ -1353,7 +1353,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     setBulkBusy(true);
     try {
       const { jsPDF } = await import('jspdf');
-      const html2canvas = (await import('html2canvas')).default;
+      const html2canvas = (await import('../utils/invoiceCanvas')).default;
       const newDoc = () => new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
       const doc = newDoc();
       const files = {};

@@ -93,7 +93,7 @@ export default [
 
 <section id="template">
 <h3>Layout only</h3>
-<p>The row of chips under the designs changes only the header and table layout of A4 and A5 PDFs, and keeps your colours: Modern (a coloured header, the default), Classic (professional), Minimal (lots of white space), Corporate (formal blue), Minimalist (grey), Boxed grid (ruled boxes, like a quotation pad) and Tally style (order boxes, an HSN tax summary and a declaration). Each design sets one of these for you; the chip in use is filled in. Thermal receipts have their own compact layout.</p>
+<p>The row of chips under the designs changes only the header and table layout of A4 and A5 PDFs, and keeps your colours: Modern (a coloured header, the default), Classic (professional), Minimal (lots of white space), Corporate (formal blue), Minimalist (grey), Boxed grid (ruled boxes, like a quotation pad), Tally style (order boxes, an HSN tax summary and a declaration) and Compact GST (one thin-lined frame with small text). Each design sets one of these for you; the chip in use is filled in. Thermal receipts have their own compact layout.</p>
 </section>
 
 <section id="colours">

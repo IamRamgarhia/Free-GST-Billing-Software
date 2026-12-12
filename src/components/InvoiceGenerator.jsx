@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo, memo } from 'react';
 import { Maximize2, ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Settings, ChevronUp, ChevronDown, GripVertical, MessageCircle, Check, Loader, Truck, Printer, Eye, EyeOff, QrCode } from 'lucide-react';
 import { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas';
+import html2canvas from '../utils/invoiceCanvas';
 import { saveBill, saveProduct, deleteBill, applyStockChanges, getNextInvoiceNumber, typedNumberInSeries, raiseInvoiceCounter, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, saveTermsTemplate, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, patchInvoiceDefaults, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType, activePriceLevels, saveReceipt, deleteReceipt, reserveReceiptNo, getAllReceipts } from '../store';
 import { trackedStock, clientPaperPrefs, clientPaperOptions, INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TDS_SECTIONS_2025, TCS_SECTIONS_2025, tdsSectionsFor, tcsSectionsFor, movedSection, sectionOptionLabel, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, GST_SPLIT_EXACT, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, customFieldsOf, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, SALES_INVOICE_TYPES, spreadBillDiscount, amountDue, withReceivedNow, receivedNowPayment } from '../utils';
 import { receiptForPayment, withNextReceiptNo } from '../utils/bankMatch';
@@ -267,6 +267,9 @@ function rowFields(row) {
 }
 // v1.10.88 - the small link buttons under a line (HSN hints, Use), and "12 Nov"
 // ("12 Nov 2025" in another year).
+// v1.10.89 - the bank details frozen on an invoice are not the ones in Settings any more.
+const bankDetailsChanged = (saved, now) => !!saved && !!now
+  && ['bankName', 'accountHolderName', 'accountNumber', 'accountType', 'ifsc', 'iban', 'swift', 'upiId'].some((k) => String(saved[k] || '') !== String(now[k] || ''));
 const LINK_STYLE = { fontSize: '0.68rem', padding: 0, border: 0, background: 'none', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline' };
 const shortDay = (iso) => {
   if (!iso) return '';
@@ -1822,6 +1825,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           const snap = getAccountById(d.profile, billSelId);
           if (snap) mergedOpts.paymentAccountSnapshot = snap;
         }
+        // v1.10.89 - a copy or a converted document is a new one: today's bank details.
+        if (editingBill._isDuplicate) delete mergedOpts.paymentAccountSnapshot;
         setInvoiceOptions(mergedOpts);
       } else {
         // A bill saved with no options at all was never rounded.
@@ -2801,7 +2806,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // intentionally switched to a different account (id changed) or when
     // no prior snapshot exists.
     const priorSnapshot = invoiceOptions.paymentAccountSnapshot;
-    const priorMatchesSelection = priorSnapshot && priorSnapshot.id === invoiceOptions.selectedAccountId;
+    // v1.10.89 (ERR-113) - no account picked by hand (the default one) keeps it
+    // too: saving again stored today's bank details while the PDF printed the old.
+    const priorMatchesSelection = priorSnapshot && (!invoiceOptions.selectedAccountId || priorSnapshot.id === invoiceOptions.selectedAccountId);
     const snapAccount = priorMatchesSelection
       ? priorSnapshot
       : getAccountById(profile, invoiceOptions.selectedAccountId);
@@ -6317,6 +6324,13 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                         Bank details and UPI QR on the PDF come from the selected account.
                         Manage accounts in Settings → Payment Accounts.
                       </small>
+                      {bankDetailsChanged(invoiceOptions.paymentAccountSnapshot, resolved) && (
+                        <small style={{ display: 'block', marginTop: 4, fontSize: '0.75rem' }}>
+                          This invoice keeps the bank details it was saved with.{' '}
+                          <button type="button" style={{ ...LINK_STYLE, fontSize: '0.75rem' }} title="Put the bank details and UPI ID now in Settings on this invoice"
+                            onClick={() => setInvoiceOptions((prev) => ({ ...prev, paymentAccountSnapshot: resolved }))}>Use the details now in Settings</button>
+                        </small>
+                      )}
                     </div>
                   );
                 })()}

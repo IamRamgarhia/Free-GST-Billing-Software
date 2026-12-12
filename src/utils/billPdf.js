@@ -50,7 +50,7 @@ export function safeBreaks(el, canvas) {
 export async function billPdfBlob(bill) {
   const data = bill.data || {};
   const { jsPDF } = await import('jspdf');
-  const html2canvas = (await import('html2canvas')).default;
+  const html2canvas = (await import('./invoiceCanvas')).default;
   const InvoicePreviewMod = await import('../components/InvoicePreview');
   const { createRoot } = await import('react-dom/client');
   const { createElement } = await import('react');
