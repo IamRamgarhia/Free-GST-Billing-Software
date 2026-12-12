@@ -730,6 +730,54 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-116 - Found in the review of v1.10.89, before it shipped
+
+Four mistakes in that week's own work, none of them seen by a user:
+
+- The ERR-112 fix kept one width per word and left edge, so an item name whose
+  first word was also in its description printed squeezed, on every PC. The
+  test PDFs never had the same word twice. Now matched on the line too.
+- Switching business with New Invoice open mixed one business's name with the
+  other's terms, GST switch and design.
+- Adding a bank account also saved a half-typed GSTIN, which looked like a new
+  business and reset the type and print style.
+- Old invoices took the new item text size when opened.
+
+**Rule** - a change to how everything is drawn is tested on an invoice that
+repeats its words (name, description, terms), old and new side by side.
+**Guard** - `widthOnLine` checks in `scripts/invoice-fit-test.mjs`; an
+independent review before every release stays a must.
+
+---
+
+## ERR-115 - A freelancer saw Delivery charges
+
+**Version:** v1.10.83 to v1.10.88 - fixed in v1.10.89
+**Reported by:** the maintainer, 13 Dec 2026
+
+**Symptom** - business type Freelancer, but New Invoice showed HSN/SAC, Nos and
+the Delivery charges button.
+**Cause** - Goods / Services was remembered from the last invoice, so one click
+on Goods changed every later invoice. Hiding the button depended on that
+choice, not on the business type.
+**Rule** - what a screen shows follows the business type; a choice made on one
+invoice never changes it. Every hidden option has a tick in Settings.
+**Guard** - `scripts/invoice-start-test.mjs`, `scripts/business-settings-test.mjs`.
+
+---
+
+## ERR-114 - The smoke test ran on the maintainer's real books
+
+**Version:** the development tree only, until v1.10.89 (users are not affected)
+**Reported by:** found on 13 Dec 2026
+
+**Symptom** - `node tests/smoke.mjs` in the repo added two test purchases and two test products to the real books, then removed them (4 lines stay in the edit history). The PIN lock stopped the rest.
+**Cause** - without APP_URL it started server.js on the repo's own data/ folder. The installed app was open on those books, so the server printed that app's address, and the test used it.
+**Rule** - a test that writes runs only on a copy with its own books: APP_URL is required, and books with any bill, client, purchase or product are refused.
+**Guard** - `testApp()` in tests/smoke.mjs stops before the first write; `npm test` runs the unit tests only.
+
+---
+
 ## ERR-113 - Saving an old invoice again changed its bank details
 
 **Version:** v1.10.18 - v1.10.88 · fixed in v1.10.89

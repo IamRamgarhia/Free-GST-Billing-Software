@@ -296,8 +296,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
     // current default account's details, and the existing flat-field code
     // paths (e.g. legacy fallback in InvoicePreview) continue to work.
     const def = nextAccounts.find(a => a.isDefault) || nextAccounts[0];
-    const next = {
-      ...profile,
+    const changes = {
       paymentAccounts: nextAccounts,
       ...(def ? {
         bankName: def.bankName || '',
@@ -307,7 +306,11 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
         upiId: def.upiId || '',
       } : {}),
     };
-    setProfile(next);
+    // Only the accounts are saved: a GSTIN or name typed above and not saved
+    // yet stays unsaved. Saved along with them, it looked like another
+    // business, which started with none of this one's settings.
+    setProfile((prev) => ({ ...prev, ...changes }));
+    const next = { ...(savedProfileRef.current ? JSON.parse(savedProfileRef.current) : profile), ...changes };
     // v1.10.16 — every account change (add, default, delete, reorder, switch
     // on/off) is saved at once, without the main Save button.
     // v1.10.56 (#44) — refresh the baseline on success, or the bar would
@@ -319,6 +322,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
       return false;
     }
     markProfileSaved(next);
+    setProfile((prev) => ({ ...prev })); // what is still unsaved counts again
     if (next.businessName?.trim()) await onSaved?.(next);
     return true;
   };

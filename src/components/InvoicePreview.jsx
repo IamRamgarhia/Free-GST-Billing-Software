@@ -297,6 +297,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     : pdfStyleRaw;
   const pdfStyleVariant = pdfStyleRaw; // full value for CSS class targeting
   const isCompactGst = pdfStyleRaw === 'compact-gst';
+  const hsnTitle = isCompactGst && hsnHeader !== 'SAC' ? <>HSN<br />/SAC</> : hsnHeader;
   // Its own line in the Compact GST header; the due date has its own line too.
   const compactPaymentTerms = isCompactGst && !(_ps.letterheadEnabled && _ps.letterheadImage && _ps.letterheadHideHeader) ? String(details?.paymentTerms || '').trim() : '';
 
@@ -1408,7 +1409,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                 <tr>
                   <th className="inv-th" rowSpan="2">#</th>
                   <th className="inv-th" rowSpan="2">{isCompactGst ? 'Item & Description' : 'Description'}</th>
-                  {showHSN && <th className={`inv-th inv-th-center${isCompactGst ? ' inv-th-hsn' : ''}`} rowSpan="2">{isCompactGst ? <>HSN<br />/SAC</> : hsnHeader}</th>}
+                  {showHSN && <th className={`inv-th inv-th-center${isCompactGst ? ' inv-th-hsn' : ''}`} rowSpan="2">{hsnTitle}</th>}
                   {showBatch && <><th className="inv-th inv-th-center" rowSpan="2">Batch</th><th className="inv-th inv-th-center" rowSpan="2">Exp.</th></>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">Size</th>}
                   {showItemQty && <th className="inv-th inv-th-center" rowSpan="2">Qty</th>}
@@ -1430,7 +1431,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                 <tr>
                   <th className="inv-th" rowSpan="2">#</th>
                   <th className="inv-th" rowSpan="2">{isCompactGst ? 'Item & Description' : 'Description'}</th>
-                  {showHSN && <th className={`inv-th inv-th-center${isCompactGst ? ' inv-th-hsn' : ''}`} rowSpan="2">{isCompactGst ? <>HSN<br />/SAC</> : hsnHeader}</th>}
+                  {showHSN && <th className={`inv-th inv-th-center${isCompactGst ? ' inv-th-hsn' : ''}`} rowSpan="2">{hsnTitle}</th>}
                   {showBatch && <><th className="inv-th inv-th-center" rowSpan="2">Batch</th><th className="inv-th inv-th-center" rowSpan="2">Exp.</th></>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">Size</th>}
                   {showItemQty && <th className="inv-th inv-th-center" rowSpan="2">Qty</th>}
@@ -1456,7 +1457,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                 <tr>
                   <th className="inv-th" rowSpan="2">#</th>
                   <th className="inv-th" rowSpan="2">{isCompactGst ? 'Item & Description' : 'Description'}</th>
-                  {showHSN && <th className={`inv-th inv-th-center${isCompactGst ? ' inv-th-hsn' : ''}`} rowSpan="2">{isCompactGst ? <>HSN<br />/SAC</> : hsnHeader}</th>}
+                  {showHSN && <th className={`inv-th inv-th-center${isCompactGst ? ' inv-th-hsn' : ''}`} rowSpan="2">{hsnTitle}</th>}
                   {showBatch && <><th className="inv-th inv-th-center" rowSpan="2">Batch</th><th className="inv-th inv-th-center" rowSpan="2">Exp.</th></>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">Size</th>}
                   {showItemQty && <th className="inv-th inv-th-center" rowSpan="2">Qty</th>}
@@ -1478,7 +1479,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             <tr>
               <th className="inv-th">#</th>
               <th className="inv-th">{isCompactGst ? 'Item & Description' : 'Description'}</th>
-              {showHSN && <th className={`inv-th inv-th-center${isCompactGst ? ' inv-th-hsn' : ''}`}>{isCompactGst ? <>HSN<br />/SAC</> : hsnHeader}</th>}
+              {showHSN && <th className={`inv-th inv-th-center${isCompactGst ? ' inv-th-hsn' : ''}`}>{hsnTitle}</th>}
               {showBatch && <><th className="inv-th inv-th-center">Batch</th><th className="inv-th inv-th-center">Exp.</th></>}
               {hasSize && <th className="inv-th inv-th-center">Size</th>}
               {showItemQty && <th className="inv-th inv-th-center">Qty</th>}
@@ -1486,7 +1487,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
               {showMRP && <th className="inv-th inv-th-right">MRP</th>}
               {showRateColumn && <th className="inv-th inv-th-right">Rate</th>}
               {hasAnyDiscount && <th className="inv-th inv-th-right">Disc.</th>}
-              <th className="inv-th inv-th-right">{isCompactGst ? <>Taxable<br />Value</> : 'Amount'}</th>
+              <th className="inv-th inv-th-right">Amount</th>
               {inclTh()}
             </tr>
           )}

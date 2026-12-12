@@ -41,6 +41,10 @@ const letterFit = new Function(`const BIG = 8; return ${canvasSrc.match(/export 
 eq(letterFit(38.2, 38.25 * 8), 0, 'A word with the right width is left alone');
 eq(letterFit(35, 38.25 * 8) < 0.92, true, 'A word laid out too narrow is narrowed to fit');
 eq(letterFit(0, 100), 0, 'No width known: left alone');
+const widthOnLine = new Function(`return ${canvasSrc.match(/export (function widthOnLine[\s\S]*?\n})/)[1]}`)();
+const twoLines = [{ top: 100, height: 20, width: 64 }, { top: 119, height: 15, width: 50 }];
+eq([widthOnLine(twoLines, 116), widthOnLine(twoLines, 131)], [64, 50], 'The same word in a name and its description: each its own width');
+eq([widthOnLine(twoLines, 400), widthOnLine(undefined, 1)], [0, 0], 'No such word on that line: not known');
 const direct = ['../src/components/', '../src/utils/', '../src/'].flatMap((d) => readdirSync(new URL(d, import.meta.url))
   .filter((f) => /\.jsx?$/.test(f) && f !== 'invoiceCanvas.js')
   .filter((f) => /(from|import\()\s*'html2canvas'/.test(readFileSync(new URL(d + f, import.meta.url), 'utf8'))));

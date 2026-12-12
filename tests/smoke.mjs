@@ -1,5 +1,5 @@
 /**
- * Smoke tests — run with `npm test`.
+ * Smoke tests - `npm run release:zip` runs them on a fresh install.
  *
  * WHY THIS EXISTS
  * ---------------
@@ -17,11 +17,15 @@
  * red is decoration.
  *
  * Usage:
- *   npm test              # starts a server on a free port, runs, cleans up
- *   APP_URL=... npm test  # run against an already-running instance
+ *   npm run release:zip                # runs it on a fresh install of the ZIP
+ *   APP_URL=... node tests/smoke.mjs   # a test copy with EMPTY books
+ *
+ * v1.10.89 (ERR-114) - never on real books. Started in the repo without
+ * APP_URL it used to start server.js on the repo's data/ folder; with the app
+ * already open on those books it was sent to that app. So it needs APP_URL, and
+ * it stops before writing anything when the books have bills or clients.
  */
 import { firefox } from 'playwright';
-import { spawn } from 'child_process';
 import { readFileSync } from 'fs';
 import { request as httpRequest } from 'http';
 import { PDFDocument } from 'pdf-lib';
@@ -29,25 +33,22 @@ import { setTimeout as sleep } from 'timers/promises';
 import { runV86bChecks, cleanupV86b } from './smoke-v86b.mjs';
 
 const results = [];
-let serverProc = null;
 
 const check = (name, pass, detail = '') => {
   results.push({ name, pass, detail });
   console.log(`  ${pass ? '✓' : '✗'} ${name}${detail ? `  — ${detail}` : ''}`);
 };
 
-/** Boot the app unless the caller pointed us at a running one. */
-async function startServer() {
-  if (process.env.APP_URL) return process.env.APP_URL;
-  serverProc = spawn(process.execPath, ['server.js'], { stdio: ['ignore', 'pipe', 'pipe'] });
-  const url = await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('server did not report a port within 30s')), 30_000);
-    serverProc.stdout.on('data', (d) => {
-      const m = String(d).match(/http:\/\/localhost:(\d+)/);
-      if (m) { clearTimeout(timer); resolve(m[0]); }
-    });
-    serverProc.on('error', reject);
-  });
+/** The test copy to run on: only one with empty books (ERR-114). */
+async function testApp() {
+  const url = process.env.APP_URL;
+  const stop = (why) => { console.error(`\n  Smoke test not started: ${why}\n  Nothing was changed.\n`); process.exit(1); };
+  if (!url) stop('set APP_URL to a test copy with empty books, or use npm run release:zip.');
+  for (const kind of ['bills', 'clients', 'purchases', 'products']) {
+    const list = await fetch(`${url}/api/${kind}`).then((r) => r.json()).catch(() => null);
+    if (!Array.isArray(list)) stop(`${url} did not answer with its ${kind}.`);
+    if (list.some((r) => !/^(smoketest-|SMOKE)/.test(String(r.id || '')))) stop(`${url} has real ${kind}.`);
+  }
   return url;
 }
 
@@ -153,7 +154,7 @@ async function dismissFirstRun(page) {
   }
 }
 
-const APP = await startServer();
+const APP = await testApp();
 console.log(`\nRunning smoke tests against ${APP} (Firefox)\n`);
 
 // The suite changes the ACTIVE business profile several times, and the server
@@ -3178,7 +3179,6 @@ try {
     }).catch(() => {});
   }
   await browser.close();
-  if (serverProc) serverProc.kill();
 }
 
 const failed = results.filter((r) => !r.pass);

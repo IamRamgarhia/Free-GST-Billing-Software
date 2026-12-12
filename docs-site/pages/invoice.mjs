@@ -86,7 +86,7 @@ export default [
   <tr><td>Services</td><td>Hrs, Day, Week, Month, Year, Visit, Session, Project, Word, Page, plus Nos, Sq.ft and Sq.m. A reminder appears to use a <b>SAC code</b> (the services version of HSN) in the HSN/SAC box. Terms print in the <b>Formatted</b> layout unless you choose otherwise.</td><td>Freelancers, consultants, repair and service businesses</td></tr>
   <tr><td>Mixed</td><td>Every unit, unfiltered.</td><td>Selling goods and doing the work, such as supply and installation</td></tr>
 </table></div>
-<p>Your own custom units show in every mode. The choice is remembered for your next invoice, unless <a href="settings.html#new-invoice">Settings, New invoice starts with</a> names one.</p>
+<p>Your own custom units show in every mode. The choice is remembered for your next invoice (a freelancer's always starts in Services), unless <a href="settings.html#new-invoice">Settings, New invoice starts with</a> names one.</p>
 <p><b>A service with no quantity (a fixed fee).</b> Keep the line's quantity at 1 and type the fee as the rate. Then click ${ui('Customise')} and untick <b>Qty column</b> (see <a href="invoice-options.html#show-items">Items table</a>): the invoice prints the item and its amount with no Qty column. Untick <b>Rate column</b> too if you want only the amount. Totals and GST do not change. The choice carries on to your next new invoices, so tick it again for an invoice that needs quantities; invoices already saved keep their own setting.</p>
 <p>In <b>Services</b> mode the unit list starts with the units services use most: Hrs, Day, Month, Project and Nos. The HSN/SAC box of each line is labelled <b>SAC</b>, and the unit is not printed next to the quantity unless you turn it on (see <a href="invoice-options.html#show-items">Unit next to Qty</a>).</p>
 <p><b>A Services invoice shows only what services need.</b> The <b>Freelancer / consultant</b> business type starts every invoice in Services mode. There, the screen leaves out:</p>
@@ -96,7 +96,7 @@ export default [
   <li>the <b>Ship to</b> box;</li>
   <li>the goods boxes under <b>More invoice details</b> (vehicle no, delivery note, dispatch, destination, terms of delivery). The PO number, service period and work details stay.</li>
 </ul>
-<p>The <b>Discount</b> on a line is just an amount or a percent. Anything already filled in still shows. Click <b>Goods</b> or <b>Mixed</b> to get every box back.</p>
+<p>The <b>Discount</b> on a line is just an amount or a percent. Anything already filled in still shows. Click <b>Goods</b> or <b>Mixed</b> for an invoice with goods on it.</p>
 <p><b>Long item names.</b> The item box grows as you type, so a long name stays readable. Drag its bottom corner to make it taller. Press <kbd>Enter</kbd> to add the next row; a name stays on one line. Use ${ui('+ Add description')} for more detail under the item.</p>
 </section>
 
@@ -279,6 +279,11 @@ export default [
   <li><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd> copies the row the cursor is in, just below it (the last row when the cursor is in none).</li>
   <li>${ui('Delivery charges')} adds a delivery line: see <a href="#delivery-charges">Delivery charges</a>.</li>
 </ul>
+<section id="line-extras">
+<h3>What shows while adding items</h3>
+<p>The options around the lines follow your <a href="settings.html#business-type">business type</a>. A freelancer does not see ${ui('Delivery charges')}, <b>Received now</b> or <b>Prices include tax</b>; a service or repair shop does not see ${ui('Delivery charges')}. One you used on an earlier invoice stays.</p>
+<p>To change this, click ${ui('Settings')} on the Line Items card and tick what you need under <b>While adding items</b> (<b>Prices include tax</b> is just above it). Your ticks are kept for the next invoices of this business.</p>
+</section>
 <section id="move-lines">
 <h3>Moving lines</h3>
 <p>Each line has a grip (⋮⋮) left of its Item box. Drag it up or down with the mouse or a finger: the line fades and a blue line shows where it will land. Let go to drop it there; <kbd>Esc</kbd> while dragging puts it back. Near the top or bottom of the form, the form scrolls by itself.</p>

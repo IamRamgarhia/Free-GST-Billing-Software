@@ -17,82 +17,32 @@
 export const SCREEN_NEWS_KEY = 'freegstbill_screenNews';
 
 export const SCREEN_NEWS = {
-  version: '1.10.88',
+  version: '1.10.89',
   screens: {
-    dashboard: [
-      'Receive payment button: record a payment without leaving the Dashboard',
-      'Tick overdue invoices and Send reminders: one WhatsApp per client lists them all',
-      'New Invoice now sits at the right of the Invoices / Cancelled / Trash row',
-      'Online sellers: scan a returned parcel and click RTO / return (switch it on in Features)',
-    ],
     new: [
-      'Drag a line by its grip (⋮⋮) to move it, or press Alt+Up / Alt+Down on the grip',
-      'Pick a client who owes you: a chip shows how much and opens their unpaid bills',
-      "Under a line: the last rate you billed this client (click Use) and the stock left",
-      'Removed a line by mistake? Click Undo in the message',
-      'Ctrl + Shift + D copies the line you are in, just below it',
-    ],
-    clients: [
-      'Credit days: new invoices for this client get a due date that many days later',
-      'Rarely used boxes are under Advanced options at the bottom of the client form',
-      "Record payment on a client's card opens the receipt right here",
-    ],
-    receipts: [
-      "Settle oldest first: one payment pays the client's oldest unpaid bills first",
-      'With two or more bank accounts, pick the account the money went into',
-      'Deleting a receipt can take its payment off the invoice too, with Undo',
-      'The payment mode starts on the way you were paid last time',
-    ],
-    recurring: [
-      'Generate all due makes every due invoice in one go, with Print and WhatsApp',
-      'The bell reminds you 3 days before a recurring invoice is made',
-    ],
-    inventory: [
-      'Batch and expiry for medicines: switch it on in Settings, Features',
-      'Kits: tick Kit: sell from its items, and selling a kit takes its items from stock',
-      '13-digit GS1 product codes now print as EAN-13 barcodes on labels',
+      'Each card has a Settings button, with a small live preview beside the options',
+      "Only the options your kind of business uses show; tick more in a card's Settings",
+      'Write your own terms, then click Save these terms for later',
+      'Line Items settings: bold, italic and text size for item names and descriptions',
+      "A line's discount opens with + Discount, to keep the lines short",
     ],
     purchases: [
-      'A purchase bill opens as a full page, with a large Total payable at the bottom',
-      'Tick TDS deducted and pick Payment for: the app finds the section and rate',
-      "Each line has an MRP box; a new MRP updates the product's MRP too",
-      'Tick bills to Mark paid, print, export or delete them together (with Undo)',
-      'A new supplier name on a bill shows Save as a supplier',
+      'Saving a bill saves its new supplier too',
+      'Imported bills show straight away, and skipped ones are named',
     ],
     suppliers: [
-      'Add an opening balance to a supplier: You owe them or They owe you, as on a date',
-      "Pay an opening balance with the green ₹ button on the supplier's row",
+      'Suppliers typed on older bills: add them all with one click',
+      'A drug licence number box for each supplier, for medicine businesses',
     ],
     expenses: [
-      'The Vendor box lists past vendors and fills their category, GST % and GSTIN',
-      "Duplicate (in the row's ⋯ menu) copies an expense dated today, for rent or salary",
-      'Tick expenses to Mark paid, print, export or delete them together',
-      'Deleted one by mistake? Click Undo in the message',
-    ],
-    cashbook: [
-      'New Accounts tab: cash in hand and each bank account, with its balance today',
-      "Move money: deposit, withdraw, bank to bank, and the owner's money in or out",
-      'Set an opening balance for each account, and see a ledger for any dates',
-      'Deleted an entry by mistake? Click Undo in the message',
-    ],
-    reports: [
-      'Overview: the whole business on one page, with Compare with last year',
-      'Balance sheet as on any date, and Cash flow for cash and each bank account',
-      'Check my books lists what to fix, with a button to each place',
-      "Product Performance: download a month's item sales in Excel, matching GSTR-1",
-      'TDS & TCS: a quarterly TDS summary for your CA, in Excel or CSV',
-    ],
-    filing: [
-      'See all (N) on the red and amber boxes lists every problem, with Open to fix it',
-      'The GSTR-1 file no longer has invoices refused for their value',
-      'GSTR-3B: a note says the portal fills Table 3 from your GSTR-1 and locks it',
+      'Type your own category name in the Category box',
+      'The app tells you when an expense will not reduce a bank or cash balance, and why',
     ],
     settings: [
-      'A search box at the top finds any setting by a word, like PAN or backup',
-      'New Invoices tab: number format, terms, tax rates and round off in one place',
-      'Print & PDF: one Invoice design card, Row spacing and Signature on invoices',
-      'Features, Reminders: tick which reminders the bell shows',
-      'Appearance: a Dark mode switch and accessibility switches',
+      'Each business keeps its own type, features, print style and terms',
+      'Print & PDF, Signature on invoices: signature and stamp with the note, or the note only',
+      'New invoice design: Compact GST, for A4 and A5',
+      'Drug licence number for your business, clients and suppliers',
     ],
   },
 };

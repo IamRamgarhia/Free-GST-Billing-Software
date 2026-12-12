@@ -31,6 +31,23 @@ export const detailFieldsForType = (typeId, services = false) => {
   return services && typeId !== 'service' ? list.filter((k) => !GOODS_ONLY.includes(k)) : list;
 };
 
+// Line Items: what can be added under the lines. A freelancer delivers no goods
+// and is paid later; a repair shop has no delivery either. `own` (Settings on
+// the card) wins, then the type; one used on an earlier bill stays.
+export const LINE_EXTRAS = [['delivery', 'Delivery charges button'], ['receivedNow', 'Received now box']];
+const LINE_HIDDEN = { freelancer: ['delivery', 'receivedNow', 'taxInclusive'], service: ['delivery'] };
+const USED_ON = {
+  delivery: (d) => (d.items || []).some((i) => i.isCharge),
+  taxInclusive: (d) => !!d.taxInclusive,
+  receivedNow: (d, b) => (b.payments || []).some((p) => p.note === 'Received with the invoice'),
+};
+export const usedLineExtras = (bills) => Object.keys(USED_ON).filter((k) => (bills || []).some((b) => USED_ON[k](b?.data || {}, b || {})));
+export function lineExtraShown(key, { own, typeId, services, used = [] }) {
+  if (typeof own?.[key] === 'boolean') return own[key];
+  if (key === 'delivery' && services) return false;
+  return used.includes(key) || !LINE_HIDDEN[typeId]?.includes(key);
+}
+
 const filled = (details, key) => !!String(details?.[key] || '').trim();
 
 // Boxes filled on any of these bills: what this business really uses.

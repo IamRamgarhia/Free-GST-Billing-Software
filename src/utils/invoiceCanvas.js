@@ -20,6 +20,14 @@ export function letterFit(width, bigWidth, big = BIG) {
 
 const keyOf = (text, left) => `${text.toUpperCase()}@${left.toFixed(1)}`;
 
+// The same word can stand at the same left edge on many lines, in other sizes
+// (an item's name and its description): take the one on the line drawn at `y`.
+export function widthOnLine(places, y) {
+  const on = (places || []).filter((p) => y >= p.top && y <= p.top + p.height);
+  const off = (p) => Math.abs(p.top + p.height * 0.8 - y); // letters stand at about 0.8
+  return on.reduce((best, p) => (!best || off(p) < off(best) ? p : best), null)?.width || 0;
+}
+
 // html2canvas asks the copy of the page where each word is, with a Range; the
 // width of each answer is kept for the drawing.
 function noteWidths(doc, widths) {
@@ -29,7 +37,11 @@ function noteWidths(doc, widths) {
     const rects = range.getClientRects.bind(range);
     range.getClientRects = () => {
       const list = rects();
-      if (list.length === 1) widths.set(keyOf(range.toString(), list[0].left + doc.defaultView.pageXOffset), list[0].width);
+      if (list.length === 1) {
+        const { left, top, width, height } = list[0];
+        const key = keyOf(range.toString(), left + doc.defaultView.pageXOffset);
+        widths.set(key, [...(widths.get(key) || []), { top: top + doc.defaultView.pageYOffset, width, height }]);
+      }
       return list;
     };
     return range;
@@ -40,9 +52,9 @@ const original = typeof CanvasRenderingContext2D === 'undefined' ? null : Canvas
 // Widths of the captures now running (normally one).
 const captures = new Set();
 
-function roomFor(text, x) {
+function roomFor(text, x, y) {
   for (const widths of captures) {
-    const width = widths.get(keyOf(text, x));
+    const width = widthOnLine(widths.get(keyOf(text, x)), y);
     if (width) return width;
   }
   return 0;
@@ -51,7 +63,7 @@ function roomFor(text, x) {
 function fillTextEvenly(text, x, y, ...rest) {
   const size = /(\d+(?:\.\d+)?)px/.exec(this.font);
   if (!size || rest.length) return original.call(this, text, x, y, ...rest);
-  const room = roomFor(text, x) || this.measureText(text).width;
+  const room = roomFor(text, x, y) || this.measureText(text).width;
   this.save();
   try {
     this.font = this.font.replace(size[0], `${Number(size[1]) * BIG}px`);

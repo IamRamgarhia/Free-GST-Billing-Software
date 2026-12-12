@@ -50,6 +50,9 @@ eq(startOptionsPatch({ [START_KEY]: { mode: 'services' } }, 'tax-invoice', 'tax-
   { invoiceMode: 'services', showItemUnit: false }, 'Services: no unit column');
 eq(startOptionsPatch({ [START_KEY]: { mode: 'services' }, showItemUnitManual: true }, 'tax-invoice', ''),
   { invoiceMode: 'services' }, 'a unit column set by hand is kept');
+eq(startOptionsPatch({ invoiceMode: 'goods', [START_KEY]: { mode: '' } }, 'tax-invoice', '', 'freelancer'), { invoiceMode: 'services', showItemUnit: false }, 'a freelancer starts in Services, also after one Goods invoice');
+eq(startOptionsPatch({ [START_KEY]: { mode: 'goods' } }, 'tax-invoice', '', 'freelancer').invoiceMode, 'goods', '...unless Settings says Goods');
+eq(startOptionsPatch({ invoiceMode: 'services' }, 'tax-invoice', '', 'retail_shop'), {}, 'a shop: the last one used');
 eq(startOptionsPatch({}, 'bill-of-supply', 'tax-invoice'), { showGST: false, showPlaceOfSupply: false }, 'Bill of Supply starts without GST');
 eq(startOptionsPatch({ showGST: false }, 'tax-invoice', 'bill-of-supply'), { showGST: true, showPlaceOfSupply: true }, 'a Tax Invoice after a Bill of Supply has GST');
 eq(startOptionsPatch({ showGST: false }, 'tax-invoice', 'tax-invoice'), {}, 'GST switched off by hand on the same type stays off');

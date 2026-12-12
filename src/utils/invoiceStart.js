@@ -11,6 +11,7 @@ export const START_KEY = 'newInvoiceStart';
 // business: its saved GST switch goes with it.
 export const LAST_TYPE_KEY = 'fgsb_lastInvoiceType';
 export const DUE_CHOICES = [7, 15, 30];
+const dropEmpty = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v !== '' && v != null));
 export const MODE_CHOICES = [['goods', 'Goods'], ['services', 'Services'], ['mixed', 'Goods and services (mixed)']];
 
 export function lastInvoiceType() {
@@ -59,8 +60,10 @@ export function startPaidMode(start, last, modes) {
 // column that goes with it, unless set by hand), and GST on or off for the
 // starting type. The saved defaults keep the last invoice's GST switch, so a
 // Tax Invoice that starts after a Bill of Supply turns GST back on.
-export function startOptionsPatch(opts, type, lastType) {
-  const start = opts?.[START_KEY] || {};
+// Not set in Settings: a freelancer's invoice is for services, others take the
+// last one used. One click on Goods used to change every later invoice.
+export function startOptionsPatch(opts, type, lastType, businessType = '') {
+  const start = { ...(businessType === 'freelancer' ? { mode: 'services' } : {}), ...dropEmpty(opts?.[START_KEY]) };
   const patch = {};
   if (MODE_CHOICES.some(([v]) => v === start.mode)) {
     patch.invoiceMode = start.mode;
@@ -90,7 +93,7 @@ export function htmlFirstWords(html, max = 40) {
 // that only change how an invoice looks (columns, what prints, paper size,
 // design). Not the money (GST, round-off, TDS / TCS, reverse charge), and not
 // this invoice's own title, currency, bank account, recurring or LUT.
-const LOOK_KEYS = ['pdfStyle', 'accentColor', 'paperSize', 'customPaperWidth', 'customPaperHeight', 'thermalFontSize', 'thermalCompact', 'thermalCutMark', 'declarationText', 'discountOnEveryLine', 'detailFields', ...ITEM_TEXT_KEYS];
+const LOOK_KEYS = ['pdfStyle', 'accentColor', 'paperSize', 'customPaperWidth', 'customPaperHeight', 'thermalFontSize', 'thermalCompact', 'thermalCutMark', 'declarationText', 'discountOnEveryLine', 'detailFields', 'lineExtras', ...ITEM_TEXT_KEYS];
 // v1.10.87 (review) - showPlaceOfSupply follows the document type (a quotation
 // has none), so saving from a quotation must not take it off new tax invoices.
 const MONEY_SHOW_KEYS = ['showGST', 'showRoundOff', 'showTDS', 'showTCS', 'showPlaceOfSupply'];

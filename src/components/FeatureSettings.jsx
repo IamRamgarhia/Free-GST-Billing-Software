@@ -47,7 +47,7 @@ export function useFeatureDraft() {
     }
     if (typeChanged && draft.type) {
       setBusinessType(draft.type);
-      patchInvoiceDefaults(invoiceDefaultsForType(draft.type));
+      patchInvoiceDefaults(invoiceDefaultsForType(draft.type, saved.type));
       // v1.10.86 - one Business type picker: it also sets the print style
       // (Print & PDF shows which) and rewords the starting Standard Terms.
       savePrintSettings(printStyleForType(getPrintSettings(), draft.type));

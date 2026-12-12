@@ -22,6 +22,7 @@ async function switchMeta(from, to, { keep, fresh }) {
   }
   const options = await getMeta(copyKey('invoiceDisplayOptions', to));
   if (options) localStorage.setItem('freegstbill_invoiceOptions', JSON.stringify(options));
+  else if (from) localStorage.removeItem('freegstbill_invoiceOptions'); // none yet: not the last one's
 }
 
 const announce = () => {

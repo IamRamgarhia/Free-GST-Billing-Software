@@ -9,6 +9,7 @@ import { PAID_MODES, lastPaidMode, rememberPaidMode } from './askPaidMode';
 import { getPrintSettings, savePrintSettings } from '../utils/printSettings';
 import { BUSINESS_SETTINGS_EVENT } from '../utils/businessSwitch';
 import { liveBusiness } from '../utils/bizKeys';
+import { ITEM_TEXT_KEYS } from '../utils/itemText';
 import { fitItemTable, pdfScalePlan, singleTableLines } from '../utils/invoiceFit';
 import { sendPdfOnWhatsApp, invoiceShareMessage } from '../utils/share';
 import { confirmAction, promptAction } from './ConfirmModal';
@@ -31,7 +32,7 @@ import { ensureToken, findOrCreateFolder, uploadPDF } from '../services/googleDr
 import { isOfflineMode } from '../utils/offlineMode';
 import RichEditor from './RichEditor';
 import ItemTextControls from './ItemTextControls';
-import { DETAIL_CHOICES, shownDetailFields, usedDetailFields } from '../utils/detailFields';
+import { DETAIL_CHOICES, LINE_EXTRAS, lineExtraShown, shownDetailFields, usedDetailFields, usedLineExtras } from '../utils/detailFields';
 import InvoicePanelSettings from './InvoicePanelSettings';
 import InvoicePreview from './InvoicePreview';
 import ScanBarcodeBox from './ScanBarcodeBox';
@@ -971,6 +972,8 @@ function fitSpacersToOnePage(container, pageWmm, pageHmm, ps) {
   return () => undo.reverse().forEach((f) => f());
 }
 
+const NO_ITEM_TEXT = Object.fromEntries(ITEM_TEXT_KEYS.map((k) => [k, '']));
+
 export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, editingBill }) {
   const draft = loadDraft();
   const [allProfiles, setAllProfiles] = useState([]);
@@ -1165,7 +1168,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       delete persisted.paymentAccountSnapshot; stripLutOptions(persisted);
       // Persisted options are the user's defaults, draft can override for in-progress work
       // v1.10.86 - a brand-new invoice: goods / services and GST as it starts.
-      const start = blankNew ? startOptionsPatch(persisted, invoiceType, lastTypeAtOpen) : {};
+      const start = blankNew ? startOptionsPatch(persisted, invoiceType, lastTypeAtOpen, getBusinessType()) : {};
       return { ...DEFAULT_OPTIONS, ...persisted, ...start, ...(draft?.invoiceOptions || {}) };
     } catch { return draft?.invoiceOptions || { ...DEFAULT_OPTIONS }; }
   });
@@ -1381,6 +1384,13 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // v1.10.89 (#279) - the business whose defaults this invoice's options are:
   // with another one opened since, they are no longer saved as defaults.
   const optionsBiz = useRef(liveBusiness());
+  // Your own number prefix for a type, always that business's: the print
+  // settings on this PC change with the business (review of v1.10.89).
+  const ownPrefixes = useRef(null);
+  const customPrefixOf = (type) => {
+    if (!ownPrefixes.current || !optionsBiz.current || optionsBiz.current === liveBusiness()) ownPrefixes.current = getPrintSettings().customPrefixes || {};
+    return (ownPrefixes.current[type] || '').trim();
+  };
   useEffect(() => {
     if (editingSaved || (optionsBiz.current && optionsBiz.current !== liveBusiness())) return undefined;
     // v1.10.20 — Strip paymentAccountSnapshot before persisting. It's per-
@@ -1411,25 +1421,25 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     if (last) saveInvoiceDisplayOptions(last.options, last.biz).catch(() => {});
   }, []);
   // v1.10.89 (#279) - another business opened with New Invoice on screen: an
-  // empty invoice starts again with that business's options; one already begun
-  // takes only its look, never its GST, currency, discount or TDS. Its starting
-  // terms too (terms you changed stay). A saved invoice, a copy and a
-  // conversion keep their own.
+  // empty invoice becomes that business's (name, number, options, terms), as if
+  // New Invoice was opened there. One already begun stays its own business's in
+  // everything, as do a saved invoice, a copy and a conversion: taking part of
+  // it printed one business's name with another's terms and GST settings.
   const termsNow = useRef(null);
   useEffect(() => { termsNow.current = { templates: termsTemplates, id: selectedTermsId, text: customTerms, type: invoiceType, begun: isMeaningfulInvoice() }; });
   const savedOptions = !!editingBill?.data;
   useEffect(() => {
     if (savedOptions) return undefined;
     const take = async () => {
-      const [opts, defId] = await Promise.all([getInvoiceDisplayOptions().catch(() => null), getDefaultTermsId().catch(() => null)]);
+      const [saved, defId, opened] = await Promise.all([getInvoiceDisplayOptions().catch(() => null), getDefaultTermsId().catch(() => null), getProfile().catch(() => null)]);
       const { templates, id, text, type, begun } = termsNow.current;
-      if (opts) {
-        delete opts.paymentAccountSnapshot;
-        stripLutOptions(opts);
-        if (!begun || !optionsBiz.current) optionsBiz.current = liveBusiness();
-        setInvoiceOptions((prev) => (begun ? { ...prev, ...displayOptionsOf(opts) }
-          : { ...DEFAULT_OPTIONS, ...opts, ...startOptionsPatch(opts, type, lastInvoiceType()) }));
-      }
+      if (begun || !opened) return;
+      const opts = saved || {};
+      delete opts.paymentAccountSnapshot;
+      stripLutOptions(opts);
+      optionsBiz.current = liveBusiness();
+      setActiveProfile(opened);
+      setInvoiceOptions({ ...DEFAULT_OPTIONS, ...opts, ...startOptionsPatch(opts, type, lastInvoiceType(), getBusinessType()) });
       const next = templates.find((t) => t.id === defId);
       setStartTermsId((next || templates[0])?.id || '');
       if (next && templates.find((t) => t.id === id)?.content === text) { setSelectedTermsId(next.id); setCustomTerms(next.content); }
@@ -1458,7 +1468,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
         // (this browser's copy, read when it opened, may be older: a phone).
         const serverStart = serverOpts[START_KEY] || {};
         const startType = blankNew ? startTypeFor(serverStart, lastTypeAtOpen, typeAllowed) : invoiceType;
-        const start = blankNew ? startOptionsPatch(serverOpts, startType, lastTypeAtOpen) : {};
+        const start = blankNew ? startOptionsPatch(serverOpts, startType, lastTypeAtOpen, getBusinessType()) : {};
         const merged = { ...DEFAULT_OPTIONS, ...serverOpts, ...start, ...draftOptions.current };
         // Each only while still as the invoice opened (the answer can come
         // after the user started typing on a slow phone).
@@ -1803,7 +1813,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           // invoice's choice change an issued bill's GST.
           // v1.10.88 - nor the signature default (Print & PDF): a bill that never
           // stored these printed the signatory block and no note.
-          mergedOpts = { ...DEFAULT_OPTIONS, ...persisted, showRoundOff: false, invoiceDiscountBeforeGst: false, showSignature: true, showSystemGeneratedNote: false, signatureWithNote: true, ...d.invoiceOptions };
+          // v1.10.89 - nor the item text: a bill made before it existed keeps its look.
+          mergedOpts = { ...DEFAULT_OPTIONS, ...persisted, showRoundOff: false, invoiceDiscountBeforeGst: false, showSignature: true, showSystemGeneratedNote: false, signatureWithNote: true, ...NO_ITEM_TEXT, ...d.invoiceOptions };
         } catch { mergedOpts = { ...DEFAULT_OPTIONS, showRoundOff: false, ...d.invoiceOptions }; }
         // Backfilling only happens if the bill genuinely has no snapshot.
         // Check d.invoiceOptions directly (not mergedOpts) to sidestep any
@@ -1850,9 +1861,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           });
         }
         // v1.10.10 — read per-type prefix override from print settings.
-        const _psForPrefix = getPrintSettings();
-        const rawOverride = _psForPrefix.customPrefixes?.[type];
-        const overridePrefix = rawOverride && rawOverride.trim();
+        const overridePrefix = customPrefixOf(type);
         const prefix = overridePrefix || INVOICE_TYPES[type]?.prefix || 'INV';
         const seq = ++peekSeq.current;
         getNextInvoiceNumber(prefix, { peek: true, explicitPrefix: !!overridePrefix, invoiceType: type, businessKey: businessKeyOf(profile) }).then(num => {
@@ -1870,9 +1879,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       }
     } else if (!details.invoiceNumber) {
       // v1.10.10 — honour the per-type prefix override for fresh invoices.
-      const _psForPrefix = getPrintSettings();
-      const rawOverride = _psForPrefix.customPrefixes?.[invoiceType];
-      const overridePrefix = rawOverride && rawOverride.trim();
+      const overridePrefix = customPrefixOf(invoiceType);
       const prefix = overridePrefix || INVOICE_TYPES[invoiceType]?.prefix || 'INV';
       const seq = ++peekSeq.current;
       getNextInvoiceNumber(prefix, { peek: true, explicitPrefix: !!overridePrefix, invoiceType, businessKey: businessKeyOf(profile) }).then(num => {
@@ -1897,8 +1904,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // Only a number the editor filled in itself (or none): a draft's own
     // number, or one typed by hand, stays as it is.
     if (details.invoiceNumber && details.invoiceNumber !== peekedNumber.current) return;
-    const rawOverride = getPrintSettings().customPrefixes?.[invoiceType];
-    const overridePrefix = rawOverride && rawOverride.trim();
+    const overridePrefix = customPrefixOf(invoiceType);
     const prefix = overridePrefix || INVOICE_TYPES[invoiceType]?.prefix || 'INV';
     const seq = ++peekSeq.current;
     getNextInvoiceNumber(prefix, { peek: true, explicitPrefix: !!overridePrefix, invoiceType, businessKey: bizKey })
@@ -2008,9 +2014,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     if (!auto) { rememberInvoiceType(type); typePicked.current = true; }
     const config = INVOICE_TYPES[type];
     // v1.10.14 — honour the per-type prefix override when switching invoice type.
-    const _psForPrefix = getPrintSettings();
-    const rawOverride = _psForPrefix.customPrefixes?.[type];
-    const overridePrefix = rawOverride && rawOverride.trim();
+    const overridePrefix = customPrefixOf(type);
     const prefix = overridePrefix || config?.prefix || 'INV';
     // Peek — actual reservation happens on save.
     const seq = ++peekSeq.current;
@@ -2397,6 +2401,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const [wholeDiscountOpen, setWholeDiscountOpen] = useState(false);
   const [detailsAll, setDetailsAll] = useState(false);
   const detailsUsed = useMemo(() => usedDetailFields(allBillsForCredit), [allBillsForCredit]);
+  const extrasUsed = useMemo(() => usedLineExtras(allBillsForCredit), [allBillsForCredit]);
+  const showsExtra = (key) => lineExtraShown(key, { own: invoiceOptions.lineExtras, typeId: getBusinessType(), services: servicesMode, used: extrasUsed });
   const anyLineDiscount = items.some((i) => Number(i.discount) > 0);
   const addDeliveryCharge = () => {
     if (hasDeliveryCharge) return;
@@ -2764,9 +2770,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     if (isNewDoc && !numberReserved.current) {
       try {
         // v1.10.10 — honour user's per-type prefix override.
-        const _psForPrefix = getPrintSettings();
-        const rawOverride = _psForPrefix.customPrefixes?.[invoiceType];
-        const overridePrefix = rawOverride && rawOverride.trim();
+        const overridePrefix = customPrefixOf(invoiceType);
         const prefix = overridePrefix || INVOICE_TYPES[invoiceType]?.prefix || 'INV';
         const numOpts = { explicitPrefix: !!overridePrefix, invoiceType, businessKey: businessKeyOf(profile), invoiceDate: details.invoiceDate };
         // A number typed by hand (a paper bill book's next number) is kept. It
@@ -3092,9 +3096,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
         // we land on a truly unused number (capped at 1000 tries so a
         // pathological data state can't spin forever).
         if (isNewDoc && !shouldOverwrite) {
-          const _psForPrefix = getPrintSettings();
-          const rawOverride = _psForPrefix.customPrefixes?.[invoiceType];
-          const overridePrefix = rawOverride && rawOverride.trim();
+          const overridePrefix = customPrefixOf(invoiceType);
           const prefix = overridePrefix || INVOICE_TYPES[invoiceType]?.prefix || 'INV';
           let nextNum = bill.id;
           let success = false;
@@ -5442,7 +5444,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           <InvoiceCard key="items" id="items" cards={cards} title="Line Items" onSettings={() => openSettings('items')} summary={cardSummary.items}
             help={<HelpButton title="Line Items" doc="invoices#items" size={16} />}>
             {/* v1.10.86 - moved from the title row, which now opens and closes the card. */}
-            {showGST && (
+            {showGST && (taxInclusive || showsExtra('taxInclusive')) && (
               <div className="inv-items-opts">
               {showGST && (
                 <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', cursor: 'pointer', userSelect: 'none' }}>
@@ -5507,7 +5509,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
               {/* v1.10.86 - a clearer Add Item, under the rows. */}
               <button title="Add a new item line to the invoice" type="button" className="btn btn-secondary add-item-btn" onClick={addItem}><Plus size={18} /> Add Item</button>
-              {!hasDeliveryCharge && !servicesMode && (
+              {!hasDeliveryCharge && showsExtra('delivery') && (
                 <button type="button" className="btn btn-secondary" onClick={addDeliveryCharge}
                   title="Adds a 'Delivery charges' line, taxed at the goods' GST rate (composite supply)">
                   <Truck size={16} /> Delivery charges
@@ -5566,7 +5568,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 Paid so far <strong>{formatCurrency(paidSoFar, invoiceOptions.currency || 'INR')}</strong>. Payments are recorded and changed on the Dashboard.
               </div>
             )}
-            {canReceiveNow && (
+            {canReceiveNow && (Number(receivedNow.amount) > 0 || showsExtra('receivedNow')) && (
               <div data-testid="received-now" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: '0.75rem', flexWrap: 'wrap' }}>
                 <label htmlFor="received-now-amount" style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Received now <HelpButton title="Payment received with the invoice" doc="invoices#received-now" size={16} /></label>
                 <input id="received-now-amount" type="number" min="0" step="any" className="form-input"
@@ -6247,16 +6249,26 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                     </div>
                   </div>
                 )}
-                {invoiceOptions.showDiscount && (
-                  <div style={{ marginBottom: '0.6rem' }}>
-                    <div className="panel-settings-label">While adding items</div>
+                <div style={{ marginBottom: '0.6rem' }} data-testid="line-extras">
+                  <div className="panel-settings-label">While adding items <HelpButton title="What shows while adding items" doc="invoices#line-extras" size={16} /></div>
+                  <p className="text-muted" style={{ fontSize: '0.75rem', margin: '0 0 0.3rem' }}>Set by your business type. Tick what you need.</p>
+                  <div className="options-grid">
+                  {LINE_EXTRAS.map(([key, label]) => (
+                    <label key={key} className="option-toggle">
+                      <input type="checkbox" checked={showsExtra(key)}
+                        onChange={(e) => setInvoiceOptions((prev) => ({ ...prev, lineExtras: { ...prev.lineExtras, [key]: e.target.checked } }))} />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                  {invoiceOptions.showDiscount && (
                     <label className="option-toggle" title="Unticked, a line shows + Discount and the box opens when you click it">
                       <input type="checkbox" checked={!!invoiceOptions.discountOnEveryLine}
                         onChange={(e) => setInvoiceOptions((prev) => ({ ...prev, discountOnEveryLine: e.target.checked }))} />
                       <span>Show the Discount box on every line</span>
                     </label>
+                  )}
                   </div>
-                )}
+                </div>
                 {optionGroups('items')}
           </>)}
           {settingsTab === 'details' && (<>

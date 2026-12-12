@@ -9,7 +9,7 @@ import { planSwitch, copyKey, hasCopy, isBizCopy, BASE } from '../src/utils/bizK
 import { signatureBlockOn, copyOfBusiness } from '../src/utils.js';
 import { paidByText } from '../src/utils/clientLedger.js';
 import { openingAfter } from '../src/utils/accounts.js';
-import { detailFieldsForType, shownDetailFields, usedDetailFields, DETAIL_CHOICES } from '../src/utils/detailFields.js';
+import { detailFieldsForType, lineExtraShown, shownDetailFields, usedDetailFields, usedLineExtras, DETAIL_CHOICES } from '../src/utils/detailFields.js';
 
 const A = '29ABCDE1234F1ZW';
 const B = '29ABCDE1234F2ZV';
@@ -104,4 +104,21 @@ test('a filled box always shows; used before shows; the own choice wins', () => 
   assert.ok(shownDetailFields({ typeId: 'restaurant', used }).includes('destination'));
   assert.deepEqual(shownDetailFields({ own: ['paymentTerms'], typeId: 'wholesale', used }), ['paymentTerms']);
   assert.deepEqual(shownDetailFields({ own: [], typeId: 'wholesale', used }), []);
+});
+
+test('Line Items: what shows under the lines follows the business type', () => {
+  const show = (key, o) => lineExtraShown(key, o);
+  for (const k of ['delivery', 'receivedNow', 'taxInclusive']) {
+    assert.equal(show(k, { typeId: 'freelancer' }), false, k);
+    assert.equal(show(k, { typeId: 'retail_shop' }), true, k);
+    assert.equal(show(k, { typeId: null }), true, k);
+  }
+  assert.equal(show('delivery', { typeId: 'service' }), false);
+  assert.equal(show('receivedNow', { typeId: 'service' }), true);
+  assert.equal(show('delivery', { typeId: 'freelancer', services: true, own: { delivery: true } }), true, 'ticked in Settings');
+  assert.equal(show('delivery', { typeId: 'wholesale', own: { delivery: false } }), false, 'unticked in Settings');
+  assert.equal(show('delivery', { typeId: 'wholesale', services: true }), false, 'a services invoice');
+  const used = usedLineExtras([{ payments: [{ note: 'Received with the invoice' }], data: { items: [{ isCharge: true }] } }, {}]);
+  assert.deepEqual(used, ['delivery', 'receivedNow']);
+  assert.equal(show('receivedNow', { typeId: 'freelancer', used }), true, 'used before: stays');
 });

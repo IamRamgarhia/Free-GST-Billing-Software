@@ -73,10 +73,12 @@ export const businessTypeById = (id) => BUSINESS_TYPES.find(t => t.id === id) ||
 // v1.10.83 - what a type sets on NEW invoices (saved as the invoice defaults
 // when the type is chosen; invoices already made keep their own options).
 // A freelancer bills services by the hour, day or job, so invoices start in
-// Services mode and the unit is not printed next to the quantity.
-export const invoiceDefaultsForType = (typeId) => (typeId === 'freelancer'
-  ? { invoiceMode: 'services', showItemUnit: false }
-  : {});
+// Services mode and the unit is not printed next to the quantity. v1.10.89 -
+// a freelancer who becomes a shop goes back to goods (`was`: the type before).
+export const invoiceDefaultsForType = (typeId, was = '') => {
+  if (typeId === 'freelancer') return { invoiceMode: 'services', showItemUnit: false };
+  return was === 'freelancer' ? { invoiceMode: 'goods', showItemUnit: true } : {};
+};
 
 // The full switch map a type gives: every switchable module, true or false.
 export const modulesForType = (typeId) => {

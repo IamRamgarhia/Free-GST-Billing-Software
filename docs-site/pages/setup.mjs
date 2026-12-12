@@ -379,7 +379,7 @@ export default [
   <tr><td>Due in</td><td>No due date, 7, 15 or 30 days after the invoice date, or another number of days. Until you choose, a freelancer's invoice is due in 15 days and others have none.</td></tr>
   <tr><td>GST % on a new line</td><td>The GST rate each new item line starts at: 18% unless you choose another rate from your list (including <a href="#tax-rates">your own tax rates</a>).</td></tr>
   <tr><td>"Received now" paid by</td><td>How a payment taken with the invoice is marked (<a href="invoices.html#received-now">Received now</a>): the last one used, or always Cash, UPI, Bank transfer, Cheque, Card or Other.</td></tr>
-  <tr><td>Goods or services</td><td>The last one used, or always <a href="invoices.html#goods-services">Goods, Services or Mixed</a>.</td></tr>
+  <tr><td>Goods or services</td><td>The last one used (Services for a freelancer), or always <a href="invoices.html#goods-services">Goods, Services or Mixed</a>.</td></tr>
 </table></div>
 <p>Everything can still be changed on the invoice itself. Invoices already made keep their own: opening, editing or duplicating one never applies these choices.</p>
 </section>
