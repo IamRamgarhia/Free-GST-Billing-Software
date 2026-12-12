@@ -537,8 +537,8 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
       </div>
       <div className="inv-compact-meta-grid">
         <div className="inv-compact-meta-column">
-          {showInvoiceNumber && <div className="inv-compact-meta-row"><span>Invoice No.</span><strong>{details?.invoiceNumber || '-'}</strong></div>}
-          {showInvoiceDate && <div className="inv-compact-meta-row"><span>Invoice Date</span><strong>{fmtDate(details?.invoiceDate)}</strong></div>}
+          {showInvoiceNumber && <div className="inv-compact-meta-row"><span>{/invoice/i.test(customTitle) ? 'Invoice No.' : 'No.'}</span><strong>{details?.invoiceNumber || '-'}</strong></div>}
+          {showInvoiceDate && <div className="inv-compact-meta-row"><span>{/invoice/i.test(customTitle) ? 'Invoice Date' : 'Date'}</span><strong>{fmtDate(details?.invoiceDate)}</strong></div>}
           {compactPaymentTerms && <div className="inv-compact-meta-row"><span>Payment Terms</span><strong>{compactPaymentTerms}</strong></div>}
           {showDueDate && details?.dueDate && <div className="inv-compact-meta-row"><span>Due Date</span><strong>{fmtDate(details.dueDate)}</strong></div>}
           {madeAtText && <div className="inv-compact-meta-row"><span>Date &amp; Time</span><strong>{madeAtText}</strong></div>}

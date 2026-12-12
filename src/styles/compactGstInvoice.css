@@ -11,15 +11,6 @@
   box-shadow: none;
 }
 
-.template-compact-gst.invoice-preview-container::before {
-  content: '';
-  position: absolute;
-  inset: 8mm;
-  border: 1px solid #a3a3a3;
-  pointer-events: none;
-  z-index: 0;
-}
-
 .template-compact-gst.invoice-preview-container > * {
   position: relative;
   z-index: 1;
@@ -39,6 +30,8 @@
   margin: 0 !important;
   color: #111111 !important;
   background: #ffffff !important;
+  border: 1px solid #a3a3a3 !important;
+  border-bottom: 0 !important;
 }
 
 .template-compact-gst .inv-compact-heading-row {
@@ -157,9 +150,14 @@
   margin: 0 !important;
   padding: 0 !important;
   background: #ffffff !important;
-  border: 0 !important;
-  border-bottom: 1px solid #a3a3a3 !important;
+  border: 1px solid #a3a3a3 !important;
+  border-top: 0 !important;
   border-radius: 0 !important;
+}
+
+/* Letterhead paper: the header is not drawn, so this is the top of the frame. */
+.template-compact-gst .inv-compact-parties:first-child {
+  border-top: 1px solid #a3a3a3 !important;
 }
 
 .template-compact-gst .inv-compact-parties .inv-party + .inv-party {
@@ -209,7 +207,7 @@
 .template-compact-gst .inv-table {
   width: 100% !important;
   margin: 0 !important;
-  table-layout: fixed !important;
+  table-layout: auto !important; /* a long amount widens its column instead of being cut */
   border-collapse: collapse !important;
   border: 1px solid #a3a3a3 !important;
   border-top: 0 !important;
@@ -379,7 +377,7 @@
   display: block;
   width: 58px !important;
   height: 58px !important;
-  margin: 0 auto 2px;
+  margin: 0;
   border: 0;
   border-radius: 0;
 }
@@ -432,10 +430,6 @@
   padding: 7mm;
 }
 
-.template-compact-gst.invoice-preview-container[data-header-compact="1"]::before {
-  inset: 7mm;
-}
-
 .template-compact-gst.invoice-preview-container[data-header-compact="1"] .inv-compact-heading-row {
   min-height: 0;
   padding: 4px 7px;
@@ -478,11 +472,6 @@
   padding: 8mm;
 }
 
-.paper-a5.template-compact-gst::before,
-.paper-a5-landscape.template-compact-gst::before {
-  inset: 8mm;
-}
-
 .paper-a5.template-compact-gst .inv-compact-heading-row,
 .paper-a5-landscape.template-compact-gst .inv-compact-heading-row {
   min-height: 58px;
@@ -497,8 +486,30 @@
 .template-compact-gst .inv-order-details {
   padding: 4px 8px !important;
   background: #ffffff !important;
-  border: 0 !important;
-  border-bottom: 1px solid #a3a3a3 !important;
+  border: 1px solid #a3a3a3 !important;
+  border-top: 0 !important;
   border-radius: 0 !important;
   font-size: 0.66rem !important;
+}
+
+.template-compact-gst .inv-order-details strong {
+  color: #111111 !important;
+  font-weight: 700 !important;
+}
+
+/* Amounts stay whole on one line; the narrow A5 page gets smaller figures. */
+.template-compact-gst .inv-table .inv-td-right,
+.template-compact-gst .inv-table .inv-td-center,
+.template-compact-gst .inv-table .inv-td-amount {
+  white-space: nowrap;
+}
+
+.paper-a5.template-compact-gst .inv-table .inv-th,
+.paper-a5.template-compact-gst .inv-table .inv-td {
+  padding: 3px 2px !important;
+  font-size: 0.52rem !important;
+}
+
+.paper-a5.template-compact-gst .inv-compact-meta-row {
+  grid-template-columns: minmax(0, 46%) 1fr;
 }
