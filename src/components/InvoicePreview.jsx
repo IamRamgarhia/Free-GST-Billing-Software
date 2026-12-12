@@ -296,9 +296,8 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     : pdfStyleRaw;
   const pdfStyleVariant = pdfStyleRaw; // full value for CSS class targeting
   const isCompactGst = pdfStyleRaw === 'compact-gst';
-  const compactPaymentTerms = details?.paymentTerms || (details?.dueDate
-    ? (details.dueDate === details.invoiceDate ? 'Due on receipt' : `Due by ${fmtDate(details.dueDate)}`)
-    : '');
+  // Its own line in the Compact GST header; the due date has its own line too.
+  const compactPaymentTerms = isCompactGst && !(_ps.letterheadEnabled && _ps.letterheadImage && _ps.letterheadHideHeader) ? String(details?.paymentTerms || '').trim() : '';
 
   // Check if any item has discount
   // v1.10.85 (#190) - or a part of a whole-bill discount taken before GST, so
@@ -393,7 +392,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   const showCustomerSeal = invoiceOptionOn(options, 'showCustomerSeal', pdfStyleForOptions);
   const declarationText = options.declarationText ?? DEFAULT_DECLARATION;
   const totalTax = Number(totals.totalTaxAmount) || ((totals.cgst || 0) + (totals.sgst || 0) + (totals.utgst || 0) + (totals.igst || 0) + (totals.cess || 0));
-  const orderDetails = filledOrderDetails(details || {});
+  const orderDetails = filledOrderDetails(details || {}).filter((f) => !(compactPaymentTerms && f.key === 'paymentTerms'));
 
   // Header renderers per style
   const renderModernHeader = () => (
@@ -533,7 +532,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
         </div>
         <div className="inv-compact-title-block">
           <h1 className="inv-title">{customTitle}</h1>
-          {invoiceType === 'proforma' && <p>For estimation purposes only</p>}
+          {invoiceType === 'proforma' && <p>This is not a tax invoice. For estimation purposes only.</p>}
         </div>
       </div>
       <div className="inv-compact-meta-grid">
@@ -1374,7 +1373,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
       {/* v1.10.73 - order / dispatch / reference details, when any are filled */}
       {orderDetails.length > 0 && (
         <div className="inv-parties inv-order-details" data-pdf-page-boundary=""
-          style={{ margin: pdfStyle === 'classic' ? '0 0 0.75rem' : '0 2rem 0.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: '0.25rem 1rem', fontSize: '0.75rem' }}>
+          style={{ margin: isCompactGst ? 0 : pdfStyle === 'classic' ? '0 0 0.75rem' : '0 2rem 0.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: '0.25rem 1rem', fontSize: '0.75rem' }}>
           {orderDetails.map((f) => (
             <div key={f.key} style={f.wide ? { gridColumn: '1 / -1' } : undefined}>
               <span style={{ color: '#475569' }}>{f.label}: </span><strong>{f.value}</strong>
@@ -1384,7 +1383,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
       )}
 
       {/* Items table */}
-      <table className="inv-table" style={pdfStyle === 'modern' ? { margin: '0 2rem', width: 'calc(100% - 4rem)' } : pdfStyle === 'minimal' ? { margin: '0 2rem', width: 'calc(100% - 4rem)', borderTop: 'none' } : {}}>
+      <table className="inv-table" style={{ tableLayout: 'auto', ...(pdfStyle === 'modern' ? { margin: '0 2rem', width: 'calc(100% - 4rem)' } : pdfStyle === 'minimal' ? { margin: '0 2rem', width: 'calc(100% - 4rem)', borderTop: 'none' } : {}) }}>
         {isCompactGst && (
           <colgroup>
             {compactColumnWeights.map((weight, index) => (

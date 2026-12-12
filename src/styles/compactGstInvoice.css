@@ -492,3 +492,13 @@
 .paper-a5-landscape.template-compact-gst .inv-compact-title-block .inv-title {
   font-size: 1.45rem !important;
 }
+
+/* Order, dispatch and own fields: one attached band above the items. */
+.template-compact-gst .inv-order-details {
+  padding: 4px 8px !important;
+  background: #ffffff !important;
+  border: 0 !important;
+  border-bottom: 1px solid #a3a3a3 !important;
+  border-radius: 0 !important;
+  font-size: 0.66rem !important;
+}
