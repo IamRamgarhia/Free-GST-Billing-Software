@@ -4383,7 +4383,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       const savedNumber = await saveForOutput();
       if (!savedNumber) return;
       const pdf = await buildPDF();
-      const fileName = `${typeConfig.prefix}_${savedNumber.replace(/\//g, '-')}.pdf`;
+      const cleanNo = savedNumber.replace(/\//g, '-');
+      const hasPrefix = new RegExp(`^${typeConfig.prefix}[_\\-/]`, 'i').test(cleanNo);
+      const fileName = `${hasPrefix ? '' : `${typeConfig.prefix}_`}${cleanNo}.pdf`;
       pdf.save(fileName);
 
       const pdfBlob = pdf.output('blob');
