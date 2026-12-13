@@ -4985,7 +4985,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
               picker here only made it possible to issue the invoice from a
               company other than the one on screen. */}
           {/* Client Modal */}
-          <ClientModal show={showClientModal} onClose={() => setShowClientModal(false)} onSave={handleClientModalSave} client={modalClient} isEditing={isEditingClient} defaultCountry={profile?.country} businessKey={businessKeyOf(profile)} />
+          <ClientModal show={showClientModal} onClose={() => setShowClientModal(false)} onSave={handleClientModalSave} client={modalClient} isEditing={isEditingClient} defaultCountry={profile?.country} businessKey={businessKeyOf(profile)} clients={savedClients} />
           {lineToSave && <SaveLineProduct line={lineToSave} units={filterUnitsByMode(units, invoiceOptions.invoiceMode)} saving={savingLine}
             onSave={saveLineProduct} onClose={() => setLineToSave(null)} />}
 

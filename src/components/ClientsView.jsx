@@ -39,6 +39,7 @@ import { RECEIPTS_CHANGED_EVENT } from '../utils/receiptAlloc';
 import { CLIENTS_CHANGED_EVENT } from './QuickAdd';
 import CsvListImport from './CsvListImport';
 import { clientsCsvToList, CLIENTS_SAMPLE } from '../utils/listCsv';
+import { groupOptions, groupOfClient } from '../utils/clientGroups';
 // v1.10.86 - the client cards' "Sort by", remembered in this browser.
 import { useListSort, sortRows } from '../utils/listPrefs';
 
@@ -64,6 +65,8 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
   const [clients, setClients] = useState([]);
   const [bills, setBills] = useState([]);
   const [search, setSearch] = useState('');
+  // (#300) - only clients of one group ('' = all), shown once a group exists.
+  const [groupFilter, setGroupFilter] = useState('');
   const [expandedClient, setExpandedClient] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [modalClient, setModalClient] = useState(null);
@@ -706,9 +709,10 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
     return [...byKey.values()];
   })();
 
-  const filteredClients = search.trim()
-    ? allClientNames.filter(name => name.toLowerCase().includes(search.toLowerCase()))
-    : allClientNames;
+  const groups = groupOptions(clients);
+  const filteredClients = allClientNames.filter(name =>
+    (!search.trim() || name.toLowerCase().includes(search.toLowerCase()))
+    && (!groupFilter || groupOfClient(clients, name).toLowerCase() === groupFilter.toLowerCase()));
 
   // Sort by outstanding amount
   const { sort: clientSort, setSort: setClientSort } = useListSort('clients', ['name', 'billed', 'recent']);
@@ -866,7 +870,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
       )}
 
       {/* Add/Edit Client Modal */}
-      <ClientModal show={showForm} onClose={closeForm} onSave={handleModalSave} client={modalClient} isEditing={!!editingClientId} defaultCountry={profileCountry} businessKey={businessKeyOf(profileForStatement)} />
+      <ClientModal show={showForm} onClose={closeForm} onSave={handleModalSave} client={modalClient} isEditing={!!editingClientId} defaultCountry={profileCountry} businessKey={businessKeyOf(profileForStatement)} clients={clients} />
       {pdfPreview && <PdfPreviewModal {...pdfPreview} onClose={() => setPdfPreview(null)} />}
       {viewBill?.data && (
         <PrintPreviewModal
@@ -897,6 +901,15 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
             onChange={e => setSearch(e.target.value)} className="search-input" />
           {search && <button title="Clear the search" className="icon-btn" onClick={() => setSearch('')}><X size={14} /></button>}
         </div>
+        {groups.length > 0 && (
+          <label className="client-sort">Group
+            <select className="filter-select" value={groupFilter} aria-label="Group"
+              onChange={(e) => setGroupFilter(e.target.value)}>
+              <option value="">All groups</option>
+              {groups.map((g) => <option key={g} value={g}>{g}</option>)}
+            </select>
+          </label>
+        )}
         <label className="client-sort">Sort by
           <select className="filter-select" value={clientSort?.key || ''}
             onChange={(e) => setClientSort(CLIENT_SORTS.find(([v]) => v === e.target.value)?.[2] || null)}>
@@ -949,6 +962,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
                       </h3>
                       <p className="client-card-meta">
                         {stats.count} invoice{stats.count !== 1 ? 's' : ''}
+                        {savedClient?.group ? ` | ${savedClient.group}` : ''}
                         {savedClient?.state ? ` | ${savedClient.state}` : ''}
                         {savedClient?.gstin ? ` | ${savedClient.gstin}` : ''}
                         {savedClient?.phone ? ` | ${savedClient.phone}` : ''}
