@@ -2477,7 +2477,7 @@ let zipBackup = { running: false };   // GET backup-progress answers this
 let zipBackupRun = null;
 const lastBackupZip = () => {
   const last = readJSON(LAST_ZIP_FILE, null);
-  return isOwnBackupZip(last?.file) && fs.existsSync(last.file) ? last : null;
+  return isOwnBackupZip(last?.file, isWindows) && fs.existsSync(last.file) ? last : null;
 };
 async function makeBackupZip() {
   zipBackup = { running: true };

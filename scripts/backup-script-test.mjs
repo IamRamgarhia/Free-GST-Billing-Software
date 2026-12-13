@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { backupStepFromLine, isOwnBackupZip } from '../src/utils/installKind.js';
-import { unzipSync } from 'fflate';
+import { unzipSync, zipSync, strToU8 } from 'fflate';
 
 test('the lines the app reads', () => {
   assert.deepEqual(backupStepFromLine('  Saving to: C:\\Users\\x\\My Files'), { folder: 'C:\\Users\\x\\My Files' });
@@ -20,9 +20,13 @@ test('the lines the app reads', () => {
 
 test('only a backup ZIP on this computer is ever opened', () => {
   const name = 'backup-2026-12-13_17-31-07.zip';
-  for (const ok of [`C:\\My Files\\${name}`, `/home/x/Documents/${name}`]) assert.ok(isOwnBackupZip(ok), ok);
-  for (const bad of [`\\\\evil\\s\\${name}`, `//evil/s/${name}`, `C:\\\\x\\${name}`, `\\\\?\\C:\\${name}`, `x\\${name}`, `C:\\a" /root,\\${name}`, 'C:\\calc.exe', `C:\\${name}\n`, null, {}]) {
-    assert.equal(isOwnBackupZip(bad), false, String(bad));
+  const win = [`C:\\My Files\\${name}`, `d:/x/${name}`];
+  const unix = [`/home/x/Documents/${name}`];
+  for (const f of win) { assert.equal(isOwnBackupZip(f, true), true, f); assert.equal(isOwnBackupZip(f, false), false, f); }
+  for (const f of unix) { assert.equal(isOwnBackupZip(f, false), true, f); assert.equal(isOwnBackupZip(f, true), false, f); }
+  for (const bad of [`\\\\evil\\s\\${name}`, `//evil/s/${name}`, `/\\evil\\s\\${name}`, `\\/evil/s/${name}`, `C:\\\\x\\${name}`, `\\\\?\\C:\\${name}`,
+    `x\\${name}`, `C:${name}`, `C:\\a" /root,\\${name}`, 'C:\\calc.exe', `C:\\${name}\n`, null, {}]) {
+    assert.equal(isOwnBackupZip(bad, true), false, String(bad));
   }
 });
 
@@ -42,6 +46,7 @@ test('the ZIP holds the books only, says where it is, and restores', { skip }, (
     put('bills/INV [1].json', '{"n":1}');
     fs.mkdirSync(path.join(data, 'clients'));
     put('backups/2026-12-01/profile.json', 'daily');
+    put('backups/last-zip.json', 'mine');
     put('phone-access/key.pem', 'PRIVATE');
     put('port.txt', '47000');
     put('server.lock', '{}');
@@ -66,5 +71,19 @@ test('the ZIP holds the books only, says where it is, and restores', { skip }, (
     assert.equal(read('backups/2026-12-01/profile.json'), 'daily', 'the daily copies stay');
     assert.equal(read('phone-access/key.pem'), 'PRIVATE', 'the paired phones stay');
     assert.equal(read('port.txt'), '47000');
+
+    // A ZIP from before v1.10.90: its daily copies come in, its other files do not.
+    const old = path.join(root, 'old.zip');
+    fs.writeFileSync(old, zipSync({
+      'profile.json': strToU8('{"name":"OLD ZIP"}'), 'backups/2026-11-01/profile.json': strToU8('older'),
+      'backups/2026-12-01/profile.json': strToU8('not this'), 'backups/last-zip.json': strToU8('planted'), 'phone-access/key.pem': strToU8('planted'),
+    }));
+    const o = run('restore-windows.ps1', { FGSB_HOME: home, FGSB_RESTORE_ZIP: old });
+    assert.equal(o.status, 0, o.stdout + o.stderr);
+    assert.equal(read('profile.json'), '{"name":"OLD ZIP"}');
+    assert.equal(read('backups/2026-11-01/profile.json'), 'older');
+    assert.equal(read('backups/2026-12-01/profile.json'), 'daily');
+    assert.equal(read('backups/last-zip.json'), 'mine');
+    assert.equal(read('phone-access/key.pem'), 'PRIVATE');
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

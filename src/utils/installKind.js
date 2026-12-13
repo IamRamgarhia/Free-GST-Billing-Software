@@ -57,12 +57,13 @@ export function backupStepFromLine(line) {
 }
 
 // The path of a backup ZIP this app made, on this computer: a full path with the
-// scripts' own file name. Never a network path (\\server\share, //server):
+// scripts' own file name. On Windows only a drive path (C:\...): every other
+// form (\\server\share, //server, /\server) can be a network path, and
 // opening one sends the Windows login to that server. No quotes or control
 // characters: it goes on Explorer's command line.
-export function isOwnBackupZip(file) {
+export function isOwnBackupZip(file, isWindows) {
   return typeof file === 'string'
-    && /^([a-z]:[\\/](?![\\/])|\/(?!\/))/i.test(file)
+    && (isWindows ? /^[a-z]:[\\/](?![\\/])/i : /^\/(?!\/)/).test(file)
     && ![...file].some((c) => c === '"' || c < ' ')
     && /[\\/]backup-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.zip$/.test(file);
 }
