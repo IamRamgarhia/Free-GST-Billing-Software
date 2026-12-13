@@ -39,7 +39,7 @@ import { RECEIPTS_CHANGED_EVENT } from '../utils/receiptAlloc';
 import { CLIENTS_CHANGED_EVENT } from './QuickAdd';
 import CsvListImport from './CsvListImport';
 import { clientsCsvToList, CLIENTS_SAMPLE } from '../utils/listCsv';
-import { groupOptions, groupByClientKey, groupKey } from '../utils/clientGroups';
+import { groupOptions, groupByClientKey } from '../utils/clientGroups';
 // v1.10.86 - the client cards' "Sort by", remembered in this browser.
 import { useListSort, sortRows } from '../utils/listPrefs';
 
@@ -713,11 +713,11 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
   const groupByKey = groupByClientKey(clients);
   // A picked group whose last client was edited or removed is no filter at
   // all - never an empty list with no picker left to clear it.
-  const activeGroup = groups.some((g) => groupKey(g) === groupKey(groupFilter)) ? groupFilter : '';
+  const activeGroup = groups.some((g) => clientKey(g) === clientKey(groupFilter)) ? groupFilter : '';
   const needle = search.trim().toLowerCase();
   const filteredClients = allClientNames.filter(name =>
     (!needle || name.toLowerCase().includes(needle))
-    && (!activeGroup || groupKey(groupByKey.get(clientKey(name))) === groupKey(activeGroup)));
+    && (!activeGroup || clientKey(groupByKey.get(clientKey(name))) === clientKey(activeGroup)));
 
   // Sort by outstanding amount
   const { sort: clientSort, setSort: setClientSort } = useListSort('clients', ['name', 'billed', 'recent']);

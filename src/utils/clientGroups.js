@@ -6,18 +6,13 @@
 // can run them in Node.
 import { clientKey } from '../utils.js';
 
-// One key for a group, as clientKey is for a name: case and extra spaces
-// do not split a group ("North  Dealer" from a spreadsheet paste is the
-// same group as "North Dealer").
-export const groupKey = (s) => String(s ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
-
 // Every group in use, sorted. The same group typed in other capitals
 // counts once (the first spelling is kept), like brandOptions.
 export function groupOptions(clients) {
   const seen = new Map();
   for (const c of clients || []) {
     const g = String(c?.group ?? '').trim().replace(/\s+/g, ' ');
-    if (g && !seen.has(groupKey(g))) seen.set(groupKey(g), g);
+    if (g && !seen.has(clientKey(g))) seen.set(clientKey(g), g);
   }
   return [...seen.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
 }
@@ -38,8 +33,8 @@ export function groupByClientKey(clients) {
 // is picked, a bill whose client is not saved (or has no group) is left
 // out, as a brand filter leaves out lines with no product.
 export function billsInGroup(bills, clients, group) {
-  const want = groupKey(group);
+  const want = clientKey(group);
   if (!want) return bills || [];
   const byKey = groupByClientKey(clients);
-  return (bills || []).filter((b) => groupKey(byKey.get(clientKey(b.clientName))) === want);
+  return (bills || []).filter((b) => clientKey(byKey.get(clientKey(b.clientName))) === want);
 }

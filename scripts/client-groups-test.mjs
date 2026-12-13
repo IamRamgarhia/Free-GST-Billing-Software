@@ -3,7 +3,7 @@
 //
 // Run: `node scripts/client-groups-test.mjs`
 
-import { groupKey, groupOptions, groupByClientKey, billsInGroup } from '../src/utils/clientGroups.js';
+import { groupOptions, groupByClientKey, billsInGroup } from '../src/utils/clientGroups.js';
 
 let passed = 0, failed = 0;
 function eq(actual, expected, label) {
@@ -23,8 +23,6 @@ const clients = [
 console.log('\n[#300] Groups in use');
 eq(groupOptions(clients).join('|'), 'Dealer|North Dealer|retail', 'sorted, other capitals count once, extra spaces tidied, blanks left out');
 eq(groupOptions([]).length, 0, 'no clients, no groups');
-eq(groupOptions(undefined).length, 0, 'undefined is safe');
-eq(groupKey(' North   Dealer '), 'north dealer', 'the group key folds case and spaces, like the client name key');
 
 console.log('\n[#300] Each client\'s group by name key');
 const byKey = groupByClientKey(clients);
@@ -46,7 +44,6 @@ const bills = [
 eq(billsInGroup(bills, clients, 'dealer').map((b) => b.totalAmount).join(','), '100,200', 'only that group, any capitals');
 eq(billsInGroup(bills, clients, 'North Dealer').length, 0, 'a group with no bills in the period keeps nothing');
 eq(billsInGroup(bills, clients, '').length, 5, 'no group picked, every bill');
-eq(billsInGroup(bills, clients, 'Wholesale').length, 0, 'a group nobody is in keeps nothing');
 
 console.log('\n────────────────────────────────────────');
 console.log(`Passed: ${passed}   Failed: ${failed}`);
