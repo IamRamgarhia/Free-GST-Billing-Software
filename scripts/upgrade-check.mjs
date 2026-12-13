@@ -380,6 +380,10 @@ try {
   // 5. The screens.
   if (WITH_UI) await uiCheck(newSrv.base);
   const disk2 = diskChanges();
+  // v1.10.89 (#279) - opening the app gives the business its own copy of the
+  // default terms and options in meta.json. Only such an ADDED key is allowed.
+  const ownCopy = (c) => c.f === 'meta.json' && c.keys.length && c.keys.every(([k, how]) => how === 'added' && /^(defaultTermsId|invoiceDisplayOptions|lastTermsPreset)@@/.test(k));
+  disk2.changed = disk2.changed.filter((c) => !ownCopy(c));
   check(!disk2.removed.length && !disk2.changed.length, 'no record file removed or rewritten after the screens opened',
     json({ removed: disk2.removed, changed: disk2.changed.map((c) => ({ f: c.f, keys: c.keys.slice(0, 8) })) }));
   const errorsLog = (() => { try { return fs.readFileSync(path.join(NEW_DATA, 'errors.log'), 'utf8'); } catch { return ''; } })();

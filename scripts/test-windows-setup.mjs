@@ -100,8 +100,12 @@ function proof(label, before, after) {
   proofs.push(`${label}: ${before.files} files ${before.hash.slice(0, 16)}... -> ${after.files} files ${after.hash.slice(0, 16)}... ${before.hash === after.hash ? 'IDENTICAL' : 'CHANGED'}`);
   ok(before.hash === after.hash, `${label}: the earlier copy is byte-for-byte unchanged (${after.files} files, SHA-256 ${after.hash.slice(0, 16)}...)`, diff(before, after).slice(0, 10).join(' '));
 }
-async function answers(port, path_ = '/api/version') {
-  try { const r = await fetch(`http://127.0.0.1:${port}${path_}`, { signal: AbortSignal.timeout(2000) }); return r.ok ? r : null; } catch { return null; }
+async function answers(port, path_ = '/api/version', again = true) {
+  try { const r = await fetch(`http://127.0.0.1:${port}${path_}`, { signal: AbortSignal.timeout(2000) }); return r.ok ? r : null; } catch {
+    // A kept connection the server closed while a slow PowerShell step blocked
+    // this process (over 5 s on a busy PC): once more, on a fresh one.
+    return again ? answers(port, path_, false) : null;
+  }
 }
 async function until(fn, ms) {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(500)) { const v = await fn(); if (v) return v; }
