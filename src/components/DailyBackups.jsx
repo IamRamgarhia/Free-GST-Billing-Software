@@ -98,7 +98,7 @@ export default function DailyBackups({ onOpenTrash }) {
             // v1.10.74 - show an error instead of failing silently
             try {
               await triggerBackup();
-              toast('Manual backup triggered', 'success');
+              toast("Today's daily backup is kept inside the app's data folder. For a file to copy elsewhere, use Create Backup below.", 'success', 8000);
               loadAll();
             } catch (err) {
               toast('Backup failed: ' + (err.message || 'unknown error'), 'error');

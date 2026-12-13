@@ -24,7 +24,7 @@ import { makeDir, makeDirAsync } from './src/utils/makeDir.js';
 import { lockProblem, bookedOn, isLockDate } from './src/utils/periodLock.js';
 import { LOCK_NAME, acquireLock, writeLock, releaseLock, portIdentity } from './src/utils/serverLock.js';
 import { SETUP_NAME, allowedDownloadUrl, checkSetupBytes, setupAssetFrom } from './src/utils/setupDownload.js';
-import { updateHintFor, updateDownloadUrlFor, updateStepFromLine } from './src/utils/installKind.js';
+import { updateHintFor, updateDownloadUrlFor, updateStepFromLine, backupStepFromLine } from './src/utils/installKind.js';
 import { STANDARD_TERMS } from './src/utils/termsDefaults.js';
 import { PDF_CLIP_MAX, sanitizePdfName, isPdfBytes, cleanShareTmp, clipboardCommand } from './src/utils/pdfClipboard.js';
 // v1.10.85 - phone / tablet access on the same Wi-Fi (off by default).
@@ -2386,7 +2386,7 @@ const setUpdateStep = (step, pct) => { updateProgress = { step, pct: Math.max(pc
 // stdin is closed ('ignore'): the scripts end with Read-Host "Press Enter to
 // close", which waited for ever on the open pipe, so the request never
 // answered and the page said "Updating..." for good.
-function runControlScript(scriptPath, onLine) {
+function runControlScript(scriptPath, onLine, env = {}) {
   return new Promise((resolve) => {
     if (!scriptPath) { resolve({ ok: false, error: 'Not available here: the script for this action is not in the app folder. Download the latest ZIP to get it.' }); return; }
     // v1.10.66 (#59) — update-unix.sh is plain POSIX sh, so it runs under `sh`
@@ -2398,17 +2398,21 @@ function runControlScript(scriptPath, onLine) {
     const [cmd, args] = isWindows
       ? ['powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath]]
       : [unixShell, [scriptPath]];
-    let out = '', err = '';
+    let out = '', err = '', rest = '';
     try {
-      const child = spawn(cmd, args, { detached: false, windowsHide: false, stdio: ['ignore', 'pipe', 'pipe'] });
+      const child = spawn(cmd, args, { detached: false, windowsHide: false, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env } });
+      child.stdout?.setEncoding('utf8');
       child.stdout?.on('data', d => {
-        out += d.toString();
-        // ponytail: a line split across two chunks may be missed; steps are short lines, so rare.
-        if (onLine) d.toString().split(/\r?\n/).forEach(onLine);
+        out += d;
+        if (!onLine) return;
+        const lines = (rest + d).split(/\r?\n/);
+        rest = lines.pop(); // not a whole line yet
+        lines.forEach(onLine);
       });
       child.stderr?.on('data', d => { err += d.toString(); });
       child.on('error', e => resolve({ ok: false, error: e.message }));
-      child.on('exit', code => resolve({ ok: code === 0, exitCode: code, stdout: out.slice(-4000), stderr: err.slice(-2000) }));
+      // 'close', not 'exit': after the last line has been read.
+      child.on('close', code => resolve({ ok: code === 0, exitCode: code, stdout: out.slice(-4000), stderr: err.slice(-2000) }));
     } catch (e) {
       resolve({ ok: false, error: e.message });
     }
@@ -2457,13 +2461,47 @@ app.get('/api/control-panel/status', (req, res) => {
     // v1.10.84 - installed by the Windows Setup: removed from Windows' Apps list.
     installed: INSTALLED,
     booksFolder: APP_HOME,
+    lastBackupZip: lastBackupZip(),
   });
 });
 
+// v1.10.90 (ERR-120) - the backup ZIP. The page only said "Backing up...",
+// forgot about it when the bell was closed, could start a second one, and
+// always named Documents even when Windows had blocked that folder and the ZIP
+// was somewhere else. The server now keeps what is running and where the last
+// one went; every window asks it. One at a time: a second click joins the first.
+const LAST_ZIP_KEY = 'lastBackupZip'; // meta.json: { file, sizeBytes, at }
+let zipBackup = { running: false };   // GET backup-progress answers this
+let zipBackupRun = null;
+const lastBackupZip = () => {
+  const last = readJSON(META_PATH, {})[LAST_ZIP_KEY];
+  return last && typeof last.file === 'string' && fs.existsSync(last.file) ? last : null;
+};
+async function makeBackupZip() {
+  zipBackup = { running: true };
+  const onLine = (line) => { const s = backupStepFromLine(line); if (s) zipBackup = { ...zipBackup, ...s }; };
+  const r = await runControlScript(pickScript('backup'), onLine, { FGSB_FROM_APP: '1' });
+  const { file } = zipBackup;
+  const at = new Date().toISOString();
+  let result;
+  if (r.ok && file && fs.existsSync(file)) {
+    const last = { file, sizeBytes: fs.statSync(file).size, at };
+    try { writeJSON(META_PATH, { ...readJSON(META_PATH, {}), [LAST_ZIP_KEY]: last }); } catch { /* the ZIP itself is made */ }
+    result = { ok: true, ...last, besideBooks: path.dirname(file) === path.join(APP_HOME, 'backups'), canRestore: !!pickScript('restore') };
+  } else {
+    // The script's own last words say why (no data folder, disk full).
+    const why = String(r.stdout || '').split(/\r?\n/).map(s => s.trim()).filter(s => s && !backupStepFromLine(s)).pop();
+    result = { ok: false, at, error: r.error || why || String(r.stderr || '').trim().split(/\r?\n/)[0] || 'The backup could not be made.' };
+  }
+  zipBackup = { running: false, result };
+  return result;
+}
+app.get('/api/control-panel/backup-progress', (req, res) => res.json(zipBackup));
 app.post('/api/control-panel/backup', async (req, res) => {
-  const script = pickScript('backup');
-  const result = await runControlScript(script);
-  res.json(result);
+  zipBackupRun ||= makeBackupZip()
+    .catch((e) => { const result = { ok: false, at: new Date().toISOString(), error: e.message }; zipBackup = { running: false, result }; return result; })
+    .finally(() => { zipBackupRun = null; });
+  res.json(await zipBackupRun);
 });
 
 // v1.10.84 - a Windows Setup copy is removed like other programs: this opens
@@ -2486,10 +2524,13 @@ app.post('/api/control-panel/open-data-folder', (req, res) => {
 });
 
 app.post('/api/control-panel/open-backups-folder', (req, res) => {
-  const backupsHome = path.join(process.env.USERPROFILE || process.env.HOME || '', 'Documents', 'FreeGSTBill Backups');
+  // v1.10.90 (ERR-120) - where the last ZIP really is; Documents before the first one.
+  const last = lastBackupZip();
+  const backupsHome = last ? path.dirname(last.file) : path.join(process.env.USERPROFILE || process.env.HOME || '', 'Documents', 'FreeGSTBill Backups');
   try {
     if (!fs.existsSync(backupsHome)) makeDir(backupsHome);
-    if (isWindows) spawn('explorer.exe', [backupsHome], { detached: true }).unref();
+    if (isWindows && last) spawn('explorer.exe', [`/select,"${last.file}"`], { detached: true, windowsVerbatimArguments: true }).unref();
+    else if (isWindows) spawn('explorer.exe', [backupsHome], { detached: true }).unref();
     else if (isMac) spawn('open', [backupsHome], { detached: true }).unref();
     else spawn('xdg-open', [backupsHome], { detached: true }).unref();
     res.json({ ok: true, path: backupsHome });

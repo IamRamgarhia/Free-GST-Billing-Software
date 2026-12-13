@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import { Download, RefreshCw, Package, FolderOpen, StopCircle, Upload, AlertCircle, CheckCircle, Trash2, RotateCcw } from 'lucide-react';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
-import { docsLink, localToday } from '../utils';
-import { markBackupCopied } from '../utils/backupReminder';
+import { docsLink } from '../utils';
+import { startBackup, useBackupRun } from '../utils/backupRun';
+import BackupStatus from './BackupStatus';
 import { runUpdateNow } from '../store';
 
 // v1.10.44 — In-app Control Panel: the launcher's jobs (Update / Backup /
@@ -72,7 +73,6 @@ function useActions(status) {
 
   const report = (action, data) => {
     setLastResult({ action, ...data });
-    if (action === 'backup' && data.ok) markBackupCopied(localToday()); // v1.10.88 - the bell's backup reminder
     if (data.ok) toast(`${prettyAction(action)} completed.`, 'success');
     else toast(`${prettyAction(action)} failed — ${data.error || 'see details below'}`, 'error');
   };
@@ -104,7 +104,9 @@ const PcOnly = () => (
 // v1.10.88 - the second row of the Backups card (SettingsView.jsx), was a card.
 export function BackupFiles({ status }) {
   const act = useActions(status);
-  const { busy, can, label, runAction, launchScript } = act;
+  const { can, label, runAction, launchScript } = act;
+  const run = useBackupRun(); // v1.10.90 - the same run as the bell's
+  const busy = act.busy || (run?.running ? 'backup' : null);
   return (
     <div id="section-backupzip" className="settings-row">
       <h4 className="settings-row-title">Backup file (ZIP) <HelpButton title="Backup file (ZIP)" doc="backup#backup-zip" size={16} style={{ marginLeft: 6 }} /></h4>
@@ -113,9 +115,9 @@ export function BackupFiles({ status }) {
           <p className="page-subtitle mb-4">Your whole data folder as one ZIP, to keep on a pen drive or carry to a new computer. Create one, or restore your data from one.</p>
           <div className="app-actions-grid">
             <ActionCard icon={<Download size={22} />} title="Backup Data" doc="backup#backup" tip="Save your whole data folder as one ZIP file"
-              body="Zips your data folder into Documents/FreeGSTBill Backups, with the date and time. New computer? Copy that ZIP to it, install the app there, then Restore Backup."
-              buttonLabel={label('backup', 'Create Backup', 'Backing up…')}
-              disabled={!!busy || !can('backup')} onClick={() => runAction('backup')} />
+              body="Makes one ZIP file of your data in Documents/FreeGSTBill Backups, with the date and time, and shows you where it is. New computer? Copy that ZIP to it, install the app there, then Restore Backup."
+              buttonLabel={run?.running ? 'Backing up…' : label('backup', 'Create Backup')}
+              disabled={!!busy || !can('backup')} onClick={startBackup} />
             <ActionCard icon={<Upload size={22} />} title="Restore Backup" doc="backup#restore" tip="Pick a backup ZIP to bring your data back from"
               body="Pick a backup ZIP. Your data as it is now is saved first, as a safety net."
               buttonLabel={label('restore', 'Choose Backup ZIP', 'Restoring…')}
@@ -127,9 +129,10 @@ export function BackupFiles({ status }) {
               body="The folder where your bills, clients, products and settings are kept."
               buttonLabel="Open" disabled={!!busy} onClick={() => runAction('open-data-folder')} />
             <ActionCard icon={<FolderOpen size={22} />} title="Open Backups Folder" doc="backup#backup-zip" tip="Open the folder where your backup ZIPs are kept"
-              body="Documents/FreeGSTBill Backups, where every backup ZIP is kept."
+              body="The folder where your backup ZIPs are kept, usually Documents/FreeGSTBill Backups."
               buttonLabel="Open" disabled={!!busy} onClick={() => runAction('open-backups-folder')} />
           </div>
+          <BackupStatus run={run} last={status?.lastBackupZip} style={{ marginTop: '1rem' }} />
           {/* v1.10.87 (user report) - the restore waits for the file picker; say so. */}
           {busy === 'restore' && (
             <p className="notice notice-info" style={{ marginTop: '1rem' }}>

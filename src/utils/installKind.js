@@ -45,3 +45,13 @@ export function updateStepFromLine(line) {
   const hit = UPDATE_STEPS.find(([re]) => re.test(String(line || '')));
   return hit ? { step: hit[1], pct: hit[2] } : null;
 }
+
+// v1.10.90 (ERR-120) - the same for a backup ZIP (backup-windows.ps1,
+// backup-unix.sh): { folder }, { pct } or { file }, null for any other line.
+export function backupStepFromLine(line) {
+  const s = String(line || '').trim();
+  const pct = /^(\d{1,3})% done$/.exec(s);
+  if (pct) return { pct: Math.min(100, Number(pct[1])) };
+  const at = /^(Saving to|Saved): (.+)$/.exec(s);
+  return at ? { [at[1] === 'Saved' ? 'file' : 'folder']: at[2] } : null;
+}

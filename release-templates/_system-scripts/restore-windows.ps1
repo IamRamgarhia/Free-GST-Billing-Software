@@ -17,6 +17,9 @@ elseif (Test-Path -LiteralPath (Join-Path $SystemDir 'home.txt')) {
   if ($h.Trim()) { $HomeDir = $h.Trim() }
 }
 $dataDir = Join-Path $HomeDir 'data'
+# v1.10.90 (ERR-121) - not in a backup ZIP, so a restore leaves this PC's own in
+# place: the daily copies, the paired phones, the port. As server.js NOT_BACKED_UP.
+$keep = @('backups', 'errors.log', 'port.txt', 'server.lock', 'phone-access')
 
 Add-Type -AssemblyName System.Windows.Forms
 
@@ -33,7 +36,13 @@ else {
   $dlg = New-Object System.Windows.Forms.OpenFileDialog
   $dlg.Title = 'Select a Free GST Billing backup ZIP'
   $dlg.Filter = 'ZIP files (*.zip)|*.zip'
-  if ($docs) { $dlg.InitialDirectory = Join-Path $docs 'FreeGSTBill Backups' }
+  # v1.10.90 (ERR-120) - where the newest backup is (beside the books when
+  # Windows does not allow Documents).
+  $places = @((Join-Path $HomeDir 'backups'))
+  if ($docs) { $places += (Join-Path $docs 'FreeGSTBill Backups') }
+  $newest = Get-ChildItem -Path ($places | ForEach-Object { Join-Path $_ '*.zip' }) -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+  if ($newest) { $dlg.InitialDirectory = $newest.DirectoryName }
+  elseif ($docs) { $dlg.InitialDirectory = Join-Path $docs 'FreeGSTBill Backups' }
   $picked = $dlg.ShowDialog($owner)
   $owner.Dispose()
   if ($picked -ne 'OK') {
@@ -92,7 +101,9 @@ if (-not $source) {
 # --- Safety snapshot of current data folder ---
 # v1.10.87 - the same folders as Backup (#225): Documents can be missing or
 # moved, and then Windows gives an empty path.
-if ((Test-Path -LiteralPath $dataDir) -and @(Get-ChildItem -LiteralPath $dataDir -Force).Count -gt 0) {
+$current = @()
+if (Test-Path -LiteralPath $dataDir) { $current = @(Get-ChildItem -LiteralPath $dataDir -Force | Where-Object { $keep -notcontains $_.Name }) }
+if ($current.Count -gt 0) {
   $backupsHome = $null
   $candidates = @()
   if ($docs) { $candidates += (Join-Path $docs 'FreeGSTBill Backups') }
@@ -116,14 +127,16 @@ if ((Test-Path -LiteralPath $dataDir) -and @(Get-ChildItem -LiteralPath $dataDir
   }
   $preRestore = Join-Path $backupsHome "pre-restore-$stamp.zip"
   Write-Host "  Saving a copy of your current data -> $preRestore ..."
-  Compress-Archive -Path "$dataDir\*" -DestinationPath $preRestore -Force
+  Compress-Archive -LiteralPath @($current | ForEach-Object { $_.FullName }) -DestinationPath $preRestore -Force
 }
 
 # --- Replace the books with the backup ---
 Write-Host '  Putting the backup in place...'
-if (Test-Path -LiteralPath $dataDir) { Remove-Item -Recurse -Force "$dataDir\*" }
+if (Test-Path -LiteralPath $dataDir) { $current | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force } }
 else { New-Item -ItemType Directory -Path $dataDir | Out-Null }
-Copy-Item -Path (Join-Path $source '*') -Destination $dataDir -Recurse -Force
+# A ZIP made before v1.10.90 also holds its daily copies: those are brought in.
+Get-ChildItem -LiteralPath $source -Force | Where-Object { $_.Name -eq 'backups' -or $keep -notcontains $_.Name } |
+  ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $dataDir -Recurse -Force }
 Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ''
