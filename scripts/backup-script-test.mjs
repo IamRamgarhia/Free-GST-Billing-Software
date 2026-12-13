@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { backupStepFromLine } from '../src/utils/installKind.js';
+import { backupStepFromLine, isOwnBackupZip } from '../src/utils/installKind.js';
 import { unzipSync } from 'fflate';
 
 test('the lines the app reads', () => {
@@ -16,6 +16,14 @@ test('the lines the app reads', () => {
   assert.deepEqual(backupStepFromLine('  45% done'), { pct: 45 });
   assert.deepEqual(backupStepFromLine('  Saved: /home/x/b.zip'), { file: '/home/x/b.zip' });
   assert.equal(backupStepFromLine('  [OK] Backup created - 1 MB'), null);
+});
+
+test('only a backup ZIP on this computer is ever opened', () => {
+  const name = 'backup-2026-12-13_17-31-07.zip';
+  for (const ok of [`C:\\My Files\\${name}`, `/home/x/Documents/${name}`]) assert.ok(isOwnBackupZip(ok), ok);
+  for (const bad of [`\\\\evil\\s\\${name}`, `//evil/s/${name}`, `C:\\\\x\\${name}`, `\\\\?\\C:\\${name}`, `x\\${name}`, `C:\\a" /root,\\${name}`, 'C:\\calc.exe', `C:\\${name}\n`, null, {}]) {
+    assert.equal(isOwnBackupZip(bad), false, String(bad));
+  }
 });
 
 const skip = process.platform !== 'win32' && 'Windows only';

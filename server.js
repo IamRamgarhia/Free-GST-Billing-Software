@@ -24,7 +24,7 @@ import { makeDir, makeDirAsync } from './src/utils/makeDir.js';
 import { lockProblem, bookedOn, isLockDate } from './src/utils/periodLock.js';
 import { LOCK_NAME, acquireLock, writeLock, releaseLock, portIdentity } from './src/utils/serverLock.js';
 import { SETUP_NAME, allowedDownloadUrl, checkSetupBytes, setupAssetFrom } from './src/utils/setupDownload.js';
-import { updateHintFor, updateDownloadUrlFor, updateStepFromLine, backupStepFromLine } from './src/utils/installKind.js';
+import { updateHintFor, updateDownloadUrlFor, updateStepFromLine, backupStepFromLine, isOwnBackupZip } from './src/utils/installKind.js';
 import { STANDARD_TERMS } from './src/utils/termsDefaults.js';
 import { PDF_CLIP_MAX, sanitizePdfName, isPdfBytes, cleanShareTmp, clipboardCommand } from './src/utils/pdfClipboard.js';
 // v1.10.85 - phone / tablet access on the same Wi-Fi (off by default).
@@ -2470,12 +2470,14 @@ app.get('/api/control-panel/status', (req, res) => {
 // always named Documents even when Windows had blocked that folder and the ZIP
 // was somewhere else. The server now keeps what is running and where the last
 // one went; every window asks it. One at a time: a second click joins the first.
-const LAST_ZIP_KEY = 'lastBackupZip'; // meta.json: { file, sizeBytes, at }
+// { file, sizeBytes, at } in a file of its own, not meta.json: a paired phone or
+// an import can write meta.json, and this path is opened in Explorer.
+const LAST_ZIP_FILE = path.join(DATA_DIR, 'backups', 'last-zip.json');
 let zipBackup = { running: false };   // GET backup-progress answers this
 let zipBackupRun = null;
 const lastBackupZip = () => {
-  const last = readJSON(META_PATH, {})[LAST_ZIP_KEY];
-  return last && typeof last.file === 'string' && fs.existsSync(last.file) ? last : null;
+  const last = readJSON(LAST_ZIP_FILE, null);
+  return isOwnBackupZip(last?.file) && fs.existsSync(last.file) ? last : null;
 };
 async function makeBackupZip() {
   zipBackup = { running: true };
@@ -2486,7 +2488,7 @@ async function makeBackupZip() {
   let result;
   if (r.ok && file && fs.existsSync(file)) {
     const last = { file, sizeBytes: fs.statSync(file).size, at };
-    try { writeJSON(META_PATH, { ...readJSON(META_PATH, {}), [LAST_ZIP_KEY]: last }); } catch { /* the ZIP itself is made */ }
+    try { makeDir(path.dirname(LAST_ZIP_FILE)); writeJSON(LAST_ZIP_FILE, last); } catch { /* the ZIP itself is made */ }
     result = { ok: true, ...last, besideBooks: path.dirname(file) === path.join(APP_HOME, 'backups'), canRestore: !!pickScript('restore') };
   } else {
     // The script's own last words say why (no data folder, disk full).
