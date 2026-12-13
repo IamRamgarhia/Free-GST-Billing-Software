@@ -39,7 +39,7 @@ import { RECEIPTS_CHANGED_EVENT } from '../utils/receiptAlloc';
 import { CLIENTS_CHANGED_EVENT } from './QuickAdd';
 import CsvListImport from './CsvListImport';
 import { clientsCsvToList, CLIENTS_SAMPLE } from '../utils/listCsv';
-import { groupOptions, groupOfClient } from '../utils/clientGroups';
+import { groupOptions, groupByClientKey, groupKey } from '../utils/clientGroups';
 // v1.10.86 - the client cards' "Sort by", remembered in this browser.
 import { useListSort, sortRows } from '../utils/listPrefs';
 
@@ -710,9 +710,14 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
   })();
 
   const groups = groupOptions(clients);
+  const groupByKey = groupByClientKey(clients);
+  // A picked group whose last client was edited or removed is no filter at
+  // all - never an empty list with no picker left to clear it.
+  const activeGroup = groups.some((g) => groupKey(g) === groupKey(groupFilter)) ? groupFilter : '';
+  const needle = search.trim().toLowerCase();
   const filteredClients = allClientNames.filter(name =>
-    (!search.trim() || name.toLowerCase().includes(search.toLowerCase()))
-    && (!groupFilter || groupOfClient(clients, name).toLowerCase() === groupFilter.toLowerCase()));
+    (!needle || name.toLowerCase().includes(needle))
+    && (!activeGroup || groupKey(groupByKey.get(clientKey(name))) === groupKey(activeGroup)));
 
   // Sort by outstanding amount
   const { sort: clientSort, setSort: setClientSort } = useListSort('clients', ['name', 'billed', 'recent']);
@@ -859,7 +864,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
 
       {showImport && (
         <CsvListImport what="clients" sample={CLIENTS_SAMPLE} sampleName="Clients-sample.csv" doc="clients#import-csv"
-          intro="One client per row: Name (required), GSTIN, Phone, Email, Address, State and Opening Balance (optional)."
+          intro="One client per row: Name (required), GSTIN, Phone, Email, Address, State, Group and Opening Balance (optional)."
           parse={(rows) => {
             const r = clientsCsvToList(rows, clients, localToday());
             // v1.10.86 (#214) - an opening balance is with the business you are in.
@@ -903,7 +908,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
         </div>
         {groups.length > 0 && (
           <label className="client-sort">Group
-            <select className="filter-select" value={groupFilter} aria-label="Group"
+            <select className="filter-select" value={activeGroup} aria-label="Group"
               onChange={(e) => setGroupFilter(e.target.value)}>
               <option value="">All groups</option>
               {groups.map((g) => <option key={g} value={g}>{g}</option>)}
@@ -962,7 +967,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
                       </h3>
                       <p className="client-card-meta">
                         {stats.count} invoice{stats.count !== 1 ? 's' : ''}
-                        {savedClient?.group ? ` | ${savedClient.group}` : ''}
+                        {groupByKey.get(clientKey(clientName)) ? ` | ${groupByKey.get(clientKey(clientName))}` : ''}
                         {savedClient?.state ? ` | ${savedClient.state}` : ''}
                         {savedClient?.gstin ? ` | ${savedClient.gstin}` : ''}
                         {savedClient?.phone ? ` | ${savedClient.phone}` : ''}

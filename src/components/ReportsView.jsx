@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown, Wallet, BarChart3, Clock, Search, X, Users, Package, Boxes, Building2, Percent, LayoutDashboard, ArrowLeftRight, Scale, ListChecks } from 'lucide-react';
 import { getAllBills, getAllExpenses, getAllProducts, getProfile, getAllPurchases, getAllClients } from '../store';
 import { costOfGoodsSold, costOfGoodsSoldIn } from '../utils/products';
-import { formatCurrency, getFYOptions, belongsToProfile, isCancelledBill, salesSign, parseLocalDate, amountDue } from '../utils';
+import { formatCurrency, getFYOptions, belongsToProfile, isCancelledBill, salesSign, parseLocalDate, amountDue, clientKey } from '../utils';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
 import PageHeader from './PageHeader';
@@ -15,7 +15,7 @@ import CostCentreReport from './CostCentreReport';
 import { costCentresOn } from './useCostCentres';
 import TdsTcsReport from './TdsTcsReport';
 import { productSales, categoryOptions, brandOptions, serialTrail } from '../utils/stock';
-import { groupOptions, groupOfClient, billsInGroup } from '../utils/clientGroups';
+import { groupOptions, groupByClientKey, billsInGroup } from '../utils/clientGroups';
 import { agingRows } from '../utils/overview';
 import ReportsOverview from './ReportsOverview';
 import MonthItemExport from './MonthItemExport';
@@ -654,6 +654,7 @@ export default function ReportsView({ onOpenView } = {}) {
           }
         });
         const clientArr = Object.values(byClient);
+        const groupByKey = groupByClientKey(clients);
         const topByRevenue = [...clientArr].sort((a, b) => b.revenue - a.revenue).slice(0, 10);
         const worstPayers = clientArr.filter(c => c.outstanding > 0).sort((a, b) => b.outstanding - a.outstanding).slice(0, 10);
         return (
@@ -704,7 +705,7 @@ export default function ReportsView({ onOpenView } = {}) {
                 <h3 style={{ margin: 0, fontSize: '1rem' }}>📊 All clients breakdown ({clientArr.length})<HelpButton title="All clients breakdown" doc="reports#all-clients" size={16} /></h3>
                 <TableExport title="Client analytics" filename={`Clients-${periodLabel}`} subtitle={exportSubtitle(groupFilter ? `group: ${groupFilter}` : '')}
                   headers={['Client', ...(groups.length ? ['Group'] : []), 'Invoices', 'Revenue', 'Paid', 'Outstanding', 'Last invoice']}
-                  rows={[...clientArr].sort((a, b) => b.revenue - a.revenue).map(c => [c.name, ...(groups.length ? [groupOfClient(clients, c.name)] : []), c.count, r2(c.revenue), r2(c.paid), r2(c.outstanding), c.lastInvoiceDate || ''])} />
+                  rows={[...clientArr].sort((a, b) => b.revenue - a.revenue).map(c => [c.name, ...(groups.length ? [groupByKey.get(clientKey(c.name)) || ''] : []), c.count, r2(c.revenue), r2(c.paid), r2(c.outstanding), c.lastInvoiceDate || ''])} />
               </div>
               <div style={{ overflowX: 'auto' }}>
                 <table className="data-table" style={{ marginBottom: 0 }}>
@@ -721,7 +722,7 @@ export default function ReportsView({ onOpenView } = {}) {
                     {clientArr.sort((a, b) => b.revenue - a.revenue).map((c, i) => (
                       <tr key={i}>
                         <td className="font-medium">{c.name}</td>
-                        {groups.length > 0 && <td className="text-muted">{groupOfClient(clients, c.name) || '—'}</td>}
+                        {groups.length > 0 && <td className="text-muted">{groupByKey.get(clientKey(c.name)) || '—'}</td>}
                         <td style={{ textAlign: 'right' }}>{c.count}</td>
                         <td style={{ textAlign: 'right' }}>{formatCurrency(c.revenue, shownCurrency)}</td>
                         <td style={{ textAlign: 'right', color: '#059669' }}>{formatCurrency(c.paid, shownCurrency)}</td>
@@ -828,7 +829,7 @@ export default function ReportsView({ onOpenView } = {}) {
             <div className="glass-panel" style={{ padding: '1.25rem', gridColumn: '1 / -1' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
                 <h3 style={{ margin: 0, fontSize: '1rem' }}>📋 All products ({productArr.length})<HelpButton title="All products" doc="reports#all-products" size={16} /></h3>
-                <TableExport title="Product performance" filename={`Products-sold-${periodLabel}`} subtitle={exportSubtitle('revenue before tax')}
+                <TableExport title="Product performance" filename={`Products-sold-${periodLabel}`} subtitle={exportSubtitle(['revenue before tax', groupFilter && `group: ${groupFilter}`].filter(Boolean).join(', '))}
                   headers={['Product', 'HSN', 'Qty sold', 'Revenue', 'Avg rate', 'Txns', 'Last sold']}
                   rows={[...productArr].sort((a, b) => b.revenue - a.revenue).map(p => [p.name, p.hsn || '', p.qty, r2(p.revenue), p.qty > 0 ? r2(p.revenue / p.qty) : 0, p.txns, p.lastSold || ''])} />
               </div>

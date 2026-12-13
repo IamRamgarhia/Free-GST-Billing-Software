@@ -203,7 +203,7 @@ export function clientsCsvToList(text, existing = [], today = '') {
     if (seen(name)) { out.skipped++; continue; }
     out.clients.push({
       name, address: r.address || '', state: r.state || '', gstin: (r.gstin || '').toUpperCase(), email: r.email || '', phone: r.phone || '',
-      ...(String(r.group || '').trim() ? { group: String(r.group).trim() } : {}),
+      ...(String(r.group || '').trim() ? { group: String(r.group).trim().replace(/\s+/g, ' ') } : {}),
       ...(Math.abs(opening) > 0.005 ? openingFields({ openingBalance: Math.abs(opening), openingBalanceType: opening < 0 ? 'advance' : 'receivable' }, '', today || localToday()) : {}),
     });
   }

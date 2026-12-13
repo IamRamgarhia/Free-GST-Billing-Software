@@ -112,7 +112,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
     if (!form.name.trim()) return;
     const limit = Number(form.creditLimit);
     const days = Math.floor(Number(form.creditDays));
-    onSave({ ...form, group: form.group.trim(), creditLimit: Number.isFinite(limit) && limit > 0 ? Math.round(limit * 100) / 100 : '',
+    onSave({ ...form, group: form.group.trim().replace(/\s+/g, ' '), creditLimit: Number.isFinite(limit) && limit > 0 ? Math.round(limit * 100) / 100 : '',
       creditDays: days > 0 ? Math.min(days, 365) : '', ...openingFields(form, businessKey, localToday()) });
   };
   const levels = activePriceLevels();
@@ -187,8 +187,8 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
           <div className="form-group">
             <label className="form-label" htmlFor="client-group">Group (optional)</label>
             <ComboInput id="client-group" type="text" className="form-input" options={groupOptions(clients)} listLabel="Groups used before"
-              value={form.group} onChange={e => setForm(prev => ({ ...prev, group: e.target.value }))} placeholder="e.g. Dealer, Retail"
-              title="Clients in the same group can be filtered together in the Clients list and in Reports - for example by the brand whose dealership they took." />
+              value={form.group} onChange={e => setForm(prev => ({ ...prev, group: e.target.value }))} placeholder="e.g. Dealer, Retail, or a brand name"
+              title="Clients in the same group can be filtered together in the Clients list and in Reports - for example Dealer / Retail, or the brand they are a dealer for." />
           </div>
           {abroad && (defaultCountry || 'India') === 'India' && (
             <div className="form-group notice notice-info" style={{ gridColumn: 'span 2', display: 'block', fontSize: '0.78rem', lineHeight: 1.5, padding: '0.5rem 0.75rem', borderRadius: 6 }}>

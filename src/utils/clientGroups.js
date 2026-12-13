@@ -6,34 +6,40 @@
 // can run them in Node.
 import { clientKey } from '../utils.js';
 
-const low = (s) => String(s ?? '').trim().toLowerCase();
+// One key for a group, as clientKey is for a name: case and extra spaces
+// do not split a group ("North  Dealer" from a spreadsheet paste is the
+// same group as "North Dealer").
+export const groupKey = (s) => String(s ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 
 // Every group in use, sorted. The same group typed in other capitals
 // counts once (the first spelling is kept), like brandOptions.
 export function groupOptions(clients) {
   const seen = new Map();
   for (const c of clients || []) {
-    const g = String(c?.group ?? '').trim();
-    if (g && !seen.has(low(g))) seen.set(low(g), g);
+    const g = String(c?.group ?? '').trim().replace(/\s+/g, ' ');
+    if (g && !seen.has(groupKey(g))) seen.set(groupKey(g), g);
   }
   return [...seen.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
 }
 
-// The group of the saved client with this name, '' when there is none
-// (not saved, or no group on them).
-export function groupOfClient(clients, name) {
-  const key = clientKey(name);
-  const found = (clients || []).find((c) => clientKey(c.name) === key);
-  return String(found?.group ?? '').trim();
+// Each saved client's group by name key, for looking a bill's or a row's
+// group up without scanning the clients again. Two saved clients with
+// the same name key: the first one's group counts, everywhere.
+export function groupByClientKey(clients) {
+  const map = new Map();
+  for (const c of clients || []) {
+    const key = clientKey(c.name);
+    if (key && !map.has(key)) map.set(key, String(c.group ?? '').trim().replace(/\s+/g, ' '));
+  }
+  return map;
 }
 
 // Only the bills of clients in this group. '' = every bill. When a group
 // is picked, a bill whose client is not saved (or has no group) is left
 // out, as a brand filter leaves out lines with no product.
 export function billsInGroup(bills, clients, group) {
-  if (!low(group)) return bills || [];
-  const names = new Set((clients || [])
-    .filter((c) => low(c.group) === low(group))
-    .map((c) => clientKey(c.name)));
-  return (bills || []).filter((b) => names.has(clientKey(b.clientName)));
+  const want = groupKey(group);
+  if (!want) return bills || [];
+  const byKey = groupByClientKey(clients);
+  return (bills || []).filter((b) => groupKey(byKey.get(clientKey(b.clientName))) === want);
 }
