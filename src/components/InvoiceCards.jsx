@@ -6,7 +6,7 @@
 // maintainer (15 Nov 2026): "add accordion in this page ... the user can drag
 // anything to top or bottom".
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, GripVertical, ArrowUp, ArrowDown, RotateCcw } from 'lucide-react';
+import { Settings, ChevronDown, GripVertical, ArrowUp, ArrowDown, RotateCcw } from 'lucide-react';
 import ActionsMenu from './ActionsMenu';
 import { toast } from './Toast';
 import { DEFAULT_CARD_LAYOUT, readCardLayout, saveCardLayout, placeCard, moveCardBy, setCardOpen, slotAt, isSameSlot } from '../utils/invoiceCards';
@@ -130,7 +130,7 @@ export function useInvoiceCards() {
 
 // One card. `cards` is what useInvoiceCards returned; `summary` is shown while
 // the card is closed. A closed card's form is not drawn at all.
-export function InvoiceCard({ id, title, help, summary, cards, children }) {
+export function InvoiceCard({ id, title, help, summary, cards, onSettings, children }) {
   const open = cards.isOpen(id);
   const at = cards.order.indexOf(id);
   const last = cards.order.length - 1;
@@ -162,7 +162,9 @@ export function InvoiceCard({ id, title, help, summary, cards, children }) {
           <span className="inv-card-grip" aria-hidden="true" title={`Drag to move ${title} up or down`} {...cards.gripProps(id)}>
             <GripVertical size={16} />
           </span>
-          <ActionsMenu label={`Move ${title}`} items={[
+          <ActionsMenu label={`${title}: settings and order`} items={[
+            // v1.10.89 - the window Customise invoice opens, at this card's part.
+            { label: 'Settings for this card', icon: Settings, title: 'What this part prints and how it looks, with a small preview', onClick: onSettings, hidden: !onSettings },
             { label: 'Move up', icon: ArrowUp, onClick: () => moveBy(-1), hidden: at === 0 },
             { label: 'Move down', icon: ArrowDown, onClick: () => moveBy(1), hidden: at === last },
             { label: 'Reset layout', icon: RotateCcw, title: 'The usual order, every card open',

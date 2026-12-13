@@ -7,7 +7,7 @@ import {
   businessTypeChanges, featureChanges, orderedMenu, moveMenuItem, wizardResult,
   printStyleForType,
 } from '../src/utils/businessTypes.js';
-import { STANDARD_TERMS, QUICK_TERMS, termsForType, defaultTermsFor } from '../src/utils/termsDefaults.js';
+import { STANDARD_TERMS, QUICK_TERMS, termsForType, defaultTermsFor, startTermsOf } from '../src/utils/termsDefaults.js';
 import { isModuleEnabled, MENU_ITEMS, FEATURE_GROUPS, gstinFill } from '../src/utils.js';
 import { BUSINESS_PRESETS } from '../src/utils/printSettings.js';
 
@@ -144,6 +144,17 @@ eq(defaultTermsFor([once], 'manufacturer').name, 'Manufacturing & Trading', 'sti
 eq(defaultTermsFor([once], 'wholesale'), null, 'same terms already: nothing to save');
 eq(defaultTermsFor([seeded, { id: 'tpl_2', name: goods.name, content: goods.content }], 'retail_shop'), null, 'already added from Quick Start: no second copy');
 eq(defaultTermsFor([], 'retail_shop'), null, 'no templates yet: nothing');
+
+console.log('v1.10.89 (ERR-117) A new invoice starts with the terms picked last');
+{
+  const tpls = [{ id: 'a', content: 'A' }, { id: 'b', content: 'B' }];
+  const presets = [{ id: 'p', body: 'P' }];
+  eq(startTermsOf(tpls, 'b', null, presets), { templateId: 'b', presetId: '', from: 'template', text: 'B' }, 'no preset picked yet: the saved template');
+  eq(startTermsOf(tpls, 'b', { id: 'p', used: true }, presets), { templateId: 'b', presetId: 'p', from: 'preset', text: 'P' }, 'preset picked last: shown, and its wording used');
+  eq(startTermsOf(tpls, 'b', { id: 'p', used: false }, presets), { templateId: 'b', presetId: 'p', from: 'template', text: 'B' }, 'template picked after it: both shown, the template used');
+  eq(startTermsOf(tpls, 'gone', { id: 'gone', used: true }, presets), { templateId: 'a', presetId: '', from: 'template', text: 'A' }, 'a deleted template or preset: the first template');
+  eq(startTermsOf([], null, { id: 'p', used: true }, presets).text, 'P', 'no saved templates: the preset still works');
+}
 
 console.log('v1.10.86 A GSTIN fills in the state and PAN, never over typed ones');
 eq(gstinFill({}, '29ABCDE1234F1ZW'), { state: 'Karnataka', pan: 'ABCDE1234F' }, 'empty fields filled');

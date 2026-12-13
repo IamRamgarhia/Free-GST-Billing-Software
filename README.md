@@ -53,7 +53,7 @@ If this app helps you, please ⭐ [star the repo](https://github.com/IamRamgarhi
 - Your own numbering per document type, recurring invoices, private notes, extra pages, rich-text terms.
 
 #### Look of the invoice
-- 5 layouts (Classic, Modern, Minimal, Boxed grid, Tally style) and 8 colour designs; every field can be shown or hidden.
+- 6 layouts (Classic, Modern, Minimal, Boxed grid, Tally style, Compact GST) and 8 colour designs; every field can be shown or hidden.
 - Labels in English, Hindi, Tamil, Marathi or Bengali, or your own words.
 - Logo, signature and stamp; watermark; Original / Duplicate / Triplicate copies; print margins.
 - A4 or thermal receipts (58 / 80 mm).

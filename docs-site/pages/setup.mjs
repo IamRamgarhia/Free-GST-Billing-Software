@@ -32,6 +32,8 @@ export default [
   <li><b>● Unsaved changes in …</b>, in amber, with the names of the cards you changed, for example <i>Unsaved changes in Business details, Low-stock alerts</i>. Two buttons appear: ${ui('Discard')} throws away every unsaved change and puts the cards back as they were saved, and ${ui('Save all changes')} saves them all in one click.</li>
 </ul>
 <p>You can change things on several tabs and save once at the end: switching tabs never loses what you typed.</p>
+<h3 id="preview-invoice">Preview invoice</h3>
+<p>${ui('Preview invoice')}, beside ${ui('Save all changes')} on every tab, opens a sample of your next invoice: your logo, signature, design, columns, terms, bank account, paper size and next number. Business details you have typed but not saved are shown too; a new business type, number format or terms template shows after you save it. Nothing is saved or printed by looking.</p>
 <h3>What waits for a save, and what saves by itself</h3>
 <p>Every card says it under its title, in a small grey line: <i>Saves as you change it</i>, <i>Click Save all changes at the bottom</i>, or the name of its own button.</p>
 <div class="table-wrap"><table>
@@ -69,13 +71,14 @@ export default [
   <tr><td>Everything</td><td>Nothing: every feature is shown</td></tr>
 </table></div>
 <p>Every type keeps Dashboard, New invoice, Clients, Settings, Support &amp; About, User guide, Notifications and Dark mode. E-invoicing is only for businesses with a yearly turnover above ₹5 crore, so only <b>Everything</b> turns it on; tick it in Features if you need it.</p>
-<p>The choice is kept on this computer and is the same for every business you run in the app.</p>
+<p>Each business you run in the app has its own type, kept on this computer. The type also decides which boxes <a href="invoices.html#order-details">More invoice details</a> shows on an invoice.</p>
 <p id="business-type-print">Saving a business type also:</p>
 <ul>
   <li>sets the matching <a href="print-settings.html#business-type">print style</a> (Print &amp; PDF shows <b>Print style: … (from your business type)</b>); Everything leaves your print settings alone;</li>
   <li>rewords the <b>Standard Terms</b> a new install starts with to the matching ready-made <a href="#terms">terms</a>: <i>Goods &amp; Products</i> for a shop or wholesale, <i>Restaurant / Cafe</i>, <i>Manufacturing &amp; Trading</i>, <i>Freelancer (Simple)</i>, or <i>Service / Repair Shop</i>. Only while those terms are still word for word as they came: terms you wrote, edited or renamed are never changed;</li>
   <li>for <b>Retail shop / kirana</b> and <b>Restaurant / cafe</b>, switches on <b>Start with "Cash Sale"</b> (<a href="#features">Features</a>), so a new invoice starts with the walk-in customer.</li>
 </ul>
+<p>With more than one business, each has its own business type; see <a href="#multiple-businesses">Separate books</a>.</p>
 <h3>Something wrong?</h3>
 <ul>
   <li><b>A screen I use has gone from the menu</b>: open the <a href="#features">Features</a> tab, tick it, and click ${ui('Save all changes')}.</li>
@@ -98,6 +101,7 @@ export default [
   <tr><td>State</td><td><b>The one to get right.</b> GST depends on it: a sale inside your state is charged CGST + SGST, a sale to another state IGST. Pick it from the list.</td></tr>
   <tr><td>GSTIN</td><td>Your 15-character GST number, such as <code>22AAAAA0000A1Z5</code>. Leave it blank if you are not registered. Typing all 15 characters fills in an empty <b>State</b> and <b>PAN</b> from it (a state or PAN you typed is never changed). When you click out of the box, the app checks the pattern and shows <i>GSTIN format looks unusual</i> in orange if a character looks wrong. It is only a warning; you can still save.</td></tr>
   <tr><td>PAN</td><td>Next to the GSTIN, for Indian businesses: your 10-character PAN, such as <code>AAAAA1234A</code>. A full GSTIN fills it in when it is empty. It prints in the bank details block.</td></tr>
+  <tr><td>Drug licence no. (optional)</td><td>For medical shops and medicine distributors, such as <code>20B/1234, 21B/1235</code>. When filled in, it prints under your GSTIN as <b>DL No</b>.</td></tr>
   <tr><td>Email, Phone</td><td>Printed on the invoice so clients can reach you.</td></tr>
 </table></div>
 <p>Below these come the <a href="#gstr-details">GSTR filing details</a> (Indian businesses only), <a href="#payment-accounts">Payment Accounts</a> and <a href="#branding">Branding</a>. Invoice Number Format is on the <a href="#invoice-numbers">Invoices</a> tab.</p>
@@ -202,7 +206,7 @@ export default [
   <li><b>SWIFT / BIC</b>: the code a foreign bank needs to send money to your bank. Ask your bank for it; it is printed with the bank details.</li>
   <li><b>IBAN</b>: Indian banks do not use IBANs. Fill this only if you have an account abroad that has one (for example a Wise or Payoneer euro account). It prints under SWIFT.</li>
   <li><b>Purpose code</b>: the RBI code for what the money is for. The bank asks for it on every payment from abroad: the client's bank when sending, or your bank when it credits you and issues the FIRC / e-BRC. Pick from the list or type your own, for example <code>P0802</code> software consultancy, <code>P0807</code> off-site software exports, <code>P1006</code> business and management consultancy, <code>P1007</code> advertising and market research, <code>P1101</code> audio-visual work, or <code>P1099</code> other services. It prints with the bank details on invoices to clients abroad or in a foreign currency, so the client can quote it on the transfer. One invoice can use another code: type it in <b>Purpose code (RBI)</b> on the invoice. Your bank decides which code is right, so check with them once.</li>
-  <li><b>Online payment link</b>: a PayPal.me, Wise or Payoneer link. It prints as <b>PAY ONLINE</b> on invoices in a foreign currency, in place of the UPI QR code (UPI only takes rupees). It does not print on rupee invoices.</li>
+  <li><b>Payment link</b>: a PayPal.me, Wise or Payoneer link. It prints as <b>PAY ONLINE</b> on invoices in a foreign currency, in place of the UPI QR code (UPI only takes rupees). It does not print on rupee invoices.</li>
 </ul>
 <p>Money for an export of services should come in convertible foreign exchange (or in rupees where the RBI allows it). Ask your bank for the FIRC or e-BRC for each payment and note its number when you <a href="dashboard.html#payment-foreign">record the payment</a>.</p>
 </section>
@@ -342,12 +346,13 @@ export default [
 <section id="multiple-businesses">
 <h3>More than one business: separate books</h3>
 <p>Each business has its <b>own books</b>. Invoices, totals, purchases, expenses, receipts, recurring invoices, reports and GST returns all follow the business selected at the top of the sidebar. ${ui('+ Add another business')} there opens an empty Business details form for a new one (the same as ${ui('Add another business')} in Your businesses), and ${ui('Manage businesses…')} opens Your businesses.</p>
+<p id="settings-per-business">Each business also keeps its <b>own settings</b> for these, and they change when you switch business: the <a href="#business-type">business type</a>, the <a href="#features">Features</a> switches, everything in <a href="print-settings.html">Print &amp; PDF</a>, what a <a href="#new-invoice">new invoice starts with</a>, and the <a href="#terms">terms</a> a new invoice starts with. A business you have not set up yet starts with the settings in use, and from then on keeps its own. The menu order, price level names, region and your terms templates are shared by all.</p>
 <p>Your client list is shared by all businesses. Records made before you had several businesses show under all of them until you <a href="purchases.html#unassigned">assign them</a>.</p>
 </section>
 
 <section id="terms">
 <h2>Terms &amp; Conditions Templates</h2>
-<p>On the ${ui('Invoices')} tab. The terms you print at the bottom of invoices, such as payment due dates, interest on late payment and returns, kept as templates so you pick one instead of typing it each time. On a new invoice your first template is loaded for you; see <a href="invoices.html#terms-notes">Terms and notes on an invoice</a>.</p>
+<p>On the ${ui('Invoices')} tab. The terms you print at the bottom of invoices, such as payment due dates, interest on late payment and returns, kept as templates so you pick one instead of typing it each time. A new invoice starts with the template marked <b>New invoices start with this</b> (the first one until you choose); see <a href="invoices.html#terms-notes">Terms and notes on an invoice</a>.</p>
 <p>A new install starts with one template, <b>Standard Terms</b>. Choosing your <a href="#business-type">business type</a> rewords it to the matching Quick Start terms while it is still unchanged.</p>
 <h3>Quick Start</h3>
 <p>Under <b>Quick Start — Pick a template for your business</b>, one click adds a ready-made set of Indian terms: <b>Services (IT, Consulting, Freelance)</b>, <b>Goods &amp; Products (Retail, Wholesale)</b>, <b>Manufacturing &amp; Trading</b>, <b>Export / International</b>, <b>Freelancer (Simple)</b>, <b>Restaurant / Cafe</b> or <b>Service / Repair Shop</b>. It is saved straight away; clicking the same one again says <i>You already have this template</i>. Edit it afterwards to put in your own city, days and rates.</p>
@@ -355,14 +360,15 @@ export default [
 <ol class="steps">
   <li><strong>Start</strong>Click ${ui('+ New Template')}.</li>
   <li><strong>Name it</strong>Type a <b>Template Name</b>, such as <i>Standard Terms</i> or <i>Export Terms</i>. A name is required.</li>
-  <li><strong>Write or paste the terms</strong>Into <b>Content (paste your terms here)</b>. One point per line reads best.</li>
+  <li><strong>Write or paste the terms</strong>Into <b>Content (paste your terms here)</b>. One point per line reads best. The small toolbar makes words bold, adds lists and more. You can also save terms straight from an invoice: see <a href="invoices.html#terms-notes">Save your own terms</a>.</li>
   <li><strong>Save</strong>Click ${ui('Save template')} (or ${ui('Save all changes')}). ${ui('Cancel')} closes without saving.</li>
 </ol>
+<p><b>Which one new invoices start with:</b> click ${ui('Use for new invoices')} on a template. With more than one business, each can start with a different one: switch to the business first, then click it.</p>
 <p>Each saved template is listed with its text. The pencil edits it; the bin deletes it after asking. Deleting or changing a template never changes invoices that already used it.</p>
 <h3>Something wrong?</h3>
 <ul>
   <li><b>The terms run onto a second page</b>: turn on <a href="print-settings.html#terms-page">Print T&amp;C on a separate page</a>, or shorten them.</li>
-  <li><b>A different template loads on new invoices</b>: the first one in the list is used. Pick another on the invoice with <b>Load saved template</b>.</li>
+  <li><b>A different template loads on new invoices</b>: click ${ui('Use for new invoices')} on the one you want. On one invoice, pick another with <b>Load saved template</b>.</li>
 </ul>
 </section>
 
@@ -375,7 +381,7 @@ export default [
   <tr><td>Due in</td><td>No due date, 7, 15 or 30 days after the invoice date, or another number of days. Until you choose, a freelancer's invoice is due in 15 days and others have none.</td></tr>
   <tr><td>GST % on a new line</td><td>The GST rate each new item line starts at: 18% unless you choose another rate from your list (including <a href="#tax-rates">your own tax rates</a>).</td></tr>
   <tr><td>"Received now" paid by</td><td>How a payment taken with the invoice is marked (<a href="invoices.html#received-now">Received now</a>): the last one used, or always Cash, UPI, Bank transfer, Cheque, Card or Other.</td></tr>
-  <tr><td>Goods or services</td><td>The last one used, or always <a href="invoices.html#goods-services">Goods, Services or Mixed</a>.</td></tr>
+  <tr><td>Goods or services</td><td>The last one used (Services for a freelancer), or always <a href="invoices.html#goods-services">Goods, Services or Mixed</a>.</td></tr>
 </table></div>
 <p>Everything can still be changed on the invoice itself. Invoices already made keep their own: opening, editing or duplicating one never applies these choices.</p>
 </section>

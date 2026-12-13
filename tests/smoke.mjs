@@ -1,5 +1,5 @@
 /**
- * Smoke tests — run with `npm test`.
+ * Smoke tests - `npm run release:zip` runs them on a fresh install.
  *
  * WHY THIS EXISTS
  * ---------------
@@ -17,11 +17,15 @@
  * red is decoration.
  *
  * Usage:
- *   npm test              # starts a server on a free port, runs, cleans up
- *   APP_URL=... npm test  # run against an already-running instance
+ *   npm run release:zip                # runs it on a fresh install of the ZIP
+ *   APP_URL=... node tests/smoke.mjs   # a test copy with EMPTY books
+ *
+ * v1.10.89 (ERR-114) - never on real books. Started in the repo without
+ * APP_URL it used to start server.js on the repo's data/ folder; with the app
+ * already open on those books it was sent to that app. So it needs APP_URL, and
+ * it stops before writing anything when the books have bills or clients.
  */
 import { firefox } from 'playwright';
-import { spawn } from 'child_process';
 import { readFileSync } from 'fs';
 import { request as httpRequest } from 'http';
 import { PDFDocument } from 'pdf-lib';
@@ -29,25 +33,22 @@ import { setTimeout as sleep } from 'timers/promises';
 import { runV86bChecks, cleanupV86b } from './smoke-v86b.mjs';
 
 const results = [];
-let serverProc = null;
 
 const check = (name, pass, detail = '') => {
   results.push({ name, pass, detail });
   console.log(`  ${pass ? '✓' : '✗'} ${name}${detail ? `  — ${detail}` : ''}`);
 };
 
-/** Boot the app unless the caller pointed us at a running one. */
-async function startServer() {
-  if (process.env.APP_URL) return process.env.APP_URL;
-  serverProc = spawn(process.execPath, ['server.js'], { stdio: ['ignore', 'pipe', 'pipe'] });
-  const url = await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('server did not report a port within 30s')), 30_000);
-    serverProc.stdout.on('data', (d) => {
-      const m = String(d).match(/http:\/\/localhost:(\d+)/);
-      if (m) { clearTimeout(timer); resolve(m[0]); }
-    });
-    serverProc.on('error', reject);
-  });
+/** The test copy to run on: only one with empty books (ERR-114). */
+async function testApp() {
+  const url = process.env.APP_URL;
+  const stop = (why) => { console.error(`\n  Smoke test not started: ${why}\n  Nothing was changed.\n`); process.exit(1); };
+  if (!url) stop('set APP_URL to a test copy with empty books, or use npm run release:zip.');
+  for (const kind of ['bills', 'clients', 'purchases', 'products']) {
+    const list = await fetch(`${url}/api/${kind}`).then((r) => r.json()).catch(() => null);
+    if (!Array.isArray(list)) stop(`${url} did not answer with its ${kind}.`);
+    if (list.some((r) => !/^(smoketest-|SMOKE)/.test(String(r.id || '')))) stop(`${url} has real ${kind}.`);
+  }
   return url;
 }
 
@@ -136,6 +137,10 @@ async function dismissFirstRun(page) {
       return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0;
     }));
 
+  // On a busy machine neither may be there yet: wait for the app to decide
+  // (welcome or app), or this returns before the welcome shows (ERR-119).
+  await page.locator('.nav-btn').or(page.getByRole('button', { name: /^skip setup$/i })).first().waitFor();
+
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const hasNav = await page.evaluate(() => !!document.querySelector('.nav-btn'));
     if (hasNav && !(await blockingOverlay())) return;
@@ -153,7 +158,7 @@ async function dismissFirstRun(page) {
   }
 }
 
-const APP = await startServer();
+const APP = await testApp();
 console.log(`\nRunning smoke tests against ${APP} (Firefox)\n`);
 
 // The suite changes the ACTIVE business profile several times, and the server
@@ -403,7 +408,7 @@ try {
     const tb = document.querySelector('.generator-toolbar');
     if (!tb) return null;
     const r = tb.getBoundingClientRect();
-    const previewBtn = [...tb.querySelectorAll('button')].find((b) => /Preview/i.test(b.innerText));
+    const previewBtn = [...tb.querySelectorAll('button')].find((b) => /Preview/i.test(b.getAttribute("aria-label") || b.innerText));
     return {
       onScreen: r.top >= -2 && r.top < window.innerHeight,
       hasPreviewButton: !!previewBtn,
@@ -1015,17 +1020,26 @@ try {
     pv.rows.some((r) => r.startsWith('CGST')) && !pv.rows.some((r) => r.startsWith('IGST')), pv.rows.join(' | '));
   check('#62 a tax invoice states "Reverse Charge: No"', /Reverse Charge:? No\b/i.test(pv.text));
 
-  // The switch lives in the Customize panel.
+  // v1.10.89 - the options are in the Customise window, a tab for each part.
+  const optionsTab = async (tab) => {
+    if (!(await page.locator('[data-testid="panel-settings"]').count())) {
+      await page.getByRole('button', { name: 'Customise invoice', exact: true }).first().click();
+      await sleep(800);
+    }
+    await page.locator('[data-testid="panel-settings"]').getByRole('tab', { name: tab, exact: true }).click();
+    await sleep(400);
+  };
+  const closeOptions = async () => {
+    await page.locator('[data-testid="panel-settings"]').getByRole('button', { name: 'Done', exact: true }).click();
+    await sleep(400);
+  };
   const clickReverseCharge = () => page.evaluate(() => {
     const label = [...document.querySelectorAll('label.option-toggle')].find((l) => /Reverse Charge applies/.test(l.innerText));
     const input = label?.querySelector('input');
     if (input) input.click();
     return !!input;
   });
-  if (!(await page.evaluate(() => !!document.querySelector('label.option-toggle')))) {
-    await page.getByRole('button', { name: /^Customi[sz]e invoice$/ }).first().click();
-    await sleep(800);
-  }
+  await optionsTab('Details & tax');
   const toggled = await clickReverseCharge();
   await sleep(1000);
   check('#62 turning Reverse Charge on prints "Reverse Charge: Yes"',
@@ -1045,6 +1059,7 @@ try {
     head: [...document.querySelectorAll('#invoice-preview .inv-table thead th')].map((t) => t.innerText.trim()),
     totals: document.querySelector('#invoice-preview .inv-totals')?.innerText || '',
   }));
+  await optionsTab('Items & totals');
   const tvBefore = await taxView();
   const tcToggled = await clickOption('^Tax % columns');
   await sleep(1000);
@@ -1056,6 +1071,7 @@ try {
   if (tcToggled) { await clickOption('^Tax % columns'); await sleep(1500); }
   check('#152 the switch that turns GST off is called "Charge GST on this invoice"',
     await page.evaluate(() => [...document.querySelectorAll('label.option-toggle')].some((l) => /Charge GST on this invoice/.test(l.innerText))));
+  await closeOptions();
 
   // #156: the invoice form's WhatsApp button sends the same full message as
   // the Invoices list (client, total, status...), not the old short one.
@@ -1642,8 +1658,11 @@ try {
   const roundOffBefore = await roundOffBox.isChecked();
   await roundOffBox.click();
   await sleep(1500);
-  const roundOffSaved = await page.evaluate(async () =>
-    ((await (await fetch('/api/meta/invoiceDisplayOptions')).json()).value || {}).showRoundOff);
+  // v1.10.89 (#279) - kept per business.
+  const roundOffSaved = await page.evaluate(async () => {
+    const biz = localStorage.getItem('gst_settingsBusiness');
+    return ((await (await fetch(`/api/meta/${encodeURIComponent(`invoiceDisplayOptions${biz ? `@@${biz}` : ''}`)}`)).json()).value || {}).showRoundOff;
+  });
   await roundOffBox.click(); // put it back
   await sleep(1500);
   check('v75 Settings round-off switch saves the invoice default',
@@ -1708,10 +1727,11 @@ try {
     noBank ? noBank.text.slice(0, 140) : 'card not shown');
 
   await setBank(true);
-  const withBank = await checklist();
+  let withBank = await checklist();
   // v1.10.88 - a fifth step (cash and bank opening balances); not done in
   // either case here, so the count still goes up by one.
   const doneOf = (c) => (c ? Number((c.text.match(/(\d) of \d done/) || [0, -1])[1]) : 99);
+  for (let i = 0; i < 30 && doneOf(withBank) === doneOf(noBank); i++) { await sleep(500); withBank = await checklist(); }
   check('v1.10.69 it ticks itself off from the saved data, not from having been seen',
     doneOf(withBank) === doneOf(noBank) + 1,
     `without bank ${doneOf(noBank)} done, with bank ${doneOf(withBank)} done`);
@@ -1729,12 +1749,10 @@ try {
   const cust71 = await page.evaluate(() => {
     const bar = document.querySelector('.generator-toolbar');
     const inBar = bar ? [...bar.querySelectorAll('button')].some((b) => /Customi[sz]e|Hide Options/.test(b.innerText)) : true;
-    const all = [...document.querySelectorAll('button')].filter((b) => /^(Customi[sz]e invoice|Hide Options)$/.test(b.innerText.trim()));
-    const card = all[0]?.closest('[data-inv-card]');
-    return { inBar, count: all.length, card: card ? card.getAttribute('data-inv-card') : null, underType: !!card?.querySelector('#invoice-type') };
+    const all = [...document.querySelectorAll('button')].filter((b) => /^Customi[sz]e( invoice)?$/.test(b.innerText.trim()));
+    return { inBar, count: all.length };
   });
-  check('#71.1 Customize sits in the Document type card, under the type, and no longer in the toolbar',
-    !cust71.inBar && cust71.card === 'type' && cust71.underType, JSON.stringify(cust71));
+  check('#71.1 Customise is in the bar that stays on screen (v1.10.89)', cust71.inBar, JSON.stringify(cust71));
   check('#71.1 and there is only one of it', cust71.count === 1, `found ${cust71.count}`);
   // v1.10.86: a card closes from its header and then says in one line what is in it.
   await page.locator('[data-inv-card="client"] .inv-card-toggle').click();
@@ -1918,13 +1936,10 @@ try {
   // Chosen through Customize, the way a person does it. The choice is saved
   // as the default for new invoices, so it is put back to Classic at the end.
   const pickStyle = async (label) => {
-    // v1.10.86 - the button is "Customise invoice", in the Document type card.
-    const custom = page.getByRole('button', { name: /^customi[sz]e invoice$/i }).first();
-    if (await custom.count()) { await custom.click(); await sleep(700); }
-    await page.locator('button.type-chip', { hasText: label }).first().click();
+    await optionsTab('Look & paper');
+    await page.locator('[data-testid="panel-settings"] button.type-chip:not([role="tab"])', { hasText: label }).first().click();
     await sleep(1500); // display options save after 800 ms
-    const hide = page.getByRole('button', { name: /hide options/i }).first();
-    if (await hide.count()) { await hide.click(); await sleep(400); }
+    await closeOptions();
   };
   await openDraft(seamDraft(1));
   await pickStyle('Tally style');
@@ -1960,11 +1975,7 @@ try {
   });
   const off72 = await notePos();
   check('#72 the system-generated note is off unless chosen', off72.note === -1, JSON.stringify(off72));
-  await page.evaluate(() => {
-    const b = [...document.querySelectorAll('[data-inv-card="type"] button')].find((x) => /^Customi[sz]e invoice$/.test(x.innerText.trim()));
-    if (b) b.click();
-  });
-  await sleep(1000);
+  await optionsTab('Terms & footer');
   const box72 = page.locator('label.option-toggle', { hasText: /system-generated invoice/i }).locator('input[type=checkbox]');
   const shownTicked = (await box72.count()) ? await box72.isChecked() : null;
   check('#72 its Customize box shows unticked while the note is off', shownTicked === false, `ticked=${shownTicked}`);
@@ -1972,11 +1983,18 @@ try {
   const on72 = await notePos();
   check('#72 ticking it prints the note below the Terms & Conditions',
     on72.note !== -1 && on72.terms !== -1 && on72.note > on72.terms, JSON.stringify(on72));
-  // v1.10.88 - the note says no signature is needed, so the signatory block goes.
-  check('#72 with the note on, the signatory block is not printed',
-    await page.evaluate(() => !document.querySelector('#invoice-preview .inv-signature')));
+  // v1.10.89 (#285, #280) - an uploaded signature and stamp print with the note
+  // (this profile has both, from the ERR-024 test), unless the note alone is chosen.
+  const sig72 = () => page.evaluate(() => !!document.querySelector('#invoice-preview .inv-signature'));
+  const both72 = page.locator('label.option-toggle', { hasText: /signature and stamp with that note/i }).locator('input[type=checkbox]');
+  const withNote = await sig72();
+  await both72.click(); await sleep(800);
+  const noteOnly = await sig72();
+  await both72.click(); await sleep(800);
+  check('#285 the uploaded signature prints with the note, and "only the note" hides it', withNote && !noteOnly, JSON.stringify({ withNote, noteOnly }));
   // Untick it again: display options are saved, and this must not leak.
   if (await box72.count() && await box72.isChecked()) { await box72.click(); await sleep(2500); }
+  await closeOptions();
 
   // ---- v1.10.72 (#73): the Control Panel finds its scripts ---------------------
   // The release ZIP puts them next to server.js in _system/; the server looked
@@ -2025,6 +2043,26 @@ try {
     await sleep(800);
     const row = page.locator('tr', { hasText: gen.invoiceNumber }).first();
     await row.locator('input[type="checkbox"]').check();
+    // v1.10.89 - one invoice ticked: one plain Download PDF, also in its ⋯ menu.
+    const pdfName = `${String(gen.invoiceNumber).replace(/[\\/:*?"<>|]+/g, '-')}.pdf`;
+    const saves = async (click) => {
+      const [d] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }).catch(() => null), click()]);
+      return d ? d.suggestedFilename() : 'no download';
+    };
+    const barName = await saves(() => page.getByRole('button', { name: 'Download PDF', exact: true }).first().click());
+    check('v89 one invoice ticked: Download PDF instead of merged / ZIP',
+      barName.endsWith(pdfName) && !(await page.locator('button', { hasText: 'One merged PDF' }).count()), barName);
+    await sleep(600);
+    const menuName = await saves(async () => {
+      await row.getByRole('button', { name: /^More actions/ }).click();
+      await page.getByRole('menuitem', { name: 'Download PDF' }).click();
+    });
+    check('v89 the row\'s more menu downloads the same invoice', menuName === barName, menuName);
+    await page.fill('input[placeholder^="Search client, invoice"]', '');
+    await sleep(800);
+    // Clearing the search unticks: tick this one and another.
+    await row.locator('input[type="checkbox"]').check();
+    await page.locator('tbody tr', { hasNotText: gen.invoiceNumber }).locator('input[type="checkbox"]').first().check();
     const [dl] = await Promise.all([
       page.waitForEvent('download', { timeout: 60000 }).catch(() => null),
       page.locator('button', { hasText: 'One merged PDF' }).first().click(),
@@ -2036,7 +2074,6 @@ try {
       page.locator('button', { hasText: 'Separate PDFs (ZIP)' }).first().click(),
     ]);
     const zipBytes = zipDl ? readFileSync(await zipDl.path()) : null;
-    const pdfName = `${String(gen.invoiceNumber).replace(/[\\/:*?"<>|]+/g, '-')}.pdf`;
     check('v83 Separate PDFs downloads a ZIP with the invoice\'s own PDF',
       !!zipBytes && /\.zip$/i.test(zipDl.suggestedFilename()) && zipBytes.includes(Buffer.from(pdfName)), zipDl ? `${zipDl.suggestedFilename()} (looked for ${pdfName})` : 'no download');
     await page.fill('input[placeholder^="Search client, invoice"]', '');
@@ -2373,7 +2410,7 @@ try {
     const get79 = (url) => page.evaluate(async (url) => (await fetch(url)).json(), url);
     const post79 = (url, body) => page.evaluate(async ({ url, body }) => (await fetch(url, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json().catch(() => null), { url, body });
-    const toNew79 = async () => {
+    const toNew79 = async (want) => {
       // The open invoice saves its draft 400 ms after a change (the number
       // arriving is one): let that land first, or it comes back after the
       // removeItem below and the reload restores it, number and all.
@@ -2387,10 +2424,14 @@ try {
       let text = '';
       for (let i = 0; i < 20; i++) {
         text = await page.locator('#invoice-preview').innerText().catch(() => '');
-        if (/[A-Z][A-Z-]*\/[\d-]+\/\d+/.test(text)) break;
+        // A business opened for the first time shows the shared number until its
+        // own settings are in place: about 2 s on a PC at 100% (13 Dec), so wait
+        // for the number wanted, not for a fixed time.
+        if (want.test(text)) break;
         await sleep(500);
       }
-      return text;
+      await sleep(1000); // and it must still be there after that
+      return page.locator('#invoice-preview').innerText().catch(() => text);
     };
     const profile79 = await get79('/api/profile');
     const shared79 = (await get79('/api/meta/invoiceNumberSettings')).value;
@@ -2401,9 +2442,9 @@ try {
     const other79 = { businessName: 'Smoke Second Firm', state: 'Maharashtra', country: 'India', gstin: '27AAPFS9999Q1Z1' };
     await post79('/api/meta/invoiceNumberSeries', { value: { ...(series79 || {}), '27AAPFS9999Q1Z1': { brandPrefix: 'SMKB', startNumber: 502 } } });
     await post79('/api/profile', other79);
-    const own79 = await toNew79();
+    const own79 = await toNew79(/SMKB\//);
     await post79('/api/profile', profile79);
-    const shared79Shown = await toNew79();
+    const shared79Shown = await toNew79(/(?!SMKB)\b[A-Z][A-Z-]*\/[\d-]+\/\d+/);
     check('v79 #95 a business with its own numbering shows and numbers in its own series',
       /SMKB\/[\d-]*\/?0502\b|SMKB\/0502\b/.test(own79) && !/SMKB/.test(shared79Shown),
       JSON.stringify({ own: (own79.match(/SMKB[^\s]*/) || own79.match(/[A-Z][A-Z-]*\/[\d-]+\/\d+/) || ['-'])[0], shared: (shared79Shown.match(/[A-Z-]+\/[\d-]+\/\d+/) || ['-'])[0] }));
@@ -2422,8 +2463,13 @@ try {
     await sleep(3000);
     await dismissFirstRun(page);
     await page.getByRole('button', { name: /^Save$/ }).first().click();
-    await sleep(3500);
-    const quo79 = (await get79('/api/bills')).filter((x) => x.clientName === 'Smoke Test Client' && x.invoiceType === 'quotation').map((x) => x.id);
+    let quo79 = [];
+    for (let i = 0; i < 40; i++) { // saving takes longer on a busy PC
+      await sleep(500);
+      quo79 = (await get79('/api/bills')).filter((x) => x.clientName === 'Smoke Test Client' && x.invoiceType === 'quotation').map((x) => x.id);
+      if (quo79.some((id) => /^SMKA-QUO\//.test(id))) break;
+    }
+    await sleep(1000);
     check('v79 brand prefix: a quotation is numbered SMKA-QUO/..., apart from SMKA/... invoices', quo79.some((id) => /^SMKA-QUO\//.test(id)), quo79.join(','));
     await post79('/api/meta/invoiceNumberSettings', { value: shared79 });
 
@@ -3178,7 +3224,6 @@ try {
     }).catch(() => {});
   }
   await browser.close();
-  if (serverProc) serverProc.kill();
 }
 
 const failed = results.filter((r) => !r.pass);

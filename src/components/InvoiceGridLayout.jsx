@@ -17,6 +17,7 @@ import React from 'react';
 import { filledOrderDetails, getStateCode, printedSubtotal, roundQty, sectionPrint } from '../utils';
 import SignatureImages from './SignatureImages';
 import { purposeCodeText } from '../utils/purposeCodes';
+import { itemTextStyle } from '../utils/itemText';
 import { sizeLabel, sizePieces, lineSqft, sizeHasDims } from '../utils/glass';
 import { expiryText } from '../utils/batches'; // v1.10.88 (#229)
 
@@ -53,9 +54,10 @@ const stateWithCode = (state) => {
 // beside it; the signature / stamp (or the space to sign) in between.
 // v1.10.88 - with the "no signature needed" note on, the same box holds that
 // sentence instead, so the box (and the Tally page height) stays the same.
+// v1.10.89 (#285) - or, with a signature / stamp to print, has it as a small last line.
 function Signature({ ctx, align = 'right', note }) {
   const { sig } = ctx;
-  if (ctx.showSystemGeneratedNote) return (
+  if (ctx.showSystemGeneratedNote && !ctx.signatureOn) return (
     <div {...blockProps} data-pdf-signature="" style={{ textAlign: align, minHeight: 90, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', fontStyle: 'italic' }}>
       {note}
     </div>
@@ -75,6 +77,7 @@ function Signature({ ctx, align = 'right', note }) {
       <div style={{ borderTop: '1px solid currentColor', marginLeft: align === 'right' ? 'auto' : 0, minWidth: 150, paddingTop: 1 }}>
         {ctx.showSignatoryText ? 'Authorised Signatory' : '\u00a0'}
       </div>
+      {ctx.showSystemGeneratedNote && <div style={{ ...small, fontStyle: 'italic', marginTop: 3 }}>{note}</div>}
     </div>
   );
 }
@@ -211,10 +214,11 @@ function SellerBlock({ ctx, tally }) {
           ? { maxHeight: `${profile.logoHeight || 48}px`, maxWidth: 120, objectFit: 'contain', float: 'left', marginRight: 8 }
           : { maxHeight: `${profile.logoHeight || 48}px`, maxWidth: 160, objectFit: 'contain', marginBottom: 4 }} />
       )}
-      {t.businessName && <div style={{ fontWeight: 800, fontSize: '1.05em' }}>{profile?.businessName || 'Your Business'}</div>}
+      {t.businessName && <div style={{ fontWeight: 700, fontSize: '1.05em' }}>{profile?.businessName || 'Your Business'}</div>}
       {t.businessAddress && profile?.address && <div style={{ whiteSpace: 'pre-line' }}>{profile.address}</div>}
       {t.businessAddress && (profile?.city || profile?.pin) && <div>{[profile.city, profile.pin].filter(Boolean).join(' - ')}</div>}
       {t.gstin && profile?.gstin && <div>{sellerCC.taxIdLabel || 'GSTIN'}{tally ? '/UIN' : ''}: <strong>{profile.gstin}</strong></div>}
+      {profile?.drugLicence && <div>DL No : <strong>{profile.drugLicence}</strong></div>}
       {t.state && profile?.state && <div>State Name : {stateWithCode(profile.state)}</div>}
       {(t.businessPhone && profile?.phone) || (profile?.pan && ctx.isIndia) ? (
         <div>{[t.businessPhone && profile?.phone ? `Mobile: ${profile.phone}` : '', profile?.pan && ctx.isIndia ? `PAN: ${profile.pan}` : ''].filter(Boolean).join(' | ')}</div>
@@ -229,11 +233,12 @@ function PartyBlock({ ctx, heading, party, withContact }) {
   return (
     <div>
       <div style={label}>{heading}</div>
-      <div style={{ fontWeight: 800 }}>{party.name || 'Client Name'}</div>
+      <div style={{ fontWeight: 700 }}>{party.name || 'Client Name'}</div>
       {t.clientAddress && party.address && <div style={{ whiteSpace: 'pre-line' }}>{party.address}</div>}
       {t.clientAddress && (party.city || party.pin) && <div>{[party.city, party.pin].filter(Boolean).join(' - ')}</div>}
       {withContact && t.clientAddress && ctx.clientAbroad && <div>{ctx.clientCountry}</div>}
       {t.gstin && party.gstin && <div>{withContact && ctx.clientAbroad ? ctx.clientTaxIdLabel : `${sellerCC.taxIdLabel || 'GSTIN'}/UIN`} : <strong>{party.gstin}</strong></div>}
+      {party.drugLicence && <div>DL No : <strong>{party.drugLicence}</strong></div>}
       {t.state && party.state && <div>State Name : {stateWithCode(party.state)}</div>}
       {withContact && ctx.tcsPanText && <div>{ctx.tcsPanText}</div>}
       {withContact && t.clientPhone && party.phone && <div>Ph: {party.phone}</div>}
@@ -288,7 +293,7 @@ function TallyLayout({ ctx }) {
 
   return (
     <div className="grid-inv grid-inv-tally" style={{ padding: '7mm 8mm', color: '#111827', fontSize: '0.78rem', lineHeight: 1.35 }}>
-      <div {...blockProps} style={{ textAlign: 'center', fontWeight: 800, fontSize: '1.15rem', marginBottom: 4 }}>{invoiceTitle}</div>
+      <div {...blockProps} style={{ textAlign: 'center', fontWeight: 700, fontSize: '1.15rem', marginBottom: 4 }}>{invoiceTitle}</div>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <tbody>
           <tr {...blockProps}>
@@ -348,8 +353,8 @@ function TallyLayout({ ctx }) {
               <tr key={item.id || i}>
                 <td style={{ ...vc, ...center }}>{i + 1}</td>
                 <td className="grid-desc" style={vc}>
-                  <strong>{item.name || '-'}</strong>
-                  {item.description && <div style={{ ...small, whiteSpace: 'pre-wrap' }}>{item.description}</div>}
+                  <strong style={itemTextStyle(ctx.options, 'Name')}>{item.name || '-'}</strong>
+                  {item.description && <div style={{ ...small, whiteSpace: 'pre-wrap', ...itemTextStyle(ctx.options, 'Desc', { baseEm: 0.92 }) }}>{item.description}</div>}
                   {item.size && sizeHasDims(item.size) && <div style={small}>{sizeLine(item)}</div>}
                 </td>
                 {t.hsn && <td style={{ ...vc, ...center }}>{item.hsn || ''}</td>}
@@ -384,7 +389,7 @@ function TallyLayout({ ctx }) {
           {spacer > 0 && (
             <tr data-pdf-spacer="stretch">{blank(colCount + (t.inclGst ? 1 : 0), spacer)}</tr>
           )}
-          <tr style={{ fontWeight: 800 }}>
+          <tr style={{ fontWeight: 700 }}>
             <td style={cell} />
             <td style={{ ...cell, ...right }}>Total</td>
             {t.hsn && <td style={cell} />}
@@ -402,7 +407,7 @@ function TallyLayout({ ctx }) {
 
       <div {...blockProps} style={{ ...cell, borderTop: 'none', display: 'flex', justifyContent: 'space-between', gap: 8 }}>
         <div>
-          {ctx.showAmountWords && (<><div style={small}>Amount Chargeable (in words)</div><div style={{ fontWeight: 800 }}>{ctx.words(totals.total)}</div></>)}
+          {ctx.showAmountWords && (<><div style={small}>Amount Chargeable (in words)</div><div style={{ fontWeight: 700 }}>{ctx.words(totals.total)}</div></>)}
         </div>
         <div style={{ fontStyle: 'italic', whiteSpace: 'nowrap' }}>E. &amp; O.E</div>
       </div>
@@ -478,7 +483,7 @@ function BoxedLayout({ ctx }) {
           {t.logo && profile?.logo && (
             <img src={profile.logo} alt="Logo" style={{ maxHeight: `${profile.logoHeight || 48}px`, maxWidth: 160, objectFit: 'contain', display: 'block', margin: '0 auto 4px' }} />
           )}
-          {t.businessName && <div style={{ fontSize: '1.7rem', fontWeight: 800, color: accent, letterSpacing: '0.02em' }}>{profile?.businessName || 'Your Business'}</div>}
+          {t.businessName && <div style={{ fontSize: '1.7rem', fontWeight: 700, color: accent, letterSpacing: '0.02em' }}>{profile?.businessName || 'Your Business'}</div>}
           <div style={{ fontWeight: 700, color: '#4b5563', letterSpacing: '0.06em' }}>{invoiceTitle}</div>
         </div>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -533,8 +538,8 @@ function BoxedLayout({ ctx }) {
                 <tr key={item.id || i}>
                   <td style={{ ...cell, ...center, borderLeft: 'none' }}>{i + 1}</td>
                   <td className="grid-desc" style={cell}>
-                    {item.name || '-'}
-                    {item.description && <div style={{ ...small, whiteSpace: 'pre-wrap' }}>{item.description}</div>}
+                    <span style={itemTextStyle(ctx.options, 'Name')}>{item.name || '-'}</span>
+                    {item.description && <div style={{ ...small, whiteSpace: 'pre-wrap', ...itemTextStyle(ctx.options, 'Desc', { baseEm: 0.92 }) }}>{item.description}</div>}
                     {item.size && sizeHasDims(item.size) && <div style={small}>{sizeLine(item)}</div>}
                   </td>
                   {t.hsn && <td style={{ ...cell, ...center }}>{item.hsn || ''}</td>}
@@ -569,7 +574,7 @@ function BoxedLayout({ ctx }) {
               {rows.map(([k, v]) => (
                 <tr key={k}><td style={{ ...cell, ...right }}>{k}</td><td style={{ ...cell, borderRight: 'none', ...right }}>{v < 0 ? `-${num(-v)}` : num(v)}</td></tr>
               ))}
-              <tr style={{ fontWeight: 800 }}>
+              <tr style={{ fontWeight: 700 }}>
                 <td style={{ ...cell, borderBottom: 'none', ...right }}>{ctx.invoiceType === 'credit-note' ? 'Credit Amount' : 'Grand Total'}</td>
                 <td style={{ ...cell, borderBottom: 'none', borderRight: 'none', ...right }}>{fmt(totals.total)}</td>
               </tr>

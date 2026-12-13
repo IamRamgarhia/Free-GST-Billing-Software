@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffe
 import QRCode from 'qrcode';
 import SignatureImages from './SignatureImages';
 import DOMPurify from 'dompurify';
-import { sectionPrint, numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount, splitRowsGst, htmlHasText, splitNumberedTerms, invoiceOptionOn, DEFAULT_DECLARATION, filledOrderDetails, formatShortDate, isModuleEnabled, getStateCode, COUNTRIES } from '../utils';
+import '../styles/compactGstInvoice.css';
+import { sectionPrint, numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount, splitRowsGst, htmlHasText, splitNumberedTerms, invoiceOptionOn, signatureBlockOn, DEFAULT_DECLARATION, filledOrderDetails, formatShortDate, isModuleEnabled, getStateCode, COUNTRIES } from '../utils';
 import { getEnabledModules } from '../store';
 import { getPrintSettings, getLabel, formatCurrencyEx, formatDate, formatDateTime } from '../utils/printSettings';
 import InvoiceGridLayout, { HsnSummaryTable } from './InvoiceGridLayout';
@@ -10,6 +11,8 @@ import { exportDeclaration } from '../utils/lut';
 import { purposeCodeText } from '../utils/purposeCodes';
 import { sizeLabel, sizePieces, lineSqft, sizeHasDims, rftLabel } from '../utils/glass';
 import { fitItemTable } from '../utils/invoiceFit';
+import { itemTextStyle } from '../utils/itemText';
+import { paidByText } from '../utils/clientLedger';
 import { batchNote, expiryText, BATCH_MODULE } from '../utils/batches';
 import { clientPan, validPan } from '../utils/tdsRules';
 
@@ -20,7 +23,7 @@ import { clientPan, validPan } from '../utils/tdsRules';
 // instance renders with previewOnly=true so it doesn't create a
 // duplicate id on the page — HTML-invalid + could confuse getElementById
 // lookups.
-const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details, items, totals, invoiceType = 'tax-invoice', customTerms, customNotes, extraSections = [], options = {}, previewOnly = false, cancelled = false, einvoice = null, madeAt = null }, ref) => {
+const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details, items, totals, invoiceType = 'tax-invoice', customTerms, customNotes, extraSections = [], options = {}, previewOnly = false, cancelled = false, einvoice = null, madeAt = null, payments = null }, ref) => {
   // v1.10.76 - the business profile can still be loading on the first render
   // (a page refresh while editing an invoice), and reading a bank field from
   // null blanked the whole app. Empty until it arrives.
@@ -109,9 +112,6 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   // v1.10.70 - requested (#72, @sangwanmail-eng). OFF unless chosen: most
   // invoices are signed, and this line would contradict a signature.
   const showSystemGeneratedNote = opt('showSystemGeneratedNote', false);
-  // v1.10.88 - so the note hides the signatory block in every design (it
-  // says no signature is needed); turning the note off brings it back.
-  const showSignature = opt('showSignature') && !showSystemGeneratedNote;
   const showSignatoryText = opt('showSignatoryText');
   const showTerms = opt('showTerms');
   const showNotes = opt('showNotes');
@@ -181,6 +181,8 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   // measurable hot spot. Now: one lookup + downstream aliases keep
   // JSX shape untouched.
   const _ps = getPrintSettings();
+  const signImages = { sigImg: profile?.signature || (_ps.signatureShow !== false ? _ps.signatureImage : null), stampImg: profile?.stamp || null };
+  const showSignature = signatureBlockOn(options, !!(signImages.sigImg || signImages.stampImg));
   // Room (px; 794 px = 210 mm) to leave above the e-invoice block so the
   // PDF's copy label (drawn 4-10 mm from the top) does not cover its QR code.
   const copyLabelGap = _ps.multiCopyEnabled && Number(_ps.multiCopyCount) > 1
@@ -294,6 +296,10 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     ? (pdfStyleRaw === 'corporate' ? 'classic' : 'minimal')
     : pdfStyleRaw;
   const pdfStyleVariant = pdfStyleRaw; // full value for CSS class targeting
+  const isCompactGst = pdfStyleRaw === 'compact-gst';
+  const hsnTitle = isCompactGst && hsnHeader !== 'SAC' ? <>HSN<br />/SAC</> : hsnHeader;
+  // Its own line in the Compact GST header; the due date has its own line too.
+  const compactPaymentTerms = isCompactGst && !(_ps.letterheadEnabled && _ps.letterheadImage && _ps.letterheadHideHeader) ? String(details?.paymentTerms || '').trim() : '';
 
   // Check if any item has discount
   // v1.10.85 (#190) - or a part of a whole-bill discount taken before GST, so
@@ -338,6 +344,25 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   // them) + cess, each rounded as computeInvoiceTotals rounds them. Not with
   // reverse charge, where the buyer pays the GST, not the bill.
   const showTotalInclGst = showGST && opt('showTotalInclGst', false) && !options.reverseCharge;
+  const compactTaxColumns = showTaxCols ? (isIndia && !isInterstate ? 4 : 2) : 0;
+  const compactColumnWeights = [
+    4,
+    0,
+    ...(showHSN ? [8] : []),
+    ...(showBatch ? [6, 6] : []),
+    ...(hasSize ? [7] : []),
+    ...(showItemQty ? [6] : []),
+    ...(hasSize ? [7] : []),
+    ...(showMRP ? [8] : []),
+    ...(showRateColumn ? [8] : []),
+    ...(hasAnyDiscount ? [7] : []),
+    ...Array.from({ length: compactTaxColumns }, (_, i) => i % 2 ? 8 : 6),
+    12,
+    ...(showTotalInclGst ? [12] : []),
+  ];
+  const compactFixedWidth = compactColumnWeights.reduce((sum, weight) => sum + weight, 0);
+  const compactWidthScale = Math.max(1, compactFixedWidth / 84);
+  const compactDescriptionWidth = 100 - compactColumnWeights.reduce((sum, weight) => sum + (weight ? weight / compactWidthScale : 0), 0);
   const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
   const lineInclGst = (item, i) => {
     const l = lineCalc(item);
@@ -369,7 +394,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   const showCustomerSeal = invoiceOptionOn(options, 'showCustomerSeal', pdfStyleForOptions);
   const declarationText = options.declarationText ?? DEFAULT_DECLARATION;
   const totalTax = Number(totals.totalTaxAmount) || ((totals.cgst || 0) + (totals.sgst || 0) + (totals.utgst || 0) + (totals.igst || 0) + (totals.cess || 0));
-  const orderDetails = filledOrderDetails(details || {});
+  const orderDetails = filledOrderDetails(details || {}).filter((f) => !(compactPaymentTerms && f.key === 'paymentTerms'));
 
   // Header renderers per style
   const renderModernHeader = () => (
@@ -391,6 +416,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             {showBusinessAddress && (profile?.city || profile?.pin) && <p style={{ margin: 0 }}>{[profile.city, profile.pin].filter(Boolean).join(' - ')}</p>}
             {showState && profile?.state && <p style={{ margin: 0 }}>{profile.state}</p>}
             {showGSTIN && profile?.gstin && <p style={{ margin: 0 }}>{getCountryConfig(profile?.country).taxIdLabel}: {profile.gstin}</p>}
+            {profile?.drugLicence && <p style={{ margin: 0 }}>DL No: {profile.drugLicence}</p>}
             {showBusinessEmail && profile?.email && <p style={{ margin: 0 }}>{profile.email}</p>}
             {showBusinessPhone && profile?.phone && <p style={{ margin: 0 }}>Ph: {profile.phone}</p>}
           </div>
@@ -424,6 +450,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             {showBusinessAddress && (profile?.city || profile?.pin) && <p style={{ margin: 0 }}>{[profile.city, profile.pin].filter(Boolean).join(' - ')}</p>}
             {showState && profile?.state && <p style={{ margin: 0 }}>{profile.state}</p>}
             {showGSTIN && profile?.gstin && <p style={{ margin: 0 }}>{getCountryConfig(profile?.country).taxIdLabel}: {profile.gstin}</p>}
+            {profile?.drugLicence && <p style={{ margin: 0 }}>DL No: {profile.drugLicence}</p>}
             {showBusinessEmail && profile?.email && <p style={{ margin: 0 }}>{profile.email}</p>}
             {showBusinessPhone && profile?.phone && <p style={{ margin: 0 }}>Ph: {profile.phone}</p>}
           </div>
@@ -482,6 +509,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             {showBusinessAddress && (profile?.city || profile?.pin) && <p>{[profile.city, profile.pin].filter(Boolean).join(' - ')}</p>}
             {showState && profile?.state && <p>{profile.state}</p>}
             {showGSTIN && profile?.gstin && <p>{getCountryConfig(profile?.country).taxIdLabel}: <strong>{profile.gstin}</strong></p>}
+            {profile?.drugLicence && <p>DL No: <strong>{profile.drugLicence}</strong></p>}
             {showBusinessEmail && profile?.email && <p>{profile.email}</p>}
             {showBusinessPhone && profile?.phone && <p>Ph: {profile.phone}</p>}
           </div>
@@ -490,8 +518,88 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     </>
   );
 
+  const renderCompactGstHeader = () => (
+    <div className="inv-header inv-compact-header" data-pdf-page-boundary="">
+      <div className="inv-compact-heading-row">
+        <div className="inv-compact-business">
+          {showLogo && profile?.logo && (
+            <img src={profile.logo} alt="" className="inv-compact-logo" style={{ maxHeight: `${profile.logoHeight || 48}px` }} />
+          )}
+          {showBusinessName && <h2 className="inv-business-name">{profile?.businessName || 'Your Business'}</h2>}
+          <div className="inv-business-details">
+            {showBusinessAddress && profile?.address && <p>{profile.address}</p>}
+            {showBusinessAddress && (profile?.city || profile?.pin) && <p>{[profile.city, profile.pin].filter(Boolean).join(' ')}</p>}
+            {showState && profile?.state && <p>{profile.state}</p>}
+            {showGSTIN && profile?.gstin && <p>{sellerCC.taxIdLabel}: <strong>{profile.gstin}</strong></p>}
+            {profile?.drugLicence && <p>DL No: <strong>{profile.drugLicence}</strong></p>}
+            {showBusinessEmail && profile?.email && <p>{profile.email}</p>}
+            {showBusinessPhone && profile?.phone && <p>Ph: {profile.phone}</p>}
+          </div>
+        </div>
+        <div className="inv-compact-title-block">
+          <h1 className="inv-title">{customTitle}</h1>
+          {invoiceType === 'proforma' && <p>This is not a tax invoice. For estimation purposes only.</p>}
+        </div>
+      </div>
+      <div className="inv-compact-meta-grid">
+        <div className="inv-compact-meta-column">
+          {showInvoiceNumber && <div className="inv-compact-meta-row"><span>{/invoice/i.test(customTitle) ? 'Invoice No.' : 'No.'}</span><strong>{details?.invoiceNumber || '-'}</strong></div>}
+          {showInvoiceDate && <div className="inv-compact-meta-row"><span>{/invoice/i.test(customTitle) ? 'Invoice Date' : 'Date'}</span><strong>{fmtDate(details?.invoiceDate)}</strong></div>}
+          {compactPaymentTerms && <div className="inv-compact-meta-row"><span>Payment Terms</span><strong>{compactPaymentTerms}</strong></div>}
+          {showDueDate && details?.dueDate && <div className="inv-compact-meta-row"><span>Due Date</span><strong>{fmtDate(details.dueDate)}</strong></div>}
+          {madeAtText && <div className="inv-compact-meta-row"><span>Date &amp; Time</span><strong>{madeAtText}</strong></div>}
+        </div>
+        <div className="inv-compact-meta-column">
+          {showPlaceOfSupply && <div className="inv-compact-meta-row"><span>{getLabel(_ps_labels, 'placeOfSupply')}</span><strong>{placeOfSupplyText || '-'}</strong></div>}
+          {showReverseChargeLine && <div className="inv-compact-meta-row"><span>Reverse Charge</span><strong>{reverseChargeText}</strong></div>}
+          {invoiceType === 'credit-note' && details?.originalInvoiceRef && (
+            <div className="inv-compact-meta-row"><span>Against Invoice</span><strong>{details.originalInvoiceRef}</strong></div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
   // Billing parties section (shared but styled per variant)
   const renderParties = () => {
+    if (isCompactGst) {
+      const shipDifferent = details?.shipToSameAsBilling === false &&
+        (details?.shippingAddress || details?.shippingCity || details?.shippingState || details?.shippingPin);
+      return (
+        <div className="inv-parties inv-compact-parties" data-pdf-page-boundary="">
+          <div className="inv-party">
+            <h4 className="inv-section-label">{getLabel(_ps_labels, 'billTo')}</h4>
+            <div className="inv-compact-party-body">
+              <p className="inv-party-name">{client?.name || 'Client Name'}</p>
+              <div className="inv-party-details">
+                {showClientAddress && client?.address && <p>{client.address}</p>}
+                {showClientAddress && (client?.city || client?.pin) && <p>{[client.city, client.pin].filter(Boolean).join(' ')}</p>}
+                {showState && client?.state && <p>{client.state}</p>}
+                {showClientAddress && clientAbroad && <p>{clientCountry}</p>}
+                {showGSTIN && client?.gstin && <p>{clientTaxIdLabel}: <strong>{client.gstin}</strong></p>}
+                {client?.drugLicence && <p>DL No: <strong>{client.drugLicence}</strong></p>}
+                {tcsPanText && <p>{tcsPanText}</p>}
+                {showClientEmail && client?.email && <p>{client.email}</p>}
+                {showClientPhone && client?.phone && <p>Ph: {client.phone}</p>}
+              </div>
+            </div>
+          </div>
+          <div className="inv-party">
+            <h4 className="inv-section-label">{getLabel(_ps_labels, 'shipTo')}</h4>
+            <div className="inv-compact-party-body">
+              <p className="inv-party-name">{client?.name || 'Client Name'}</p>
+              <div className="inv-party-details">
+                {showClientAddress && (shipDifferent ? details.shippingAddress : client?.address) && <p>{shipDifferent ? details.shippingAddress : client.address}</p>}
+                {showClientAddress && (shipDifferent ? (details.shippingCity || details.shippingPin) : (client?.city || client?.pin)) && (
+                  <p>{(shipDifferent ? [details.shippingCity, details.shippingPin] : [client?.city, client?.pin]).filter(Boolean).join(' ')}</p>
+                )}
+                {showState && (shipDifferent ? details.shippingState : client?.state) && <p>{shipDifferent ? details.shippingState : client.state}</p>}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
     const padStyle = pdfStyle === 'modern' ? { padding: '1rem 2rem' } : pdfStyle === 'minimal' ? { padding: '0 2rem 1rem', border: 'none' } : {};
     // v1.10.11 — Ship To block. When the user unchecked "Ship to same as
     // bill-to" in the invoice form, `details.shipToSameAsBilling === false`
@@ -511,6 +619,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             {showState && client?.state && <p>{client.state}</p>}
             {showClientAddress && clientAbroad && <p>{clientCountry}</p>}
             {showGSTIN && client?.gstin && <p>{clientTaxIdLabel}: <strong>{client.gstin}</strong></p>}
+            {client?.drugLicence && <p>DL No: <strong>{client.drugLicence}</strong></p>}
             {tcsPanText && <p>{tcsPanText}</p>}
             {showClientEmail && client?.email && <p>{client.email}</p>}
             {showClientPhone && client?.phone && <p>Ph: {client.phone}</p>}
@@ -740,6 +849,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
           {profile?.gstin && (
             <div style={{ fontSize: '0.9em', fontWeight: strongWeight, marginTop: 2 }}>{cap('GSTIN: ' + profile.gstin)}</div>
           )}
+          {profile?.drugLicence && <div style={{ fontSize: '0.9em', fontWeight: baseWeight }}>{cap('DL No: ' + profile.drugLicence)}</div>}
           {profile?.phone && <div style={{ fontSize: '0.9em', fontWeight: baseWeight }}>{cap('Ph: ' + profile.phone)}</div>}
         </div>
 
@@ -761,6 +871,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             </div>
           )}
           {client?.gstin && <div>{cap(`${clientTaxIdLabel}: ${client.gstin}`)}</div>}
+          {client?.drugLicence && <div>{cap(`DL No: ${client.drugLicence}`)}</div>}
           {tcsPanText && <div>{cap(tcsPanText)}</div>}
           {client?.phone && <div>{cap('Ph: ' + client.phone)}</div>}
         </div>
@@ -782,7 +893,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
           // Amount column width scales with paper: narrow rolls get less
           // space; wider rolls give amounts more room.
           const amountColMm = isNarrow ? 16 : paperCfg.widthMm < 100 ? 22 : 26;
-          const gridCols = `1fr ${amountColMm}mm`;
+          const gridCols = `1fr minmax(${amountColMm}mm, auto)`; // v1.10.89 - a long amount widens its column, never breaks onto two lines
           return (
             <div style={{ padding: secPad, ...dashLine }}>
               <div style={{
@@ -815,7 +926,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                 const showLineRate = showRate && !item.size?.manual;
                 return (
                   <div key={idx} style={{ marginBottom: 5, fontSize: '0.95em' }}>
-                    <div style={{ fontWeight: strongWeight, wordBreak: 'break-word' }}>
+                    <div style={{ fontWeight: strongWeight, wordBreak: 'break-word', ...itemTextStyle(options, 'Name', { boldWeight: 900 }) }}>
                       {(idx + 1) + '. ' + cap(item.name || item.description || 'Item')}
                     </div>
                     <div style={{
@@ -840,9 +951,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
              Grid with fixed-width right column so every amount aligns
              vertically (Subtotal / CGST / SGST / Total all rightmost x). */}
         {(() => {
-          const totalsColMm = isNarrow ? 18 : paperCfg.widthMm < 100 ? 24 : 30;
-          const gridCols = `1fr ${totalsColMm}mm`;
-          const rowStyle = { display: 'grid', gridTemplateColumns: gridCols, gap: '4px' };
+          const rowStyle = { display: 'grid', gridTemplateColumns: '1fr auto', gap: '4px' };
           const amt = (n) => currencySymbol + (Number(n) || 0).toFixed(2);
           return (
             <div style={{ padding: secPad, fontSize: '1em', fontWeight: baseWeight, ...dashLine }}>
@@ -936,6 +1045,10 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                     <span style={{ textAlign: 'right' }}>{amt(totals.netReceivable)}</span>
                   </div>
                 </>
+              )}
+              {/* v1.10.89 (#271) - Customise can hide it. */}
+              {opt('showPaidBy') && paidByText(payments) && (
+                <div style={{ marginTop: 4 }}><strong style={{ fontWeight: strongWeight }}>{cap('Paid by')}: </strong>{cap(paidByText(payments))}</div>
               )}
             </div>
           );
@@ -1141,8 +1254,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   const sanitizedNotes = customNotes ? splitNumberedTerms(DOMPurify.sanitize(customNotes)) : '';
   const taxedRates = [...new Set(items.map((it) => lineCalc(it)).filter((l) => l.tax > 0).map((l) => l.rate))];
   const gridSig = (() => {
-    const sigImg = profile?.signature || (_ps.signatureShow !== false ? _ps.signatureImage : null);
-    const stampImg = profile?.stamp || null;
+    const { sigImg, stampImg } = signImages;
     return {
       show: showSignature && !!(sigImg || stampImg), sigImg, stampImg,
       sigHeight: Number(profile?.signatureHeight) || 60, stampHeight: Number(profile?.stampHeight) || 70,
@@ -1211,7 +1323,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     <div
       className={`invoice-preview-container ${paperCfg.cssClass} template-${pdfStyleVariant}`}
       data-user-colors={_ps_final.userColorsEnabled ? '1' : '0'}
-      data-row-density={_ps_final.rowDensity || 'normal'}
+      data-text-bold={pdfFontWeightCss === 600 ? '1' : undefined} data-row-density={_ps_final.rowDensity || 'normal'}
       data-header-compact={_ps_final.headerCompact ? '1' : '0'}
       ref={setSheetRef} {...(previewOnly ? {} : { id: 'invoice-preview' })} style={finalContainerStyle}>
       {cancelled && (
@@ -1265,13 +1377,14 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
       {!hideHeaderBecauseLetterhead && pdfStyle === 'modern' && renderModernHeader()}
       {!hideHeaderBecauseLetterhead && pdfStyle === 'minimal' && renderMinimalHeader()}
       {!hideHeaderBecauseLetterhead && pdfStyle === 'classic' && renderClassicHeader()}
+      {!hideHeaderBecauseLetterhead && isCompactGst && renderCompactGstHeader()}
 
       {renderParties()}
 
       {/* v1.10.73 - order / dispatch / reference details, when any are filled */}
       {orderDetails.length > 0 && (
         <div className="inv-parties inv-order-details" data-pdf-page-boundary=""
-          style={{ margin: pdfStyle === 'classic' ? '0 0 0.75rem' : '0 2rem 0.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: '0.25rem 1rem', fontSize: '0.75rem' }}>
+          style={{ margin: isCompactGst ? 0 : pdfStyle === 'classic' ? '0 0 0.75rem' : '0 2rem 0.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: '0.25rem 1rem', fontSize: '0.75rem' }}>
           {orderDetails.map((f) => (
             <div key={f.key} style={f.wide ? { gridColumn: '1 / -1' } : undefined}>
               <span style={{ color: '#475569' }}>{f.label}: </span><strong>{f.value}</strong>
@@ -1282,14 +1395,21 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
 
       {/* Items table */}
       <table className="inv-table" style={{ tableLayout: 'auto', ...(pdfStyle === 'modern' ? { margin: '0 2rem', width: 'calc(100% - 4rem)' } : pdfStyle === 'minimal' ? { margin: '0 2rem', width: 'calc(100% - 4rem)', borderTop: 'none' } : {}) }}>
+        {isCompactGst && (
+          <colgroup>
+            {compactColumnWeights.map((weight, index) => (
+              <col key={index} style={{ width: `${weight ? weight / compactWidthScale : compactDescriptionWidth}%` }} />
+            ))}
+          </colgroup>
+        )}
         <thead>
           {showTaxCols ? (
             isIndia && isInterstate ? (
               <>
                 <tr>
                   <th className="inv-th" rowSpan="2">#</th>
-                  <th className="inv-th" rowSpan="2">Description</th>
-                  {showHSN && <th className="inv-th inv-th-center" rowSpan="2">{hsnHeader}</th>}
+                  <th className="inv-th" rowSpan="2">{isCompactGst ? 'Item & Description' : 'Description'}</th>
+                  {showHSN && <th className={`inv-th inv-th-center${isCompactGst ? ' inv-th-hsn' : ''}`} rowSpan="2">{hsnTitle}</th>}
                   {showBatch && <><th className="inv-th inv-th-center" rowSpan="2">Batch</th><th className="inv-th inv-th-center" rowSpan="2">Exp.</th></>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">Size</th>}
                   {showItemQty && <th className="inv-th inv-th-center" rowSpan="2">Qty</th>}
@@ -1298,7 +1418,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                   {showRateColumn && <th className="inv-th inv-th-right" rowSpan="2">Rate</th>}
                   {hasAnyDiscount && <th className="inv-th inv-th-right" rowSpan="2">Disc.</th>}
                   <th className="inv-th inv-th-center" colSpan="2" style={{ borderBottom: '1px solid #cbd5e1' }}>IGST</th>
-                  <th className="inv-th inv-th-right" rowSpan="2">Amount</th>
+                  <th className="inv-th inv-th-right" rowSpan="2">{isCompactGst ? <>Taxable<br />Value</> : 'Amount'}</th>
                   {inclTh(2)}
                 </tr>
                 <tr>
@@ -1310,8 +1430,8 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
               <>
                 <tr>
                   <th className="inv-th" rowSpan="2">#</th>
-                  <th className="inv-th" rowSpan="2">Description</th>
-                  {showHSN && <th className="inv-th inv-th-center" rowSpan="2">{hsnHeader}</th>}
+                  <th className="inv-th" rowSpan="2">{isCompactGst ? 'Item & Description' : 'Description'}</th>
+                  {showHSN && <th className={`inv-th inv-th-center${isCompactGst ? ' inv-th-hsn' : ''}`} rowSpan="2">{hsnTitle}</th>}
                   {showBatch && <><th className="inv-th inv-th-center" rowSpan="2">Batch</th><th className="inv-th inv-th-center" rowSpan="2">Exp.</th></>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">Size</th>}
                   {showItemQty && <th className="inv-th inv-th-center" rowSpan="2">Qty</th>}
@@ -1321,7 +1441,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                   {hasAnyDiscount && <th className="inv-th inv-th-right" rowSpan="2">Disc.</th>}
                   <th className="inv-th inv-th-center" colSpan="2" style={{ borderBottom: '1px solid #cbd5e1' }}>CGST</th>
                   <th className="inv-th inv-th-center" colSpan="2" style={{ borderBottom: '1px solid #cbd5e1' }}>{totals.isIntraUT ? 'UTGST' : 'SGST'}</th>
-                  <th className="inv-th inv-th-right" rowSpan="2">Amount</th>
+                  <th className="inv-th inv-th-right" rowSpan="2">{isCompactGst ? <>Taxable<br />Value</> : 'Amount'}</th>
                   {inclTh(2)}
                 </tr>
                 <tr>
@@ -1336,8 +1456,8 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
               <>
                 <tr>
                   <th className="inv-th" rowSpan="2">#</th>
-                  <th className="inv-th" rowSpan="2">Description</th>
-                  {showHSN && <th className="inv-th inv-th-center" rowSpan="2">{hsnHeader}</th>}
+                  <th className="inv-th" rowSpan="2">{isCompactGst ? 'Item & Description' : 'Description'}</th>
+                  {showHSN && <th className={`inv-th inv-th-center${isCompactGst ? ' inv-th-hsn' : ''}`} rowSpan="2">{hsnTitle}</th>}
                   {showBatch && <><th className="inv-th inv-th-center" rowSpan="2">Batch</th><th className="inv-th inv-th-center" rowSpan="2">Exp.</th></>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">Size</th>}
                   {showItemQty && <th className="inv-th inv-th-center" rowSpan="2">Qty</th>}
@@ -1346,7 +1466,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                   {showRateColumn && <th className="inv-th inv-th-right" rowSpan="2">Rate</th>}
                   {hasAnyDiscount && <th className="inv-th inv-th-right" rowSpan="2">Disc.</th>}
                   <th className="inv-th inv-th-center" colSpan="2" style={{ borderBottom: '1px solid #cbd5e1' }}>{taxLabel}</th>
-                  <th className="inv-th inv-th-right" rowSpan="2">Amount</th>
+                  <th className="inv-th inv-th-right" rowSpan="2">{isCompactGst ? <>Taxable<br />Value</> : 'Amount'}</th>
                   {inclTh(2)}
                 </tr>
                 <tr>
@@ -1358,8 +1478,8 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
           ) : (
             <tr>
               <th className="inv-th">#</th>
-              <th className="inv-th">Description</th>
-              {showHSN && <th className="inv-th inv-th-center">{hsnHeader}</th>}
+              <th className="inv-th">{isCompactGst ? 'Item & Description' : 'Description'}</th>
+              {showHSN && <th className={`inv-th inv-th-center${isCompactGst ? ' inv-th-hsn' : ''}`}>{hsnTitle}</th>}
               {showBatch && <><th className="inv-th inv-th-center">Batch</th><th className="inv-th inv-th-center">Exp.</th></>}
               {hasSize && <th className="inv-th inv-th-center">Size</th>}
               {showItemQty && <th className="inv-th inv-th-center">Qty</th>}
@@ -1384,18 +1504,18 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
               <tr key={item.id} className={index % 2 === 0 ? 'inv-tr-even' : ''}>
                 <td className="inv-td inv-td-muted">{index + 1}</td>
                 <td className="inv-td inv-td-name">
-                  {item.name || '-'}
+                  <span style={itemTextStyle(options, 'Name')}>{item.name || '-'}</span>
                   {/* v1.10.22 — optional per-line description shown under the
                       name in a smaller, muted font. Renders only when set so
                       pre-existing invoices without a description look
                       identical. */}
                   {item.description && (
-                    <div style={{ fontSize: '0.78em', color: '#475569', marginTop: 2, whiteSpace: 'pre-wrap' }}>
+                    <div style={{ fontSize: '0.78em', color: '#475569', marginTop: 2, whiteSpace: 'pre-wrap', ...itemTextStyle(options, 'Desc', { baseEm: 0.78 }) }}>
                       {item.description}
                     </div>
                   )}
                 </td>
-                {showHSN && <td className="inv-td inv-td-center inv-td-muted">{item.hsn || '-'}</td>}
+                {showHSN && <td className={`inv-td inv-td-center inv-td-muted${isCompactGst ? ' inv-td-hsn' : ''}`}>{item.hsn || '-'}</td>}
                 {showBatch && <><td className="inv-td inv-td-center">{item.batch || '-'}</td><td className="inv-td inv-td-center">{expiryText(item.expiry) || '-'}</td></>}
                 {hasSize && <td className="inv-td inv-td-center">{sizeLabel(item.size)}</td>}
                 {showItemQty && <td className="inv-td inv-td-center">{printedQty(item)}</td>}
@@ -1432,7 +1552,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
       </table>
 
       {/* Totals section */}
-      <div className="inv-totals-section" style={pdfStyle !== 'classic' ? { padding: '1rem 2rem' } : {}}>
+      <div className="inv-totals-section" style={pdfStyle !== 'classic' && !isCompactGst ? { padding: '1rem 2rem' } : {}}>
         <div className="inv-words">
           {showAmountWords && (
             <>
@@ -1448,7 +1568,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
           )}
           {/* UPI QR Code */}
           {qrDataUrl && (
-            <div style={{ marginTop: '1.25rem' }}>
+            <div className={isCompactGst ? 'inv-compact-qr' : undefined} style={{ marginTop: isCompactGst ? '0.4rem' : '1.25rem' }}>
               <h4 className="inv-section-label">SCAN TO PAY (UPI)</h4>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <img src={qrDataUrl} alt="UPI QR" style={{ width: '90px', height: '90px', borderRadius: '6px', border: '1px solid #e2e8f0' }} />
@@ -1538,7 +1658,12 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
               <span>{totals.roundOff > 0 ? '+' : ''}{fmt(totals.roundOff)}</span>
             </div>
           )}
-          {pdfStyle === 'modern' ? (
+          {isCompactGst ? (
+            <div className="inv-total-row inv-total-final inv-compact-grand-total">
+              <span>{invoiceType === 'credit-note' ? 'Credit Amount' : totalDueLabel}</span>
+              <span>{fmt(totals.total)}</span>
+            </div>
+          ) : pdfStyle === 'modern' ? (
             <div className="inv-total-row inv-total-final inv-total-modern" style={{ background: accent, color: '#fff', borderRadius: '6px', padding: '0.6rem 0.75rem', marginTop: '0.25rem' }}>
               <span style={{ color: '#fff' }}>{invoiceType === 'credit-note' ? 'Credit Amount' : totalDueLabel}</span>
               <span style={{ color: '#fff' }}>{fmt(totals.total)}</span>
@@ -1605,7 +1730,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
       )}
 
       {/* Footer */}
-      <div className="inv-footer" style={pdfStyle !== 'classic' ? { padding: '1rem 2rem' } : {}}>
+      <div className={`inv-footer${isCompactGst ? ' inv-compact-footer' : ''}`} style={pdfStyle !== 'classic' && !isCompactGst ? { padding: '1rem 2rem' } : {}}>
         <div className="inv-footer-left">
           {/* Bank details render from the resolved payment account. Account fields
               fall back to the flat profile fields when neither array entry nor flat
@@ -1751,7 +1876,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
           // to sit above the name with a big gap under it.
           if (!showSignature) return null;
           return (
-            <div className="inv-signature">
+            <div className={`inv-signature${isCompactGst ? ' inv-compact-signature' : ''}`}>
               {sigName && <p className="inv-sig-name">For {sigName}</p>}
               {(sigImg || stampImg)
                 ? <SignatureImages sigImg={sigImg} stampImg={stampImg} sigHeight={sigMaxHeight} stampHeight={stampMaxHeight}

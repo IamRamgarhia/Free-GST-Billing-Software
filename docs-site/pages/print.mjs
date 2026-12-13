@@ -93,7 +93,7 @@ export default [
 
 <section id="template">
 <h3>Layout only</h3>
-<p>The row of chips under the designs changes only the header and table layout of A4 and A5 PDFs, and keeps your colours: Modern (a coloured header, the default), Classic (professional), Minimal (lots of white space), Corporate (formal blue), Minimalist (grey), Boxed grid (ruled boxes, like a quotation pad) and Tally style (order boxes, an HSN tax summary and a declaration). Each design sets one of these for you; the chip in use is filled in. Thermal receipts have their own compact layout.</p>
+<p>The row of chips under the designs changes only the header and table layout of A4 and A5 PDFs, and keeps your colours: Modern (a coloured header, the default), Classic (professional), Minimal (lots of white space), Corporate (formal blue), Minimalist (grey), Boxed grid (ruled boxes, like a quotation pad), Tally style (order boxes, an HSN tax summary and a declaration) and Compact GST (one thin-lined frame with small text). Each design sets one of these for you; the chip in use is filled in. Thermal receipts have their own compact layout.</p>
 </section>
 
 <section id="colours">
@@ -238,9 +238,10 @@ export default [
 <ul>
   <li><b>Signatory block</b> (to start): For &lt;your business&gt;, your signature and stamp or a space to sign, a line and Authorized Signatory.</li>
   <li><b>No signatory block</b>: nothing there, and no note.</li>
-  <li><b>Computer-generated note instead</b>: the line "This is a system-generated invoice. No signature or stamp is required." and no signatory block. See <a href="invoice-options.html#system-generated-note">the system-generated note</a>.</li>
+  <li><b>Signature and stamp, with the note</b>: your uploaded signature and stamp, and under them the line "This is a system-generated invoice. No signature or stamp is required." With nothing uploaded, only the note prints.</li>
+  <li><b>Computer-generated note only</b>: that line, and no signatory block. See <a href="invoice-options.html#system-generated-note">the system-generated note</a>.</li>
 </ul>
-<p>It changes only new invoices. One invoice can still be different: change it in <a href="invoice-options.html#show-hide">Customise invoice</a>. Invoices you saved before keep what they printed.</p>
+<p>With more than one business, each business has its own choice. It changes only new invoices. One invoice can still be different: change it in <a href="invoice-options.html#show-hide">Customise invoice</a>. Invoices you saved before keep what they printed.</p>
 <p><b>Which wins:</b> this choice and ${ui('Use these for new invoices')} on the invoice screen save the same thing, so the one you saved <b>last</b> is what new invoices start with. This box shows the current one.</p>
 </section>
 <h3>An older signature is saved here</h3>

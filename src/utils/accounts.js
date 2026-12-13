@@ -107,6 +107,15 @@ export function applyOpenings(lines) {
   });
 }
 
+// v1.10.89 (#273) - the opening balance that leaves this money out, because it
+// is dated after it: { account, date }, or null when the money counts.
+export function openingAfter(line, transfers, accounts) {
+  const id = accountFor(line, accounts);
+  const date = (transfers || []).filter((t) => t.kind === 'opening' && known(accounts, t.to) === id)
+    .reduce((d, t) => (String(t.date) > d ? String(t.date) : d), '');
+  return date && line.date < date ? { account: accountName(accounts, id), date } : null;
+}
+
 // Every money line of the business, each with its account. Pass this
 // business's records; `accounts` from moneyAccounts.
 export function bookLines({ bills = [], receipts = [], expenses = [], purchases = [], suppliers = [], cashEntries = [], transfers = [] } = {}, accounts) {

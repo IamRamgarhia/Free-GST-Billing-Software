@@ -700,7 +700,8 @@ html:not([data-theme="dark"]) .mobile-topbar .topbar-search { background: rgba(1
   }
   /* Two classes so this outranks the base .main-content padding further down. */
   .app-layout > .main-content { padding: calc(52px + 1rem) 1rem 1.5rem; }
-  .app-layout .settings-savebar { left: 0; } /* the sidebar is off-screen on phones */
+  .app-layout .settings-savebar { left: 0; padding-inline: 0.75rem !important; gap: 0.5rem !important; } /* the sidebar is off-screen on phones */
+  .settings-savebar .btn { flex: 1 1 auto; padding-inline: 0.6rem; white-space: nowrap; } /* v1.10.89 - side by side */
   .app-layout .settings-bar { top: -1rem; } /* just under the fixed mobile header; two classes to outrank the base rule below */
 }
 .sidebar::-webkit-scrollbar { width: 10px; }
@@ -1662,6 +1663,12 @@ th[aria-sort="descending"] .th-sort::after { content: "\25BC"; opacity: 1; font-
   gap: 0.5rem;
 }
 
+/* v1.10.89 - bold, italic and size of the item name and description. */
+.item-text-controls { display: grid; gap: 0.4rem; }
+.item-text-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.82rem; }
+.item-text-row > span { flex: 0 0 6.5rem; }
+.item-text-row > select { flex: 1 1 9rem; max-width: 14rem; font-size: 0.8rem; }
+
 .option-toggle {
   display: flex;
   align-items: center;
@@ -1680,6 +1687,7 @@ th[aria-sort="descending"] .th-sort::after { content: "\25BC"; opacity: 1; font-
 }
 
 .option-toggle input[type="checkbox"] {
+  flex: none;
   width: 16px;
   height: 16px;
   accent-color: var(--primary);
@@ -1711,6 +1719,26 @@ th[aria-sort="descending"] .th-sort::after { content: "\25BC"; opacity: 1; font-
   max-height: calc(85vh / var(--ui-zoom, 1));
   overflow-y: auto;
   box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+
+/* v1.10.89 (maintainer, 13 Dec 2026) - a form in a window fits the screen
+   without scrolling: no double space between rows, and on a computer a wider
+   window with four columns (a box that took the whole row takes half). When a
+   long one still scrolls, its Save / Cancel row stays in sight. */
+.modal-content > .grid > .form-group { margin-bottom: 0; }
+.modal-content > .grid:has(> .form-group) { row-gap: 0.8rem; }
+.modal-content:has(> .grid > .form-group) > .justify-end:last-child {
+  position: sticky; bottom: -2rem; z-index: 2; margin: 1rem -2rem -2rem; padding: 0.9rem 2rem;
+  background: inherit; border-top: 1px solid var(--border); border-radius: 0 0 12px 12px;
+}
+.form-fit { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.form-half { grid-column: 1 / -1; }
+@media (min-width: 900px) {
+  .modal-content > .form-fit { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .modal-content > .form-fit > .form-half { grid-column: span 2; }
+  .modal-content:has(> .grid > .form-group) { max-width: 880px !important; padding-top: 1.5rem; max-height: calc(92vh / var(--ui-zoom, 1)); }
+  .modal-content > .grid-cols-2:has(> .form-group) { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
+  .modal-content > .grid > :is(details, .notice, .form-section) { grid-column: 1 / -1 !important; }
 }
 
 /* #242 - the Add / Edit purchase bill (and purchase order) window. At 720px
@@ -2367,6 +2395,10 @@ th[aria-sort="descending"] .th-sort::after { content: "\25BC"; opacity: 1; font-
 .invoice-preview-container[data-pdf-font-weight="normal"] { font-weight: 400; }
 .invoice-preview-container[data-pdf-font-weight="bold"]   { font-weight: 600; }
 .invoice-preview-container[data-pdf-font-weight="ultra"]  { font-weight: 800; }
+/* v1.10.89 (#290) - "bolder" than 600 is 900, which is Arial Black where the PC
+   has no Helvetica: a heavy figure sitting higher than its label. */
+.invoice-preview-container[data-text-bold="1"] strong,
+.invoice-preview-container[data-text-bold="1"] b { font-weight: 700; }
 .invoice-preview-container[data-pdf-font-weight="ultra"] .inv-title,
 .invoice-preview-container[data-pdf-font-weight="ultra"] .inv-business-name,
 .invoice-preview-container[data-pdf-font-weight="ultra"] .inv-table thead th,
@@ -3488,6 +3520,29 @@ kbd {
 }
 .inv-card-space { flex: 1 1 0; }
 .inv-card-tools { display: flex; align-items: center; gap: 0.25rem; margin-left: auto; }
+/* The settings window: options on the left, a small live preview on the right. */
+.modal-content.panel-settings {
+  max-width: 1080px; width: 94%; height: calc(88vh / var(--ui-zoom, 1)); max-height: none; padding: 0;
+  display: flex; flex-direction: column; overflow: hidden; outline: none;
+}
+.panel-settings-head { display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 1.25rem 0.5rem; }
+.panel-settings-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; padding: 0 1.25rem 0.75rem; border-bottom: 1px solid var(--border); }
+.panel-settings-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.panel-settings-options { overflow-y: auto; padding: 1rem 1.25rem; }
+.panel-settings-options .options-grid { gap: 0.45rem 0.75rem; }
+.panel-settings-label { font-size: 0.85rem; font-weight: 700; color: var(--text); margin: 0 0 0.3rem; }
+.panel-settings-options .form-label { font-size: 0.85rem; font-weight: 700; color: var(--text); text-transform: none; letter-spacing: normal; }
+.panel-settings-preview { min-height: 0; display: flex; flex-direction: column; gap: 0.4rem; padding: 1rem 1.25rem; background: var(--bg-secondary); border-left: 1px solid var(--border); }
+.panel-settings-page { flex: 1; min-height: 0; overflow: auto; }
+.panel-settings-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem 1.25rem; border-top: 1px solid var(--border); }
+@media (max-width: 760px) {
+  .modal-content.panel-settings { width: 100%; height: calc(100dvh / var(--ui-zoom, 1)); border-radius: 0; }
+  /* The preview stays in sight above the options. */
+  .panel-settings-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: 34% minmax(0, 1fr); }
+  .panel-settings-preview { order: -1; border-left: 0; border-bottom: 1px solid var(--border); padding: 0.5rem 0.75rem; }
+  .panel-settings-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .panel-settings-tabs > button { flex: none; }
+}
 .inv-card-tools .icon-btn { color: var(--text-muted); background: transparent; }
 .inv-card-tools .icon-btn:hover { color: var(--text); background: var(--bg-secondary); }
 .inv-card-grip {
@@ -3513,8 +3568,6 @@ kbd {
 .inv-card-first.inv-card-drop-before::before { top: 0; }
 .inv-card-drop-after::after { bottom: calc(-0.5rem - 2px); }
 /* Customize, in the Document type card under the type. */
-.invoice-customize-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; margin-top: 0.75rem; }
-.invoice-customize-hint { font-size: 0.8rem; color: var(--text-secondary); }
 .inv-items-opts { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-bottom: 1rem; }
 /* An item row's foot: + Add description on the left; the line's amount and
    its delete button at the right, in the same place on every row. */
@@ -3585,6 +3638,23 @@ kbd {
   background: var(--bg-secondary); font-size: 0.8rem; color: var(--text-muted);
 }
 .itb-cell { white-space: nowrap; }
+/* v1.10.89 - on a computer the bar is one row: Back, the buttons, the total.
+   When a small window has no room, the buttons take a second row. */
+@media (min-width: 769px) {
+  .generator-toolbar { justify-content: flex-start; gap: 0.5rem 0.6rem; }
+  .generator-actions { order: 1; justify-content: flex-start; gap: 0.4rem; }
+  .generator-actions .btn { padding-left: 0.75rem; padding-right: 0.75rem; }
+  .invoice-total-bar { order: 2; padding: 0.35rem 0.9rem; }
+  .itb-more { display: none; }
+}
+@media (min-width: 769px) and (max-width: 1500px) {
+  .generator-toolbar .btn { padding-left: 0.55rem; padding-right: 0.55rem; font-size: 0.82rem; gap: 0.35rem; }
+}
+@media (min-width: 769px) and (max-width: 1440px) {
+  .generator-actions .tb-label { display: none; } /* its icon and tooltip stay */
+  .generator-actions { gap: 0.25rem; }
+  .generator-toolbar .btn { padding-left: 0.4rem; padding-right: 0.4rem; font-size: 0.78rem; gap: 0.25rem; }
+}
 .itb-cell strong { font-weight: 700; color: var(--text); }
 .itb-total strong { font-size: 1rem; color: var(--primary); }
 /* On a phone the page scrolls as one, so the form's box must grow with

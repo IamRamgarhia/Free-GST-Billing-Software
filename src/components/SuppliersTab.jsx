@@ -17,7 +17,7 @@ import { INDIAN_STATES, decodeGstin, formatCurrency, localToday } from '../utils
 import { PURCHASE_PAYMENT_MODES, purchasePaymentModeName, newPurchasePaymentId, supplierOpeningOf, supplierOpeningDue, supplierOpeningFields, validateSupplierOpening } from '../utils/purchasePayments';
 
 const fyStart = () => supplierOpeningFields({ openingBalance: 1 }, localToday()).openingBalanceDate;
-const EMPTY = { name: '', gstin: '', address: '', phone: '', email: '', state: '', openingBalance: '', openingBalanceType: 'payable' };
+const EMPTY = { name: '', gstin: '', address: '', phone: '', email: '', state: '', drugLicence: '', openingBalance: '', openingBalanceType: 'payable' };
 const blankForm = (s = {}) => ({ ...EMPTY, ...s, openingBalanceDate: s.openingBalanceDate || fyStart(), openingBalanceType: s.openingBalanceType || 'payable' });
 const showDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN') : '');
 
@@ -27,7 +27,7 @@ export const gstinState = (gstin) => {
   return d?.checksumOk && d.state ? d.state : '';
 };
 
-export default function SuppliersTab({ suppliers, ownerProfile, onChanged }) {
+export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromBills = 0, onAddFromBills }) {
   const [form, setForm] = useState(null); // null: closed; else the supplier being added / edited
   const [pay, setPay] = useState(null); // null: closed; else { supplier, amount, date, mode, reference }
   const set = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
@@ -53,6 +53,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged }) {
       name, gstin, email,
       address: form.address.trim(),
       phone: form.phone.trim(),
+      drugLicence: form.drugLicence.trim(),
       state: gstinState(gstin) || form.state,
       ...supplierOpeningFields(form, localToday()),
       // A new supplier belongs to this business; an edited one keeps its own.
@@ -129,12 +130,17 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged }) {
     <div className="glass-panel">
       <div className="table-header" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
         <h3>Suppliers <HelpButton title="Suppliers" doc="purchases#suppliers" size={16} /></h3>
-        <button className="btn btn-primary" style={{ marginLeft: 'auto' }} onClick={() => setForm(blankForm())} title="Save a new supplier's name, GSTIN and contact details"><Plus size={16} /> Add supplier</button>
+        {/* v1.10.89 (#272) - a bill saves its supplier; this adds those from older bills. */}
+        {fromBills > 0 && (
+          <button type="button" className="btn btn-secondary" style={{ marginLeft: 'auto' }} onClick={onAddFromBills}
+            title="Add every supplier named on your purchase bills that is not in this list, with the GSTIN and address from the latest bill">Add {fromBills} from your bills</button>
+        )}
+        <button className="btn btn-primary" style={fromBills > 0 ? undefined : { marginLeft: 'auto' }} onClick={() => setForm(blankForm())} title="Save a new supplier's name, GSTIN and contact details"><Plus size={16} /> Add supplier</button>
       </div>
       {suppliers.length === 0 ? (
         <div className="empty-state">
           <Users size={48} />
-          <p>No suppliers saved yet. Save the ones you buy from often: their GSTIN and address then fill in on a purchase bill when you pick the name.</p>
+          <p>No suppliers saved yet. A supplier is added when you save a purchase bill, or add one here: their GSTIN and address then fill in on a purchase bill when you pick the name.</p>
         </div>
       ) : (
         <div className="table-scroll">
@@ -172,9 +178,9 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged }) {
         <div className="modal-overlay" onClick={() => setForm(null)}>
           <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '560px' }}>
             <h3 className="section-title">{form.id ? 'Edit supplier' : 'Add supplier'}</h3>
-            {/* Two columns, one on a phone. */}
-            <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
-              <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+            {/* Four columns, one on a phone (.form-fit). */}
+            <div className="grid form-fit gap-4">
+              <div className="form-group form-half">
                 <label className="form-label" htmlFor="sup-name">Supplier name *</label>
                 <input id="sup-name" type="text" className="form-input" value={form.name} onChange={e => set('name', e.target.value)} autoFocus />
               </div>
@@ -191,7 +197,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged }) {
                   {INDIAN_STATES.map(st => <option key={st} value={st}>{st}</option>)}
                 </select>
               </div>
-              <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+              <div className="form-group form-half">
                 <label className="form-label" htmlFor="sup-address">Address</label>
                 <input id="sup-address" type="text" className="form-input" value={form.address} onChange={e => set('address', e.target.value)} placeholder="Street, City" />
               </div>
@@ -203,9 +209,15 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged }) {
                 <label className="form-label" htmlFor="sup-email">Email</label>
                 <input id="sup-email" type="email" className="form-input" value={form.email} onChange={e => set('email', e.target.value)} />
               </div>
+              {/* v1.10.89 (#277) */}
+              <div className="form-group">
+                <label className="form-label" htmlFor="sup-dl">Drug licence no.</label>
+                <input id="sup-dl" type="text" className="form-input" value={form.drugLicence} maxLength={80} onChange={e => set('drugLicence', e.target.value)}
+                  placeholder="e.g. 20B/1234, 21B/1235" title="For medicines: this supplier's drug licence number" />
+              </div>
               {/* v1.10.88 (#238) - opening balance, optional. */}
               <div className="form-group">
-                <label className="form-label" htmlFor="sup-opening">Opening balance (optional) <HelpButton title="Supplier opening balance" doc="purchases#supplier-opening-balance" size={14} /></label>
+                <label className="form-label" htmlFor="sup-opening">Opening balance <HelpButton title="Supplier opening balance" doc="purchases#supplier-opening-balance" size={14} /></label>
                 <input id="sup-opening" type="number" min="0" step="any" className="form-input" value={form.openingBalance} placeholder="0"
                   onChange={e => set('openingBalance', e.target.value)} title="What you owed this supplier, or they owed you, when you started using this app" />
               </div>

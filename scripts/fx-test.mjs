@@ -78,6 +78,7 @@ console.log('\n[Units] Services mode and freelancer defaults');
   eq(filterUnitsByMode(BUILTIN_UNITS, 'goods')[0].label, 'Pcs', 'Goods order unchanged');
   eq(invoiceDefaultsForType('freelancer'), { invoiceMode: 'services', showItemUnit: false }, 'Freelancer: Services mode, no unit');
   eq(invoiceDefaultsForType('retail_shop'), {}, 'Other types leave invoice defaults alone');
+  eq(invoiceDefaultsForType('retail_shop', 'freelancer'), { invoiceMode: 'goods', showItemUnit: true }, 'A freelancer who becomes a shop goes back to goods');
 }
 
 console.log('\n[GSTR-3B] Zero-rated supplies: exports and SEZ in 3.1(b)');

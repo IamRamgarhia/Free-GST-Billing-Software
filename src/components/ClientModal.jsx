@@ -8,14 +8,14 @@ import HelpButton from './HelpButton';
 
 // v1.10.88 - how many of the less-used fields (under "Advanced options") are set.
 const advancedCount = (f) => [f.isSEZ, f.isDeemedExport, Number(f.creditLimit) > 0, Number(f.creditDays) > 0, f.priceLevel,
-  Number(f.openingBalance) > 0, f.pan, f.preferredPaperSize, f.preferredCurrency, f.autoPrint].filter(Boolean).length;
+  Number(f.openingBalance) > 0, f.pan, f.drugLicence, f.preferredPaperSize, f.preferredCurrency, f.autoPrint].filter(Boolean).length;
 
 // v1.10.86 (#214) - businessKey: the business an opening balance typed here is with.
 export default function ClientModal({ show, onClose, onSave, client, isEditing, defaultCountry, businessKey = '' }) {
   // Country defaults: explicit prop (active business profile) → browser locale → 'India'.
   const fallbackCountry = defaultCountry || detectCountryFromBrowser();
   const emptyForm = {
-    name: '', address: '', city: '', pin: '', state: '', gstin: '', email: '', phone: '', pan: '',
+    name: '', address: '', city: '', pin: '', state: '', gstin: '', email: '', phone: '', pan: '', drugLicence: '',
     country: fallbackCountry, isSEZ: false, isDeemedExport: false,
     // v1.9.1 — per-client print preferences. When set, they auto-populate
     // invoiceOptions when the user creates a new invoice for this client.
@@ -47,7 +47,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
         name: client.name || '', address: client.address || '', city: client.city || '',
         pin: client.pin || '', state: client.state || '', gstin: client.gstin || '',
         email: client.email || '', phone: client.phone || '', country: client.country || fallbackCountry,
-        pan: client.pan || '',
+        pan: client.pan || '', drugLicence: client.drugLicence || '',
         isSEZ: !!client.isSEZ,
         isDeemedExport: !!client.isDeemedExport,
         preferredPaperSize: client.preferredPaperSize || '',
@@ -185,9 +185,9 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
           <details className="fold-section" open={advancedOpen} data-testid="client-advanced"
             style={{ gridColumn: 'span 2' }}
             onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}>
-            <summary title={advancedOpen ? 'Hide the advanced options' : 'Show SEZ, credit limit and days, opening balance, PAN and print preferences'}>
+            <summary title={advancedOpen ? 'Hide the advanced options' : 'Show SEZ, credit limit and days, opening balance, PAN, drug licence number and print preferences'}>
               <span className="fold-title">Advanced options{!advancedOpen && advancedCount(form) > 0 ? ` · ${advancedCount(form)} set` : ''}</span>
-              <span className="fold-summary">SEZ / deemed export, credit limit and days, opening balance, PAN, print preferences</span>
+              <span className="fold-summary">SEZ / deemed export, credit limit and days, opening balance, PAN, drug licence, print preferences</span>
             </summary>
             <div className="fold-body">
               {form.country === 'India' && (
@@ -268,6 +268,16 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
                   <input id="client-pan" type="text" className="form-input" value={form.pan || ''} maxLength={10} placeholder="e.g. AAAAA1234A"
                     title="The buyer's PAN. Needed only when you collect TCS from a buyer without a GSTIN: without a PAN the TCS rate is higher."
                     onChange={e => setForm(prev => ({ ...prev, pan: e.target.value.toUpperCase().trim() }))} />
+                </div>
+              )}
+
+              {/* v1.10.89 (#277) - for medicine dealers; prints under their GSTIN when filled. */}
+              {form.country === 'India' && (
+                <div className="form-group" style={{ maxWidth: 360 }}>
+                  <label className="form-label" htmlFor="client-dl">Drug licence no. (optional)</label>
+                  <input id="client-dl" type="text" className="form-input" value={form.drugLicence} maxLength={80} placeholder="e.g. 20B/1234, 21B/1235"
+                    title="For medical shops and distributors. Prints under their GSTIN on the invoice when filled in."
+                    onChange={e => setForm(prev => ({ ...prev, drugLicence: e.target.value }))} />
                 </div>
               )}
 

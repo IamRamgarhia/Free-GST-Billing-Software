@@ -18,7 +18,7 @@ import { redact } from './src/utils/errorReport.js';
 import { validateCashEntry, cleanCashEntry } from './src/utils/cashBook.js';
 import { validateTransfer, cleanTransfer } from './src/utils/transfers.js';
 import { validatePurchasePayments, validateSupplierOpening } from './src/utils/purchasePayments.js';
-import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, getFinancialYearLabel, INVOICE_TYPES, withNewActSections } from './src/utils.js';
+import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, copyOfBusiness, getFinancialYearLabel, INVOICE_TYPES, withNewActSections } from './src/utils.js';
 import { resolveAppHome } from './src/utils/appHome.js';
 import { makeDir, makeDirAsync } from './src/utils/makeDir.js';
 import { lockProblem, bookedOn, isLockDate } from './src/utils/periodLock.js';
@@ -622,6 +622,14 @@ app.get('/api/profile', (req, res) => {
 
 app.post('/api/profile', (req, res) => {
   writeJSON(PROFILE_PATH, req.body);
+  // v1.10.89 (#151) - its copy in Your businesses too, so a switch away and
+  // back, and a saved invoice opened again, have the bank accounts, logo and
+  // address saved here. A hidden business's copy changes only with its key.
+  const copy = copyOfBusiness(readAllFromDir('profiles'), req.body);
+  if (copy?.id && !hiddenLocked(req, copy.id)) {
+    const { hideLock: _lock, hidden: _hidden, isActive: _active, ...prof } = req.body;
+    writeJSON(profilePath(copy.id), { ...prof, id: copy.id, ...(copy.hideLock ? { hideLock: copy.hideLock } : {}) });
+  }
   res.json({ success: true });
 });
 
@@ -1895,6 +1903,8 @@ app.post('/api/import', (req, res) => {
       }
       for (const [k, v] of Object.entries(data.meta)) {
         if (k.startsWith('counter_') && Number(v) > (Number(meta[k]) || 0)) meta[k] = Number(v);
+        // v1.10.89 (#279) - what each business's new invoices start with.
+        if (/^(invoiceDisplayOptions|defaultTermsId|lastTermsPreset)@@/.test(k) && meta[k] == null) meta[k] = v;
       }
       writeJSON(META_PATH, meta);
     }

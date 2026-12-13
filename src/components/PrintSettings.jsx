@@ -271,7 +271,7 @@ export default function PrintSettings() {
     setTimeout(async () => {
       try {
         const { jsPDF } = await import('jspdf');
-        const html2canvas = (await import('html2canvas')).default;
+        const html2canvas = (await import('../utils/invoiceCanvas')).default;
         if (!previewRef.current) { toast('Preview not ready', 'error'); return; }
 
         // v1.10.3 — await fonts + capped scale + blob leak fix.
@@ -1148,6 +1148,7 @@ const LAYOUTS = [
   ['minimalist', 'Minimalist', 'grey, no colour'],
   ['boxed', 'Boxed grid', 'ruled boxes, like a quotation pad'],
   ['tally', 'Tally style', 'order boxes, HSN tax summary, declaration'],
+  ['compact-gst', 'Compact GST', 'compact layout with GST columns'],
 ];
 const layoutName = (id) => LAYOUTS.find(([v]) => v === id)?.[1] || id;
 // Values as saved since v1.9.3 ('comfortable' is shown as Roomy).
@@ -1468,9 +1469,12 @@ function ColoursAndFonts({ settings, set }) {
 const SIGNATURE_CHOICES = [
   ['block', 'Signatory block', 'For <business>, the signature or a space to sign, a line and "Authorized Signatory"', { showSignature: true, showSystemGeneratedNote: false }],
   ['none', 'No signatory block', 'Nothing at the bottom right: no signature and no note', { showSignature: false, showSystemGeneratedNote: false }],
-  ['note', 'Computer-generated note instead', '"This is a system-generated invoice. No signature or stamp is required." in place of the block', { showSignature: true, showSystemGeneratedNote: true }],
+  ['both', 'Signature and stamp, with the note', 'Your uploaded signature and stamp, and "This is a system-generated invoice. No signature or stamp is required." With nothing uploaded, only the note prints', { showSignature: true, showSystemGeneratedNote: true, signatureWithNote: true }],
+  ['note', 'Computer-generated note only', '"This is a system-generated invoice. No signature or stamp is required." in place of the signature and stamp', { showSignature: true, showSystemGeneratedNote: true, signatureWithNote: false }],
 ];
-const signatureChoiceOf = (o) => (invoiceOptionOn(o, 'showSystemGeneratedNote') ? 'note' : invoiceOptionOn(o, 'showSignature') ? 'block' : 'none');
+const signatureChoiceOf = (o) => (invoiceOptionOn(o, 'showSystemGeneratedNote') ? (invoiceOptionOn(o, 'signatureWithNote') ? 'both' : 'note') : invoiceOptionOn(o, 'showSignature') ? 'block' : 'none');
+// v1.10.89 (#285, #280) - 'both' is new, and what an invoice with the note on prints
+// unless 'note' is picked. Kept per business, like every invoice default (#279).
 function SignatureDefault() {
   const [choice, setChoice] = useState(() => {
     try { return signatureChoiceOf(JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}')); } catch { return 'block'; }
@@ -1491,7 +1495,7 @@ function SignatureDefault() {
         {SIGNATURE_CHOICES.map(([v, label, tip]) => <option key={v} value={v} title={tip}>{label}</option>)}
       </select>
       <p style={{ margin: '3px 0 0', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-        {current?.[2]}. For new invoices; Customise invoice can still change it for one invoice.
+        {current?.[2]}. For new invoices of this business; Customise invoice can still change it for one invoice.
       </p>
     </div>
   );

@@ -97,6 +97,19 @@ try {
   ok(active === 200 && (await call('GET', '/profiles')).json.find((p) => p.id === 'biz_second')?.isActive === true,
     'the list says when the hidden company is the one open on screen (so a restart moves away from it)');
 
+  // v1.10.89 (#151, ERR-110) - the copy in Your businesses follows a save.
+  const file = (id) => JSON.parse(fs.readFileSync(path.join(BOOKS, 'data', 'profiles', `${id}.json`), 'utf8'));
+  const accounts = [{ id: 'acc1', bankName: 'Demo Bank', isDefault: true }];
+  await call('POST', '/profile', { ...shown, address: 'Bengaluru', paymentAccounts: accounts }, { 'X-Hidden-Key': key });
+  ok(file('biz_second').paymentAccounts?.length === 1 && !!file('biz_second').hideLock?.hash, 'a bank account saved on the open business is in its copy, which keeps its hide PIN');
+  await call('POST', '/profile', { businessName: 'DiceCodes', gstin: '29ABCDE1234F1ZW', paymentAccounts: accounts });
+  ok(file('biz_dice').paymentAccounts?.length === 1 && file('biz_dice').id === 'biz_dice', 'the same for a business that is not hidden');
+  // Twice: the first one makes it the open business, which must not be enough.
+  await call('POST', '/profile', { ...shown, address: 'Elsewhere' });
+  await call('POST', '/profile', { ...shown, address: 'Elsewhere' });
+  ok(file('biz_second').address === 'Bengaluru', 'a hidden business keeps its copy without its key, even when it is the one open');
+  await call('POST', '/profile', { ...shown, address: 'Bengaluru', paymentAccounts: accounts }, { 'X-Hidden-Key': key });
+
   ok((await call('POST', '/profiles/biz_second/hide-pin', { pin: '13572468' })).status === 401, 'changing the PIN needs the current one');
   ok((await call('POST', '/profiles/biz_second/hide-pin', { pin: '13572468', currentPin: '246813' })).status === 200, 'with the current PIN it changes');
   ok((await call('POST', '/profiles/unlock', { pin: '13572468' })).json?.ids?.[0] === 'biz_second', 'the new PIN opens it');

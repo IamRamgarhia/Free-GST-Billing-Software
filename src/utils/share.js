@@ -106,7 +106,7 @@ export function openWhatsAppShare(phone, message) {
 const pasteKey = () => (/Mac/i.test(globalThis.navigator?.platform || '') ? 'Cmd+V' : 'Ctrl+V');
 export const isPcPage = () => globalThis.location?.protocol === 'http:';
 
-function downloadBlob(blob, fileName) {
+export function downloadBlob(blob, fileName) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

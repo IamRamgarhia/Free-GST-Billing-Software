@@ -5,6 +5,7 @@
 // Run: `node scripts/invoice-fit-test.mjs`
 
 import { pickTableFitLevel, pdfScalePlan, TABLE_FIT_LEVELS, MIN_NAME_WIDTH } from '../src/utils/invoiceFit.js';
+import { readFileSync, readdirSync } from 'node:fs';
 
 let passed = 0, failed = 0;
 function eq(actual, expected, label) {
@@ -32,6 +33,22 @@ eq(pdfScalePlan(210, 0.8), { layoutWidthMm: 262.5, placeScale: 1 }, '80%: laid o
 eq(pdfScalePlan(210, 1.4), { layoutWidthMm: 150, placeScale: 1 }, '140%: laid out 150mm wide, placed at paper width (never wider than the paper)');
 eq(pdfScalePlan(148, 1.25).placeScale <= 1, true, 'A5 at 125%: never placed wider than the paper');
 eq(pdfScalePlan(210, NaN), { layoutWidthMm: 210, placeScale: 1 }, 'A bad value means 100%');
+
+// v1.10.89 (#290, ERR-112) - a word whose letters were rounded to whole pixels
+// is fitted to its room; any other word is left alone.
+const canvasSrc = readFileSync(new URL('../src/utils/invoiceCanvas.js', import.meta.url), 'utf8');
+const letterFit = new Function(`const BIG = 8; return ${canvasSrc.match(/export (function letterFit[\s\S]*?\n})/)[1]}`)();
+eq(letterFit(38.2, 38.25 * 8), 0, 'A word with the right width is left alone');
+eq(letterFit(35, 38.25 * 8) < 0.92, true, 'A word laid out too narrow is narrowed to fit');
+eq(letterFit(0, 100), 0, 'No width known: left alone');
+const widthOnLine = new Function(`return ${canvasSrc.match(/export (function widthOnLine[\s\S]*?\n})/)[1]}`)();
+const twoLines = [{ top: 100, height: 20, width: 64 }, { top: 119, height: 15, width: 50 }];
+eq([widthOnLine(twoLines, 116), widthOnLine(twoLines, 131)], [64, 50], 'The same word in a name and its description: each its own width');
+eq([widthOnLine(twoLines, 400), widthOnLine(undefined, 1)], [0, 0], 'No such word on that line: not known');
+const direct = ['../src/components/', '../src/utils/', '../src/'].flatMap((d) => readdirSync(new URL(d, import.meta.url))
+  .filter((f) => /\.jsx?$/.test(f) && f !== 'invoiceCanvas.js')
+  .filter((f) => /(from|import\()\s*'html2canvas'/.test(readFileSync(new URL(d + f, import.meta.url), 'utf8'))));
+eq(direct, [], 'Every PDF goes through invoiceCanvas, never html2canvas directly');
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

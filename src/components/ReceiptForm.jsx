@@ -386,7 +386,7 @@ export default function ReceiptForm({ receipt = null, clientName = '', onClose, 
           </div>
           <AccountPicker mode={form.paymentMode} value={form.accountId} onChange={(v) => updateField('accountId', v)} id="receipt-account" label="Into account" />
           <div className="form-group">
-            <label className="form-label" htmlFor="receipt-ref">Reference / Transaction No</label>
+            <label className="form-label" htmlFor="receipt-ref">Reference No</label>
             <input id="receipt-ref" type="text" className="form-input" value={form.referenceNo} onChange={(e) => updateField('referenceNo', e.target.value)} />
           </div>
           {!settleOn && (

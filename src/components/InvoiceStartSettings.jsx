@@ -98,7 +98,7 @@ export default function InvoiceStartSettings({ country }) {
         <div className="form-group">
           <label className="form-label" htmlFor="start-mode">Goods or services</label>
           <select id="start-mode" className="form-input" value={start.mode || ''} onChange={(e) => save({ mode: e.target.value })}>
-            <option value="">The last one used</option>
+            <option value="">{getBusinessType() === 'freelancer' ? 'Services (your business type)' : 'The last one used'}</option>
             {MODE_CHOICES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
           </select>
         </div>

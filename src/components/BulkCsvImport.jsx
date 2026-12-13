@@ -182,10 +182,12 @@ export default function BulkCsvImport({ kind = 'sales', onDone }) {
       if (plan.result.errors.length) parts.push(`${plan.result.errors.length} with errors not imported`);
       toast(parts.join(' · '), saved ? 'success' : 'warning', 8000);
       setOpen(false); setPlan(null);
-      onDone?.();
+      onDone?.(saved);
     } catch (err) {
-      toast(`Import stopped after ${saved}: ${err.message}`, 'error', 9000);
-      onDone?.();
+      // v1.10.89 (#278) - say what is in and that the same file can be used again.
+      toast(`Import stopped after ${saved}: ${err.message}${saved ? ' Those are saved: choose the same file again for the rest.' : ''}`, 'error', 12000);
+      onDone?.(saved);
+      if (saved) setPlan(null); // the list on screen still counted the saved ones
     } finally {
       setBusy(false);
     }
@@ -241,6 +243,16 @@ export default function BulkCsvImport({ kind = 'sales', onDone }) {
                 )}
                 <strong>{plan.fileName}</strong>: {ready} {sales ? 'invoice' : 'bill'}{ready === 1 ? '' : 's'} ready
                 {r.skipped.length > 0 && <> · {r.skipped.length} already there (skipped)</>}
+                {/* v1.10.89 (#278) - which ones, and where to find them. */}
+                {r.skipped.length > 0 && (
+                  <details style={{ margin: '0.4rem 0' }}>
+                    <summary style={{ cursor: 'pointer' }} title="Show the ones already in your books">Show the {r.skipped.length} already there</summary>
+                    <ul style={{ margin: '0.25rem 0 0', paddingLeft: '1.1rem', maxHeight: 150, overflowY: 'auto' }}>
+                      {r.skipped.slice(0, 200).map((s, i) => <li key={`${i}-${s}`}>{s}</li>)}
+                    </ul>
+                    {!sales && <p className="field-hint">To find one, set the year on the Purchases list to All years. A bill you delete there can be imported again.</p>}
+                  </details>
+                )}
                 {sales && r.newClients.length > 0 && <> · {r.newClients.length} new client{r.newClients.length === 1 ? '' : 's'}</>}
                 {(r.warnings || []).map((w) => <p key={w} style={{ color: 'var(--warning, #b45309)', margin: '0.5rem 0 0' }}>{w}</p>)}
                 {r.errors.length > 0 && (

@@ -24,6 +24,19 @@ const sameName = (a, b) => clientKey(a) === clientKey(b);
 const isReceived = (p) => (Number(p?.amount) || 0) > 0
   && p.mode !== 'credit-applied' && p.mode !== 'credit-transferred-out';
 
+// v1.10.89 (#271) - how an invoice was paid, for the thermal receipt: "Cash",
+// or with the amounts when there is more than one mode ("Cash 200.00, UPI
+// 300.00"). '' when nothing was received.
+export function paidByText(payments) {
+  const byMode = new Map();
+  for (const p of (payments || []).filter(isReceived)) {
+    const name = paymentModeName(p.mode) || 'Other';
+    byMode.set(name, (byMode.get(name) || 0) + Number(p.amount));
+  }
+  if (byMode.size < 2) return [...byMode.keys()].join('');
+  return [...byMode].map(([name, amount]) => `${name} ${amount.toFixed(2)}`).join(', ');
+}
+
 // Every payment the client made, newest first: the payments recorded on their
 // invoices (bill.payments), plus receipts made on the Receipts page that are
 // on no invoice (an advance, a deposit). A receipt made against an invoice is

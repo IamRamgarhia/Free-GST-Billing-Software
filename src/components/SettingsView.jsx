@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
-import { getProfile, saveProfile, exportAllData, importData, inspectBackup, getTermsTemplates, saveTermsTemplate, deleteTermsTemplate, getAllProfiles, saveBusinessProfile, deleteBusinessProfile, getRegionMode, setRegionMode, getStockAlertSettings, saveStockAlertSettings, renameNumberSeries, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getCostCentres, saveCostCentres, setCompanyHidePin, keepOpened, hideCompaniesAgain } from '../store';
+import { getProfile, saveProfile, exportAllData, importData, inspectBackup, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, getLastTermsPreset, saveTermsTemplate, deleteTermsTemplate, getAllProfiles, saveBusinessProfile, deleteBusinessProfile, getRegionMode, setRegionMode, getStockAlertSettings, saveStockAlertSettings, renameNumberSeries, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getCostCentres, saveCostCentres, setCompanyHidePin, keepOpened, switchBusiness } from '../store';
+import RichEditor from './RichEditor';
+import { htmlLines } from '../utils/invoiceStart';
 import { ensureToken, findOrCreateFolder, uploadJSON } from '../services/googleDrive';
-import { getCountryConfig, getStatesForCountry, validateTaxId, gstinFill, getCountriesForRegion, isModuleEnabled, getPaymentAccounts, createEmptyAccount, maskAccountNumber, reorderAccounts, setDefaultAccount, isValidUpiId, findSameBusiness, businessKeyOf, localToday, decodeGstin } from '../utils';
+import { getCountryConfig, getStatesForCountry, validateTaxId, gstinFill, getCountriesForRegion, isModuleEnabled, getPaymentAccounts, createEmptyAccount, maskAccountNumber, reorderAccounts, setDefaultAccount, isValidUpiId, findSameBusiness, copyOfBusiness, businessKeyOf, localToday, decodeGstin } from '../utils';
 import { normaliseLutArn, isLikelyLutArn, lutFyOptions, fyOf } from '../utils/lut';
 // v1.10.36 — lucide's `Image` icon was imported as `Image`, which
 // SHADOWED the browser's `HTMLImageElement` constructor. Reported:
@@ -10,12 +12,13 @@ import { normaliseLutArn, isLikelyLutArn, lutFyOptions, fyOf } from '../utils/lu
 // `new Image()` inside handleImageUpload was trying to construct a
 // React icon. Aliased to `ImageIcon` so `new Image()` resolves to
 // the browser primitive again.
-import { Save, Upload, Download, Plus, Trash2, Edit3, Image as ImageIcon, PenTool, Cloud, CloudOff, Building2, Lock, Search } from 'lucide-react';
+import { Save, Upload, Download, Plus, Trash2, Edit3, Image as ImageIcon, PenTool, Cloud, CloudOff, Building2, Lock, Search, Eye } from 'lucide-react';
 import { initGoogleDrive, isConnected, disconnect } from '../services/googleDrive';
 import { toast } from './Toast';
 import { record as recordHappyMoment } from '../utils/happyMoments';
 import { confirmAction, promptAction } from './ConfirmModal';
 import PrintSettings from './PrintSettings';
+import SettingsInvoicePreview from './SettingsInvoicePreview';
 import HelpButton from './HelpButton';
 import PageHeader from './PageHeader';
 import BooksLockSettings from './BooksLockSettings';
@@ -26,6 +29,8 @@ import ReminderSettings from './ReminderSettings';
 import PhoneAccessSettings from './PhoneAccessSettings';
 import CostCentreSettings from './CostCentreSettings';
 import { BusinessTypePanel, FeaturesPanel, useFeatureDraft } from './FeatureSettings';
+import { BUSINESS_SETTINGS_EVENT, takeSettingsOf } from '../utils/businessSwitch';
+import { liveBusiness } from '../utils/bizKeys';
 import { rekeyCentres } from '../utils/costCentres';
 import InvoiceNumberSettings from './InvoiceNumberSettings';
 import InvoiceStartSettings from './InvoiceStartSettings';
@@ -180,6 +185,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
   // without interrupting anyone.
   const [saving, setSaving] = useState(false);
   const [termsTemplates, setTermsTemplates] = useState([]);
+  const [startTermsId, setStartTermsId] = useState('');
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [driveConnected, setDriveConnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
@@ -206,6 +212,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
   const sigInputRef = useRef(null);
   const stampInputRef = useRef(null);
   const companyFormRef = useRef(null);
+  const profileSaveRef = useRef(null); // the save the form just started
   const visibleCountries = getCountriesForRegion(regionMode);
 
   const handleRegionChange = (mode) => {
@@ -246,7 +253,26 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
     getStockAlertSettings().then((v) => { setStockAlerts(v); setStockSaved(JSON.stringify(v)); }).catch(() => {});
   }, []);
 
-  const loadTemplates = async () => setTermsTemplates(await getTermsTemplates());
+  const loadTemplates = async () => {
+    const [list, id, last] = await Promise.all([getTermsTemplates(), getDefaultTermsId().catch(() => null), getLastTermsPreset().catch(() => null)]);
+    setTermsTemplates(list);
+    // A business-type preset picked last on an invoice: no template here is the starting one.
+    setStartTermsId(last?.used ? '' : list.some((t) => t.id === id) ? id : list[0]?.id || '');
+  };
+  // v1.10.89 (#279) - another business opened: every panel reads its settings afresh.
+  const [bizTick, setBizTick] = useState(0);
+  useEffect(() => {
+    const on = () => { setBizTick((n) => n + 1); loadTemplates().catch(() => {}); };
+    window.addEventListener(BUSINESS_SETTINGS_EVENT, on);
+    return () => window.removeEventListener(BUSINESS_SETTINGS_EVENT, on);
+  }, []);
+  const startWithTerms = async (tpl) => {
+    try {
+      await setDefaultTermsId(tpl.id);
+      setStartTermsId(tpl.id);
+      toast(`New invoices${businessProfiles.length > 1 ? ` of ${activeBusiness?.businessName || 'this business'}` : ''} start with "${tpl.name}"`, 'success');
+    } catch { toast('Could not save. Try again.', 'error'); }
+  };
   const loadBusinessProfiles = async () => setBusinessProfiles(await getAllProfiles());
 
   const handleChange = (e) => {
@@ -263,40 +289,44 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
   const [editingAccount, setEditingAccount] = useState(null);
   const [accountUpiWarning, setAccountUpiWarning] = useState('');
 
-  const updateAccounts = (nextAccounts) => {
+  // v1.10.89 (#151) - answers whether it was saved; the callers said "Account
+  // added" even when the save failed, and the rest of the app (a new invoice)
+  // kept the old accounts until the page was loaded again.
+  const updateAccounts = async (nextAccounts) => {
     // Mirror the default account's fields onto the profile's flat bank/UPI
     // fields. Means: a v1.4.x reader of the same profile.json still sees the
     // current default account's details, and the existing flat-field code
     // paths (e.g. legacy fallback in InvoicePreview) continue to work.
     const def = nextAccounts.find(a => a.isDefault) || nextAccounts[0];
-    setProfile(prev => {
-      const next = {
-        ...prev,
-        paymentAccounts: nextAccounts,
-        ...(def ? {
-          bankName: def.bankName || '',
-          accountNumber: def.accountNumber || '',
-          ifsc: def.ifsc || '',
-          swift: def.swift || '',
-          upiId: def.upiId || '',
-        } : {}),
-      };
-      // v1.10.16 — reported: "also set default is not working". Root cause:
-      // this function only updated React state via setProfile — the caller
-      // was expected to click the main "Save Profile" button afterwards to
-      // persist. Users clicked the ⭐ inline button, saw the star move, and
-      // assumed it was saved. Reloading the page reverted it. Now every
-      // account-level change (mark-default, add, delete, reorder, toggle
-      // active) auto-persists to the server without needing the main Save
-      // button. Fire-and-forget — the same handler that awaits saveProfile
-      // in handleSave already exists for the "save everything" path.
-      // v1.10.56 (#44) — refresh the baseline on success, or the bar would
-      // keep claiming unsaved changes for something already on disk.
-      saveProfile(next)
-        .then(() => markProfileSaved(next))
-        .catch(() => { /* non-fatal — user can retry via Save */ });
-      return next;
-    });
+    const changes = {
+      paymentAccounts: nextAccounts,
+      ...(def ? {
+        bankName: def.bankName || '',
+        accountNumber: def.accountNumber || '',
+        ifsc: def.ifsc || '',
+        swift: def.swift || '',
+        upiId: def.upiId || '',
+      } : {}),
+    };
+    // Only the accounts are saved: a GSTIN or name typed above and not saved
+    // yet stays unsaved. Saved along with them, it looked like another
+    // business, which started with none of this one's settings.
+    setProfile((prev) => ({ ...prev, ...changes }));
+    const next = { ...(savedProfileRef.current ? JSON.parse(savedProfileRef.current) : profile), ...changes };
+    // v1.10.16 — every account change (add, default, delete, reorder, switch
+    // on/off) is saved at once, without the main Save button.
+    // v1.10.56 (#44) — refresh the baseline on success, or the bar would
+    // keep claiming unsaved changes for something already on disk.
+    try {
+      await saveProfile(next);
+    } catch {
+      toast('Could not save the payment accounts. They are still on this screen: press Save business details to try again.', 'error', 8000);
+      return false;
+    }
+    markProfileSaved(next);
+    setProfile((prev) => ({ ...prev })); // what is still unsaved counts again
+    if (next.businessName?.trim()) await onSaved?.(next);
+    return true;
   };
 
   const openAddAccount = () => {
@@ -315,7 +345,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
 
   const cancelAccount = () => { setEditingAccount(null); setAccountUpiWarning(''); };
 
-  const saveAccountForm = () => {
+  const saveAccountForm = async () => {
     if (!editingAccount) return;
     const existing = getPaymentAccounts(profile).filter(a => a.id !== 'legacy');
     const idx = existing.findIndex(a => a.id === editingAccount.id);
@@ -326,10 +356,9 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
     } else if (!next.some(a => a.isDefault) && next.length > 0) {
       next[0].isDefault = true;
     }
-    updateAccounts(next);
     setEditingAccount(null);
     setAccountUpiWarning('');
-    toast(idx >= 0 ? 'Account updated' : 'Account added', 'success');
+    if (await updateAccounts(next)) toast(idx >= 0 ? 'Account updated' : 'Account added', 'success');
   };
 
   const removeAccount = async (acc) => {
@@ -341,14 +370,12 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
     })) return;
     const next = getPaymentAccounts(profile).filter(a => a.id !== 'legacy' && a.id !== acc.id);
     if (next.length > 0 && !next.some(a => a.isDefault)) next[0].isDefault = true;
-    updateAccounts(next);
-    toast('Account removed', 'success');
+    if (await updateAccounts(next)) toast('Account removed', 'success');
   };
 
-  const markDefault = (acc) => {
+  const markDefault = async (acc) => {
     const next = setDefaultAccount(getPaymentAccounts(profile).filter(a => a.id !== 'legacy'), acc.id);
-    updateAccounts(next);
-    toast(`Default → ${acc.label || acc.bankName || 'account'}`, 'success');
+    if (await updateAccounts(next)) toast(`Default → ${acc.label || acc.bankName || 'account'}`, 'success');
   };
 
   const toggleAccountActive = (acc) => {
@@ -364,7 +391,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
     updateAccounts(next);
   };
 
-  const importLegacyAsAccount = () => {
+  const importLegacyAsAccount = async () => {
     const fresh = createEmptyAccount(profile.bankName || 'Default account');
     fresh.bankName = profile.bankName || '';
     fresh.accountNumber = profile.accountNumber || '';
@@ -372,8 +399,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
     fresh.swift = profile.swift || '';
     fresh.upiId = profile.upiId || '';
     fresh.isDefault = true;
-    updateAccounts([fresh]);
-    toast('Imported existing bank details as your first account', 'success');
+    if (await updateAccounts([fresh])) toast('Imported existing bank details as your first account', 'success');
   };
 
   const handleImageUpload = (field, e) => {
@@ -462,8 +488,21 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
 
   const removeImage = (field) => setProfile(prev => ({ ...prev, [field]: '' }));
 
-  const handleSave = async (e) => {
+  const handleSave = (e) => {
     e.preventDefault();
+    profileSaveRef.current = saveBusinessDetails();
+  };
+  const saveBusinessDetails = async () => {
+    // v1.10.89 - the books go by GSTIN, so a new business with the GSTIN of a
+    // saved one would take that one's place.
+    const taken = !businessKeyOf(activeBusiness) && profile.gstin?.trim()
+      && businessProfiles.find((bp) => businessKeyOf(bp) === businessKeyOf(profile) && bp.businessName?.trim().toLowerCase() !== profile.businessName?.trim().toLowerCase());
+    if (taken && !await confirmAction({
+      title: `${taken.businessName} already has this GSTIN`,
+      message: `The app keeps separate books for each GSTIN. Saving puts ${profile.businessName} in the place of ${taken.businessName}, with the same invoices. If they are two businesses, go back and correct the GSTIN.`,
+      confirmLabel: 'Save in its place',
+      tone: 'warning',
+    })) return false;
     try {
       setSaving(true);
       await saveProfile(profile);
@@ -471,6 +510,19 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
       const oldKey = businessKeyOf(activeBusiness);
       const newKey = businessKeyOf(profile);
       if (oldKey && newKey && oldKey !== newKey) await renameNumberSeries(oldKey, newKey).catch(() => {});
+      // v1.10.89 (#279) - and its type, features, print style and terms.
+      // Kept only while the settings in use are its own (the menu can have
+      // opened another business since this form was loaded).
+      await takeSettingsOf(profile, { keep: !!oldKey && liveBusiness() === oldKey, fresh: !oldKey });
+      // Its entry in Your businesses goes along with a corrected GSTIN or name
+      // (not when both changed: that is another business typed over this one).
+      const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+      if (oldKey && newKey && oldKey !== newKey && (same(profile.businessName, activeBusiness?.businessName) || same(profile.gstin, activeBusiness?.gstin))) {
+        const list = await getAllProfiles().catch(() => []);
+        const entry = copyOfBusiness(list, activeBusiness);
+        if (entry && !copyOfBusiness(list, profile)) await saveBusinessProfile({ ...profile, id: entry.id });
+        loadBusinessProfiles();
+      }
       // v1.10.83 (#112) - and its cost centres.
       if (oldKey && newKey && oldKey !== newKey) {
         await getCostCentres()
@@ -512,12 +564,13 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
           } catch { /* server unreachable — localStorage still updated */ }
         } catch { /* localStorage full or blocked — skip */ }
       }
-      if (onSaved) onSaved(profile);
+      if (onSaved) await onSaved(profile);
       // v1.10.55 (#43) — mark this state as the persisted baseline so the
       // unsaved-changes bar disappears.
       markProfileSaved(profile);
       toast('Business details saved!', 'success');
-    } catch { toast('Could not save the business details', 'error'); }
+      return true;
+    } catch { toast('Could not save the business details', 'error'); return false; }
     finally { setSaving(false); }
   };
 
@@ -712,23 +765,22 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
   };
 
   const handleLoadProfile = async (bp) => {
-    // Auto-save current profile before switching (so it's not lost)
-    if (profile.businessName?.trim()) {
-      const existing = sameSavedBusiness();
-      await saveBusinessProfile({ ...profile, id: existing?.id || undefined });
+    // Keeps the form first, so nothing typed here is lost (#151: the other
+    // business is read fresh; #125: a hidden one left behind hides again).
+    let loaded;
+    try {
+      loaded = await switchBusiness(bp, { ...profile, id: sameSavedBusiness()?.id });
+    } catch {
+      toast(`Could not switch to ${bp.businessName}. Try again.`, 'error');
+      return;
     }
     loadedProfileId.current = bp.id;
-    hideCompaniesAgain(bp.id); // #125 - a hidden company left behind hides again
-    const loaded = { ...bp };
-    delete loaded.id;
-    delete loaded.hidden;
-    delete loaded.isActive;
+    loadBusinessProfiles();
     setProfile(loaded);
-    await saveProfile(loaded);
     // v1.10.56 (#44) — switching profiles persists immediately, so this IS
     // the saved state now.
     markProfileSaved(loaded);
-    if (onSaved) onSaved(loaded);
+    if (onSaved) await onSaved(loaded);
     toast(`Switched to ${bp.businessName}`, 'success');
   };
 
@@ -850,14 +902,25 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
   const saveAll = async () => {
     if (!unsaved.length) { toast('Everything is already saved', 'info'); return; }
     // The Business details form goes through its own submit, so its checks still run.
-    if (profileDirty) companyFormRef.current?.requestSubmit();
+    // v1.10.89 (#279) - and first: a business just added gets its own type and
+    // features only once it is saved (they would change the previous one's).
+    let saved = true;
+    if (profileDirty) {
+      profileSaveRef.current = null;
+      companyFormRef.current?.requestSubmit();
+      saved = !!(await profileSaveRef.current);
+    }
     const jobs = [];
     if (unsaved.includes('Invoice Number Format')) jobs.push(invNumRef.current?.save());
     if (unsaved.includes('Low-stock alerts')) jobs.push(saveStockAlerts());
     if (editingTemplate) jobs.push(handleSaveTemplate());
-    if (features.unsaved.length) features.save();
+    if (features.unsaved.length) {
+      if (businessKeyOf(activeBusiness) || (profileDirty && saved) || !liveBusiness()) features.save();
+      else toast('Business type and features are not saved yet. Save the new business first.', 'warning', 6000);
+    }
     await Promise.all(jobs);
   };
+  const [previewOpen, setPreviewOpen] = useState(false); // v1.10.89 - Preview invoice, in the bottom bar
   const discardAll = () => {
     if (profileDirty && savedProfileRef.current) setProfile(JSON.parse(savedProfileRef.current));
     invNumRef.current?.discard();
@@ -1115,7 +1178,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
       </div>
 
       {/* ---- Thermal Printer Settings ---- */}
-      <div id="section-print" style={{ order: 4 }}><PrintSettings /></div>
+      <div id="section-print" style={{ order: 4 }}><PrintSettings key={bizTick} /></div>
 
       {/* v1.10.88 - ONE Backups card (was three: Backup Management + Trash Bin,
            Backup files (ZIP) and Data Management), in three rows: the daily
@@ -1263,6 +1326,14 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                 <div className="form-group">
                   <label className="form-label" htmlFor="business-pan">PAN</label>
                   <input id="business-pan" type="text" name="pan" className="form-input" value={profile.pan || ''} onChange={handleChange} placeholder="e.g. AAAAA1234A" maxLength={10} />
+                </div>
+              )}
+              {/* v1.10.89 (#277) - medical shops and distributors. */}
+              {(profile.country || 'India') === 'India' && (
+                <div className="form-group">
+                  <label className="form-label" htmlFor="business-dl">Drug licence no. (optional)</label>
+                  <input id="business-dl" type="text" name="drugLicence" className="form-input" value={profile.drugLicence || ''} onChange={handleChange} maxLength={80}
+                    placeholder="e.g. 20B/1234, 21B/1235" title="For medical shops and distributors. Prints under your GSTIN on the invoice when filled in." />
                 </div>
               )}
               <div className="form-group">
@@ -1510,8 +1581,8 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                           names). Both fields are optional and print on
                           the invoice PDF when filled. */}
                       <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                        <label className="form-label">Account Holder Name <span style={{ fontWeight: 400, color: 'var(--text-muted)', fontSize: '0.72rem' }}>(name printed on the cheque / registered with the bank)</span></label>
-                        <input type="text" className="form-input" value={editingAccount.accountHolderName || ''}
+                        <label className="form-label">Account Holder Name</label>
+                        <input type="text" title="The name on the cheque, as registered with the bank" className="form-input" value={editingAccount.accountHolderName || ''}
                           onChange={e => setEditingAccount(a => ({ ...a, accountHolderName: e.target.value }))}
                           placeholder={`Leave blank to use "${profile.businessName || 'Business Name'}"`} />
                       </div>
@@ -1558,18 +1629,18 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                           placeholder="Only if a foreign bank gave you one" />
                       </div>
                       <div className="form-group">
-                        <label className="form-label">Purpose code for payments from abroad (optional) <HelpButton title="Purpose codes" doc="settings#paid-from-abroad" size={14} /></label>
+                        <label className="form-label">Purpose code <HelpButton title="Purpose codes" doc="settings#paid-from-abroad" size={14} /></label>
                         <ComboInput type="text" className="form-input" options={PURPOSE_CODE_OPTIONS} listLabel="Purpose codes" value={editingAccount.purposeCode || ''}
                           onChange={e => setEditingAccount(a => ({ ...a, purposeCode: e.target.value.toUpperCase().trim() }))}
                           placeholder="e.g. P0802 for software work" />
-                        <small style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>The RBI code for what you are paid for. Printed with these bank details on invoices to clients abroad, so they can quote it on the transfer. Your bank can confirm it.</small>
+                        <small style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>For payments from abroad, if any.</small>
                       </div>
                       <div className="form-group">
-                        <label className="form-label">Online payment link (optional)</label>
+                        <label className="form-label">Payment link</label>
                         <input type="text" className="form-input" value={editingAccount.paymentLink || ''}
                           onChange={e => setEditingAccount(a => ({ ...a, paymentLink: e.target.value }))}
                           placeholder="PayPal, Wise or Payoneer link" />
-                        <small style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>Printed on invoices in a foreign currency.</small>
+                        <small style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>On foreign currency invoices only.</small>
                       </div>
                       <div className="form-group" style={{ gridColumn: 'span 2' }}>
                         <label className="form-label">UPI ID (optional — drives the QR for this account)</label>
@@ -1586,7 +1657,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                       </div>
                       <div className="form-group" style={{ gridColumn: 'span 2' }}>
                         <label className="form-label">Internal notes (not printed on the PDF)</label>
-                        <textarea rows="2" className="form-input" value={editingAccount.notes}
+                        <textarea rows="1" className="form-input" value={editingAccount.notes}
                           onChange={e => setEditingAccount(a => ({ ...a, notes: e.target.value }))}
                           placeholder="e.g. Use for export clients only" />
                       </div>
@@ -1883,7 +1954,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
           onDirtyChange={setInvNumDirty} onSavingChange={setInvNumSaving} />
       </div>
       {/* v1.10.86 - what a new invoice starts with (type, due date, GST %, paid by, goods or services). */}
-      <InvoiceStartSettings country={profile?.country} />
+      <InvoiceStartSettings key={`start-${bizTick}`} country={profile?.country} />
 
       {/* ---- Terms Templates ---- */}
       <div id="section-terms" className="glass-panel p-6 mb-6" style={{ order: 3 }}>
@@ -1928,8 +1999,9 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
             </div>
             <div className="form-group">
               <label className="form-label">Content (paste your terms here)</label>
-              <textarea rows="8" className="form-input" value={editingTemplate.content}
-                onChange={e => setEditingTemplate({ ...editingTemplate, content: e.target.value })}
+              {/* v1.10.89 - the invoice screen's editor: terms saved there may have bold and lists. */}
+              <RichEditor key={editingTemplate.id || 'new'} toolbar value={editingTemplate.content}
+                onChange={(content) => setEditingTemplate((prev) => (prev ? { ...prev, content } : prev))}
                 placeholder="Paste or type your terms & conditions..." />
             </div>
             <div className="flex gap-2 justify-end">
@@ -1948,11 +2020,15 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                 <div className="template-card-header">
                   <strong>{tpl.name}</strong>
                   <div className="flex gap-2">
+                    {tpl.id === startTermsId
+                      ? <span className="status-pill" style={{ '--pill-color': 'var(--success, #16a34a)' }} title="A new invoice of this business starts with these terms">New invoices start with this</span>
+                      : <button type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.2rem 0.55rem' }} onClick={() => startWithTerms(tpl)}
+                          title="Start new invoices of this business with these terms. Each business has its own.">Use for new invoices</button>}
                     <button className="icon-btn icon-btn-blue" onClick={() => setEditingTemplate({ ...tpl })} title="Edit"><EditIcon size={14} /></button>
                     <button className="icon-btn icon-btn-red" onClick={() => handleDeleteTemplate(tpl.id)} title="Delete"><Trash2 size={14} /></button>
                   </div>
                 </div>
-                <p className="template-card-preview">{tpl.content}</p>
+                <p className="template-card-preview">{htmlLines(tpl.content).join('\n')}</p>
               </div>
             ))}
           </div>
@@ -1961,7 +2037,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
 
       {/* v1.10.88 - moved here from Print & PDF (InvoiceDefaults.jsx), same storage. */}
       <TaxRatesSetting />
-      <RoundOffSetting />
+      <RoundOffSetting key={`round-${bizTick}`} />
 
       {/* v1.10.36 — Multi-Business Profiles block relocated above,
            immediately after the Company Details form. Placeholder here
@@ -2087,10 +2163,15 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
         {unsaved.length > 0 && (
           <button title="Undo the changes you have not saved yet" type="button" className="btn" onClick={discardAll} style={{ fontSize: '0.85rem' }}>Discard</button>
         )}
+        <button type="button" className="btn btn-secondary" data-testid="settings-preview" onClick={() => setPreviewOpen(true)} style={{ fontSize: '0.85rem' }}
+          title="See how a new invoice looks with your settings, without leaving this page">
+          <Eye size={16} /> Preview invoice
+        </button>
         <button title={saving || invNumSaving || stockAlertsSaving ? 'Saving…' : 'Save every unsaved change on this page'} type="button" className="btn btn-primary" disabled={saving || invNumSaving || stockAlertsSaving} onClick={saveAll} style={{ fontSize: '0.85rem' }}>
           <Save size={16} /> {saving || invNumSaving || stockAlertsSaving ? 'Saving…' : 'Save all changes'}
         </button>
       </div>
+      {previewOpen && <SettingsInvoicePreview profile={profile} unsaved={profileDirty} onClose={() => setPreviewOpen(false)} />}
     </div>
   );
 }

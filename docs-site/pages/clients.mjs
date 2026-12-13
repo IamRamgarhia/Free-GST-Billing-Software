@@ -56,7 +56,7 @@ export default [
   <li><strong>Fill in the name</strong><b>Client / Business Name</b> is the only required field. Use the name you want printed on the invoice.</li>
   <li><strong>Address and state</strong>Fill in the address, choose the country (it starts as your own) and the state. The state decides whether GST is CGST + SGST or IGST, so get it right.</li>
   <li><strong>GSTIN</strong>For a registered business, type their 15-character GSTIN. When you click out of the box it is checked (see below).</li>
-  <li><strong>Advanced options</strong>The fields most clients never need are folded under ${ui('Advanced options')} at the bottom: SEZ / deemed export, credit limit and credit days, price level, opening balance, PAN and print preferences. Click it to open. It is closed for a new client and opens by itself when you edit a client who has any of them filled in. Closed, it says how many are set, for example <b>Advanced options · 2 set</b>.</li>
+  <li><strong>Advanced options</strong>The fields most clients never need are folded under ${ui('Advanced options')} at the bottom: SEZ / deemed export, credit limit and credit days, price level, opening balance, PAN, drug licence number and print preferences. Click it to open. It is closed for a new client and opens by itself when you edit a client who has any of them filled in. Closed, it says how many are set, for example <b>Advanced options · 2 set</b>.</li>
   <li><strong>Save</strong>Click ${ui('Save Client')}, or ${ui('Update Client')} when editing. You see "Client added" or "Client updated" and the card appears in the list. ${ui('Cancel')} or the cross at the top closes the form without saving.</li>
 </ol>
 <p>The fields:</p>
@@ -72,6 +72,7 @@ export default [
   <tr><td>Email</td><td>Used as the "To" address when you email an invoice from the client's account.</td></tr>
   <tr><td>Phone</td><td>Used for WhatsApp. Write it with the country code, such as +91 98765 43210.</td></tr>
   <tr><td>PAN (optional)</td><td>Under Advanced options. Shown for a client in India when <a href="settings.html#features">TDS &amp; TCS</a> is on. Only needed when you collect TCS from a buyer without a GSTIN (a GSTIN already holds the PAN): without a PAN the TCS rate is higher. See <a href="invoices.html#tcs">TCS</a>.</td></tr>
+  <tr><td>Drug licence no. (optional)</td><td>Under Advanced options, for a client in India. For medicine buyers, such as <code>20B/1234, 21B/1235</code>. When filled in, it prints under their GSTIN as <b>DL No</b> on new invoices.</td></tr>
   <tr><td>SEZ unit / Developer, Deemed export</td><td>Under Advanced options. India only. See <a href="#client-sez">SEZ clients</a>.</td></tr>
   <tr><td>Credit limit</td><td>Under Advanced options; optional. The most they should owe you. See <a href="#credit-limit">Credit limit</a>.</td></tr>
   <tr><td>Credit days</td><td>Under Advanced options; optional. How many days they get to pay. See <a href="#credit-days">Credit days</a>.</td></tr>

@@ -32,6 +32,20 @@ const TERMS_FOR_TYPE = {
 
 export const termsForType = (typeId) => QUICK_TERMS.find((q) => q.name === TERMS_FOR_TYPE[typeId]) || null;
 
+// v1.10.89 - what a new invoice's Terms box and its two lists start with: the
+// last ones picked. `last` = { id, used }: the business-type preset picked last,
+// and whether its wording (not the saved template's) was the latest choice.
+export const startTermsOf = (templates, defaultId, last, presets) => {
+  const tpl = (templates || []).find((t) => t.id === defaultId) || (templates || [])[0];
+  const preset = (presets || []).find((p) => p.id === last?.id);
+  const from = preset && last.used ? 'preset' : 'template';
+  return { templateId: tpl?.id || '', presetId: preset?.id || '', from, text: (from === 'preset' ? preset.body : tpl?.content) || '' };
+};
+
+// Word-for-word ready-made terms, not changed by the user.
+export const isStockTerms = (t) => ['Standard Terms', ...QUICK_TERMS.map((q) => q.name)].includes(t?.name)
+  && [STANDARD_TERMS, ...QUICK_TERMS.map((q) => q.content)].includes(t?.content);
+
 // The seeded template (id "default"), reworded for the type - or null when
 // there is nothing to do: no matching terms, no seeded template, or the user
 // has renamed or edited it, or already has that one.
@@ -39,9 +53,7 @@ export const defaultTermsFor = (templates, typeId) => {
   const preset = termsForType(typeId);
   const seeded = (templates || []).find((t) => t && t.id === 'default');
   if (!preset || !seeded) return null;
-  const stockNames = ['Standard Terms', ...QUICK_TERMS.map((q) => q.name)];
-  const stockText = [STANDARD_TERMS, ...QUICK_TERMS.map((q) => q.content)];
-  if (!stockNames.includes(seeded.name) || !stockText.includes(seeded.content)) return null;
+  if (!isStockTerms(seeded)) return null;
   if (seeded.content === preset.content) return null;
   // Already added from Quick Start: no second copy with the same name.
   if (templates.some((t) => t && t.id !== 'default' && t.name === preset.name)) return null;

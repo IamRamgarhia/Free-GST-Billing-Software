@@ -141,7 +141,7 @@ export function RoundOffSetting() {
         <span style={{ flex: 1 }}>
           <span style={{ fontWeight: 600 }}>Round off invoice totals</span>
           <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2 }}>
-            Rounds the grand total to the nearest rupee and prints the difference as a Round-off line. Applies to new invoices; you can still change it per invoice under Customise invoice → Totals.
+            Rounds the grand total to the nearest rupee and prints the difference as a Round-off line. Applies to new invoices; you can still change it per invoice under Customise invoice → Items & totals.
           </span>
         </span>
       </label>
