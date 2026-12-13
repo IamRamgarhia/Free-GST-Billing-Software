@@ -208,10 +208,12 @@ export function clientsCsvToList(text, existing = [], today = '') {
 }
 
 // Sample files (demo data, not real businesses) for "Download sample file".
+// (#300) - the Category and Brand columns too: the import read them, but the
+// sample never showed them, so they looked unsupported.
 export const PRODUCTS_SAMPLE = [
-  toCsvLine(['Name', 'Type', 'HSN/SAC', 'Unit', 'Purchase Price', 'Selling Price', 'MRP', 'Default Discount', 'GST %', 'Stock', 'Description', 'Barcode']),
-  toCsvLine(['Demo A4 Paper Ream 75 GSM', 'Goods', '4802', 'Nos', 220, 280, 340, '5%', 18, 50, 'Sample goods row - replace with your own', '']),
-  toCsvLine(['Demo Printing service', 'Service', '998912', 'Page', '', 5, '', '', 18, '', 'Sample service row - a service has no stock', '']),
+  toCsvLine(['Name', 'Type', 'HSN/SAC', 'Unit', 'Purchase Price', 'Selling Price', 'MRP', 'Default Discount', 'GST %', 'Stock', 'Description', 'Category', 'Brand', 'Barcode']),
+  toCsvLine(['Demo A4 Paper Ream 75 GSM', 'Goods', '4802', 'Nos', 220, 280, 340, '5%', 18, 50, 'Sample goods row - replace with your own', 'Stationery > Paper', 'Demo Brand', '']),
+  toCsvLine(['Demo Printing service', 'Service', '998912', 'Page', '', 5, '', '', 18, '', 'Sample service row - a service has no stock', 'Services', '', '']),
 ].join('\n');
 
 export const CLIENTS_SAMPLE = [
