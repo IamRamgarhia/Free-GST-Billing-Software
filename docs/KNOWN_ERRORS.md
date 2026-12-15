@@ -730,6 +730,32 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-122 - "Invalid string length": the app shows nothing once invoices hold big pictures
+
+**Version:** every version up to v1.10.89 - fix planned for v1.10.90
+**Reported by:** a user's errors.log, 15 Dec 2026 (it worked before, then every screen with invoices failed)
+
+**Symptom.** errors.log fills with `RangeError: Invalid string length` at
+`JSON.stringify` from `GET /api/bills`; the Dashboard, Cash & bank and every
+screen that needs invoices show nothing.
+
+**Cause.** Every saved invoice keeps its own copy of the business logo,
+signature and stamp (`data.profile`). A signature or stamp is kept up to 1024
+pixels as PNG, a few MB for a photo. The invoice list is sent as one string,
+and above about 536 million characters Node.js cannot make it. It grows with
+every invoice saved after the picture was added, so it breaks one day without
+any change.
+
+**Rule.** Nothing that is the same in every record is copied into every record.
+No list may depend on one string holding all of it.
+
+**For users on v1.10.89 and earlier, without an update:**
+`scripts/support/shrink-invoice-pictures.ps1` makes the logo, signature and stamp
+inside each file smaller (400 pixels), with a copy of each changed file first.
+Tested: 105 invoices, 944 MB down to 23 MB, everything else unchanged.
+
+**Guard.** To come with the fix in v1.10.90 (pictures saved once).
+
 ## ERR-121 - The backup ZIP was up to 30 times too big, and held a private key
 
 **Version:** up to v1.10.89 - fixed in v1.10.90
