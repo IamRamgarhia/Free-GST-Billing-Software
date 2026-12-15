@@ -20,6 +20,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   daily copies. A restore leaves the daily copies and paired phones on the PC as
   they are. The backup before a Windows ZIP update is faster too (ERR-121).
 - The private key used for phone access no longer goes into backup ZIPs (ERR-121).
+- Invoices no longer stop opening when a big logo, signature or stamp is in
+  hundreds of them ("Invalid string length"). Each picture is now kept once, not
+  copied into every invoice, and the app fixes saved invoices by itself the
+  first time it opens (a minute or so for very big books). The old daily
+  backup copies get smaller too (ERR-122).
+- Any size of logo, signature or stamp can be uploaded: the app makes it small
+  enough for an invoice itself, and a see-through signature or stamp stays
+  see-through.
+- When something cannot be loaded or saved, the screen now says what went wrong,
+  with **Copy details** and **Report this problem**, instead of staying empty.
+
+### Changed
+- Daily backups: the last 14 days are kept, plus one copy of each month for a
+  year (was the last 30 days).
 
 ---
 

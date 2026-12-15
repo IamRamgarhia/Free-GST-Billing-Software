@@ -278,7 +278,7 @@ export default [
 <h2>Branding: logo, signature and stamp</h2>
 <p>The last part of Business details, on the ${ui('Business')} tab. Your logo prints at the top of the invoice, and your signature and company stamp (seal) at the bottom, above the signatory line.</p>
 <ol class="steps">
-  <li><strong>Upload</strong>Click ${ui('Upload Logo')}, ${ui('Upload Signature')} or ${ui('Upload Stamp')} and pick a picture from your computer: PNG or JPG, up to 5 MB. The message says <i>Logo uploaded. Click Save business details to keep it.</i></li>
+  <li><strong>Upload</strong>Click ${ui('Upload Logo')}, ${ui('Upload Signature')} or ${ui('Upload Stamp')} and pick a picture from your computer: PNG or JPG, any size (the app makes it small enough for an invoice). The message says <i>Logo uploaded. Click Save business details to keep it.</i></li>
   <li><strong>Set the size</strong>Drag the slider under the picture between S and L. Logo 24 to 80 pixels high (48 to start), signature 30 to 110 (60), stamp 30 to 120 (70).</li>
   <li><strong>Save</strong>Click ${ui('Save business details')} or ${ui('Save all changes')}. Until you save, the pictures are not kept.</li>
 </ol>

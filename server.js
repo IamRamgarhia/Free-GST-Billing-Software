@@ -36,6 +36,8 @@ import {
   guidePortFor,
 } from './src/utils/phoneAccess.js';
 import { makeSelfSignedCert, certStillGood } from './src/utils/selfSignedCert.js';
+import { backupsToDelete } from './src/utils/backupKeep.js';
+import { PICTURE_DIRS, PICTURE_NAME, PICTURE_TYPE, pullPictures, pictureShelf, movePicturesOut } from './src/utils/pictureStore.js';
 import { pairPageHtml, pairPageCsp, guidePageHtml, guidePageCsp } from './src/utils/pairPage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -272,7 +274,17 @@ function errRes(res, status, code, err) {
     'disk-full': 'The disk is full: free some space and try again',
     'no-permission': 'The app is not allowed to write to its data folder',
   };
-  return res.status(status).json({ error: MESSAGES[code] || code, code });
+  // v1.10.90 - what broke, in one short line (no file paths, nothing private),
+  // so the error the screen shows and the user copies into a report says it.
+  // A file error says only its code (its message holds the path, which can
+  // hold a client's name); a JSON error only that (it quotes the file's text).
+  const detail = code !== 'server-error' || !err ? undefined
+    : err.code && typeof err.code === 'string' ? `${err.name || 'Error'}: ${err.code}`
+      : err.name === 'SyntaxError' ? 'SyntaxError: a saved file is not valid JSON'
+        : redact(`${err.name || 'Error'}: ${String(err.message || err).split('\n')[0]}`)
+          .replace(/(["'`]).*?\1/g, '[..]')
+          .replace(/[A-Za-z]:\\.*|\/\S*\/.*/g, '[path]').slice(0, 200);
+  return res.status(status).json({ error: MESSAGES[code] || code, code, ...(detail ? { detail } : {}) });
 }
 
 // v1.10.0 — Atomic file write. Writes to `<file>.tmp` then renames
@@ -349,10 +361,31 @@ function readJSON(filePath, fallback = null) {
 // Helper: write JSON file (with cache invalidation). v1.10.0 — writes
 // atomically via temp+rename so a crash mid-write can't leave a
 // truncated meta.json that resets the invoice counter.
+// ERR-122 - a saved record keeps its pictures (logo, signature, stamp) in
+// data/pictures, once each, and holds only their address.
+const pictures = pictureShelf(DATA_DIR);
+// Books saved before v1.10.90 (or a backup restored from then): their pictures
+// are moved out once, file by file. The lists that carry pictures wait for it;
+// everything else answers at once.
+let picturesMoved = Promise.resolve();
+function movePicturesNow() {
+  picturesMoved = picturesMoved.then(() => movePicturesOut(DATA_DIR, (m) => console.warn(`[pictures] ${m}`)))
+    .then((n) => { if (n) console.log(`[pictures] ${n} saved records now keep their pictures once, in data/pictures`); })
+    .catch((err) => console.warn('[pictures] could not move the pictures:', err.message))
+    .finally(() => { for (const dir of DIRS) invalidateCache(dir); });
+  return picturesMoved;
+}
+movePicturesNow();
+app.use(async (req, res, next) => {
+  if (/^\/api\/(bills|recurring|trash|export)/i.test(req.path)) await picturesMoved;
+  next();
+});
 function writeJSON(filePath, data) {
-  writeFileAtomic(filePath, JSON.stringify(data, null, 2));
-  // Invalidate cache for the parent directory
   const parentDir = path.basename(path.dirname(filePath));
+  const inBooks = path.resolve(filePath, '..', '..') === path.resolve(DATA_DIR);
+  const record = inBooks && PICTURE_DIRS.has(parentDir) ? pullPictures(data, pictures.save) : data;
+  writeFileAtomic(filePath, JSON.stringify(record, null, 2));
+  // Invalidate cache for the parent directory
   if (DIRS.includes(parentDir)) invalidateCache(parentDir);
 }
 
@@ -495,10 +528,29 @@ app.get('/api/edit-history', (req, res) => {
 // ========================
 // BILLS
 // ========================
+// ERR-122 - sent one invoice at a time: a list in one string stops at about
+// 500 MB, however few invoices make it up.
 app.get('/api/bills', (req, res) => {
   const bills = readAllFromDir('bills');
   bills.sort((a, b) => new Date(b.invoiceDate) - new Date(a.invoiceDate));
-  res.json(bills);
+  res.type('application/json');
+  res.write('[');
+  bills.forEach((b, i) => res.write((i ? ',' : '') + JSON.stringify(b)));
+  res.end(']');
+});
+
+app.get('/api/pictures/:name', (req, res) => {
+  const name = String(req.params.name || '');
+  if (!PICTURE_NAME.test(name)) return res.status(404).end();
+  // Named by its contents, so it never changes. An SVG opened on its own must
+  // not run anything on the app's address.
+  // Kept for a year only when found: a missing one is asked for again.
+  res.sendFile(path.join(pictures.dir, name), { headers: {
+    'Content-Type': PICTURE_TYPE[name.split('.')[1]],
+    'Cache-Control': 'private, max-age=31536000, immutable',
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    'X-Content-Type-Options': 'nosniff',
+  } }, (err) => { if (err && !res.headersSent) res.status(404).set('Cache-Control', 'no-store').end(); });
 });
 
 app.post('/api/bills', (req, res) => {
@@ -1786,6 +1838,7 @@ app.get('/api/export', (req, res) => {
     cashBook: readAllFromDir('cash-book'),
     bankStatements: readAllFromDir('bank-statements'), // v1.10.85 (#175)
     transfers: readAllFromDir('transfers'), // v1.10.88 (#245)
+    pictures: pictures.all(), // v1.10.90 (ERR-122) - the records hold only their addresses
     // v1.10.77 - never the PIN hash: a backup file can travel (email, Drive).
     meta: withoutLock(readJSON(META_PATH, {})),
     exportedAt: new Date().toISOString(),
@@ -1807,6 +1860,8 @@ app.post('/api/import', (req, res) => {
   // so the next reservation doesn't collide.
   const data = req.body;
   const overwrite = req.query.overwrite === '1' || req.query.overwrite === 'true';
+  // v1.10.90 (ERR-122) - the pictures first, so no record points at a missing one.
+  try { pictures.take(data?.pictures); } catch (err) { return errRes(res, 500, 'server-error', err); }
   const counts = {
     billCount: 0, billSkipped: 0,
     clientCount: 0, clientSkipped: 0,
@@ -2866,9 +2921,8 @@ async function copyBackupToExtraFolder(date) {
     await copyDirAsync(src, tmp);
     await fs.promises.rename(tmp, dst);
     await fs.promises.writeFile(fromFile, me);
-    const all = (await fs.promises.readdir(dir)).filter(n => DATE_DIR.test(n)).sort();
-    while (all.length > 30) {
-      const old = all.shift();
+    const all = (await fs.promises.readdir(dir)).filter(n => DATE_DIR.test(n));
+    for (const old of backupsToDelete(all)) {
       await fs.promises.rm(path.join(dir, old), { recursive: true, force: true });
       await fs.promises.rm(path.join(dir, `${old}.from`), { force: true });
     }
@@ -2904,6 +2958,7 @@ function runDailyBackup() {
   if (dailyBackupRun) return dailyBackupRun;
   dailyBackupRun = (async () => {
     try {
+      await picturesMoved;
       ensureDir(BACKUPS_DIR);
       const today = todayLocalIso();
       const target = path.join(BACKUPS_DIR, today);
@@ -2912,7 +2967,11 @@ function runDailyBackup() {
       const tmp = `${target}.partial`;
       await fs.promises.rm(tmp, { recursive: true, force: true });
       await makeDirAsync(tmp);
-      for (const entry of await fs.promises.readdir(DATA_DIR, { withFileTypes: true })) {
+      // ERR-122 - pictures/ last: a record saved meanwhile with a new picture
+      // then finds it in the copy.
+      const entries = (await fs.promises.readdir(DATA_DIR, { withFileTypes: true }))
+        .sort((a, b) => (a.name === 'pictures') - (b.name === 'pictures'));
+      for (const entry of entries) {
         // v1.10.31 — Data-F7.1: `trash` is now INCLUDED in daily backups.
         // Previously excluded → users restoring last week's backup lost every
         // bill they'd trashed since, breaking the 30-day soft-delete promise.
@@ -2926,9 +2985,8 @@ function runDailyBackup() {
       await fs.promises.rename(tmp, target);
       console.log(`[backup] Daily snapshot saved: ${target}`);
       const copied = copyBackupToExtraFolder(today);
-      const all = fs.readdirSync(BACKUPS_DIR).filter(n => /^\d{4}-\d{2}-\d{2}$/.test(n)).sort();
-      while (all.length > 30) {
-        const oldest = all.shift();
+      const all = fs.readdirSync(BACKUPS_DIR).filter(n => /^\d{4}-\d{2}-\d{2}$/.test(n));
+      for (const oldest of backupsToDelete(all)) {
         const oldestPath = path.join(BACKUPS_DIR, oldest);
         try { await fs.promises.rm(oldestPath, { recursive: true, force: true }); } catch { /* ignore */ }
       }
@@ -2940,7 +2998,18 @@ function runDailyBackup() {
   return dailyBackupRun;
 }
 
-setTimeout(runDailyBackup, 5000);
+// ERR-122 - the daily copies made before v1.10.90 hold a full copy of every
+// picture in every invoice too (30 copies of a big book filled the disk).
+// Each is slimmed the same careful way, after the books themselves and after
+// the first daily backup has dropped the copies it no longer keeps.
+setTimeout(() => runDailyBackup().then(async () => {
+  let names = [];
+  try { names = fs.readdirSync(BACKUPS_DIR).filter(n => DATE_DIR.test(n)); } catch { return; }
+  for (const name of names) {
+    const n = await movePicturesOut(path.join(BACKUPS_DIR, name), (m) => console.warn(`[pictures] backup ${name}: ${m}`)).catch(() => 0);
+    if (n) console.log(`[pictures] backup ${name}: ${n} records slimmed`);
+  }
+}), 5000);
 // Checked every hour (it does nothing once today's backup exists), so a PC
 // left on overnight gets the new day's backup soon after midnight rather
 // than up to 24 hours later.
@@ -3039,7 +3108,10 @@ app.post('/api/backups/:date/restore', (req, res) => {
       // v1.10.85 - this PC's edit history is never replaced by an older one.
       if (entry.name === 'edit-history') continue;
       if (entry.isDirectory()) {
-        if (fs.existsSync(dst)) fs.rmSync(dst, { recursive: true, force: true });
+        // ERR-122 - pictures are added, never replaced: a folder the backup does
+        // not have (trash/) still points at the pictures here. Named by their
+        // contents, so the same name is the same picture.
+        if (entry.name !== 'pictures' && fs.existsSync(dst)) fs.rmSync(dst, { recursive: true, force: true });
         copyDirRecursive(src, dst);
       } else {
         fs.copyFileSync(src, dst);
@@ -3065,6 +3137,7 @@ app.post('/api/backups/:date/restore', (req, res) => {
       const snaps = fs.readdirSync(BACKUPS_DIR).filter(n => /^pre-restore-\d+$/.test(n)).sort((x, y) => Number(x.slice(12)) - Number(y.slice(12)));
       while (snaps.length > 5) fs.rmSync(path.join(BACKUPS_DIR, snaps.shift()), { recursive: true, force: true });
     } catch { /* pruning is best-effort */ }
+    movePicturesNow(); // a backup from before v1.10.90 has them inside each invoice
     res.json({ success: true, restored: date, snapshot: path.basename(snapshotDir) });
   } catch (err) {
     // Rollback: put the snapshot back over whatever the restore

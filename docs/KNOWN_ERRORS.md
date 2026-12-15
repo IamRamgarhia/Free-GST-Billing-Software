@@ -732,7 +732,7 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ## ERR-122 - "Invalid string length": the app shows nothing once invoices hold big pictures
 
-**Version:** every version up to v1.10.89 - fix planned for v1.10.90
+**Version:** every version up to v1.10.89 - fixed in v1.10.90
 **Reported by:** a user's errors.log, 15 Dec 2026 (it worked before, then every screen with invoices failed)
 
 **Symptom.** errors.log fills with `RangeError: Invalid string length` at
@@ -754,7 +754,23 @@ No list may depend on one string holding all of it.
 inside each file smaller (400 pixels), with a copy of each changed file first.
 Tested: 105 invoices, 944 MB down to 23 MB, everything else unchanged.
 
-**Guard.** To come with the fix in v1.10.90 (pictures saved once).
+**Fix (v1.10.90).** A picture is kept once, in `data/pictures/<hash>`, and a
+saved record holds only its address `/api/pictures/<name>` (`src/utils/pictureStore.js`,
+applied in `writeJSON` for every records folder except the live business). Old
+books are moved over by themselves on the first start, file by file: a file is
+rewritten only when putting its pictures back gives exactly the record it was.
+The daily copies made before are slimmed the same way. `GET /api/bills` is sent
+one invoice at a time. Uploaded pictures are made small in the browser
+(`src/utils/shrinkPicture.js`, no size refusals). Export files carry a
+`pictures` map. A 5xx now shows on screen with Copy details / Report
+(`ApiProblemBanner.jsx`), with the server's one-line reason. Tested: 130
+invoices with a 4.4 MB stamp, 572 MB -> 584 KB, list 64 KB; 5,000 invoices with
+their own logo copy, 647 MB -> 22 MB, list 4.3 MB in 0.08 s after a one-time
+20 s move.
+
+**Guard.** `scripts/picture-store-test.mjs` (in `test:unit`): a picture saved
+once, old books moved exactly with a damaged file left alone, export pictures
+checked against their names, the backup keep rule.
 
 ## ERR-121 - The backup ZIP was up to 30 times too big, and held a private key
 

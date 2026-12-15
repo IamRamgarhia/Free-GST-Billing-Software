@@ -439,6 +439,16 @@ export default [
 </ol>
 </section>
 
+<section id="list-too-big">
+<h3>"Invalid string length": invoices, Cash book or Dashboard do not open</h3>
+<p>You may see: <strong>"Internal server error (RangeError: Invalid string length)"</strong> on a screen that lists invoices.</p>
+<p>Before v1.10.90 every saved invoice kept its own full copy of the business logo, signature and stamp. With a big picture and many invoices, the list became too long to send. Nothing is lost.</p>
+<ol>
+  <li>Update the app (<b>Settings, Updates, Update now</b>). From v1.10.90 each picture is kept once, and the app fixes saved invoices by itself the first time it opens. This can take a minute with big books.</li>
+  <li>If Settings does not open, <a href="#report-problem">report the problem</a> and you will get a small fix script.</li>
+</ol>
+</section>
+
 <section id="no-permission">
 <h3>"The app is not allowed to write to its data folder"</h3>
 <p>You may see: <strong>"The app is not allowed to write to its data folder"</strong>, <strong>"The app cannot write to its own folder"</strong> (install), <strong><code>EACCES</code></strong>, <strong><code>EPERM</code></strong>, <strong>"permission denied"</strong> or <strong>"operation not permitted"</strong>.</p>

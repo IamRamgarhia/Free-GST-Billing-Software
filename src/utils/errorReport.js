@@ -78,6 +78,8 @@ export const KNOWN_PROBLEMS = [
     fix: "The app's engine is not running. Click the Free GST Billing icon on your Desktop." },
   { id: 'payload-too-large', test: /request body too large|payload too large|entity too large|-> 413\b|status 413/i,
     fix: 'What you saved is too big, usually a large logo or signature image. Use a smaller image.' },
+  { id: 'list-too-big', test: /invalid string length/i,
+    fix: 'Your saved invoices hold copies of a very big logo, signature or stamp. Update to v1.10.90 or later: it fixes them by itself when the app opens.' },
   { id: 'disk-full', test: /ENOSPC|no space left|disk is full/i,
     fix: 'The disk is full. Free some space (empty the Recycle Bin), then try again.' },
   { id: 'no-permission', test: /EACCES|EPERM|permission denied|operation not permitted|not allowed to write/i,
