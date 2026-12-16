@@ -2199,6 +2199,7 @@ export const MENU_ITEMS = [
   // Purchases is on.
   { id: 'suppliers', label: 'Suppliers', module: 'purchases', section: 'main', help: 'Your saved suppliers, their bills and what you owe them. Shown when Purchases is on.' },
   // v1.10.88 - in Money & reports now (utils/menuGroups.js), before Cash & bank.
+  { id: 'partyledger', label: 'Party Ledger', module: 'clients', section: 'main', help: 'Side-by-side bills, payments, and FIFO balance per party.' },
   { id: 'expenses', label: 'Expenses', module: 'expenses', section: 'main', help: 'Rent, salaries and other running costs.' },
   { id: 'cashbook', label: 'Cash & bank', module: 'cashBook', section: 'main', help: 'Cash in hand and bank accounts: cash in and out, money moved to and from the bank, and the ledger of each account.' },
   { id: 'reports', label: 'Reports', module: 'reports', section: 'main', help: 'Sales, profit and loss, dues and stock reports.' },
