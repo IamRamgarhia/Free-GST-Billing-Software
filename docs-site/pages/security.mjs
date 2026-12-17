@@ -152,7 +152,7 @@ export default [
 <section id="backups-and-lock">
 <h2>Backups and the PIN lock</h2>
 <ul>
-  <li><strong>Daily automatic backups.</strong> Every day the app copies all your data into a dated backup and keeps the last 30 days. See <a href="backup.html#automatic-backups">Daily backups</a>.</li>
+  <li><strong>Daily automatic backups.</strong> Every day the app copies all your data into a dated backup and keeps the last 14 days, plus one copy of each month for a year. See <a href="backup.html#automatic-backups">Daily backups</a>.</li>
   <li><strong>A copy on another drive.</strong> Choose a second folder (another drive, a USB disk, a synced folder) and every daily backup is copied there too, so a failed hard disk does not take your books with it. See <a href="backup.html#backup-copy">Keeping a copy somewhere else</a>.</li>
   <li><strong>Before every update</strong>, the installer and the updater back up your data first.</li>
   <li><strong>PIN lock (optional).</strong> On a computer others use, turn on a 6 or 8 digit PIN in Settings → Privacy &amp; Security → App lock. The PIN is stored only as a scrambled check value (a salted hash), never as the digits, and after five wrong tries in a row it makes you wait 30 seconds. It locks the app's screens; it does not encrypt the files. See <a href="settings.html#lock">App lock</a>.</li>

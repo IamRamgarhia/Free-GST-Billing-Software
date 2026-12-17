@@ -84,6 +84,11 @@ export default async function invoiceCanvas(element, options = {}) {
   captures.add(widths);
   CanvasRenderingContext2D.prototype.fillText = fillTextEvenly;
   try {
+    // v1.10.90 (ERR-122) - a saved invoice's logo, signature and stamp are now
+    // addresses, loaded like any picture: drawn before they arrive, they were
+    // blank on the PDF. A broken one does not hold the PDF up.
+    await Promise.all([...element.querySelectorAll('img')].map((img) => (img.complete ? null
+      : new Promise((done) => { img.addEventListener('load', done, { once: true }); img.addEventListener('error', done, { once: true }); setTimeout(done, 5000); }))));
     return await html2canvas(element, {
       ...options,
       onclone: async (doc, node) => {

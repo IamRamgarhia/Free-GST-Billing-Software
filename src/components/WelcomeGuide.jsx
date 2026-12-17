@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { shrinkPicture } from '../utils/shrinkPicture';
 import { Building2, FileText, BarChart3, Shield, ChevronRight, ChevronLeft, Check, ArrowRight, Image, PenTool } from 'lucide-react';
 import { saveProfile, setRegionMode, getEnabledModules, setEnabledModules, setBusinessType, patchInvoiceDefaults, applyTypeTerms } from '../store';
 import { getStatesForCountry, getCountryConfig, detectCountryFromBrowser, createEmptyAccount, gstinFill } from '../utils';
@@ -64,13 +65,10 @@ export default function WelcomeGuide({ onComplete }) {
     input.onchange = (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      if (file.size > 500 * 1024) {
-        toast('Image must be under 500KB', 'warning');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => setProfile(p => ({ ...p, [field]: reader.result }));
-      reader.readAsDataURL(file);
+      // v1.10.90 (ERR-122) - any size: made small enough for an invoice here.
+      shrinkPicture(file, field)
+        .then((dataUrl) => setProfile(p => ({ ...p, [field]: dataUrl })))
+        .catch(() => toast('Could not read this picture. Try a PNG or JPG.', 'warning'));
     };
     input.click();
   };
@@ -304,7 +302,7 @@ export default function WelcomeGuide({ onComplete }) {
                       <Image size={16} /> {profile.logo ? 'Change Logo' : 'Upload Logo'}
                     </button>
                     {profile.logo && <img src={profile.logo} alt="Logo" style={{ height: '40px', marginTop: '0.5rem', objectFit: 'contain' }} />}
-                    <span className="field-hint">PNG/JPG, max 500KB</span>
+                    <span className="field-hint">PNG or JPG, any size</span>
                     <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.85rem', cursor: 'pointer', marginTop: '0.6rem' }}>
                       <input type="checkbox" checked={!!profile.showInMenu}
                         onChange={(e) => setProfile(prev => ({ ...prev, showInMenu: e.target.checked }))}
@@ -320,7 +318,7 @@ export default function WelcomeGuide({ onComplete }) {
                       <PenTool size={16} /> {profile.signature ? 'Change Signature' : 'Upload Signature'}
                     </button>
                     {profile.signature && <img src={profile.signature} alt="Signature" style={{ height: '40px', marginTop: '0.5rem', objectFit: 'contain' }} />}
-                    <span className="field-hint">PNG/JPG, max 500KB</span>
+                    <span className="field-hint">PNG or JPG, any size</span>
                   </div>
                 </div>
               </div>

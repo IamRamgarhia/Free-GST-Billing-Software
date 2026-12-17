@@ -3360,6 +3360,28 @@ kbd {
   margin-bottom: 0.9rem;
 }
 .problem-panel-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* v1.10.90 - a failed load or save, over whatever screen is open. */
+.problem-banner {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 9000;
+  width: min(480px, calc(100vw - 2rem));
+  margin: 0;
+  max-height: 70vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+}
+.problem-banner-close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: var(--text-secondary, #4b5563);
+  padding: 0.25rem;
+}
 .problem-known {
   padding: 0.6rem 0.75rem;
   border-radius: 8px;
