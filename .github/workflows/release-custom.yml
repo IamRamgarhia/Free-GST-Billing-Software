@@ -27,6 +27,15 @@ jobs:
       - name: Install Inno Setup
         run: choco install innosetup -y
 
+      - name: Download WebView2 SDK & Bootstrapper
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path ".installer-cache\webview2-sdk\pkg" | Out-Null
+          Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.4258.31" -OutFile ".installer-cache\webview2-sdk\wv2.zip"
+          Expand-Archive -Path ".installer-cache\webview2-sdk\wv2.zip" -DestinationPath ".installer-cache\webview2-sdk\pkg" -Force
+          New-Item -ItemType Directory -Force -Path ".installer-cache\webview2-bootstrapper" | Out-Null
+          Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile ".installer-cache\webview2-bootstrapper\MicrosoftEdgeWebview2Setup.exe"
+
       - name: Build Windows Setup EXE
         run: npm run release:exe
 
