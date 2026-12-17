@@ -109,6 +109,15 @@ function taxRows(ctx) {
   if (totals.tcsAmount > 0) rows.push([`TCS${sectionPrint(options.tcsSection, options.tcsRate)}`, totals.tcsAmount]);
   if (totals.invoiceDiscountAmount > 0) rows.push(['Less : Discount on total', -totals.invoiceDiscountAmount]);
   if (totals.roundOff) rows.push([totals.roundOff < 0 ? 'Less : Round Off' : 'Round Off', totals.roundOff]);
+  if (ctx.showGST) {
+    for (const it of ctx.items || []) {
+      const tax = Number(it?.taxPercent ?? it?.gstRate ?? 0) || 0;
+      const amt = (Number(it?.quantity) || 0) * (Number(it?.rate) || 0);
+      if (it?.unit !== 'NA' && tax === 0 && amt > 0) {
+        rows.push([it.name || it.description || 'Other Charges', amt]);
+      }
+    }
+  }
   return rows;
 }
 
@@ -348,6 +357,7 @@ function TallyLayout({ ctx }) {
         </thead>
         <tbody>
           {items.map((item, i) => {
+            if (ctx.showGST && item?.unit !== 'NA' && (Number(item?.taxPercent ?? item?.gstRate ?? 0) || 0) === 0 && ((Number(item?.quantity) || 0) * (Number(item?.rate) || 0)) > 0) return null;
             const l = lineCalc(item);
             return (
               <tr key={item.id || i}>
@@ -372,7 +382,11 @@ function TallyLayout({ ctx }) {
           {/* Subtotal, then taxes and round-off inside the table, as Tally prints them. */}
           <tr>
             <td style={vc} /><td style={vc} />{blank(colCount - 3)}
-            <td style={{ ...vc, ...right, borderTop: B }}>{num(printedSubtotal(totals) - (totals.totalDiscount || 0))}</td>
+            <td style={{ ...vc, ...right, borderTop: B }}>{num(printedSubtotal(totals) - (totals.totalDiscount || 0) - (ctx.showGST ? (ctx.items || []).reduce((s, it) => {
+              const tax = Number(it?.taxPercent ?? it?.gstRate ?? 0) || 0;
+              const amt = (Number(it?.quantity) || 0) * (Number(it?.rate) || 0);
+              return it?.unit !== 'NA' && tax === 0 && amt > 0 ? s + amt : s;
+            }, 0) : 0))}</td>
             {t.inclGst && <td style={vc} />}
           </tr>
           {rows.map(([k, v]) => (
@@ -533,6 +547,7 @@ function BoxedLayout({ ctx }) {
           </thead>
           <tbody>
             {items.map((item, i) => {
+              if (ctx.showGST && item?.unit !== 'NA' && (Number(item?.taxPercent ?? item?.gstRate ?? 0) || 0) === 0 && ((Number(item?.quantity) || 0) * (Number(item?.rate) || 0)) > 0) return null;
               const l = lineCalc(item);
               return (
                 <tr key={item.id || i}>
