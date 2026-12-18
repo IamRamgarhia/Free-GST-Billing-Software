@@ -93,6 +93,7 @@ export default function PartyLedgerView() {
         date: b.invoiceDate || bd.invoiceDate || bd.date || b.date || '',
         invNo: bd.invoiceNumber || b.invoiceNumber || '-',
         amount: amt,
+        items: Array.isArray(bd.items || b.items) ? (bd.items || b.items) : [],
       });
       const invNo = String(bd.invoiceNumber || b.invoiceNumber || '');
       if (paidNow > 0 && !linkedBillIds.has(String(b.id)) && (!invNo || !linkedBillIds.has(invNo))) {
@@ -260,7 +261,21 @@ export default function PartyLedgerView() {
                       {r.bill ? (r.bill.isOpening ? '-' : fmtDate(r.bill.date)) : ''}
                     </td>
                     <td style={r.bill?.covered ? { background: 'var(--success-light, #dcfce7)', color: 'var(--success, #166534)' } : undefined}>
-                      {r.bill ? <strong>{r.bill.invNo}</strong> : ''}
+                      {r.bill ? (
+                        <>
+                          <strong>{r.bill.invNo}</strong>
+                          {r.bill.items?.length > 0 && (
+                            <div style={{ marginTop: 4, fontSize: '0.74rem', opacity: 0.85, lineHeight: 1.4 }}>
+                              {r.bill.items.map((it, i) => (
+                                <div key={i}>
+                                  • {it.name || it.description || 'Item'}
+                                  {it.unit !== 'NA' && it.quantity ? ` (${it.quantity}${it.unit ? ` ${it.unit}` : ''} × ${formatCurrency(Number(it.rate) || 0)})` : ''}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      ) : ''}
                     </td>
                     <td className="col-right" style={r.bill?.covered ? { background: 'var(--success-light, #dcfce7)', color: 'var(--success, #166534)' } : undefined}>
                       {r.bill ? formatCurrency(r.bill.amount) : ''}
