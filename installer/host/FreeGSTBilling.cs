@@ -471,7 +471,8 @@ class MainForm : Form
     {
         // X (or Alt+F4): to the tray. Windows shutting down, Task Manager, Quit,
         // the uninstaller and a window that only shows a problem: really closed.
-        if (!reallyClose && !problem && e.CloseReason == CloseReason.UserClosing)
+        // Disabled minimize-to-tray on close so X / Alt+F4 exits the app completely
+        if (false && !reallyClose && !problem && e.CloseReason == CloseReason.UserClosing)
         {
             e.Cancel = true;
             SavePlace();

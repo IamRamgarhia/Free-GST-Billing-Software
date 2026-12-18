@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { TrendingUp, TrendingDown, Wallet, BarChart3, Clock, Search, X, Users, Package, Boxes, Building2, Percent, LayoutDashboard, ArrowLeftRight, Scale, ListChecks } from 'lucide-react';
 import { getAllBills, getAllExpenses, getAllProducts, getProfile, getAllPurchases } from '../store';
 import { costOfGoodsSold, costOfGoodsSoldIn } from '../utils/products';
@@ -190,7 +190,50 @@ export default function ReportsView({ onOpenView } = {}) {
     : costOfGoodsSoldIn(list, products, baseCurrencyOf(ownerProfile), billRate));
   const cogs = cogsOf(plBills);
   const grossProfit = revenueExTax - cogs.cost;
-  const netProfit = grossProfit - expenseExGST;
+  const staffSalaryExpense = useMemo(() => {
+    try {
+      const raw = localStorage.getItem('gst_employee_management_v1');
+      if (!raw) return 0;
+      const empData = JSON.parse(raw);
+      const employees = Array.isArray(empData.employees) ? empData.employees : [];
+      const attendance = empData.attendance || {};
+      const paidMonths = empData.paidMonths || {};
+      let total = 0;
+      for (const [key, isPaid] of Object.entries(paidMonths)) {
+        if (!isPaid) continue;
+        const idx = key.indexOf('_');
+        if (idx === -1) continue;
+        const month = key.slice(0, idx);
+        const empId = key.slice(idx + 1);
+        const emp = employees.find((e) => e.id === empId);
+        if (!emp) continue;
+        const [yr, mo] = month.split('-').map(Number);
+        const daysInMonth = yr && mo ? new Date(yr, mo, 0).getDate() : 30;
+        let presentDays = 0;
+        for (const [dateStr, dayMap] of Object.entries(attendance)) {
+          if (!dateStr.startsWith(month)) continue;
+          const st = dayMap?.[empId];
+          if (st === 'P') presentDays += 1;
+          else if (st === 'H') presentDays += 0.5;
+        }
+        total += Math.round((emp.salary / daysInMonth) * presentDays);
+      }
+      return total;
+    } catch {
+      return 0;
+    }
+  }, []);
+  const jobWorkExpense = useMemo(() => {
+    try {
+      const raw = localStorage.getItem('gst_job_work_v1');
+      if (!raw) return 0;
+      const list = JSON.parse(raw);
+      return Array.isArray(list) ? list.reduce((s, j) => s + (Number(j.cost) || 0), 0) : 0;
+    } catch {
+      return 0;
+    }
+  }, []);
+  const netProfit = grossProfit - expenseExGST - staffSalaryExpense - jobWorkExpense;
   // v1.10.87 - the statement's amounts: zero is plain ₹0.00 (no minus, no colour);
   // a deduction shows its minus in red, GST claimed back on expenses in green.
   const plMoney = (v) => (Math.abs(v) < 0.005 ? formatCurrency(0, shownCurrency) : v < 0 ? `-${formatCurrency(-v, shownCurrency)}` : formatCurrency(v, shownCurrency));
@@ -411,6 +454,12 @@ export default function ReportsView({ onOpenView } = {}) {
                 <div className="pl-row"><span>Expenses (with GST)</span><span>{plMoney(totalExpenseAmount)}</span></div>
                 <div className="pl-row"><span>Less: GST on expenses (input credit)</span><span className={plTone(-totalExpenseGST, true)}>{plMoney(-totalExpenseGST)}</span></div>
                 <div className="pl-row pl-sub"><span>Net expenses</span><span>{plMoney(expenseExGST)}</span></div>
+                {staffSalaryExpense > 0 && (
+                  <div className="pl-row"><span>Staff salaries (paid)</span><span>{plMoney(staffSalaryExpense)}</span></div>
+                )}
+                {jobWorkExpense > 0 && (
+                  <div className="pl-row"><span>Job work &amp; outsourcing</span><span>{plMoney(jobWorkExpense)}</span></div>
+                )}
 
                 <div className={`pl-result ${netProfit >= 0 ? 'pl-result-profit' : 'pl-result-loss'}`}>
                   <span>Net {netProfit >= 0 ? 'profit' : 'loss'}{revenueExTax > 0 && <small> · margin {Math.round((netProfit / revenueExTax) * 100)}%</small>}</span>

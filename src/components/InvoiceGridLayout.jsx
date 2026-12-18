@@ -109,6 +109,15 @@ function taxRows(ctx) {
   if (totals.tcsAmount > 0) rows.push([`TCS${sectionPrint(options.tcsSection, options.tcsRate)}`, totals.tcsAmount]);
   if (totals.invoiceDiscountAmount > 0) rows.push(['Less : Discount on total', -totals.invoiceDiscountAmount]);
   if (totals.roundOff) rows.push([totals.roundOff < 0 ? 'Less : Round Off' : 'Round Off', totals.roundOff]);
+  if (ctx.showGST) {
+    for (const it of ctx.items || []) {
+      const tax = Number(it?.taxPercent ?? it?.gstRate ?? 0) || 0;
+      const amt = (Number(it?.quantity) || 0) * (Number(it?.rate) || 0);
+      if (it?.unit !== 'NA' && tax === 0 && amt > 0) {
+        rows.push([it.name || it.description || 'Other Charges', amt]);
+      }
+    }
+  }
   return rows;
 }
 
@@ -333,7 +342,7 @@ function TallyLayout({ ctx }) {
       <table className="inv-table grid-items" style={{ width: '100%', borderCollapse: 'collapse', margin: '-1px 0 0' }}>
         <thead>
           <tr>
-            <th style={{ ...th, width: 28 }}>Sl No.</th>
+            <th style={{ ...th, width: 28 }}>Sr. No.</th>
             <th style={th}>Description of {ctx.isServices ? 'Services' : 'Goods'}</th>
             {t.hsn && <th style={th}>{ctx.isServices ? 'SAC' : 'HSN/SAC'}</th>}
             {t.batch && <><th style={th}>Batch</th><th style={th}>Exp.</th></>}
@@ -348,6 +357,7 @@ function TallyLayout({ ctx }) {
         </thead>
         <tbody>
           {items.map((item, i) => {
+            if (ctx.showGST && item?.unit !== 'NA' && (Number(item?.taxPercent ?? item?.gstRate ?? 0) || 0) === 0 && ((Number(item?.quantity) || 0) * (Number(item?.rate) || 0)) > 0) return null;
             const l = lineCalc(item);
             return (
               <tr key={item.id || i}>
@@ -359,20 +369,24 @@ function TallyLayout({ ctx }) {
                 </td>
                 {t.hsn && <td style={{ ...vc, ...center }}>{item.hsn || ''}</td>}
                 {t.batch && <><td style={{ ...vc, ...center }}>{item.batch || ''}</td><td style={{ ...vc, ...center }}>{expiryText(item.expiry)}</td></>}
-                {t.itemQty && <td style={{ ...vc, ...right }}><strong>{item.unit === 'NA' ? '-' : `${item.quantity}${t.itemUnit && item.unit ? ` ${item.unit}` : ''}`}</strong></td>}
+                {t.itemQty && <td style={{ ...vc, ...right }}><strong>{item.unit === 'NA' ? '' : `${item.quantity}${t.itemUnit && item.unit ? ` ${item.unit}` : ''}`}</strong></td>}
                 {t.mrp && <td style={{ ...vc, ...right }}>{Number(item.mrp) > 0 ? num(Number(item.mrp)) : ''}</td>}
-                {t.rate && <td style={{ ...vc, ...right }}>{num(l.shownRate)}</td>}
-                {perCol && <td style={{ ...vc, ...center }}>{item.unit || ''}</td>}
+                {t.rate && <td style={{ ...vc, ...right }}>{item.unit === 'NA' ? '' : `${ctx.currencySymbol || '₹ '}${num(l.shownRate)}`}</td>}
+                {perCol && <td style={{ ...vc, ...center }}>{item.unit === 'NA' ? '' : (item.unit || '')}</td>}
                 {ctx.hasAnyDiscount && <td style={{ ...vc, ...right }}>{l.discount > 0 ? num(l.shownDiscount) : ''}</td>}
-                <td style={{ ...vc, ...right }}><strong>{num(l.taxable)}</strong></td>
-                {t.inclGst && <td style={{ ...vc, ...right }}>{num(ctx.lineInclGst(item, i))}</td>}
+                <td style={{ ...vc, ...right }}><strong>{item.unit === 'NA' && l.taxable === 0 ? '' : num(l.taxable)}</strong></td>
+                {t.inclGst && <td style={{ ...vc, ...right }}>{item.unit === 'NA' && l.taxable === 0 ? '' : num(ctx.lineInclGst(item, i))}</td>}
               </tr>
             );
           })}
           {/* Subtotal, then taxes and round-off inside the table, as Tally prints them. */}
           <tr>
             <td style={vc} /><td style={vc} />{blank(colCount - 3)}
-            <td style={{ ...vc, ...right, borderTop: B }}>{num(printedSubtotal(totals) - (totals.totalDiscount || 0))}</td>
+            <td style={{ ...vc, ...right, borderTop: B }}>{num(printedSubtotal(totals) - (totals.totalDiscount || 0) - (ctx.showGST ? (ctx.items || []).reduce((s, it) => {
+              const tax = Number(it?.taxPercent ?? it?.gstRate ?? 0) || 0;
+              const amt = (Number(it?.quantity) || 0) * (Number(it?.rate) || 0);
+              return it?.unit !== 'NA' && tax === 0 && amt > 0 ? s + amt : s;
+            }, 0) : 0))}</td>
             {t.inclGst && <td style={vc} />}
           </tr>
           {rows.map(([k, v]) => (
@@ -533,6 +547,7 @@ function BoxedLayout({ ctx }) {
           </thead>
           <tbody>
             {items.map((item, i) => {
+              if (ctx.showGST && item?.unit !== 'NA' && (Number(item?.taxPercent ?? item?.gstRate ?? 0) || 0) === 0 && ((Number(item?.quantity) || 0) * (Number(item?.rate) || 0)) > 0) return null;
               const l = lineCalc(item);
               return (
                 <tr key={item.id || i}>
@@ -540,17 +555,17 @@ function BoxedLayout({ ctx }) {
                   <td className="grid-desc" style={cell}>
                     <span style={itemTextStyle(ctx.options, 'Name')}>{item.name || '-'}</span>
                     {item.description && <div style={{ ...small, whiteSpace: 'pre-wrap', ...itemTextStyle(ctx.options, 'Desc', { baseEm: 0.92 }) }}>{item.description}</div>}
-                  {item.size && sizeHasDims(item.size) && <div style={small}>{sizeLine(item)}</div>}
+                    {item.size && sizeHasDims(item.size) && <div style={small}>{sizeLine(item)}</div>}
                   </td>
                   {t.hsn && <td style={{ ...cell, ...center }}>{item.hsn || ''}</td>}
                   {t.batch && <><td style={{ ...cell, ...center }}>{item.batch || ''}</td><td style={{ ...cell, ...center }}>{expiryText(item.expiry)}</td></>}
-                  {unitCol && <td style={{ ...cell, ...center }}>{item.unit || ''}</td>}
-                  {t.itemQty && <td style={{ ...cell, ...center }}>{item.unit === 'NA' ? '-' : item.quantity}</td>}
+                  {unitCol && <td style={{ ...cell, ...center }}>{item.unit === 'NA' ? '' : (item.unit || '')}</td>}
+                  {t.itemQty && <td style={{ ...cell, ...center }}>{item.unit === 'NA' ? '' : item.quantity}</td>}
                   {t.mrp && <td style={{ ...cell, ...right }}>{Number(item.mrp) > 0 ? num(Number(item.mrp)) : ''}</td>}
-                  {t.rate && <td style={{ ...cell, ...right }}>{num(l.shownRate)}</td>}
+                  {t.rate && <td style={{ ...cell, ...right }}>{item.unit === 'NA' ? '' : `${ctx.currencySymbol || '₹'}${num(l.shownRate)}`}</td>}
                   {ctx.hasAnyDiscount && <td style={{ ...cell, ...right }}>{l.discount > 0 ? num(l.shownDiscount) : ''}</td>}
-                  <td style={{ ...cell, ...right, ...(t.inclGst ? {} : { borderRight: 'none' }) }}>{num(l.taxable)}</td>
-                  {t.inclGst && <td style={{ ...cell, ...right, borderRight: 'none' }}>{num(ctx.lineInclGst(item, i))}</td>}
+                  <td style={{ ...cell, ...right, ...(t.inclGst ? {} : { borderRight: 'none' }) }}>{item.unit === 'NA' && l.taxable === 0 ? '' : num(l.taxable)}</td>
+                  {t.inclGst && <td style={{ ...cell, ...right, borderRight: 'none' }}>{item.unit === 'NA' && l.taxable === 0 ? '' : num(ctx.lineInclGst(item, i))}</td>}
                 </tr>
               );
             })}

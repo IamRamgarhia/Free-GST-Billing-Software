@@ -1,0 +1,48 @@
+name: Build & Release Custom Windows EXE
+
+on:
+  push:
+    branches: [custom-features]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y
+
+      - name: Download WebView2 SDK & Bootstrapper
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path ".installer-cache\webview2-sdk\pkg" | Out-Null
+          Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.4258.31" -OutFile ".installer-cache\webview2-sdk\wv2.zip"
+          Expand-Archive -Path ".installer-cache\webview2-sdk\wv2.zip" -DestinationPath ".installer-cache\webview2-sdk\pkg" -Force
+          New-Item -ItemType Directory -Force -Path ".installer-cache\webview2-bootstrapper" | Out-Null
+          Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile ".installer-cache\webview2-bootstrapper\MicrosoftEdgeWebview2Setup.exe"
+
+      - name: Build Windows Setup EXE
+        run: npm run release:exe
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.10.9${{ github.run_number }}
+          name: Custom Release v1.10.9${{ github.run_number }}
+          files: release-build/Free-GST-Billing-Windows-Setup.exe
+          generate_release_notes: true
