@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { shrinkPicture } from '../utils/shrinkPicture';
 import { getProfile, saveProfile, exportAllData, importData, inspectBackup, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, getLastTermsPreset, saveTermsTemplate, deleteTermsTemplate, getAllProfiles, saveBusinessProfile, deleteBusinessProfile, getRegionMode, setRegionMode, getStockAlertSettings, saveStockAlertSettings, renameNumberSeries, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getCostCentres, saveCostCentres, setCompanyHidePin, keepOpened, switchBusiness } from '../store';
 import RichEditor from './RichEditor';
 import { htmlLines } from '../utils/invoiceStart';
@@ -422,68 +423,15 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
       toast(`This doesn't look like an image (type: ${file.type || 'unknown'}). Try a PNG or JPEG.`, 'warning', 6000);
       return;
     }
-    // Size ceiling relaxed to 5MB (server body limit) so a phone photo
-    // doesn't hit the arbitrary 2MB gate before downscaling gets to run.
-    if (file.size > 5 * 1024 * 1024) {
-      toast(`Image is ${(file.size / 1024 / 1024).toFixed(1)}MB — over the 5MB cap. Try compressing at tinypng.com.`, 'warning', 6000);
-      return;
-    }
-
-    // SVGs are vector — embed as-is (no canvas needed).
-    if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        setProfile(prev => ({ ...prev, [field]: ev.target.result }));
-        toast(`${({ logo: 'Logo', signature: 'Signature', stamp: 'Stamp' })[field] || 'Image'} uploaded. Click Save business details to keep it.`, 'success', 4000);
-      };
-      reader.onerror = () => toast('Could not read the SVG file.', 'error');
-      reader.readAsDataURL(file);
-      return;
-    }
-
-    // Raster: load into an Image, downscale to max 1024px on the longer edge
-    // v1.10.36 — Explicit `window.Image` so a future import (e.g. lucide's
-    // `Image` icon) can't shadow the browser primitive again.
-    const url = URL.createObjectURL(file);
-    const img = new window.Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      const MAX = 1024;
-      let { width, height } = img;
-      if (!width || !height) {
-        toast(`Image has zero dimensions — cannot use as logo.`, 'error');
-        return;
-      }
-      if (width > MAX || height > MAX) {
-        const ratio = MAX / Math.max(width, height);
-        width = Math.round(width * ratio);
-        height = Math.round(height * ratio);
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = width; canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      ctx.imageSmoothingQuality = 'high';
-      // Fill white for JPEG so transparent PNGs don't come out with black
-      // backgrounds on printers that can't render alpha.
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, width, height);
-      ctx.drawImage(img, 0, 0, width, height);
-      // Keep PNG for images that had alpha (so signature on transparent
-      // stays transparent when placed on invoice), JPEG otherwise.
-      const preservesAlpha = /png|webp|svg/i.test(file.type) && field !== 'logo';
-      const dataUrl = canvas.toDataURL(preservesAlpha ? 'image/png' : 'image/jpeg', 0.92);
+    // v1.10.90 (ERR-122) - any size: made small enough for an invoice here.
+    const label = ({ logo: 'Logo', signature: 'Signature', stamp: 'Stamp' })[field] || 'Image';
+    shrinkPicture(file, field).then((dataUrl) => {
       setProfile(prev => ({ ...prev, [field]: dataUrl }));
-      toast(`${({ logo: 'Logo', signature: 'Signature', stamp: 'Stamp' })[field] || 'Image'} uploaded. Click Save business details to keep it.`, 'success', 4000);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      // v1.10.36 — better error message. Common cause of the silent
-      // "logo not showing" report on iOS: user uploads a HEIC file from
-      // Photos, Chrome/desktop Safari can't decode it, we ended up here
-      // with a generic error. Now the toast names likely fixes.
+      toast(`${label} uploaded. Click Save business details to keep it.`, 'success', 4000);
+    }).catch(() => {
+      // v1.10.36 - HEIC from an iPhone is the usual cause.
       toast(`Could not decode this image (type: ${file.type || 'unknown'}). If it's a HEIC from iPhone, share it as JPEG — in Photos: Share → Copy Photo → Files → paste, or set Camera Format = "Most Compatible".`, 'error', 10000);
-    };
-    img.src = url;
+    });
   };
 
   const removeImage = (field) => setProfile(prev => ({ ...prev, [field]: '' }));
@@ -1708,7 +1656,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                 </div>
               ) : (
                 <button title="Pick a logo image to print on your invoices" type="button" className="upload-btn" onClick={() => logoInputRef.current?.click()}>
-                  <ImageIcon size={20} /><span>Upload Logo</span><span className="upload-hint">PNG or JPG, square or wide (up to 5 MB)</span>
+                  <ImageIcon size={20} /><span>Upload Logo</span><span className="upload-hint">PNG or JPG, square or wide (any size: made smaller for you)</span>
                 </button>
               )}
               <input ref={logoInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => handleImageUpload('logo', e)} />
@@ -1743,7 +1691,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                 </div>
               ) : (
                 <button title="Pick a signature image to print on your invoices" type="button" className="upload-btn" onClick={() => sigInputRef.current?.click()}>
-                  <PenTool size={20} /><span>Upload Signature</span><span className="upload-hint">PNG or JPG (up to 5 MB)</span>
+                  <PenTool size={20} /><span>Upload Signature</span><span className="upload-hint">PNG or JPG (any size: made smaller for you)</span>
                 </button>
               )}
               <input ref={sigInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => handleImageUpload('signature', e)} />
@@ -1771,7 +1719,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                 </div>
               ) : (
                 <button title="Pick a stamp image to print on your invoices" type="button" className="upload-btn" onClick={() => stampInputRef.current?.click()}>
-                  <ImageIcon size={20} /><span>Upload Stamp</span><span className="upload-hint">PNG with a transparent background looks best (up to 5 MB)</span>
+                  <ImageIcon size={20} /><span>Upload Stamp</span><span className="upload-hint">PNG with a transparent background looks best (any size)</span>
                 </button>
               )}
               <input ref={stampInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => handleImageUpload('stamp', e)} />

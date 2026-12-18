@@ -730,6 +730,89 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-122 - "Invalid string length": the app shows nothing once invoices hold big pictures
+
+**Version:** every version up to v1.10.89 - fixed in v1.10.90
+**Reported by:** a user's errors.log, 15 Dec 2026 (it worked before, then every screen with invoices failed)
+
+**Symptom.** errors.log fills with `RangeError: Invalid string length` at
+`JSON.stringify` from `GET /api/bills`; the Dashboard, Cash & bank and every
+screen that needs invoices show nothing.
+
+**Cause.** Every saved invoice keeps its own copy of the business logo,
+signature and stamp (`data.profile`). A signature or stamp is kept up to 1024
+pixels as PNG, a few MB for a photo. The invoice list is sent as one string,
+and above about 536 million characters Node.js cannot make it. It grows with
+every invoice saved after the picture was added, so it breaks one day without
+any change.
+
+**Rule.** Nothing that is the same in every record is copied into every record.
+No list may depend on one string holding all of it.
+
+**For users on v1.10.89 and earlier, without an update:**
+`scripts/support/shrink-invoice-pictures.ps1` makes the logo, signature and stamp
+inside each file smaller (400 pixels), with a copy of each changed file first.
+Tested: 105 invoices, 944 MB down to 23 MB, everything else unchanged.
+
+**Fix (v1.10.90).** A picture is kept once, in `data/pictures/<hash>`, and a
+saved record holds only its address `/api/pictures/<name>` (`src/utils/pictureStore.js`,
+applied in `writeJSON` for every records folder except the live business). Old
+books are moved over by themselves on the first start, file by file: a file is
+rewritten only when putting its pictures back gives exactly the record it was.
+The daily copies made before are slimmed the same way. `GET /api/bills` is sent
+one invoice at a time. Uploaded pictures are made small in the browser
+(`src/utils/shrinkPicture.js`, no size refusals). Export files carry a
+`pictures` map. A 5xx now shows on screen with Copy details / Report
+(`ApiProblemBanner.jsx`), with the server's one-line reason. Tested: 130
+invoices with a 4.4 MB stamp, 572 MB -> 584 KB, list 64 KB; 5,000 invoices with
+their own logo copy, 647 MB -> 22 MB, list 4.3 MB in 0.08 s after a one-time
+20 s move.
+
+**Guard.** `scripts/picture-store-test.mjs` (in `test:unit`): a picture saved
+once, old books moved exactly with a damaged file left alone, export pictures
+checked against their names, the backup keep rule.
+
+## ERR-121 - The backup ZIP was up to 30 times too big, and held a private key
+
+**Version:** up to v1.10.89 - fixed in v1.10.90
+**Reported by:** found while fixing ERR-120 (13 Dec 2026)
+
+**Symptom.** "Back up now" took 72 seconds and made an 80 MB ZIP of books that
+are about 1 MB. The same before every Windows ZIP update and every restore.
+
+**Cause.** The scripts zipped all of `data/`, with the 30 daily copies in
+`data/backups`. They also took `data/phone-access` (this PC's HTTPS private key
+and the paired phones), which server.js keeps out of its own backups because a
+backup travels.
+
+**Rule.** Whatever copies the books uses the list in server.js `NOT_BACKED_UP`.
+A restore leaves those items in place: never wipe all of `data/`.
+
+**Guard.** scripts/backup-script-test.mjs runs the real Windows backup and
+restore on throwaway books and checks what is in the ZIP and what stays.
+
+## ERR-120 - "Back up now" gave no progress, forgot itself, and named the wrong folder
+
+**Version:** v1.10.88 and v1.10.89 - fixed in v1.10.90
+**Reported by:** the maintainer, 13 Dec 2026 ("it should ask or show where it is
+backing up and progress bar, I close it and open and again it is showing to
+backup")
+
+**Symptom.** The bell said only "Backing up...". Closed and opened again, it
+offered "Back up now" as if nothing was running, and a second click would start
+a second backup. At the end it said Documents/FreeGSTBill Backups, but the ZIP
+was in the `backups` folder next to the books.
+
+**Cause.** "Busy" was kept in the bell's own component, which is gone when the
+bell closes. The folder in the message was fixed text, while the script picks
+another folder when Windows blocks Documents (Controlled folder access).
+
+**Rule.** A job that outlives a window is kept on the server and in a module,
+never in the window. Never name a place the code did not get back from the job.
+
+**Guard.** scripts/backup-script-test.mjs checks the lines the app reads (folder,
+percent, file). `/backups/` is in .gitignore: in a source copy real books land there.
+
 ## ERR-119 - The Dashboard showed for seconds before the Welcome window
 
 **Version:** up to v1.10.88 - fixed in v1.10.89

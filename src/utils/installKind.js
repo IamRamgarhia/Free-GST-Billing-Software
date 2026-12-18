@@ -45,3 +45,25 @@ export function updateStepFromLine(line) {
   const hit = UPDATE_STEPS.find(([re]) => re.test(String(line || '')));
   return hit ? { step: hit[1], pct: hit[2] } : null;
 }
+
+// v1.10.90 (ERR-120) - the same for a backup ZIP (backup-windows.ps1,
+// backup-unix.sh): { folder }, { pct } or { file }, null for any other line.
+export function backupStepFromLine(line) {
+  const s = String(line || '').trim();
+  const pct = /^(\d{1,3})% done$/.exec(s);
+  if (pct) return { pct: Math.min(100, Number(pct[1])) };
+  const at = /^(Saving to|Saved): (.+)$/.exec(s);
+  return at ? { [at[1] === 'Saved' ? 'file' : 'folder']: at[2] } : null;
+}
+
+// The path of a backup ZIP this app made, on this computer: a full path with the
+// scripts' own file name. On Windows only a drive path (C:\...): every other
+// form (\\server\share, //server, /\server) can be a network path, and
+// opening one sends the Windows login to that server. No quotes or control
+// characters: it goes on Explorer's command line.
+export function isOwnBackupZip(file, isWindows) {
+  return typeof file === 'string'
+    && (isWindows ? /^[a-z]:[\\/](?![\\/])/i : /^\/(?!\/)/).test(file)
+    && ![...file].some((c) => c === '"' || c < ' ')
+    && /[\\/]backup-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.zip$/.test(file);
+}

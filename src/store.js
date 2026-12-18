@@ -21,8 +21,12 @@ export const updateProductsFromCsv = (changes, allowStock = false) => apiFetch(`
 // log: no answer at all (server stopped) and 5xx. 4xx is left alone - a 409
 // duplicate number or a 404 is an answer the caller handles. Method, path and
 // status only, never the request body (it holds invoices and clients).
+// v1.10.90 - a 5xx is also shown on screen (ApiProblemBanner.jsx) with the
+// reason and Copy details / Report: a screen that just stayed empty told the
+// user nothing (ERR-122).
 const logApiProblem = (options, url, status, message) => {
-  logProblem({ kind: 'api', message, api: { method: options.method || 'GET', path: url, status } });
+  const entry = logProblem({ kind: 'api', message, api: { method: options.method || 'GET', path: url, status } });
+  if (status >= 500 && entry && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('fgsb:api-problem', { detail: entry }));
 };
 
 async function apiFetch(url, options = {}) {
@@ -45,7 +49,7 @@ async function apiFetch(url, options = {}) {
     // v1.10.85 - a phone removed on the PC (or whose pairing ran out): back to
     // the pairing page instead of every screen failing.
     if (res.status === 401 && body?.code === 'not-paired' && typeof location !== 'undefined') location.assign('/pair');
-    const err = new Error(body?.error || `API error: ${res.status}`);
+    const err = new Error(`${body?.error || `API error: ${res.status}`}${body?.detail ? ` (${body.detail})` : ''}`);
     err.status = res.status;
     err.body = body;
     // v1.10.85 - the books are closed for that date: App.jsx says why, once
@@ -1010,6 +1014,8 @@ export const exportAllData = async (selection) => {
   const data = { exportedAt: new Date().toISOString(), version, __freegstbill_backup: true };
   if (sel.profile)        data.profile = all.profile;
   if (sel.profiles)       data.profiles = all.profiles;
+  // v1.10.90 (ERR-122) - saved records hold only a picture's address; the pictures travel with them.
+  if (all.pictures && Object.keys(all.pictures).length) data.pictures = all.pictures;
   if (sel.bills)          data.bills = all.bills;
   if (sel.clients)        data.clients = all.clients;
   if (sel.termsTemplates) data.termsTemplates = all.termsTemplates;
@@ -1093,6 +1099,7 @@ export const importData = async (jsonString, selection) => {
   if (sel.purchases && data.debitNotes)          payload.debitNotes = data.debitNotes;
   if (sel.purchases && data.suppliers)           payload.suppliers = data.suppliers;
   if (sel.meta && data.meta)                     payload.meta = data.meta;
+  if (data.pictures)                             payload.pictures = data.pictures; // v1.10.90 (ERR-122)
 
   const result = await apiFetch(`${API}/import`, { method: 'POST', body: JSON.stringify(payload) });
 

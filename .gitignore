@@ -21,6 +21,8 @@ release-build
 data/
 Saved Invoices/
 Trash/
+# Backup ZIPs land here when Windows blocks the Documents folder (ERR-120).
+/backups/
 
 # AI assistant context
 .claude/

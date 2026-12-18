@@ -278,7 +278,7 @@ export default [
 <h2>Branding: logo, signature and stamp</h2>
 <p>The last part of Business details, on the ${ui('Business')} tab. Your logo prints at the top of the invoice, and your signature and company stamp (seal) at the bottom, above the signatory line.</p>
 <ol class="steps">
-  <li><strong>Upload</strong>Click ${ui('Upload Logo')}, ${ui('Upload Signature')} or ${ui('Upload Stamp')} and pick a picture from your computer: PNG or JPG, up to 5 MB. The message says <i>Logo uploaded. Click Save business details to keep it.</i></li>
+  <li><strong>Upload</strong>Click ${ui('Upload Logo')}, ${ui('Upload Signature')} or ${ui('Upload Stamp')} and pick a picture from your computer: PNG or JPG, any size (the app makes it small enough for an invoice). The message says <i>Logo uploaded. Click Save business details to keep it.</i></li>
   <li><strong>Set the size</strong>Drag the slider under the picture between S and L. Logo 24 to 80 pixels high (48 to start), signature 30 to 110 (60), stamp 30 to 120 (70).</li>
   <li><strong>Save</strong>Click ${ui('Save business details')} or ${ui('Save all changes')}. Until you save, the pictures are not kept.</li>
 </ol>
@@ -768,7 +768,7 @@ export default [
   <tr><td><a href="#restore">Restore Backup</a></td><td>${ui('Choose Backup ZIP')}</td><td>Pick a backup ZIP to restore. What you have now is saved first, as a safety net.</td></tr>
   <tr><td><a href="#move">Move to Another PC</a></td><td>${ui('Export for Move')}</td><td>Saves your data and settings as one ZIP on your Desktop. See <a href="#move-pc">Moving to a new computer</a>.</td></tr>
   <tr><td>Open Data Folder</td><td>${ui('Open')}</td><td>Opens the folder with your bills, clients, products and settings.</td></tr>
-  <tr><td>Open Backups Folder</td><td>${ui('Open')}</td><td>Opens <code>Documents\\FreeGSTBill Backups</code>.</td></tr>
+  <tr><td>Open Backups Folder</td><td>${ui('Open')}</td><td>Opens the folder with your newest backup ZIP, normally <code>Documents\\FreeGSTBill Backups</code>.</td></tr>
 </table></div>
 <p>Three kinds of backup, three rows of the same card: ${ui('Backup now')} in the daily backups row above makes today's daily backup inside the app's data folder; ${ui('Create Backup')} here makes a ZIP outside it; <a href="#export-backup">Export Backup</a> saves a <code>.json</code> file with the parts you choose. After each button here a panel shows whether it worked: see <a href="settings.html#result">The result panel</a>.</p>
 </section>
@@ -778,10 +778,12 @@ export default [
 <p><b>What it does.</b> Saves all your bills, clients, products and settings as one dated ZIP file, <code>backup-<i>date_time</i>.zip</code>, in the <code>Documents\\FreeGSTBill Backups</code> folder (Mac and Linux: <code>Documents/FreeGSTBill Backups</code>).</p>
 <p><b>When to use it.</b> Before a big change, at the end of the month, or any time you want a copy to keep on a pen drive. The app also makes its own daily backup; this is an extra one at a moment you choose.</p>
 <ol>
-  <li>Click ${ui('Create Backup')}. It shows <b>Backing up...</b> for a moment.</li>
-  <li>The result panel below says <b>Backup - OK</b>, with the file name and size in its output. A folder window usually opens with the new file shown.</li>
+  <li>Click ${ui('Create Backup')}. A bar shows how far it is and the folder it is saving to. You can go to another screen; the backup carries on.</li>
+  <li>When it is done, the file's full name, its size and the folder are shown, with an ${ui('Open folder')} button.</li>
   <li>Copy that ZIP to a pen drive or cloud storage so it survives if this computer breaks. ${ui('Open Backups Folder')}, on the same card, opens the folder.</li>
 </ol>
+<p><b>Where is it?</b> Normally in <code>Documents\\FreeGSTBill Backups</code>. If Windows does not let the app write there (Windows Security, <b>Controlled folder access</b>), the ZIP goes into a <code>backups</code> folder next to your books, and the app says so.</p>
+<p><b>What is in it?</b> Your bills, clients, products, purchases and settings. The 30 daily copies and the list of paired phones stay on this computer, and a restore leaves them as they are. On a new computer, pair your phone again.</p>
 <p><b>Is it safe?</b> Yes. It only reads your data and writes a new file. Old backups are never replaced.</p>
 <p><b>Something wrong?</b> If it says "No data folder found - nothing to back up", or fails with a disk or permission message, see <a href="troubleshooting.html#restore-failed">a backup or restore failed</a>, <a href="troubleshooting.html#disk-full">the disk is full</a> and <a href="troubleshooting.html#no-permission">the app is not allowed to write</a>. More ways to back up: <a href="backup.html">Backups and updates</a>.</p>
 </section>
