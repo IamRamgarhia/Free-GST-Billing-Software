@@ -2713,7 +2713,12 @@ export const CURRENCY_NAMES = {
 // v1.10.79 (#94) - where the editor keeps an invoice's PDF in Saved Invoices:
 // <client>/<month>/<TYPE>_<number>.pdf (see saveToInvoicesFolder).
 export const savedPdfNameFor = (bill) => ({
-  fileName: `${INVOICE_TYPES[bill?.invoiceType || bill?.data?.invoiceType || 'tax-invoice']?.prefix || 'INV'}_${String(bill?.invoiceNumber || bill?.id || '').replace(/\//g, '-')}.pdf`,
+  fileName: (() => {
+    const prefix = INVOICE_TYPES[bill?.invoiceType || bill?.data?.invoiceType || 'tax-invoice']?.prefix || 'INV';
+    const rawNo = String(bill?.invoiceNumber || bill?.id || '').replace(/\//g, '-');
+    const hasPrefix = new RegExp(`^${prefix}[_\\-/]`, 'i').test(rawNo);
+    return `${hasPrefix ? '' : `${prefix}_`}${rawNo}.pdf`;
+  })(),
   clientName: bill?.data?.client?.name || 'General',
 });
 
