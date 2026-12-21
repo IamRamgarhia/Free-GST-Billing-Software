@@ -172,8 +172,9 @@ async function dockerTest() {
     const c = 'fgsbtest-app';
     record('compose: the app answers inside the container', await waitUp(c));
     // v1.10.85 - from outside: HTTPS, and nothing without pairing.
+    const tlsCa = readFileSync(join(SAFE_DIR, 'certs', 'localhost.crt'));
     const tlsFetch = (path, opts = {}) => new Promise((resolve) => {
-      const rq = httpsRequest({ host: '127.0.0.1', port: HOST_PORT, path, method: opts.method || 'GET', rejectUnauthorized: false, headers: opts.headers || {} }, (res) => {
+      const rq = httpsRequest({ host: '127.0.0.1', port: HOST_PORT, path, method: opts.method || 'GET', ca: tlsCa, headers: opts.headers || {} }, (res) => {
         let b = ''; res.on('data', (d) => { b += d; }); res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: b }));
       });
       rq.on('error', (e) => resolve({ error: e.code || e.message }));
