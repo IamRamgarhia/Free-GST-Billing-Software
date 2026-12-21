@@ -2614,6 +2614,7 @@ function runClipboard({ cmd, args, env, input }) {
   });
 }
 app.post('/api/control-panel/copy-pdf', express.raw({ type: 'application/pdf', limit: PDF_CLIP_MAX }), async (req, res) => {
+  if (!Buffer.isBuffer(req.body)) return res.status(400).json({ ok: false, error: 'not-a-pdf' });
   if (!isPdfBytes(req.body)) return res.status(400).json({ ok: false, error: 'not-a-pdf' });
   try {
     if (!fs.existsSync(SHARE_TMP)) makeDir(SHARE_TMP);
