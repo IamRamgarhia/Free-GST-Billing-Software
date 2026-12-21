@@ -3,9 +3,12 @@ import { Printer, TestTube, RotateCcw, Info, Save as SaveIcon, Trash2 } from 'lu
 import { toast } from './Toast';
 import { confirmAction } from './ConfirmModal';
 import InvoicePreview from './InvoicePreview';
-import { getProfile, getInvoiceDisplayOptions, saveInvoiceDisplayOptions } from '../store';
-import { DEFAULT_PRINT_SETTINGS, getPrintSettings, savePrintSettings, buildSampleInvoice, BUSINESS_PRESETS, applyBusinessPreset, LABEL_PRESETS } from '../utils/printSettings';
+import { getProfile, getBusinessType, getInvoiceDisplayOptions } from '../store';
+import { DEFAULT_PRINT_SETTINGS, getPrintSettings, savePrintSettings, buildSampleInvoice, BUSINESS_PRESETS, applyBusinessPreset, LABEL_PRESETS, PRINT_SETTINGS_EVENT } from '../utils/printSettings';
 import HelpButton from './HelpButton';
+import { addCanvasAsA4Pages } from '../utils/billPdf';
+import { patchInvoiceDefaults, saveProfile, saveBusinessProfile, getAllProfilesWithHidden, visibleProfiles } from '../store';
+import { businessKeyOf, invoiceOptionOn } from '../utils';
 
 // v1.9.9 — Visual design presets. Each is a starting point that flips
 // the pdfTemplate + color palette + thermal typography + a couple of
@@ -205,6 +208,18 @@ export default function PrintSettings() {
   const [previewMode, setPreviewMode] = useState('pdf'); // 'pdf' | 'thermal' | 'both'
 
   useEffect(() => { getProfile().then(setProfile).catch(() => {}); }, []);
+  // v1.10.88 - the signature moved to Branding: the preview and the note follow.
+  useEffect(() => {
+    const take = (e) => { if (e.detail?.signature) setProfile((p) => (p ? { ...p, signature: p.signature || e.detail.signature } : p)); };
+    window.addEventListener('fgsb:signature-moved', take);
+    return () => window.removeEventListener('fgsb:signature-moved', take);
+  }, []);
+  // v1.10.86 - Settings → Company → Business type sets the print style too.
+  useEffect(() => {
+    const reload = () => setSettings(getPrintSettings());
+    window.addEventListener(PRINT_SETTINGS_EVENT, reload);
+    return () => window.removeEventListener(PRINT_SETTINGS_EVENT, reload);
+  }, []);
 
   const set = (patch) => {
     const next = { ...settings, ...patch };
@@ -239,7 +254,7 @@ export default function PrintSettings() {
   // option isn't there when their picked preset doesn't need it.
   const HIDDEN_HINT = activeBiz ? (
     <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
-      Some options are hidden because they don't apply to your "{BUSINESS_PRESETS[activeBiz]?.label}" workflow. Change or clear the business type above to see everything.
+      Some options are hidden because they don't apply to your "{BUSINESS_PRESETS[activeBiz]?.label}" print style. Click Show all options to see everything.
     </span>
   ) : null;
 
@@ -256,7 +271,7 @@ export default function PrintSettings() {
     setTimeout(async () => {
       try {
         const { jsPDF } = await import('jspdf');
-        const html2canvas = (await import('html2canvas')).default;
+        const html2canvas = (await import('../utils/invoiceCanvas')).default;
         if (!previewRef.current) { toast('Preview not ready', 'error'); return; }
 
         // v1.10.3 — await fonts + capped scale + blob leak fix.
@@ -270,10 +285,21 @@ export default function PrintSettings() {
         const capScale = bufSafe
           ? 2
           : Math.min(6, Math.max(2, Math.round((window.devicePixelRatio || 1) * 1.5)));
-        const canvas = await html2canvas(previewRef.current, {
-          scale: capScale,
-          backgroundColor: '#ffffff', useCORS: false, logging: false,
-        });
+        // v1.10.87 (#228) - the A4 preview is shown at half size with CSS
+        // zoom, which html2canvas does not understand: every line landed on
+        // top of the one before. Captured at full size, then put back.
+        const zoomHost = previewMode === 'pdf' ? previewRef.current.parentElement : null;
+        const prevZoom = zoomHost ? zoomHost.style.zoom : '';
+        if (zoomHost) zoomHost.style.zoom = '1';
+        let canvas;
+        try {
+          canvas = await html2canvas(previewRef.current, {
+            scale: capScale,
+            backgroundColor: '#ffffff', useCORS: false, logging: false,
+          });
+        } finally {
+          if (zoomHost) zoomHost.style.zoom = prevZoom;
+        }
         // Grayscale the canvas in-place when buffer-safe is on. This
         // simplifies the raster the printer driver needs to process.
         if (bufSafe) {
@@ -290,11 +316,19 @@ export default function PrintSettings() {
             ctx.putImageData(img, 0, 0);
           } catch { /* CORS-tainted canvas can't be read; fall back to raw */ }
         }
-        const width = 80;
-        const height = (canvas.height * width) / canvas.width;
-        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [width, Math.max(150, height)] });
-        const jpegQ = bufSafe ? 0.72 : 0.95;
-        pdf.addImage(canvas.toDataURL('image/jpeg', jpegQ), 'JPEG', 0, 0, width, height, undefined, 'FAST');
+        // v1.10.87 (#228) - an A4 layout prints on A4 pages (it was always an
+        // 80 mm strip, the thermal size); thermal stays 80 mm wide.
+        let pdf;
+        if (previewMode === 'pdf') {
+          pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+          addCanvasAsA4Pages(pdf, canvas, false);
+        } else {
+          const width = 80;
+          const height = (canvas.height * width) / canvas.width;
+          pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [width, Math.max(150, height)] });
+          const jpegQ = bufSafe ? 0.72 : 0.95;
+          pdf.addImage(canvas.toDataURL('image/jpeg', jpegQ), 'JPEG', 0, 0, width, height, undefined, 'FAST');
+        }
 
         // v1.10.3 — blob URL revoked in `finally`-equivalent (timer +
         // load handler both trigger cleanup once). Prior code only
@@ -367,34 +401,21 @@ export default function PrintSettings() {
             <Printer size={18} style={{ display: 'inline', verticalAlign: -3, marginRight: 6 }} />
             Print & PDF Settings
             <span style={{ marginLeft: 6, verticalAlign: -2, display: 'inline-block' }}>
-              <HelpButton title="Print & PDF settings — how to use" doc="print-settings" size={16}>
-                <ul style={{ paddingLeft: '1.1rem', margin: 0 }}>
-                  <li><strong>Business type</strong> sets up to a dozen settings for your kind of business in one click.</li>
-                  <li><strong>Visual style</strong> picks a design; everything below fine-tunes it.</li>
-                  <li>Changes save as you make them; the live preview shows the result.</li>
-                  <li>Each invoice can still change its own options under Customize.</li>
-                </ul>
-              </HelpButton>
+              <HelpButton title="Print & PDF Settings" doc="print-settings#how-it-saves" size={16} />
             </span>
           </h3>
+          <p className="save-note">Saves as you change it.</p>
           <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: 0 }}>
-            App-wide defaults for every printed / PDF invoice. 70+ settings — every one dynamic. Each invoice can override via its Customize panel.
+            How every printed and PDF invoice looks. One invoice can still be changed in its Customise invoice panel.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <button className="btn btn-secondary" style={{ fontSize: '0.82rem' }}
-            onClick={() => {
-              const next = { ...settings, onboardingComplete: false };
-              setSettings(next); savePrintSettings(next);
-              toast('Setup wizard will re-open on next page reload', 'info');
-            }}
-            title="Show the first-run wizard again">
-            🚀 Run setup wizard
-          </button>
-          <button className="btn btn-secondary" style={{ fontSize: '0.82rem' }} onClick={reset}>
+          {/* v1.10.86 - "Run setup wizard" removed with the wizard: the business
+              type is in Settings → Company, paper and language are on this page. */}
+          <button title="Put every print setting back to how it came" className="btn btn-secondary" style={{ fontSize: '0.82rem' }} onClick={reset}>
             <RotateCcw size={14} /> Reset defaults
           </button>
-          <button className="btn btn-primary" style={{ fontSize: '0.82rem' }} onClick={runTestPrint}>
+          <button title="Print a sample invoice with these settings" className="btn btn-primary" style={{ fontSize: '0.82rem' }} onClick={runTestPrint}>
             <TestTube size={14} /> Test Print
           </button>
         </div>
@@ -410,61 +431,10 @@ export default function PrintSettings() {
       }}>
         <div className="print-settings-body" style={{ minWidth: 0 }}>
 
-      {/* v1.10.36 — Business-type preset was buried below 25 other
-           sections at line ~883. It's actually the FIRST decision a user
-           should make — picking Retail / Restaurant / Freelancer / etc.
-           auto-configures 15+ downstream settings AND (per this update)
-           gates recommended/relevant options in the rest of the panel.
-           So it comes first now. Also tracks `activeBusinessPresetId` so
-           downstream sections can conditionally show "Recommended for
-           your business" tags without asking the user again. */}
-      <div style={{
-        padding: '0.85rem 1rem',
-        background: 'linear-gradient(135deg, var(--primary-light, rgba(30,64,175,0.06)), var(--card))',
-        border: '1px solid var(--border)',
-        borderRadius: 10,
-        marginBottom: '1rem',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '0.6rem', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <strong style={{ fontSize: '0.9rem' }}>⚡ Business type <span style={{ fontSize: '0.65rem', fontWeight: 500, color: 'var(--text-muted)', marginLeft: 6 }}>sets up to a dozen settings to match your workflow</span></strong>
-          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Pick this first. Every setting below is still editable.</span>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem' }}>
-          {Object.entries(BUSINESS_PRESETS).map(([key, preset]) => {
-            const active = settings.activeBusinessPresetId === key;
-            return (
-              <button key={key} type="button"
-                onClick={async () => {
-                  if (!await confirmAction({
-                    title: `Apply "${preset.label}" preset?`,
-                    message: `This will overwrite ${Object.keys(preset.patch).length} print settings on top of your current setup. You can undo by picking "Reset defaults".`,
-                    confirmLabel: 'Apply preset',
-                    tone: 'warning',
-                  })) return;
-                  const next = { ...applyBusinessPreset(settings, key), activeBusinessPresetId: key };
-                  setSettings(next);
-                  savePrintSettings(next);
-                  toast(`Applied "${preset.label}" preset`, 'success');
-                }}
-                style={{
-                  padding: '0.65rem 0.7rem',
-                  border: active ? '2px solid var(--primary)' : '1px solid var(--border)',
-                  borderRadius: 8,
-                  background: active ? 'var(--primary-light, rgba(30,64,175,0.08))' : 'var(--card)',
-                  cursor: 'pointer', textAlign: 'left',
-                  display: 'flex', flexDirection: 'column', gap: '3px',
-                  transition: 'all 0.15s',
-                }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
-                  <strong style={{ fontSize: '0.82rem' }}>{preset.label}</strong>
-                  {active && <span style={{ fontSize: '0.62rem', color: 'var(--primary)', fontWeight: 700 }}>ACTIVE</span>}
-                </div>
-                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', lineHeight: 1.3 }}>{preset.hint}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {/* v1.10.88 - one "Invoice design" card: Print style, the design, saved
+           setups and the colours and fonts (see InvoiceDesign below). */}
+      <InvoiceDesign settings={settings} set={set} activeBiz={activeBiz}
+        replace={(next) => { setSettings(next); savePrintSettings(next); }} />
 
       {/* v1.10.36 — Info banner shown when a business preset is active,
            explaining that some options are hidden as irrelevant to the
@@ -483,134 +453,6 @@ export default function PrintSettings() {
         </div>
       )}
 
-      {/* v1.9.9 — Design preset picker. One-click starting point; every
-           setting below still fully editable. Shows a filled swatch strip
-           so the user can eyeball the vibe before committing. */}
-      <div style={{
-        padding: '0.85rem 1rem',
-        background: 'linear-gradient(135deg, var(--bg-secondary), var(--card))',
-        border: '1px solid var(--border)',
-        borderRadius: 10,
-        marginBottom: '1rem',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '0.6rem', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <strong style={{ fontSize: '0.9rem' }}>🎨 Visual style <span style={{ fontSize: '0.65rem', fontWeight: 500, color: 'var(--text-muted)', marginLeft: 6 }}>colours + typography for PDF & thermal</span></strong>
-          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Click a design to start. Edit anything below.</span>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.6rem' }}>
-          {DESIGN_PRESETS.map(preset => {
-            // v1.9.13 — Multiple presets share the same pdfTemplate value
-            // (e.g. Modern, Colorful, and Enterprise all use pdfTemplate:
-            // 'modern'). Comparing on pdfTemplate lit up all of them at
-            // once. Track a distinct activePresetId instead.
-            const active = settings.activePresetId === preset.id;
-            // v1.10.36 — Mini-invoice mockup instead of the old 3-color
-            // bar. Uses the actual palette + font family the preset would
-            // apply, so users can eyeball the vibe (header band, business
-            // name in accent/primary, body rows in muted, total pill) in
-            // the preset's own colour language before clicking. Font
-            // family switches between mono + sans matching the preset so
-            // Editorial and Monoline read like receipts, Aurora + Nordic
-            // read like SaaS invoices.
-            const s = preset.settings;
-            const isMono = s.fontFamily === 'mono';
-            const mockupFont = isMono
-              ? '"Courier New", ui-monospace, monospace'
-              : 'system-ui, -apple-system, "Segoe UI", sans-serif';
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => {
-                  const next = { ...settings, ...preset.settings, activePresetId: preset.id };
-                  setSettings(next); savePrintSettings(next);
-                  toast(`Applied "${preset.name}" design — every setting still editable below`, 'success');
-                }}
-                style={{
-                  padding: 0,
-                  border: active ? '2px solid var(--primary)' : '1px solid var(--border)',
-                  borderRadius: 10,
-                  background: active ? 'var(--primary-light, rgba(30,64,175,0.06))' : 'var(--card)',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  overflow: 'hidden',
-                  transition: 'transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease',
-                  boxShadow: active ? '0 4px 14px rgba(30,64,175,0.15)' : '0 1px 3px rgba(0,0,0,0.04)',
-                }}
-                onMouseEnter={(e) => { if (!active) e.currentTarget.style.transform = 'translateY(-2px)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; }}
-                title={preset.description}
-              >
-                {/* Mini invoice mockup — actual palette + font family */}
-                <div style={{
-                  height: 110,
-                  background: s.pdfHeaderBg || '#ffffff',
-                  padding: '10px 12px',
-                  display: 'flex', flexDirection: 'column', gap: 6,
-                  fontFamily: mockupFont,
-                  borderBottom: `1px solid ${s.pdfDividerColor || '#e5e5e5'}`,
-                }}>
-                  {/* Header row: business name + INVOICE label */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                    <span style={{
-                      fontSize: 10, fontWeight: 700,
-                      color: s.pdfPrimaryText || '#0f172a',
-                      letterSpacing: s.allCaps || s.headerCaps ? '0.05em' : '0',
-                      textTransform: (s.allCaps || s.headerCaps) ? 'uppercase' : 'none',
-                    }}>BUSINESS</span>
-                    <span style={{
-                      fontSize: 8, fontWeight: 700,
-                      color: s.pdfAccent || '#1e40af',
-                      letterSpacing: '0.08em',
-                    }}>INVOICE</span>
-                  </div>
-                  {/* Accent divider */}
-                  <div style={{ height: 2, background: s.pdfAccent || '#1e40af', width: '35%' }} />
-                  {/* Body rows */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 2 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <div style={{ height: 4, background: s.pdfMutedText || '#94a3b8', width: '55%', borderRadius: 1, opacity: 0.6 }} />
-                      <div style={{ height: 4, background: s.pdfMutedText || '#94a3b8', width: '18%', borderRadius: 1, opacity: 0.6 }} />
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <div style={{ height: 4, background: s.pdfMutedText || '#94a3b8', width: '45%', borderRadius: 1, opacity: 0.4 }} />
-                      <div style={{ height: 4, background: s.pdfMutedText || '#94a3b8', width: '15%', borderRadius: 1, opacity: 0.4 }} />
-                    </div>
-                  </div>
-                  {/* Total pill — accent bg + accentText for legibility */}
-                  <div style={{
-                    marginTop: 'auto', alignSelf: 'flex-end',
-                    background: s.pdfAccent || '#1e40af',
-                    color: s.pdfAccentText || '#ffffff',
-                    fontSize: 8, fontWeight: 700,
-                    padding: '2px 8px', borderRadius: 3,
-                    letterSpacing: '0.04em',
-                  }}>TOTAL ₹1,250</div>
-                </div>
-
-                {/* Label + tag row */}
-                <div style={{ padding: '0.55rem 0.75rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
-                    <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>
-                      <span style={{ marginRight: 5, opacity: 0.7 }}>{preset.icon}</span>
-                      {preset.name}
-                    </span>
-                    {active && <span style={{ fontSize: '0.6rem', color: 'var(--primary)', fontWeight: 700, letterSpacing: '0.04em' }}>ACTIVE</span>}
-                  </div>
-                  {preset.tag && (
-                    <span style={{
-                      fontSize: '0.6rem', color: 'var(--text-muted)',
-                      textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600,
-                    }}>{preset.tag}</span>
-                  )}
-                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', lineHeight: 1.3 }}>{preset.description}</span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       {/* v1.10.36 — Reported: "if I have selected freelance why it is
            still showing me retails or other option ... thermal etc
            should also hide according to business type". This entire
@@ -621,7 +463,7 @@ export default function PrintSettings() {
       {isVisibleFor(['retail_shop', 'restaurant']) ? (
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
         {/* TYPOGRAPHY — thermal-only since v1.10.9 */}
-        <SettingGroup title="Typography (Thermal receipts)">
+        <SettingGroup title="Typography (Thermal receipts)" doc="print-settings#thermal-typography">
           <SelectRow label="Font family" value={settings.fontFamily} onChange={v => set({ fontFamily: v })}
             options={[
               ['mono', 'Monospace (Courier) — thermal-optimized'],
@@ -647,7 +489,7 @@ export default function PrintSettings() {
         </SettingGroup>
 
         {/* LAYOUT */}
-        <SettingGroup title="Layout">
+        <SettingGroup title="Layout" doc="print-settings#thermal-layout">
           <SelectRow label="Line spacing" value={settings.lineSpacing} onChange={v => set({ lineSpacing: v })}
             options={[
               ['compact', 'Compact (save paper)'],
@@ -675,7 +517,7 @@ export default function PrintSettings() {
         </SettingGroup>
 
         {/* CONTENT */}
-        <SettingGroup title="Content">
+        <SettingGroup title="Content" doc="print-settings#thermal-content">
           <ToggleRow label="Show business logo" value={settings.showLogo} onChange={v => set({ showLogo: v })} />
           <ToggleRow label="Show HSN code per item" value={settings.showHSN} onChange={v => set({ showHSN: v })}
             hint="Required for GST compliance if you're printing tax invoices. Turn off for informal counter receipts." />
@@ -694,7 +536,7 @@ export default function PrintSettings() {
         </SettingGroup>
 
         {/* FOOTER */}
-        <SettingGroup title="Footer">
+        <SettingGroup title="Footer" doc="print-settings#thermal-footer">
           <TextRow label="Custom footer message" value={settings.footerMessage} onChange={v => set({ footerMessage: v })}
             placeholder="Thank you for your business!"
             hint='Appears above the cut mark. Leave blank to hide.' />
@@ -715,7 +557,7 @@ export default function PrintSettings() {
         /* v1.10.36 — Thermal block hidden for non-thermal presets.
            Show a subtle note so the user knows it's not missing. */
         <div style={{ padding: '0.75rem 1rem', background: 'var(--bg-secondary)', borderRadius: 8, marginBottom: '1rem', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-          🖨 Thermal receipt settings (font, cut mark, feed lines, contrast) are hidden — the <strong>{BUSINESS_PRESETS[activeBiz]?.label}</strong> preset uses A4/A5 PDFs. Switch business type above if you also print thermal receipts.
+          🖨 Thermal receipt settings (font, cut mark, feed lines, contrast) are hidden — the <strong>{BUSINESS_PRESETS[activeBiz]?.label}</strong> print style uses A4/A5 PDFs. Use another print style (at the top) if you also print thermal receipts.
         </div>
       )}
 
@@ -724,7 +566,7 @@ export default function PrintSettings() {
       {/* ============================================================ */}
       <div style={{ marginTop: '1.75rem', padding: '1rem 1.25rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
         <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.95rem', color: 'var(--primary)' }}>
-          📄 PDF & universal print features
+          📄 PDF & universal print features <HelpButton title="PDF & universal print features" doc="print-settings#pdf-features" size={16} style={{ marginLeft: 6 }} />
         </h4>
         <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 1rem' }}>
           Applies to A4 / A5 / Letter / Legal / thermal — every option here is dynamic (turn on / off any time).
@@ -733,9 +575,9 @@ export default function PrintSettings() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
 
           {/* AUTO-PRINT */}
-          <SettingGroup title="Auto-print">
+          <SettingGroup title="Auto-print" doc="print-settings#auto-print">
             <ToggleRow label="Auto-print on save" value={settings.autoPrintOnSave} onChange={v => set({ autoPrintOnSave: v })}
-              hint="Send to your default printer immediately after Save & Download PDF. Perfect for POS counters — no manual click needed." />
+              hint="Send to your default printer immediately after Save PDF. Perfect for POS counters — no manual click needed." />
           </SettingGroup>
 
           {/* WATERMARK */}
@@ -746,7 +588,7 @@ export default function PrintSettings() {
               to be on in the other place. See the deleted duplicate
               section further down + the "warning banner" the v1.10.10
               comment described. */}
-          <SettingGroup title="Watermark">
+          <SettingGroup title="Watermark" doc="print-settings#watermark">
             <ToggleRow label="Show watermark" value={settings.watermarkEnabled} onChange={v => set({ watermarkEnabled: v })}
               hint="Big diagonal stamp across the PDF (e.g. PAID / DUPLICATE / DRAFT)." />
             {settings.watermarkEnabled && (
@@ -776,7 +618,7 @@ export default function PrintSettings() {
               sale, manufacturer) see this. Freelancer / service / retail
               typically don't need GST Rule 48 multi-copy print. */}
           {isVisibleFor(['wholesale', 'manufacturer']) && (
-          <SettingGroup title="Multi-copy (GST rule 48)">
+          <SettingGroup title="Multi-copy (GST rule 48)" doc="print-settings#copies">
             <ToggleRow label="Print multiple copies with labels" value={settings.multiCopyEnabled} onChange={v => set({ multiCopyEnabled: v })}
               tag={isRecommendedForActive(['wholesale', 'manufacturer']) ? 'Recommended for your business' : null}
               hint="Prints your invoice N times with corner labels (ORIGINAL FOR RECIPIENT / DUPLICATE FOR TRANSPORTER / etc.). GST rule 48 requires 3 copies for goods, 2 for services." />
@@ -788,7 +630,7 @@ export default function PrintSettings() {
           )}
 
           {/* PAGE NUMBERS + HEADER */}
-          <SettingGroup title="Multi-page invoices">
+          <SettingGroup title="Multi-page invoices" doc="print-settings#multi-page">
             {/* v1.10.74 - the PDF numbers page 2 onwards only; page 1 has no number */}
             <ToggleRow label="Page numbers on pages 2+" value={settings.pageNumbersEnabled} onChange={v => set({ pageNumbersEnabled: v })}
               hint='Shows "Page 2 of 5" bottom-right on pages 2+. The first page is not numbered.' />
@@ -797,7 +639,7 @@ export default function PrintSettings() {
           </SettingGroup>
 
           {/* MARGINS */}
-          <SettingGroup title="Print margins (mm)">
+          <SettingGroup title="Print margins (mm)" doc="print-settings#margins">
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem' }}>
               <NumInput label="Top" value={settings.marginTop} onChange={v => set({ marginTop: v })} />
               <NumInput label="Bottom" value={settings.marginBottom} onChange={v => set({ marginBottom: v })} />
@@ -810,7 +652,7 @@ export default function PrintSettings() {
           </SettingGroup>
 
           {/* BARCODE + QR */}
-          <SettingGroup title="Verification codes">
+          <SettingGroup title="Verification codes" doc="print-settings#verification-codes">
             <ToggleRow label="Invoice number as QR" value={settings.invoiceQrEnabled} onChange={v => set({ invoiceQrEnabled: v })}
               tag={isRecommendedForActive(['manufacturer', 'wholesale']) ? 'Recommended for your business' : null}
               hint="Prints a QR of the invoice number (or verification URL if set below) in the bottom-right corner." />
@@ -828,7 +670,7 @@ export default function PrintSettings() {
               restaurants. Freelancer / service / wholesale / manufacturer
               don't send this to their B2B clients. */}
           {isVisibleFor(['retail_shop', 'restaurant']) && (
-          <SettingGroup title="Customer feedback QR">
+          <SettingGroup title="Customer feedback QR" doc="print-settings#feedback-qr">
             <ToggleRow label="Feedback / review QR" value={settings.feedbackQrEnabled} onChange={v => set({ feedbackQrEnabled: v })}
               tag={isRecommendedForActive(['retail_shop', 'restaurant']) ? 'Recommended for your business' : null}
               hint="Adds a QR at the bottom-left of the PDF that opens a URL — Google Reviews, feedback form, WhatsApp chat, anything you want." />
@@ -843,62 +685,20 @@ export default function PrintSettings() {
           </SettingGroup>
           )}
 
-          {/* DIGITAL SIGNATURE */}
-          <SettingGroup title="Digital signature">
-            <ToggleRow label="Show signature on invoice" value={settings.signatureShow} onChange={v => set({ signatureShow: v })} />
-            {settings.signatureShow && (
-              <>
-                {settings.signatureImage ? (
-                  <>
-                    <div style={{ padding: '0.5rem', background: '#fff', borderRadius: 4, textAlign: 'center', marginBottom: '0.4rem' }}>
-                      <img src={settings.signatureImage} alt="signature" style={{ maxHeight: 60, maxWidth: '100%' }} />
-                    </div>
-                    <button className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
-                      onClick={() => set({ signatureImage: '' })}>
-                      Remove signature
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <label style={{ fontSize: '0.78rem', display: 'block', marginBottom: 3 }}>Upload signature (PNG / JPG)</label>
-                    <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                      onChange={e => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        if (file.size > 2 * 1024 * 1024) { toast('Image too large (max 2MB)', 'warning'); return; }
-                        const reader = new FileReader();
-                        reader.onload = (ev) => set({ signatureImage: ev.target.result });
-                        reader.readAsDataURL(file);
-                      }}
-                      style={{ fontSize: '0.78rem' }} />
-                  </>
-                )}
-                <TextRow label="Signatory name" value={settings.signatureName} onChange={v => set({ signatureName: v })}
-                  placeholder="e.g. Rakesh Kumar · Director"
-                  hint="Falls back to business name if left blank." />
-              </>
-            )}
+          {/* v1.10.88 - the signature is set in Settings → Business → Branding (see SignatureNote). */}
+          <SettingGroup title="Signature" doc="print-settings#signature">
+            <SignatureDefault />
+            <SignatureNote settings={settings} set={set} profile={profile} />
           </SettingGroup>
 
           {/* T&C SEPARATE PAGE */}
-          <SettingGroup title="Terms &amp; Conditions">
+          <SettingGroup title="Terms &amp; Conditions" doc="print-settings#terms-page">
             <ToggleRow label="Print T&amp;C on a separate page" value={settings.termsSeparatePage} onChange={v => set({ termsSeparatePage: v })}
               hint="For long terms — puts them on page 2 instead of squishing on page 1. Only affects invoices with T&amp;C enabled." />
           </SettingGroup>
 
-          {/* FONT FAMILY (PDF) */}
-          <SettingGroup title="PDF font family">
-            <SelectRow label="Font used in generated PDFs" value={settings.pdfFontFamily} onChange={v => set({ pdfFontFamily: v })}
-              options={[
-                ['helvetica', 'Helvetica (default, cleanest)'],
-                ['times', 'Times New Roman (traditional / formal)'],
-                ['courier', 'Courier (monospace / retro / receipt style)'],
-              ]}
-              hint="Applies to the letterhead, table, and totals. Affects sheet formats (A4/A5/Letter/Legal); thermal has its own font setting above." />
-          </SettingGroup>
-
           {/* v1.10.11 — COMPACT HEADER + THERMAL BUFFER-SAFE MODE */}
-          <SettingGroup title="Layout &amp; printer compatibility">
+          <SettingGroup title="Layout &amp; printer compatibility" doc="print-settings#thermal-compatibility">
             <ToggleRow label="Compact upper header (fit more items on page 1)"
               value={settings.headerCompact} onChange={v => set({ headerCompact: v })}
               hint="Shrinks the header, billing block, and Place-of-Supply spacing so the items table starts higher up. Best when your invoices routinely spill to page 2 because of large headers." />
@@ -917,36 +717,13 @@ export default function PrintSettings() {
               hint="Direct sends invoice text as vector to the printer — 203-dpi thermal renders it sharply. If your printer or browser mis-handles the direct path, switch to Via PDF for the pre-v1.10.42 raster behaviour." />
           </SettingGroup>
 
-          {/* PER-TYPE INVOICE PREFIX OVERRIDES (v1.10.10) */}
-          <SettingGroup title="Custom prefix per invoice type">
-            <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', margin: '0 0 0.5rem' }}>
-              Leave blank to use the built-in default. Each type has its own atomic counter — changing a prefix starts a fresh count for the new one.
-            </p>
-            {[
-              { key: 'tax-invoice',     label: 'Tax Invoice',       def: 'INV'  },
-              { key: 'quotation',       label: 'Quotation',         def: 'QUO'  },
-              { key: 'proforma',        label: 'Proforma / Estimate', def: 'EST' },
-              { key: 'bill-of-supply',  label: 'Bill of Supply',    def: 'BOS'  },
-              { key: 'composition',     label: 'Composition',       def: 'COMP' },
-              { key: 'credit-note',     label: 'Credit Note',       def: 'CN'   },
-              { key: 'delivery-challan',label: 'Delivery Challan',  def: 'DC'   },
-            ].map(({ key, label, def }) => (
-              <div key={key} style={{ display: 'grid', gridTemplateColumns: '1fr 130px', gap: '0.5rem', alignItems: 'center', marginBottom: 6 }}>
-                <span style={{ fontSize: '0.82rem' }}>{label}</span>
-                <input type="text" className="form-input"
-                  value={settings.customPrefixes?.[key] || ''}
-                  onChange={e => set({ customPrefixes: { ...(settings.customPrefixes || {}), [key]: e.target.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 8) } })}
-                  placeholder={def} maxLength={8}
-                  style={{ fontSize: '0.8rem', padding: '0.3rem 0.5rem' }} />
-              </div>
-            ))}
-          </SettingGroup>
+          {/* v1.10.88 - Custom prefix per invoice type moved to Settings -> Invoices (InvoiceDefaults.jsx). */}
 
           {/* REPRINT INDICATOR — v1.10.36: POS-reprint counter only
               meaningful for retail counters (customer wants a duplicate
               of yesterday's bill). B2B invoicing rarely reprints. */}
           {isVisibleFor(['retail_shop', 'restaurant']) && (
-          <SettingGroup title="Reprint tracking">
+          <SettingGroup title="Reprint tracking" doc="print-settings#reprint">
             <ToggleRow label="Show REPRINT badge on reprints" value={settings.reprintLabelEnabled} onChange={v => set({ reprintLabelEnabled: v })}
               tag={isRecommendedForActive(['retail_shop', 'restaurant']) ? 'Recommended for your business' : null}
               hint="Automatic red badge in the top-left of the PDF when an invoice has been printed before. Tracks how many times each bill was printed." />
@@ -954,7 +731,7 @@ export default function PrintSettings() {
           )}
 
           {/* PRINT QUALITY */}
-          <SettingGroup title="PDF quality vs file size">
+          <SettingGroup title="PDF quality vs file size" doc="print-settings#pdf-quality">
             <SelectRow label="Print quality" value={settings.pdfQuality} onChange={v => set({ pdfQuality: v })}
               options={[
                 ['draft', 'Draft — smallest file (email-friendly)'],
@@ -969,10 +746,10 @@ export default function PrintSettings() {
               in INR + USD/EUR/GBP. Retail/restaurant/wholesale/manuf
               are domestic-only in the vast majority of cases. */}
           {isVisibleFor(['freelancer', 'service']) && (
-          <SettingGroup title="Dual currency display">
+          <SettingGroup title="Dual currency display" doc="print-settings#dual-currency">
             <ToggleRow label="Show foreign-currency equivalent" value={settings.dualCurrencyEnabled} onChange={v => set({ dualCurrencyEnabled: v })}
               tag={isRecommendedForActive(['freelancer', 'service']) ? 'Recommended for your business' : null}
-              hint="For INR invoices to foreign clients, shows the total in a second currency next to the ₹ amount. Uses YOUR manually set rate — no live conversion." />
+              hint="For INR invoices to foreign clients, shows the total in a second currency next to the ₹ amount, at the rate set here. For invoices billed in USD, EUR... it adds the ₹ total to the exchange rate line, at that invoice's own rate. No live conversion." />
             {settings.dualCurrencyEnabled && (
               <>
                 <SelectRow label="Secondary currency" value={settings.dualCurrencyCode} onChange={v => set({ dualCurrencyCode: v })}
@@ -993,7 +770,7 @@ export default function PrintSettings() {
           )}
 
           {/* COMPANY LETTERHEAD */}
-          <SettingGroup title="Company letterhead">
+          <SettingGroup title="Company letterhead" doc="print-settings#letterhead">
             <ToggleRow label="Use pre-printed letterhead image" value={settings.letterheadEnabled} onChange={v => set({ letterheadEnabled: v })}
               hint="Upload your own designed letterhead as a full-page background. Invoice content prints on top. Best for businesses with formal branded stationery." />
             {settings.letterheadEnabled && (
@@ -1003,7 +780,7 @@ export default function PrintSettings() {
                     <div style={{ padding: '0.5rem', background: '#fff', borderRadius: 4, textAlign: 'center', marginBottom: '0.4rem' }}>
                       <img src={settings.letterheadImage} alt="letterhead" style={{ maxHeight: 100, maxWidth: '100%' }} />
                     </div>
-                    <button className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
+                    <button title="Remove the letterhead from printed invoices" className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
                       onClick={() => set({ letterheadImage: '' })}>
                       Remove letterhead
                     </button>
@@ -1037,89 +814,13 @@ export default function PrintSettings() {
             )}
           </SettingGroup>
 
-          {/* PDF TEMPLATE STYLE */}
-          <SettingGroup title="PDF template style (visual design)">
-            <SelectRow label="Template" value={settings.pdfTemplate} onChange={v => set({ pdfTemplate: v })}
-              options={[
-                ['modern', 'Modern (colorful header · default)'],
-                ['classic', 'Classic (professional / conservative)'],
-                ['minimal', 'Minimal (clean / whitespace)'],
-                ['corporate', 'Corporate (formal blue/navy)'],
-                ['minimalist', 'Minimalist (grayscale + Inter)'],
-                ['boxed', 'Boxed grid (ruled boxes, like a quotation pad)'],
-                ['tally', 'Tally style (order boxes, HSN tax summary, declaration)'],
-              ]}
-              hint="Changes the header block and table styling of the A4/A5 PDF. Thermal receipts use their own compact template." />
-          </SettingGroup>
-
           {/* v1.9.2 — DARKEN ON PRINT */}
-          <SettingGroup title="Print darkness">
+          <SettingGroup title="Print darkness" doc="print-settings#print-darkness">
             <ToggleRow label="Force darker text on printed PDF" value={settings.pdfDarkenOnPrint} onChange={v => set({ pdfDarkenOnPrint: v })}
               hint="Fixes light-gray labels + addresses fading on paper printers. Applies automatically when generating the PDF (screen view is unchanged). Turn off if your printer already prints greys crisply." />
           </SettingGroup>
 
-          {/* v1.9.2 — FONT SIZE SCALE */}
-          <SettingGroup title="PDF font scale">
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: 4 }}>
-              Overall size: <strong>{Math.round((settings.pdfFontScale || 1) * 100)}%</strong>
-            </label>
-            <input type="range" min="80" max="140" step="5"
-              value={Math.round((settings.pdfFontScale || 1) * 100)}
-              onChange={e => set({ pdfFontScale: parseInt(e.target.value, 10) / 100 })}
-              style={{ width: '100%', accentColor: 'var(--primary)' }} />
-            <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', margin: '3px 0 0' }}>
-              80% = compact (fits more per page) · 100% = default · 140% = large. Scales the entire PDF proportionally.
-            </p>
-            <p style={{ fontSize: '0.68rem', color: 'var(--text-muted)', margin: '3px 0 0', fontStyle: 'italic' }}>
-              v1.10.10 note: applied at PDF export time. The on-screen preview always renders at 100% — download a PDF to see the actual scale.
-            </p>
-          </SettingGroup>
-
         </div>
-      </div>
-
-      {/* ============================================================ */}
-      {/* v1.9.2 — PDF STYLE EDITOR (full color control) */}
-      {/* ============================================================ */}
-      <div style={{ marginTop: '1.5rem', padding: '1rem 1.25rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
-          <div>
-            <h4 style={{ margin: 0, fontSize: '0.95rem', color: 'var(--primary)' }}>
-              🎨 PDF Style Editor — full control over every colour
-            </h4>
-            <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0.25rem 0 0' }}>
-              Match your brand. Every colour you change updates the live preview instantly and gets baked into your PDFs.
-            </p>
-          </div>
-          <ToggleRow label="Use custom colours" value={settings.userColorsEnabled} onChange={v => set({ userColorsEnabled: v })} />
-        </div>
-
-        {settings.userColorsEnabled && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', marginTop: '0.75rem' }}>
-            <ColorRow label="Primary text" value={settings.pdfPrimaryText || '#0f172a'} onChange={v => set({ pdfPrimaryText: v })}
-              hint="Main body text — client name, item names, totals." />
-            <ColorRow label="Muted text" value={settings.pdfMutedText || '#334155'} onChange={v => set({ pdfMutedText: v })}
-              hint="Labels, addresses, meta info (Date, Invoice #)." />
-            <ColorRow label="Accent colour" value={settings.pdfAccent || '#1e40af'} onChange={v => set({ pdfAccent: v })}
-              hint="Section titles + table header background." />
-            <ColorRow label="Accent text" value={settings.pdfAccentText || '#ffffff'} onChange={v => set({ pdfAccentText: v })}
-              hint="Text on the accent colour (usually white on a coloured header)." />
-            <ColorRow label="Header background" value={settings.pdfHeaderBg || '#f8fafc'} onChange={v => set({ pdfHeaderBg: v })}
-              hint="Header block behind the business name / invoice title." />
-            <ColorRow label="Divider lines" value={settings.pdfDividerColor || '#334155'} onChange={v => set({ pdfDividerColor: v })}
-              hint="Hairlines between sections + table row borders." />
-            <div style={{ gridColumn: '1 / -1' }}>
-              <button className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.35rem 0.75rem' }}
-                onClick={() => set({
-                  pdfPrimaryText: '#0f172a', pdfMutedText: '#334155',
-                  pdfAccent: '#1e40af', pdfAccentText: '#ffffff',
-                  pdfHeaderBg: '#f8fafc', pdfDividerColor: '#334155',
-                })}>
-                Reset colours to defaults
-              </button>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* ============================================================ */}
@@ -1135,7 +836,7 @@ export default function PrintSettings() {
       {/* -- SECTION LABELS (multi-language + custom text) -- */}
       <div style={{ marginTop: '1.5rem', padding: '1rem 1.25rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
         <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem', color: 'var(--primary)' }}>
-          🌐 Section labels — multi-language + custom text
+          🌐 Section labels — multi-language + custom text <HelpButton title="Section labels and language" doc="print-settings#labels-language" size={16} style={{ marginLeft: 6 }} />
         </h4>
         <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 0.75rem' }}>
           Pick a language preset OR override any individual label. Custom text overrides the language preset for that field.
@@ -1171,7 +872,7 @@ export default function PrintSettings() {
       {/* -- FORMATTING (date, number, currency) -- */}
       <div style={{ marginTop: '1.5rem', padding: '1rem 1.25rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
         <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem', color: 'var(--primary)' }}>
-          📅 Formatting — date, number, currency
+          📅 Formatting — date, number, currency <HelpButton title="Formatting: date, number, currency" doc="print-settings#formats" size={16} style={{ marginLeft: 6 }} />
         </h4>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
           <SelectRow label="Date format" value={settings.dateFormat} onChange={v => set({ dateFormat: v })}
@@ -1196,21 +897,9 @@ export default function PrintSettings() {
         </div>
       </div>
 
-      <RoundOffSetting />
+      {/* v1.10.88 - Round off moved to Settings -> Invoices (InvoiceDefaults.jsx). */}
 
-      {/* -- ROW DENSITY -- */}
-      <div style={{ marginTop: '1.5rem', padding: '1rem 1.25rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
-        <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem', color: 'var(--primary)' }}>
-          📏 Row density
-        </h4>
-        <SelectRow label="Vertical spacing in tables + sections" value={settings.rowDensity} onChange={v => set({ rowDensity: v })}
-          options={[
-            ['compact', 'Compact — fit more per page'],
-            ['normal', 'Normal (default)'],
-            ['comfortable', 'Comfortable — easier to read'],
-          ]}
-          hint="Affects both A4/A5 PDFs and the on-screen preview." />
-      </div>
+      {/* v1.10.88 (#246) - Row density is now "Row spacing" in the Invoice design card. */}
 
       {/* v1.10.36 — DELETED the duplicate "Custom watermark text"
            section. Its two controls (watermarkUseCustomText + custom
@@ -1219,20 +908,7 @@ export default function PrintSettings() {
            custom text without also turning on the master toggle. Kills
            the cross-panel bug the v1.10.10 comment referenced. */}
 
-      {/* -- CUSTOM TAX RATES -- */}
-      <div style={{ marginTop: '1.5rem', padding: '1rem 1.25rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
-        <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem', color: 'var(--primary)' }}>
-          💯 Custom tax rate presets
-        </h4>
-        <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 0.6rem' }}>
-          Built-in rates: 0% · 5% · 12% · 18% · 28%. Add your own (e.g. 3% jewellery, 0.25% diamond, 7.5% custom).
-        </p>
-        <CustomListEditor
-          values={settings.customTaxRates || []}
-          onChange={v => set({ customTaxRates: v })}
-          placeholder="e.g. 3, 0.25, 7.5"
-          hint="Comma-separated numbers. Between 0 and 100." />
-      </div>
+      {/* v1.10.88 - Custom tax rate presets moved to Settings -> Invoices (InvoiceDefaults.jsx). */}
 
       {/* v1.10.5 — audit M25. Three unwired UI sections deleted here:
            * "Custom fields (default on every invoice)" — customInvoiceFields
@@ -1246,31 +922,6 @@ export default function PrintSettings() {
          someone wants these features, the settings shape is ready — the
          missing piece is the consumer code. */}
 
-      {/* -- SAVED CUSTOM TEMPLATES -- */}
-      <div style={{ marginTop: '1.5rem', padding: '1rem 1.25rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
-        <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem', color: 'var(--primary)' }}>
-          💾 My saved templates
-        </h4>
-        <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 0.6rem' }}>
-          Save your current setup as a named template. Recall any time.
-        </p>
-        <SavedTemplatesEditor
-          templates={settings.savedTemplates || []}
-          onChange={v => set({ savedTemplates: v })}
-          currentSettings={settings}
-          onLoad={async (tpl) => {
-            if (!await confirmAction({
-              title: `Load template "${tpl.name}"?`,
-              message: 'This overwrites your current print settings. Save the current setup as a template first if you want to be able to go back.',
-              confirmLabel: 'Load template',
-              tone: 'warning',
-            })) return;
-            setSettings(tpl.settings);
-            savePrintSettings(tpl.settings);
-            toast(`Loaded "${tpl.name}"`, 'success');
-          }} />
-      </div>
-
       {/* v1.10.5 — reminder-scheduling UI removed. See M25 audit note
            above the SAVED TEMPLATES section. Notification bell still
            surfaces overdue bills using `reminderEnabled` alone. */}
@@ -1282,7 +933,7 @@ export default function PrintSettings() {
              PDF (A4) and Thermal (80mm) render. Split view shows both. */}
         <div className="print-settings-preview-pane" style={{
           position: 'sticky', top: '1rem',
-          maxHeight: 'calc(100vh - 2rem)',
+          maxHeight: 'calc(100vh / var(--ui-zoom, 1) - 2rem)',
           padding: '1rem',
           background: 'var(--bg-secondary)',
           borderRadius: 8,
@@ -1291,7 +942,7 @@ export default function PrintSettings() {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <strong style={{ fontSize: '0.9rem' }}>
               <Info size={14} style={{ display: 'inline', verticalAlign: -2, marginRight: 5 }} />
-              Live preview
+              Live preview <HelpButton title="Live preview" doc="print-settings#preview" size={16} style={{ marginLeft: 6 }} />
             </strong>
             <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Updates as you type</span>
           </div>
@@ -1303,7 +954,7 @@ export default function PrintSettings() {
               ['thermal', '🖨 Thermal (80mm)'],
               ['both', '⊞ Split view'],
             ].map(([key, label]) => (
-              <button key={key} type="button"
+              <button title={{ pdf: 'Show the A4 PDF preview', thermal: 'Show the 80mm thermal receipt preview', both: 'Show both previews side by side' }[key]} key={key} type="button"
                 onClick={() => setPreviewMode(key)}
                 style={{
                   flex: 1, padding: '0.35rem', border: 'none', borderRadius: 4,
@@ -1389,54 +1040,17 @@ export default function PrintSettings() {
 
 // ---- small building blocks -------------------------------------------------
 
-function SettingGroup({ title, children }) {
+// `doc` is the docs section about this group (its ? button).
+function SettingGroup({ title, doc, children }) {
   return (
     <div>
-      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.6rem' }}>
+      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.6rem', display: 'flex', alignItems: 'center', gap: 4 }}>
         {title}
+        {doc && <HelpButton title={title} doc={doc} size={16} style={{ width: 24, height: 24 }} />}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
         {children}
       </div>
-    </div>
-  );
-}
-
-// v1.10.75 — requested: "auto round-off option". Rounding was only reachable
-// from Customize -> Totals inside an open invoice. This is the same switch
-// (the invoice default `showRoundOff`), kept where people look for app-wide
-// settings. It writes both stores the invoice screen reads, so the next new
-// invoice follows it. Saved invoices keep their own choice.
-function RoundOffSetting() {
-  const read = () => {
-    try { return JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}').showRoundOff !== false; }
-    catch { return true; }
-  };
-  const [on, setOn] = useState(read);
-  const touched = useRef(false); // a click before the load answers must win
-  useEffect(() => {
-    getInvoiceDisplayOptions().then((o) => { if (!touched.current && o && typeof o.showRoundOff === 'boolean') setOn(o.showRoundOff); }).catch(() => {});
-  }, []);
-  const change = async (value) => {
-    touched.current = true;
-    setOn(value);
-    try {
-      const local = JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}');
-      localStorage.setItem('freegstbill_invoiceOptions', JSON.stringify({ ...local, showRoundOff: value }));
-    } catch { /* storage blocked: the server copy below still applies */ }
-    try {
-      const server = await getInvoiceDisplayOptions().catch(() => null);
-      await saveInvoiceDisplayOptions({ ...(server || {}), showRoundOff: value });
-      toast(value ? 'New invoices will be rounded off' : 'New invoices will not be rounded off', 'success');
-    } catch { toast('Could not save the round-off setting', 'error'); }
-  };
-  return (
-    <div style={{ marginTop: '1.5rem', padding: '1rem 1.25rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
-      <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem', color: 'var(--primary)' }}>
-        🧮 Totals
-      </h4>
-      <ToggleRow label="Round off invoice totals" value={on} onChange={change}
-        hint="Rounds the grand total to the nearest rupee and prints the difference as a Round-off line. Applies to new invoices; you can still change it per invoice under Customize → Totals." />
     </div>
   );
 }
@@ -1478,36 +1092,6 @@ function SelectRow({ label, value, onChange, options, hint }) {
   );
 }
 
-function CustomListEditor({ values, onChange, placeholder }) {
-  const [input, setInput] = useState('');
-  return (
-    <div>
-      <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
-        {(values || []).map((v, i) => (
-          <span key={i} style={{ background: 'var(--primary)', color: '#fff', padding: '0.15rem 0.5rem', borderRadius: 12, fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            {v}%
-            <button type="button" onClick={() => onChange(values.filter((_, j) => j !== i))}
-              style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', padding: 0, fontSize: '0.85rem', lineHeight: 1 }}>×</button>
-          </span>
-        ))}
-      </div>
-      <div style={{ display: 'flex', gap: '0.35rem' }}>
-        <input type="text" value={input} onChange={e => setInput(e.target.value)}
-          placeholder={placeholder}
-          className="form-input" style={{ fontSize: '0.82rem', padding: '0.35rem 0.55rem', flex: 1 }} />
-        <button type="button" className="btn btn-secondary" style={{ fontSize: '0.78rem' }}
-          onClick={() => {
-            const parsed = input.split(',').map(s => parseFloat(s.trim())).filter(n => Number.isFinite(n) && n >= 0 && n <= 100);
-            if (parsed.length === 0) return;
-            const merged = Array.from(new Set([...(values || []), ...parsed])).sort((a, b) => a - b);
-            onChange(merged);
-            setInput('');
-          }}>Add</button>
-      </div>
-    </div>
-  );
-}
-
 function ExtraFieldsEditor({ fields, onChange }) {
   const [label, setLabel] = useState('');
   return (
@@ -1531,7 +1115,7 @@ function ExtraFieldsEditor({ fields, onChange }) {
           <input type="text" value={label} onChange={e => setLabel(e.target.value)}
             placeholder="e.g. PO Reference"
             className="form-input" style={{ fontSize: '0.82rem', padding: '0.35rem', flex: 1 }} />
-          <button type="button" className="btn btn-secondary" style={{ fontSize: '0.78rem' }}
+          <button title="Add this field to your invoices" type="button" className="btn btn-secondary" style={{ fontSize: '0.78rem' }}
             onClick={() => {
               if (!label.trim()) return;
               onChange([...(fields || []), { label: label.trim(), value: '' }]);
@@ -1543,34 +1127,459 @@ function ExtraFieldsEditor({ fields, onChange }) {
   );
 }
 
-function SavedTemplatesEditor({ templates, onChange, currentSettings, onLoad }) {
-  const [name, setName] = useState('');
+// ---- v1.10.88 - Invoice design ---------------------------------------------
+// Asked for: one "Invoice design" card instead of five pickers (Print style,
+// Visual style, PDF template style, PDF Style Editor, My saved templates).
+// Only the screen changed: every setting keeps its key and its values.
+//   Print style       -> activeBusinessPresetId + that type's print settings
+//                        (what prints: HSN, copies, receipt footer ...).
+//   Design (cards)    -> DESIGN_PRESETS: pdfTemplate + colours + receipt type;
+//                        activePresetId marks the card.
+//   Layout only       -> pdfTemplate alone (was the "Template" list).
+//   My saved setups   -> savedTemplates (every print setting, by name).
+//   Colours and fonts -> userColorsEnabled, pdf* colours, pdfFontFamily, pdfFontScale.
+// A new invoice takes its design from the invoice screen (invoiceOptions.pdfStyle,
+// kept with the invoice defaults); pdfTemplate is used only when that is ''.
+const LAYOUTS = [
+  ['modern', 'Modern', 'a coloured header'],
+  ['classic', 'Classic', 'professional and plain'],
+  ['minimal', 'Minimal', 'clean, lots of white space'],
+  ['corporate', 'Corporate', 'formal blue'],
+  ['minimalist', 'Minimalist', 'grey, no colour'],
+  ['boxed', 'Boxed grid', 'ruled boxes, like a quotation pad'],
+  ['tally', 'Tally style', 'order boxes, HSN tax summary, declaration'],
+  ['compact-gst', 'Compact GST', 'compact layout with GST columns'],
+];
+const layoutName = (id) => LAYOUTS.find(([v]) => v === id)?.[1] || id;
+// Values as saved since v1.9.3 ('comfortable' is shown as Roomy).
+const ROW_SPACING = [
+  ['compact', 'Compact', 'Tighter item rows: more items on a page, less paper'],
+  ['normal', 'Normal', 'The usual space between item rows'],
+  ['comfortable', 'Roomy', 'More space between item rows: easier to read'],
+];
+const CARD_HEAD = { fontSize: '0.82rem', fontWeight: 700, margin: '0 0 0.45rem', display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' };
+const LINK_BTN = { background: 'none', border: 0, color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', padding: 0 };
+
+// The design new invoices start with, as the invoice screen reads it: the
+// server copy of the invoice defaults, else this browser's. Missing = Classic
+// (the invoice screen's own default).
+const newInvoiceDesignOf = (o) => ({ pdfStyle: o?.pdfStyle === undefined ? 'classic' : (o.pdfStyle || ''), accentColor: o?.accentColor || '' });
+function useNewInvoiceDesign() {
+  const [saved, setSaved] = useState(() => {
+    try { return newInvoiceDesignOf(JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}')); } catch { return newInvoiceDesignOf({}); }
+  });
+  useEffect(() => { getInvoiceDisplayOptions().then((o) => { if (o) setSaved(newInvoiceDesignOf(o)); }).catch(() => {}); }, []);
+  return [saved, setSaved];
+}
+
+function InvoiceDesign({ settings, set, replace, activeBiz }) {
+  const [newInv, setNewInv] = useNewInvoiceDesign();
+  const stopOverride = async () => {
+    const patch = { pdfStyle: '', ...(newInv.accentColor ? { accentColor: '' } : {}) };
+    const ok = await patchInvoiceDefaults(patch);
+    setNewInv((s) => ({ ...s, ...patch }));
+    toast(ok ? 'New invoices now use the design chosen here' : 'Saved on this computer only: the app could not be reached. Try again when it is running.', ok ? 'success' : 'warning');
+  };
+  const pickDesign = (preset) => {
+    set({ ...preset.settings, activePresetId: preset.id });
+    toast(`Applied "${preset.name}" design. You can still change anything.`, 'success');
+  };
+  const loadSetup = async (tpl) => {
+    if (!await confirmAction({
+      title: `Use your saved setup "${tpl.name}"?`,
+      message: 'This replaces all your print settings with the ones saved in it. Save the current setup first if you want to come back to it.',
+      confirmLabel: 'Use this setup',
+      tone: 'warning',
+    })) return;
+    // The list of saved setups stays as it is now (an older setup held an
+    // older copy of the list).
+    replace({ ...tpl.settings, savedTemplates: settings.savedTemplates || [] });
+    toast(`Now using "${tpl.name}"`, 'success');
+  };
+  return (
+    <div style={{ padding: '0.85rem 1rem', background: 'linear-gradient(135deg, var(--bg-secondary), var(--card))', border: '1px solid var(--border)', borderRadius: 10, marginBottom: '1rem' }}>
+      <h4 style={{ margin: '0 0 0.2rem', fontSize: '0.95rem', color: 'var(--primary)', display: 'flex', alignItems: 'center' }}>
+        🎨 Invoice design <HelpButton title="Invoice design" doc="print-settings#invoice-design" size={16} />
+      </h4>
+      <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 0.75rem' }}>
+        How your invoices and receipts look. The preview on the right shows each change.
+      </p>
+      {/* Only when it really differs from the layout chosen here: most people
+          never saved one, and Classic on both sides is no conflict. */}
+      {newInv.pdfStyle && (newInv.pdfStyle !== (settings.pdfTemplate || 'classic') || newInv.accentColor) && (
+        <div style={{ padding: '0.55rem 0.8rem', background: 'var(--warn-bg)', border: '1px solid var(--warn-border)', color: 'var(--warn-text)', borderRadius: 8, fontSize: '0.8rem', marginBottom: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <span style={{ flex: '1 1 260px' }}>
+            New invoices use the design you saved from the invoice screen (<strong>{layoutName(newInv.pdfStyle)}</strong>{newInv.accentColor ? ' and its colour' : ''}), not the one chosen here.
+          </span>
+          <button type="button" className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem' }} onClick={stopOverride}
+            title="New invoices will use the design chosen on this page. Invoices you already saved do not change.">
+            Stop using it
+          </button>
+        </div>
+      )}
+      <PrintStyleRow settings={settings} set={set} activeBiz={activeBiz} />
+      <div style={{ ...CARD_HEAD, marginTop: '0.9rem' }}>
+        Design <HelpButton title="Design" doc="print-settings#visual-style" size={16} />
+        <span style={{ fontWeight: 500, color: 'var(--text-muted)', fontSize: '0.72rem' }}>colours and type for PDFs and receipts, or one of your saved setups</span>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.6rem' }}>
+        {DESIGN_PRESETS.map((preset) => (
+          <DesignCard key={preset.id} preset={preset} active={settings.activePresetId === preset.id} onPick={() => pickDesign(preset)} />
+        ))}
+        {(settings.savedTemplates || []).map((tpl, i) => (
+          <SavedSetupCard key={`saved-${i}`} tpl={tpl} onLoad={() => loadSetup(tpl)}
+            onDelete={() => set({ savedTemplates: settings.savedTemplates.filter((_, j) => j !== i) })} />
+        ))}
+      </div>
+      <SaveSetupRow settings={settings} set={set} />
+      <div style={{ ...CARD_HEAD, marginTop: '0.9rem' }}>
+        Layout only <HelpButton title="Layout only" doc="print-settings#template" size={16} />
+        <span style={{ fontWeight: 500, color: 'var(--text-muted)', fontSize: '0.72rem' }}>keeps your colours; for A4 and A5 PDFs (receipts have their own)</span>
+      </div>
+      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+        {LAYOUTS.map(([id, label, desc]) => (
+          <button key={id} type="button" className={`type-chip ${settings.pdfTemplate === id ? 'type-chip-active' : ''}`}
+            onClick={() => set({ pdfTemplate: id, activePresetId: '' })}
+            title={`Use the ${label} layout (${desc}) and keep your colours`}>{label}</button>
+        ))}
+      </div>
+      {/* v1.10.88 (#246) - rowDensity (was "Row density", further down the page). */}
+      <div style={{ ...CARD_HEAD, marginTop: '0.9rem' }}>
+        Row spacing <HelpButton title="Row spacing" doc="print-settings#row-density" size={16} />
+        <span style={{ fontWeight: 500, color: 'var(--text-muted)', fontSize: '0.72rem' }}>space between the item rows on A4 and A5 PDFs; Compact saves paper (receipts have their own)</span>
+      </div>
+      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+        {ROW_SPACING.map(([id, label, tip]) => (
+          <button key={id} type="button" className={`type-chip ${(settings.rowDensity || 'normal') === id ? 'type-chip-active' : ''}`}
+            onClick={() => set({ rowDensity: id })} title={tip}>{label}</button>
+        ))}
+      </div>
+      <ColoursAndFonts settings={settings} set={set} />
+    </div>
+  );
+}
+
+// Print style: what prints, set by the business type (v1.10.86).
+function PrintStyleRow({ settings, set, activeBiz }) {
   return (
     <div>
-      {(templates || []).map((tpl, i) => (
-        <div key={i} style={{ display: 'flex', gap: '0.35rem', marginBottom: '0.35rem', alignItems: 'center', padding: '0.4rem', background: 'var(--card)', borderRadius: 5 }}>
-          <span style={{ flex: 1, fontSize: '0.82rem', fontWeight: 600 }}>{tpl.name}</span>
-          <button type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem' }}
-            onClick={() => onLoad(tpl)}>Load</button>
-          <button type="button" className="icon-btn icon-btn-red"
-            onClick={() => onChange(templates.filter((_, j) => j !== i))}><Trash2 size={13} /></button>
-        </div>
-      ))}
-      <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.5rem' }}>
-        <input type="text" value={name} onChange={e => setName(e.target.value)}
-          placeholder="Template name (e.g. Retail v1)"
-          className="form-input" style={{ fontSize: '0.82rem', padding: '0.35rem', flex: 1 }} />
-        <button type="button" className="btn btn-primary" style={{ fontSize: '0.78rem' }}
-          onClick={() => {
-            if (!name.trim()) return;
-            onChange([...(templates || []), { name: name.trim(), settings: { ...currentSettings } }]);
-            setName('');
-            toast(`Saved template "${name.trim()}"`, 'success');
-          }}>
-          <SaveIcon size={13} /> Save current as template
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.88rem' }}>
+        <span>
+          Print style: <strong>{BUSINESS_PRESETS[activeBiz]?.label.replace(/^\W+\s*/u, '') || 'Standard'}</strong>
+          {activeBiz && activeBiz === getBusinessType() && <span style={{ color: 'var(--text-muted)' }}> (from your business type)</span>}
+        </span>
+        <button title="Go to Settings to change your business type" type="button" className="btn-link" style={LINK_BTN}
+          onClick={() => window.dispatchEvent(new CustomEvent('fgsb:settings-open', { detail: 'section-biztype' }))}>
+          Change business type
         </button>
+        <HelpButton title="Print style" doc="print-settings#business-type" size={16} />
       </div>
+      <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', margin: '2px 0 0' }}>What prints on your bills: receipt or A4, HSN, copies, footer and more.</p>
+      <details style={{ marginTop: '0.4rem' }}>
+        <summary style={{ cursor: 'pointer', fontSize: '0.78rem', color: 'var(--text-muted)' }}>Use another print style (keeps your business type)</summary>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.5rem', marginTop: '0.5rem' }}>
+          {Object.entries(BUSINESS_PRESETS).map(([key, preset]) => {
+            const active = settings.activeBusinessPresetId === key;
+            return (
+              <button title={`Use the ${preset.label} print style`} key={key} type="button"
+                onClick={async () => {
+                  if (!await confirmAction({
+                    title: `Apply "${preset.label}" preset?`,
+                    message: `This will overwrite ${Object.keys(preset.patch).length} print settings on top of your current setup. You can undo by picking "Reset defaults".`,
+                    confirmLabel: 'Apply preset',
+                    tone: 'warning',
+                  })) return;
+                  set({ ...applyBusinessPreset(settings, key), activeBusinessPresetId: key });
+                  toast(`Applied "${preset.label}" preset`, 'success');
+                }}
+                style={{
+                  padding: '0.65rem 0.7rem',
+                  border: active ? '2px solid var(--primary)' : '1px solid var(--border)',
+                  borderRadius: 8,
+                  background: active ? 'var(--primary-light, rgba(30,64,175,0.08))' : 'var(--card)',
+                  cursor: 'pointer', textAlign: 'left',
+                  display: 'flex', flexDirection: 'column', gap: '3px',
+                  transition: 'all 0.15s',
+                }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
+                  <strong style={{ fontSize: '0.82rem' }}>{preset.label}</strong>
+                  {active && <span style={{ fontSize: '0.62rem', color: 'var(--primary)', fontWeight: 700 }}>IN USE</span>}
+                </div>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', lineHeight: 1.3 }}>{preset.hint}</span>
+              </button>
+            );
+          })}
+        </div>
+      </details>
     </div>
+  );
+}
+
+// v1.10.36 - a small invoice in the design's own colours and type, so a
+// design can be judged before it is clicked.
+function DesignCard({ preset, active, onPick }) {
+  const s = preset.settings;
+  const mockupFont = s.fontFamily === 'mono'
+    ? '"Courier New", ui-monospace, monospace'
+    : 'system-ui, -apple-system, "Segoe UI", sans-serif';
+  const caps = s.allCaps || s.headerCaps;
+  const bar = (w, o) => <div style={{ height: 4, background: s.pdfMutedText || '#94a3b8', width: w, borderRadius: 1, opacity: o }} />;
+  return (
+    <button type="button" onClick={onPick} title={`Use the ${preset.name} design: ${preset.description}`}
+      style={{
+        padding: 0, textAlign: 'left', overflow: 'hidden', cursor: 'pointer', borderRadius: 10,
+        border: active ? '2px solid var(--primary)' : '1px solid var(--border)',
+        background: active ? 'var(--primary-light, rgba(30,64,175,0.06))' : 'var(--card)',
+        transition: 'transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease',
+        boxShadow: active ? '0 4px 14px rgba(30,64,175,0.15)' : '0 1px 3px rgba(0,0,0,0.04)',
+      }}
+      onMouseEnter={(e) => { if (!active) e.currentTarget.style.transform = 'translateY(-2px)'; }}
+      onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; }}>
+      <div style={{ height: 110, background: s.pdfHeaderBg || '#ffffff', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 6, fontFamily: mockupFont, borderBottom: `1px solid ${s.pdfDividerColor || '#e5e5e5'}` }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <span style={{ fontSize: 10, fontWeight: 700, color: s.pdfPrimaryText || '#0f172a', letterSpacing: caps ? '0.05em' : '0', textTransform: caps ? 'uppercase' : 'none' }}>BUSINESS</span>
+          <span style={{ fontSize: 8, fontWeight: 700, color: s.pdfAccent || '#1e40af', letterSpacing: '0.08em' }}>INVOICE</span>
+        </div>
+        <div style={{ height: 2, background: s.pdfAccent || '#1e40af', width: '35%' }} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 2 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>{bar('55%', 0.6)}{bar('18%', 0.6)}</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>{bar('45%', 0.4)}{bar('15%', 0.4)}</div>
+        </div>
+        <div style={{ marginTop: 'auto', alignSelf: 'flex-end', background: s.pdfAccent || '#1e40af', color: s.pdfAccentText || '#ffffff', fontSize: 8, fontWeight: 700, padding: '2px 8px', borderRadius: 3, letterSpacing: '0.04em' }}>TOTAL ₹1,250</div>
+      </div>
+      <div style={{ padding: '0.55rem 0.75rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
+          <span style={{ fontSize: '0.85rem', fontWeight: 700 }}><span style={{ marginRight: 5, opacity: 0.7 }}>{preset.icon}</span>{preset.name}</span>
+          {active && <span style={{ fontSize: '0.6rem', color: 'var(--primary)', fontWeight: 700, letterSpacing: '0.04em' }}>IN USE</span>}
+        </div>
+        {preset.tag && <span style={{ fontSize: '0.6rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>{preset.tag}</span>}
+        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', lineHeight: 1.3 }}>{preset.description}</span>
+      </div>
+    </button>
+  );
+}
+
+// A setup saved under a name (savedTemplates): every print setting at the time.
+function SavedSetupCard({ tpl, onLoad, onDelete }) {
+  return (
+    <div style={{ position: 'relative', border: '1px dashed var(--border)', borderRadius: 10, background: 'var(--card)', minHeight: 110 }}>
+      <button type="button" onClick={onLoad} title={`Use the print settings saved as ${tpl.name}`}
+        style={{ width: '100%', height: '100%', padding: '0.75rem', paddingRight: '2.2rem', border: 0, background: 'none', cursor: 'pointer', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 4, color: 'inherit' }}>
+        <span style={{ fontSize: '1.2rem', opacity: 0.7 }}>💾</span>
+        <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>{tpl.name}</span>
+        <span style={{ fontSize: '0.6rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>Your saved setup</span>
+        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', lineHeight: 1.3 }}>Brings back every print setting saved with it.</span>
+      </button>
+      <button title={`Delete the saved setup ${tpl.name}`} type="button" className="icon-btn icon-btn-red"
+        style={{ position: 'absolute', top: 6, right: 6 }} onClick={onDelete}><Trash2 size={13} /></button>
+    </div>
+  );
+}
+
+function SaveSetupRow({ settings, set }) {
+  const [name, setName] = useState('');
+  const save = () => {
+    const n = name.trim();
+    if (!n) return;
+    // Without the list of setups itself: each would hold a copy of all the others.
+    const { savedTemplates: list = [], ...rest } = settings;
+    set({ savedTemplates: [...list, { name: n, settings: rest }] });
+    setName('');
+    toast(`Saved your setup "${n}"`, 'success');
+  };
+  return (
+    <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+      <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Name this setup (e.g. Retail v1)"
+        className="form-input" style={{ fontSize: '0.82rem', padding: '0.35rem', flex: '1 1 180px' }} />
+      <button title={!name.trim() ? 'Type a name for this setup first' : 'Save every print setting in use now under this name'} type="button" className="btn btn-secondary" style={{ fontSize: '0.78rem' }} onClick={save}>
+        <SaveIcon size={13} /> Save this setup
+      </button>
+      <HelpButton title="My saved setups" doc="print-settings#templates" size={16} />
+    </div>
+  );
+}
+
+// Was the "PDF Style Editor", "PDF font family" and "PDF font scale". Folded
+// closed: most people only pick a design.
+const PDF_COLOURS = [
+  ['pdfPrimaryText', 'Primary text', '#0f172a', 'Main body text — client name, item names, totals.'],
+  ['pdfMutedText', 'Muted text', '#334155', 'Labels, addresses, meta info (Date, Invoice #).'],
+  ['pdfAccent', 'Accent colour', '#1e40af', 'Section titles + table header background.'],
+  ['pdfAccentText', 'Accent text', '#ffffff', 'Text on the accent colour (usually white on a coloured header).'],
+  ['pdfHeaderBg', 'Header background', '#f8fafc', 'Header block behind the business name / invoice title.'],
+  ['pdfDividerColor', 'Divider lines', '#334155', 'Hairlines between sections + table row borders.'],
+];
+function ColoursAndFonts({ settings, set }) {
+  return (
+    <details style={{ marginTop: '0.9rem', borderTop: '1px solid var(--border)', paddingTop: '0.6rem' }}>
+      <summary style={{ cursor: 'pointer', fontSize: '0.85rem', fontWeight: 700 }}>Colours and fonts</summary>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '0.75rem' }}>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
+            <ToggleRow label="Use my own colours" value={settings.userColorsEnabled} onChange={v => set({ userColorsEnabled: v })}
+              hint="Match your brand. Every colour you change shows in the preview and goes into your PDFs." />
+            <HelpButton title="Colours" doc="print-settings#colours" size={16} />
+          </div>
+          {settings.userColorsEnabled && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', marginTop: '0.75rem' }}>
+              {PDF_COLOURS.map(([key, label, def, hint]) => (
+                <ColorRow key={key} label={label} value={settings[key] || def} onChange={v => set({ [key]: v })} hint={hint} />
+              ))}
+              <div style={{ gridColumn: '1 / -1' }}>
+                <button title="Put the PDF colours back to the usual ones" className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.35rem 0.75rem' }}
+                  onClick={() => set(Object.fromEntries(PDF_COLOURS.map(([key, , def]) => [key, def])))}>
+                  Reset colours to defaults
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
+          <SettingGroup title="PDF font family" doc="print-settings#pdf-font">
+            <SelectRow label="Font used in generated PDFs" value={settings.pdfFontFamily} onChange={v => set({ pdfFontFamily: v })}
+              options={[
+                ['helvetica', 'Helvetica (default, cleanest)'],
+                ['times', 'Times New Roman (traditional / formal)'],
+                ['courier', 'Courier (monospace / retro / receipt style)'],
+              ]}
+              hint="Applies to the letterhead, table, and totals. Affects sheet formats (A4/A5/Letter/Legal); receipts have their own font under Typography." />
+          </SettingGroup>
+          <SettingGroup title="PDF font scale" doc="print-settings#pdf-font-scale">
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: 4 }}>
+              Overall size: <strong>{Math.round((settings.pdfFontScale || 1) * 100)}%</strong>
+            </label>
+            <input type="range" min="80" max="140" step="5"
+              value={Math.round((settings.pdfFontScale || 1) * 100)}
+              onChange={e => set({ pdfFontScale: parseInt(e.target.value, 10) / 100 })}
+              style={{ width: '100%', accentColor: 'var(--primary)' }} />
+            <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', margin: '3px 0 0' }}>
+              80% = compact (fits more per page) · 100% = default · 140% = large. The preview always shows 100%; download a PDF to see the size.
+            </p>
+          </SettingGroup>
+        </div>
+      </div>
+    </details>
+  );
+}
+
+// v1.10.88 - "Signature on invoices": what NEW invoices start with. Kept in
+// the invoice defaults, the same two options Customise -> "Use these for new
+// invoices" saves, so whichever was saved last wins. An invoice's own
+// Customise choice still wins for that invoice; saved invoices keep theirs.
+const SIGNATURE_CHOICES = [
+  ['block', 'Signatory block', 'For <business>, the signature or a space to sign, a line and "Authorized Signatory"', { showSignature: true, showSystemGeneratedNote: false }],
+  ['none', 'No signatory block', 'Nothing at the bottom right: no signature and no note', { showSignature: false, showSystemGeneratedNote: false }],
+  ['both', 'Signature and stamp, with the note', 'Your uploaded signature and stamp, and "This is a system-generated invoice. No signature or stamp is required." With nothing uploaded, only the note prints', { showSignature: true, showSystemGeneratedNote: true, signatureWithNote: true }],
+  ['note', 'Computer-generated note only', '"This is a system-generated invoice. No signature or stamp is required." in place of the signature and stamp', { showSignature: true, showSystemGeneratedNote: true, signatureWithNote: false }],
+];
+const signatureChoiceOf = (o) => (invoiceOptionOn(o, 'showSystemGeneratedNote') ? (invoiceOptionOn(o, 'signatureWithNote') ? 'both' : 'note') : invoiceOptionOn(o, 'showSignature') ? 'block' : 'none');
+// v1.10.89 (#285, #280) - 'both' is new, and what an invoice with the note on prints
+// unless 'note' is picked. Kept per business, like every invoice default (#279).
+function SignatureDefault() {
+  const [choice, setChoice] = useState(() => {
+    try { return signatureChoiceOf(JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}')); } catch { return 'block'; }
+  });
+  useEffect(() => { getInvoiceDisplayOptions().then((o) => { if (o) setChoice(signatureChoiceOf(o)); }).catch(() => {}); }, []);
+  const pick = async (id) => {
+    setChoice(id);
+    const ok = await patchInvoiceDefaults(SIGNATURE_CHOICES.find(([v]) => v === id)[3]);
+    toast(ok ? 'Saved: new invoices start with this' : 'Saved on this computer only: the app could not be reached. Try again when it is running.', ok ? 'success' : 'warning');
+  };
+  const current = SIGNATURE_CHOICES.find(([v]) => v === choice);
+  return (
+    <div>
+      <label htmlFor="ps-signature-default" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, marginBottom: 3 }}>Signature on invoices</label>
+      <select id="ps-signature-default" className="form-input" style={{ fontSize: '0.82rem', padding: '0.35rem 0.55rem' }}
+        value={choice} onChange={(e) => pick(e.target.value)}
+        title="What new invoices print at the bottom right. Change it for one invoice in Customise invoice. Invoices you saved before do not change.">
+        {SIGNATURE_CHOICES.map(([v, label, tip]) => <option key={v} value={v} title={tip}>{label}</option>)}
+      </select>
+      <p style={{ margin: '3px 0 0', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+        {current?.[2]}. For new invoices of this business; Customise invoice can still change it for one invoice.
+      </p>
+    </div>
+  );
+}
+
+// v1.10.88 - the signature is set in Settings → Business → Branding. Print & PDF
+// had a second upload ("Digital signature") that printed only for a business
+// with no Branding signature (InvoicePreview, PurchaseOrders: profile.signature
+// first), and its "Signatory name" never printed (the business name wins).
+// A picture saved here before keeps printing exactly as it does: on invoices
+// already saved (they keep their own copy of the business details, which has
+// no signature) and for a business with none in Branding. So moving it to
+// Branding copies it and keeps this one; only "Remove it" takes it away.
+function SignatureNote({ settings, set, profile }) {
+  const old = settings.signatureImage;
+  const openBranding = () => {
+    window.dispatchEvent(new CustomEvent('fgsb:settings-open', { detail: 'section-company' }));
+    // ponytail: Branding has no section id of its own (SettingsView), so find its heading.
+    setTimeout(() => [...document.querySelectorAll('#section-company h3')]
+      .find((h) => /^Branding/.test(h.textContent.trim()))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+  };
+  const moveToBranding = async () => {
+    if (!await confirmAction({
+      title: 'Move this signature to Branding?',
+      message: `It becomes this business's signature in Settings → Business → Branding${settings.signatureShow === false ? ' and prints on its new invoices (here it is switched off)' : ''}. A copy stays here for invoices you saved before.`,
+      confirmLabel: 'Move it',
+      tone: 'warning',
+    })) return;
+    try {
+      const fresh = await getProfile();
+      if (fresh?.signature) { toast('Branding already has a signature, so nothing was moved.', 'info'); return; }
+      await saveProfile({ ...fresh, signature: old });
+      // The saved copy of this company (Business Profiles) too, so switching
+      // to another company and back keeps it.
+      const key = businessKeyOf(fresh);
+      const list = visibleProfiles(await getAllProfilesWithHidden().catch(() => []));
+      for (const p of list) if (key && businessKeyOf(p) === key && !p.signature) await saveBusinessProfile({ ...p, signature: old });
+      // v1.10.88 (maintainer: no reload) - Settings and the app take the new
+      // signature from this event, keeping anything not saved yet.
+      window.dispatchEvent(new CustomEvent('fgsb:signature-moved', { detail: { signature: old } }));
+      toast('Signature moved to Branding', 'success');
+      openBranding();
+    } catch { toast('Could not move the signature. It is still saved here.', 'error'); }
+  };
+  const remove = async () => {
+    if (!await confirmAction({
+      title: 'Remove the older signature?',
+      message: 'Invoices you saved before, and any company with no signature in Branding, will then print without one. This cannot be undone.',
+      confirmLabel: 'Remove it',
+      tone: 'danger',
+    })) return;
+    set({ signatureImage: '' });
+    toast('Older signature removed', 'success');
+  };
+  const small = { fontSize: '0.75rem', padding: '0.25rem 0.6rem' };
+  return (
+    <>
+      <p style={{ fontSize: '0.78rem', margin: 0 }}>
+        Your signature and stamp are set in Settings → Business → Branding.{' '}
+        <button type="button" style={LINK_BTN} onClick={openBranding} title="Open Settings → Business → Branding, where your signature and stamp are">Open Branding</button>
+      </p>
+      {old && (
+        <div style={{ padding: '0.6rem', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 6, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          <strong style={{ fontSize: '0.8rem' }}>An older signature is saved here</strong>
+          <div style={{ padding: '0.4rem', background: '#fff', borderRadius: 4, textAlign: 'center' }}>
+            <img src={old} alt="Older signature" style={{ maxHeight: 60, maxWidth: '100%' }} />
+          </div>
+          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+            {profile?.signature
+              ? 'This company prints its Branding signature. This one still prints on invoices saved before that, and for any company with no signature in Branding.'
+              : 'It prints on your invoices because Branding has no signature.'}
+          </span>
+          <ToggleRow label="Print the older signature" value={settings.signatureShow !== false} onChange={v => set({ signatureShow: v })} />
+          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+            {profile && !profile.signature && (
+              <button type="button" className="btn btn-primary" style={small} onClick={moveToBranding}
+                title="Make this the signature in Business → Branding">Move it to Branding</button>
+            )}
+            <button type="button" className="btn btn-secondary" style={small} onClick={remove}
+              title="Delete this older signature">Remove it</button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

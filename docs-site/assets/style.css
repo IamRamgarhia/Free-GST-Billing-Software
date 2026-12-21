@@ -75,6 +75,12 @@ img { max-width: 100%; height: auto; }
 /* Support page */
 .upi-box { display: flex; gap: 1.4rem; align-items: center; flex-wrap: wrap; margin: 1rem 0 1.4rem; padding: 1rem 1.2rem;
   border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); }
+.supporters-bar { height: 8px; border-radius: 4px; background: var(--rule); overflow: hidden; margin: .35rem 0 0; }
+.supporters-bar span { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--brand); }
+.supporters-goal-text { margin: 0; font-size: .9rem; }
+.supporters-total { margin: .2rem 0 .15rem; font-size: 1.15rem; font-weight: 650; }
+.supporters-meta { margin: 0 0 .9rem; color: var(--ink-faint); font-size: .9rem; }
+.supporters-thanks { margin: .9rem 0 0; }
 .upi-qr { width: 190px; padding: 8px; border-radius: 10px; background: #fff; line-height: 0; }
 .upi-qr svg { width: 100%; height: auto; display: block; }
 .upi-text { flex: 1 1 220px; min-width: 0; }
@@ -170,8 +176,15 @@ h3 { font-weight: 600; font-size: 1.18rem; line-height: 1.3; margin: 1.7rem 0 .4
   position: absolute; left: -2.9rem; width: 2.3rem; text-align: center; top: .05em;
   color: var(--ledger); text-decoration: none; opacity: 0; font-weight: 600;
 }
-h2:hover .anchor, .anchor:focus-visible { opacity: 1; }
-section:target > h2 { color: var(--brand-ink); }
+h2:hover .anchor, h3:hover .anchor, .anchor:focus-visible { opacity: 1; }
+section:target > h2, section:target > h3 { color: var(--brand-ink); }
+/* v1.10.83 - opened from the app's ? button: show which section to read. */
+@keyframes arrived { from { background: color-mix(in srgb, var(--brand-ink) 14%, transparent); } to { background: transparent; } }
+.ledger section.arrived { animation: arrived 2.4s ease-out; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { .ledger section.arrived { animation: none; outline: 2px solid var(--brand-ink); outline-offset: 6px; } }
+/* v1.10.83 - an h3 entry section (Troubleshooting catalogue) under its group. */
+.ledger section > h3:first-child { position: relative; margin-top: 0; }
+.ledger section:has(> h3:first-child) { margin-bottom: 1.8rem; }
 p { margin: 0 0 1rem; }
 ul, ol { padding-left: 1.3rem; margin: 0 0 1.1rem; }
 li { margin: .28rem 0; }
@@ -230,7 +243,7 @@ pre code { background: none; padding: 0; color: inherit; font-size: .9rem; line-
 
 figure { margin: 1.4rem 0 1.8rem; }
 figure img { display: block; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); box-shadow: var(--shadow); }
-figure.narrow img { max-width: 360px; }
+figure.narrow img { max-width: min(360px, 100%); }
 figure.pair { display: flex; gap: 1rem; flex-wrap: wrap; }
 figure.pair img { flex: 1 1 240px; max-width: 320px; }
 figcaption { font-size: .9rem; color: var(--ink-faint); margin-top: .5rem; flex-basis: 100%; }
@@ -259,6 +272,8 @@ td:first-child { font-weight: 500; }
 .pager a span { font-weight: 400; font-size: .85rem; color: var(--ink-faint); }
 .pager .next { text-align: right; margin-left: auto; }
 .foot { margin-top: 2rem; font-size: .9rem; color: var(--ink-faint); }
+.foot-star { display: inline-block; padding: .1rem .6rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--sheet); color: var(--ink-soft); text-decoration: none; font-weight: 600; }
+.foot-star:hover { border-color: var(--brand); color: var(--brand-ink); }
 
 .toc { position: sticky; top: var(--topbar); height: calc(100vh - var(--topbar)); overflow-y: auto; padding: 2.8rem 1rem 2rem .5rem; }
 .toc-heading { margin: 0 0 .5rem; font-size: .86rem; font-weight: 600; color: var(--ink-faint); }

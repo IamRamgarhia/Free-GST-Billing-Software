@@ -1,11 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
 import { X, Upload, Loader, Wand2, Package, Sparkles, Trash2, Plus } from 'lucide-react';
 import { toast } from './Toast';
+import HelpButton from './HelpButton';
 // v1.10.29 — Pull the installed tesseract.js version straight from its
 // package.json so that when we `npm update tesseract.js`, the CDN paths
 // track automatically. Vite handles JSON imports natively — no bundle
 // bloat beyond the version string.
-import tesseractPkg from 'tesseract.js/package.json';
 // v1.10.35 — Match extracted product names against the saved catalog
 // so users don't retype HSN + GST for products they already have.
 import { getAllProducts } from '../store';
@@ -70,7 +70,7 @@ const parseDateFrom = (text) => {
 // Invoice number: first non-blank token after "Invoice", "Bill", or "No".
 // Length ceiling (25 chars) drops paragraph-continuation false positives.
 const parseInvoiceNumber = (text) => {
-  const m = text.match(/(?:invoice|bill|inv|voucher)\s*(?:no\.?|#|number)?\s*:?\s*([A-Za-z0-9/\-]{2,25})/i);
+  const m = text.match(/(?:invoice|bill|inv|voucher)\s*(?:no\.?|#|number)?\s*:?\s*([A-Za-z0-9/-]{2,25})/i);
   return m ? m[1].trim() : '';
 };
 
@@ -471,10 +471,10 @@ export default function BillOCR({ onClose, onExtracted }) {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: 'min(1080px, 96vw)', maxHeight: '92vh', overflow: 'auto' }}>
+      <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: 'min(1080px, calc(96vw / var(--ui-zoom, 1)))', maxHeight: 'calc(92vh / var(--ui-zoom, 1))', overflow: 'auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
           <h3 className="section-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Wand2 size={18} /> Import from bill image (OCR)
+            <Wand2 size={18} /> Import from bill image (OCR) <HelpButton title="Reading a bill from a photo" doc="purchases#ocr" size={16} />
           </h3>
           <button className="icon-btn" onClick={onClose} title="Close"><X size={18} /></button>
         </div>
@@ -495,6 +495,7 @@ export default function BillOCR({ onClose, onExtracted }) {
               onDragOver={e => e.preventDefault()}
               onDrop={e => { e.preventDefault(); pickFile(e.dataTransfer.files?.[0]); }}
               onClick={() => fileInputRef.current?.click()}
+              title="Choose a photo or scan of the bill"
               style={{
                 border: '2px dashed var(--border-color)', borderRadius: 8,
                 padding: '1.25rem', textAlign: 'center', cursor: 'pointer',
@@ -512,7 +513,8 @@ export default function BillOCR({ onClose, onExtracted }) {
                 style={{ marginTop: 10, maxWidth: '100%', maxHeight: 300, border: '1px solid var(--border-color)', borderRadius: 4 }} />
             )}
             {file && status !== 'ocr' && (
-              <button className="btn btn-primary" onClick={runOCR} style={{ marginTop: 10, width: '100%' }}>
+              <button className="btn btn-primary" onClick={runOCR} style={{ marginTop: 10, width: '100%' }}
+                title="Read the text on the bill and fill in the fields">
                 <Wand2 size={16} /> Extract fields
               </button>
             )}
@@ -526,8 +528,8 @@ export default function BillOCR({ onClose, onExtracted }) {
 
           {/* Right: extracted result */}
           {parsed && (
-            <div style={{ background: 'var(--bg-secondary)', padding: '0.85rem', borderRadius: 6, maxHeight: 'calc(88vh - 100px)', overflowY: 'auto' }}>
-              <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.9rem' }}>Extracted fields</h4>
+            <div style={{ background: 'var(--bg-secondary)', padding: '0.85rem', borderRadius: 6, maxHeight: 'calc(88vh / var(--ui-zoom, 1) - 100px)', overflowY: 'auto' }}>
+              <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.9rem' }}>Extracted fields <HelpButton title="Checking what was read" doc="purchases#ocr-review" size={16} /></h4>
               <FieldPreview label="Supplier" value={parsed.supplierName} onChange={v => setParsed(p => ({ ...p, supplierName: v }))} />
               <FieldPreview label="GSTIN" value={parsed.supplierGstin} onChange={v => setParsed(p => ({ ...p, supplierGstin: v }))} />
               <FieldPreview label="Invoice No." value={parsed.invoiceNumber} onChange={v => setParsed(p => ({ ...p, invoiceNumber: v }))} />
@@ -558,7 +560,7 @@ export default function BillOCR({ onClose, onExtracted }) {
                     <Package size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
                     Line items ({parsed.items?.length || 0})
                   </span>
-                  <button type="button" className="btn btn-secondary" onClick={addItem}
+                  <button type="button" className="btn btn-secondary" onClick={addItem} title="Add an empty line item row"
                     style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem' }}>
                     <Plus size={11} /> Add row
                   </button>
@@ -632,7 +634,8 @@ export default function BillOCR({ onClose, onExtracted }) {
                 <summary style={{ cursor: 'pointer' }}>Raw OCR text</summary>
                 <pre style={{ whiteSpace: 'pre-wrap', fontSize: '0.7rem', maxHeight: 140, overflow: 'auto', marginTop: 4 }}>{rawText}</pre>
               </details>
-              <button className="btn btn-primary" onClick={applyToForm} style={{ marginTop: 10, width: '100%' }}>
+              <button className="btn btn-primary" onClick={applyToForm} style={{ marginTop: 10, width: '100%' }}
+                title="Fill the purchase bill form with these values">
                 Use these values ({parsed.items?.length || 0} line item{parsed.items?.length === 1 ? '' : 's'})
               </button>
             </div>

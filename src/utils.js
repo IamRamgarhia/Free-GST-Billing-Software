@@ -20,7 +20,11 @@ export const numberToWords = (num) => {
     const hundred = Math.floor(n / 100);
     n -= hundred * 100;
 
-    if (crore > 0) res += convertToWords(crore) + ' Crore ';
+    // 100 crore and above: the crore count is itself a number in words
+    // ("One Hundred and Fifty Crore"). convertToWords only handles 0-99, so
+    // ₹150 crore used to print "undefined Crore".
+    if (crore > 99) res += getIndianFormatString(crore) + ' Crore ';
+    else if (crore > 0) res += convertToWords(crore) + ' Crore ';
     if (lakh > 0) res += convertToWords(lakh) + ' Lakh ';
     if (thousand > 0) res += convertToWords(thousand) + ' Thousand ';
     if (hundred > 0) res += convertToWords(hundred) + ' Hundred ';
@@ -36,7 +40,8 @@ export const numberToWords = (num) => {
   if (paise > 0) {
     result += ' and ' + getIndianFormatString(paise) + ' Paise';
   }
-  return result + ' Only';
+  // The word lists carry trailing spaces, which printed "One  Hundred".
+  return (result + ' Only').replace(/\s+/g, ' ');
 };
 
 export const formatCurrency = (amount, currency = 'INR') => {
@@ -103,7 +108,60 @@ const finiteNonNeg = (n) => {
 //
 // Backward-compat: items without `discountBase` fall through to 'net',
 // so pre-v1.10.25 bills render byte-identically.
-export const resolveLineDiscount = (item = {}) => {
+//
+// `taxIncluded`: the line's qty × rate already includes tax ("Prices include
+// tax") or no tax is charged at all (bill of supply). A with-tax discount is
+// then taken off as entered - backing tax out of it again under-discounted
+// the line (₹118 off an inclusive ₹1,180 line took only ₹100 off).
+// v1.10.85 (#190) - plus the line's part of a whole-bill discount taken
+// before GST (billDiscShare, set by spreadBillDiscount), so the taxable value,
+// GST, GSTR-1, the HSN summary and the e-way bill all follow it. Lines without
+// it (every line saved before) are unchanged.
+export const resolveLineDiscount = (item = {}, taxIncluded = false) => {
+  const own = lineOwnDiscount(item, taxIncluded);
+  const share = finiteNonNeg(item.billDiscShare);
+  if (share <= 0) return own;
+  return Math.min(finiteNonNeg(item.quantity) * finiteNonNeg(item.rate), own + share);
+};
+
+// v1.10.85 (#190) - a whole-bill discount "Before GST" (a trade discount) is
+// spread over the lines in proportion to their value after line discounts (as
+// entered: GST included on a bill whose prices include tax), and GST is then
+// worked out on what is left. The parts are whole paise and add up exactly to
+// the discount (largest remainder). Returns new items, each with its part as
+// billDiscShare; any old part is dropped first, so it never goes stale. With
+// the default "After GST" the items come back without a part.
+export const spreadBillDiscount = (items, invoiceOptions = {}, taxIncluded = false) => {
+  const list = (items || []).map((it) => {
+    if (!it || it.billDiscShare === undefined) return it;
+    const { billDiscShare: _old, ...rest } = it;
+    return rest;
+  });
+  const opts = invoiceOptions || {};
+  const value = finiteNonNeg(opts.invoiceDiscountValue);
+  // (review) only while GST is charged: with GST off it is an ordinary discount.
+  if (!opts.invoiceDiscountBeforeGst || opts.showGST === false || value <= 0) return list;
+  const bases = list.map((it) => Math.max(0,
+    finiteNonNeg(it?.quantity) * finiteNonNeg(it?.rate) - lineOwnDiscount(it || {}, taxIncluded)));
+  const totalBase = bases.reduce((s, b) => s + b, 0);
+  if (totalBase <= 0) return list;
+  const discount = opts.invoiceDiscountType === 'percent'
+    ? totalBase * Math.min(value, 100) / 100
+    : Math.min(value, totalBase);
+  const paise = Math.min(Math.round(discount * 100), Math.floor(totalBase * 100 + 1e-6));
+  const raw = bases.map((b) => paise * b / totalBase);
+  const parts = raw.map((r) => Math.floor(r + 1e-9));
+  let left = paise - parts.reduce((s, n) => s + n, 0);
+  const order = raw.map((r, i) => [r - parts[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (let k = 0; left > 0 && k < order.length; k++) {
+    const i = order[k][1];
+    if (bases[i] <= 0) continue;
+    parts[i] += 1; left -= 1;
+  }
+  return list.map((it, i) => (parts[i] > 0 ? { ...it, billDiscShare: parts[i] / 100 } : it));
+};
+
+const lineOwnDiscount = (item = {}, taxIncluded = false) => {
   const qty = finiteNonNeg(item.quantity);
   const rate = finiteNonNeg(item.rate);
   const net = qty * rate;
@@ -120,6 +178,11 @@ export const resolveLineDiscount = (item = {}) => {
     return Math.min(net, qty * raw);
   }
   if (base === 'with-tax') {
+    // v1.10.80: on a price that already includes tax (or carries no tax) the
+    // with-tax amount comes off as entered. Only lines set since then carry
+    // withTaxRule 2: older saved lines keep the old maths (tax backed out),
+    // so their GSTR-1 figures and reprints still match the saved totals.
+    if (taxIncluded && item.withTaxRule === 2) return Math.min(net, raw);
     const taxRate = finiteNonNeg(item.taxPercent);
     const divisor = 1 + taxRate / 100;
     return Math.min(net, divisor > 0 ? raw / divisor : raw);
@@ -131,7 +194,7 @@ export const resolveLineDiscount = (item = {}) => {
 export const calculateLineItemTax = (item = {}, taxInclusive = false) => {
   const qty = finiteNonNeg(item.quantity);
   const rate = finiteNonNeg(item.rate);
-  const discount = resolveLineDiscount(item);
+  const discount = resolveLineDiscount(item, taxInclusive);
   const taxRate = finiteNonNeg(item.taxPercent);
   const amount = qty * rate;
   const grossAfterDiscount = Math.max(0, amount - discount); // discount can't exceed line value
@@ -198,6 +261,10 @@ export const TDS_TCS_THRESHOLD = 5_000_000;
 const sum = (arr) => arr.reduce((s, n) => s + (Number(n) || 0), 0);
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
+// v1.10.88 - invoiceOptions.gstSplit on invoices made from this version: CGST
+// gets the half rounded up and SGST / UTGST the rest (see below).
+export const GST_SPLIT_EXACT = 2;
+
 export function computeInvoiceTotals(opts) {
   // v1.10.33 — Destructure defaults only fire on `undefined`, not `null`.
   // Callers that pass `profile: null` (e.g. InvoiceGenerator mounted
@@ -205,16 +272,27 @@ export function computeInvoiceTotals(opts) {
   // and blew up on `profile.country` reading null. Explicit `|| {}`
   // normalises both cases so the totals calc never crashes on cold load.
   const rawOpts = opts || {};
-  const items = rawOpts.items || [];
   const profile = rawOpts.profile || {};
   const client = rawOpts.client || {};
   const details = rawOpts.details || {};
   const showGST = rawOpts.showGST !== false;
   const taxInclusive = !!rawOpts.taxInclusive;
   const invoiceOptions = rawOpts.invoiceOptions || {};
+  // v1.10.85 (#190) - a whole-bill discount before GST goes onto the lines
+  // first (their part is in each line's discount from here on).
+  const discBeforeGst = !!invoiceOptions.invoiceDiscountBeforeGst && showGST;
+  const items = spreadBillDiscount(rawOpts.items || [], discBeforeGst ? invoiceOptions : { ...invoiceOptions, invoiceDiscountBeforeGst: false }, !showGST || taxInclusive);
 
   const warnings = [];
   const isIndia = (profile.country || 'India') === 'India';
+
+  // v1.10.83 - an export or a supply to an SEZ under a LUT is zero-rated: no
+  // IGST and no cess on the invoice. The items keep their GST rate (GSTR-1 and
+  // the e-invoice report the rate with a zero amount). Same export test as the
+  // place-of-supply logic below; never with reverse charge.
+  const lutClientCountry = (client.country || '').trim();
+  const lutZeroRated = isIndia && showGST && !!invoiceOptions.isLUT && !invoiceOptions.reverseCharge
+    && (!!client.isSEZ || (!!lutClientCountry && lutClientCountry !== 'India' && !getStateCode((details.placeOfSupply || '').trim())));
 
   // Per-line rounded values feed BOTH the invoice PDF and the GSTR-1
   // export so their totals agree. Prior code summed raw floats for one
@@ -224,7 +302,7 @@ export function computeInvoiceTotals(opts) {
     const rate = finiteNonNeg(item.rate);
     // v1.10.22 — read discount through resolveLineDiscount so percent-mode
     // items are computed correctly. Fixed-mode items behave identically.
-    const disc = resolveLineDiscount(item);
+    const disc = resolveLineDiscount(item, !showGST || taxInclusive);
     const taxPct = finiteNonNeg(item.taxPercent);
     const cessPct = finiteNonNeg(item.cessPercent);
     const gross = qty * rate;
@@ -240,7 +318,7 @@ export function computeInvoiceTotals(opts) {
     // AND treats the invoice as always tax-exclusive (taxable = full
     // afterDisc value), which is what a Bill of Supply / Delivery
     // Challan actually is.
-    const applyTax = !!showGST;
+    const applyTax = !!showGST && !lutZeroRated;
     const taxable = (applyTax && taxInclusive && taxPct > 0) ? afterDisc / (1 + taxPct / 100) : afterDisc;
     const tax = applyTax ? r2(taxable * taxPct / 100) : 0;
     const cess = applyTax ? r2(taxable * cessPct / 100) : 0;
@@ -268,7 +346,7 @@ export function computeInvoiceTotals(opts) {
   // and set a needsProfileFix flag so the UI can block save.
   let needsProfileFix = false;
   if (isIndia && showGST && !businessState) {
-    warnings.push('Your business state is not set. Interstate/intra-state detection cannot be trusted. Set it in Settings → Company Details before issuing GST invoices.');
+    warnings.push('Your business state is not set. Interstate/intra-state detection cannot be trusted. Set it in Settings → Business details before issuing GST invoices.');
     needsProfileFix = true;
   }
   // v1.10.66 (#61) — a client outside India makes this an export, and an
@@ -296,10 +374,17 @@ export function computeInvoiceTotals(opts) {
     businessCode === posCode &&
     isUnionTerritoryWithoutLegislature(businessCode);
 
-  const half = r2(taxTotal / 2);
+  // v1.10.88 - CGST and SGST (or UTGST) each rounded on their own could add up
+  // to a paisa more than the tax in the total. Invoices made from now on
+  // (invoiceOptions.gstSplit 2) give CGST the half rounded up and SGST / UTGST
+  // the rest, so the two always add up to the tax exactly. Invoices saved
+  // before keep their old split, so reopening one never changes its figures.
+  const exactSplit = Number(invoiceOptions.gstSplit) >= GST_SPLIT_EXACT;
+  const half = exactSplit ? Math.ceil(Math.round(taxTotal * 100) / 2) / 100 : r2(taxTotal / 2);
+  const otherHalf = exactSplit ? r2(taxTotal - half) : half;
   const cgst = isIndia && !isInterstate ? half : 0;
-  const sgst = isIndia && !isInterstate && !isIntraUT ? half : 0;
-  const utgst = isIndia && isIntraUT ? half : 0;
+  const sgst = isIndia && !isInterstate && !isIntraUT ? otherHalf : 0;
+  const utgst = isIndia && isIntraUT ? otherHalf : 0;
   const igst = isIndia ? (isInterstate ? taxTotal : 0) : taxTotal;
 
   // RCM handling. Under Section 9(3)/9(4), the SUPPLIER doesn't collect
@@ -337,34 +422,52 @@ export function computeInvoiceTotals(opts) {
   // ordinary 194J invoice. No section given = the threshold sections (their
   // defaults), which keeps older saved invoices computing as before.
   const tcsThresholded = !invoiceOptions.tcsSection || invoiceOptions.tcsSection === '206C(1H)';
-  const tdsThresholded = !invoiceOptions.tdsSection || invoiceOptions.tdsSection === '194Q';
+  const tdsThresholded = isPurchaseOfGoodsTds(invoiceOptions.tdsSection); // 194Q, or 393(1) Sl. 8(ii) from 1 Apr 2026
   const tcsCumBefore = tcsThresholded ? (Number(invoiceOptions.tcsCumulativeThisYear) || 0) : Infinity;
   const tdsCumBefore = tdsThresholded ? (Number(invoiceOptions.tdsCumulativeThisYear) || 0) : Infinity;
 
   // The base at portal-facing gross (including GST).
   const receiptIncludingGst = r2(taxableAmount + taxTotal + cessTotal);
+  // Which amount each section is worked out on:
+  //   • TCS 206C(1H) / 206C(1): the amount received, GST included
+  //     (CBDT Circular 17/2020).
+  //   • TCS under CGST section 52: the net taxable value, without GST.
+  //   • TDS (194C, 194J, 194I, 194H, 194O, 194Q...): the value WITHOUT GST
+  //     when the invoice shows GST separately (CBDT Circular 23/2017; for
+  //     194Q, Circular 13/2021). It used to be worked out on the amount with
+  //     GST, overstating TDS by the GST rate (₹11,800 instead of ₹10,000 on a
+  //     ₹1,00,000 + 18% invoice at 10%).
+  const tcsBase = invoiceOptions.tcsSection === '52' ? taxableAmount : receiptIncludingGst;
+  const tdsBase = taxableAmount;
 
   // Portion of THIS invoice that sits above the ₹50L threshold. If the
   // cumulative was already ≥ threshold, whole invoice is taxable. If
   // it was below, only the excess portion attracts TCS.
   const marginalTcsBase = tcsCumBefore >= TDS_TCS_THRESHOLD
-    ? receiptIncludingGst
-    : Math.max(0, (tcsCumBefore + receiptIncludingGst) - TDS_TCS_THRESHOLD);
+    ? tcsBase
+    : Math.max(0, (tcsCumBefore + tcsBase) - TDS_TCS_THRESHOLD);
   const marginalTdsBase = tdsCumBefore >= TDS_TCS_THRESHOLD
-    ? receiptIncludingGst
-    : Math.max(0, (tdsCumBefore + receiptIncludingGst) - TDS_TCS_THRESHOLD);
+    ? tdsBase
+    : Math.max(0, (tdsCumBefore + tdsBase) - TDS_TCS_THRESHOLD);
 
   const tcsRate = Number(invoiceOptions.tcsRate) || 0;
   const tdsRate = Number(invoiceOptions.tdsRate) || 0;
   const tcsAmount = invoiceOptions.showTCS && tcsRate > 0
     ? r2(marginalTcsBase * tcsRate / 100) : 0;
+  // v1.10.83 - TDS the client actually deducted, recorded with a payment
+  // (Dashboard → Record Payment → Client deducted TDS), stays as recorded while
+  // its section and rate are unchanged: reopening and saving the invoice used
+  // to work it out again, and the ₹50L threshold of 194Q could make it 0.
+  const rec = invoiceOptions.tdsRecorded;
+  const recordedTds = rec && rec.section === invoiceOptions.tdsSection && Number(rec.rate) === tdsRate
+    && isFinite(Number(rec.amount)) ? r2(Math.max(0, Number(rec.amount))) : null;
   const tdsAmount = invoiceOptions.showTDS && tdsRate > 0
-    ? r2(marginalTdsBase * tdsRate / 100) : 0;
+    ? (recordedTds ?? r2(marginalTdsBase * tdsRate / 100)) : 0;
 
   // v1.10.22 — invoice-level (whole-bill) discount. Treated as a cash
   // discount / trade allowance: subtracted from the post-tax total.
-  // Doesn't affect taxable value or the GSTR-1 payload. Users who need
-  // pre-tax GST-compliant discount should use per-line discount instead.
+  // Doesn't affect taxable value or the GSTR-1 payload.
+  // v1.10.85 (#190) - unless "Before GST" is chosen (see spreadBillDiscount).
   const invDiscValue = finiteNonNeg(invoiceOptions.invoiceDiscountValue);
   const invDiscType = invoiceOptions.invoiceDiscountType === 'percent' ? 'percent' : 'fixed';
   // v1.10.31 — GST-C4: cess is also subject to RCM under §8(2) of the GST
@@ -373,7 +476,10 @@ export function computeInvoiceTotals(opts) {
   // AND remitted own → double payment.
   const cessOnInvoice = isReverseCharge ? 0 : cessTotal;
   const preInvDiscTotal = baseTotal + tcsAmount + cessOnInvoice;
-  const invoiceDiscountAmount = invDiscType === 'percent'
+  // v1.10.85 (#190) - before GST it is already in the lines' discounts (and so
+  // in totalDiscount): nothing more comes off the total here.
+  const billDiscountBeforeGst = discBeforeGst ? r2(sum(items.map((it) => finiteNonNeg(it?.billDiscShare)))) : 0;
+  const invoiceDiscountAmount = discBeforeGst ? 0 : invDiscType === 'percent'
     ? Math.min(preInvDiscTotal, r2(preInvDiscTotal * Math.min(invDiscValue, 100) / 100))
     : Math.min(preInvDiscTotal, r2(invDiscValue));
 
@@ -414,13 +520,19 @@ export function computeInvoiceTotals(opts) {
     // v1.10.22 — invoice-level (post-tax) discount amount + type + raw
     // value carried through so the preview / PDF can show its own line.
     invoiceDiscountAmount, invoiceDiscountType: invDiscType, invoiceDiscountValue: invDiscValue,
+    // v1.10.85 (#190) - the whole-bill discount taken before GST (0 after GST).
+    // It is part of totalDiscount; printed on its own line.
+    billDiscountBeforeGst,
     // Grand
     total,
     netReceivable: r2(total - tdsAmount),
     totalTaxAmount,
     // Meta flags for the UI
     isInterstate, isIntraUT, isUnionTerritory: isIntraUT,
-    taxInclusive: !!(taxInclusive && showGST),
+    // v1.10.88 - tells the printed invoice to split its rows with splitRowsGst.
+    ...(exactSplit ? { exactSplit: true } : {}),
+    taxInclusive: !!(taxInclusive && showGST && !lutZeroRated),
+    lutZeroRated,
     warnings, needsProfileFix,
     // Per-line rounded values (for GSTR-1 / E-Way Bill agreement)
     lines,
@@ -436,6 +548,36 @@ export function computeInvoiceTotals(opts) {
 
   return result;
 }
+
+// The totals of an invoice made from a recurring template. Shared by the
+// server (which makes the invoices) and the Recurring screen (which shows
+// their amount), so both always agree. GST follows the template's own
+// showGST when it has one, else its type (as the printed invoice does): a
+// template made on the Recurring screen has no invoiceOptions.showGST, and
+// the server used to charge GST on its bills of supply and challans.
+const templateShowsGst = (t, invoiceOptions) => (typeof invoiceOptions.showGST === 'boolean' ? invoiceOptions.showGST
+  : (INVOICE_TYPES[t.invoiceType || 'tax-invoice'] || INVOICE_TYPES['tax-invoice']).showGST);
+export const templateTotals = (tpl, profile, extraOptions = {}) => {
+  const t = tpl || {};
+  const invoiceOptions = { ...(t.invoiceOptions || {}), ...extraOptions };
+  return computeInvoiceTotals({
+    items: t.items || [],
+    profile,
+    client: { name: t.clientName, state: t.clientState, gstin: t.clientGstin, country: t.clientCountry, isSEZ: !!t.isSEZ },
+    details: { placeOfSupply: t.placeOfSupply || '' },
+    showGST: templateShowsGst(t, invoiceOptions),
+    taxInclusive: !!t.taxInclusive,
+    invoiceOptions,
+  });
+};
+// v1.10.85 (#190) - the lines a recurring invoice saves: with their part of a
+// before-GST bill discount, as the invoice screen saves them, so GSTR-1 and
+// the HSN summary (worked out from the saved lines) match the totals.
+export const templateItems = (tpl) => {
+  const t = tpl || {};
+  const invoiceOptions = t.invoiceOptions || {};
+  return spreadBillDiscount(t.items || [], invoiceOptions, !templateShowsGst(t, invoiceOptions) || !!t.taxInclusive);
+};
 
 // Invoice type configuration
 export const INVOICE_TYPES = {
@@ -455,6 +597,17 @@ export const INVOICE_TYPES = {
     title: 'QUOTATION',
     showGST: true,
     description: 'Priced offer for work or supply — not a tax document. Convert it to a tax invoice when accepted',
+  },
+  // v1.10.85 (#135, #112, #115) - the customer's confirmed order. Not a sale:
+  // never in totals, reports or GST returns, never moves stock. It is sent in
+  // parts with delivery challans (or invoices); utils/salesOrders.js works out
+  // what is dispatched and invoiced from the documents made from it.
+  'sales-order': {
+    label: 'Sales Order',
+    prefix: 'SO',
+    title: 'SALES ORDER',
+    showGST: true,
+    description: "The customer's confirmed order - not a tax document. Send it in parts with delivery challans, and invoice it when the goods go",
   },
   'proforma': {
     label: 'Proforma / Estimate',
@@ -520,7 +673,8 @@ export const ORDER_DETAIL_FIELDS = [
 // box can never show one thing while the invoice prints another (and the first
 // click always flips what you see - it used to take two clicks for options
 // that had never been saved).
-export const OPTIONS_OFF_BY_DEFAULT = ['showRoundOff', 'showAccountLabel', 'showCess', 'reverseCharge', 'showSystemGeneratedNote'];
+// v1.10.86 - (#189, #192) showMRP: the MRP column, off unless chosen.
+export const OPTIONS_OFF_BY_DEFAULT = ['showRoundOff', 'showAccountLabel', 'showCess', 'reverseCharge', 'showSystemGeneratedNote', 'showMRP', 'showTime', 'showTotalInclGst']; // v1.10.87 (#230) showTime; v1.10.88 (#253) showTotalInclGst
 export const OPTIONS_ON_FOR_TALLY = ['showHsnSummary', 'showTaxInWords', 'showDeclaration', 'showCustomerSeal'];
 export const invoiceOptionOn = (options, key, style = options?.pdfStyle) => {
   const v = options?.[key];
@@ -529,6 +683,11 @@ export const invoiceOptionOn = (options, key, style = options?.pdfStyle) => {
   if (OPTIONS_ON_FOR_TALLY.includes(key)) return style === 'tally';
   return true;
 };
+// v1.10.89 (#285, #280) - the system-generated note hid an uploaded signature
+// and stamp. Now they print with it, unless the note alone was chosen
+// (signatureWithNote off); with nothing uploaded the note stands alone.
+export const signatureBlockOn = (options, hasImage) => invoiceOptionOn(options, 'showSignature')
+  && (!invoiceOptionOn(options, 'showSystemGeneratedNote') || (hasImage && invoiceOptionOn(options, 'signatureWithNote')));
 export const DEFAULT_DECLARATION = 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.';
 
 // dd-Mon-yy for printing (31-Aug-26), the way Tally prints dates.
@@ -539,9 +698,29 @@ export const formatShortDate = (iso) => {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }).replace(/ /g, '-');
 };
 // The filled-in order details, ready to print as label / value pairs.
-export const filledOrderDetails = (details = {}) => ORDER_DETAIL_FIELDS
-  .filter((f) => String(details[f.key] || '').trim())
-  .map((f) => ({ ...f, value: f.type === 'date' ? formatShortDate(details[f.key]) : String(details[f.key]).trim() }));
+// v1.10.84 (#126) - plus the fields the user named (details.customFields:
+// [{ label, value }]), e.g. an optician's R SPH / L SPH or a patient name.
+export const filledOrderDetails = (details = {}) => [
+  ...ORDER_DETAIL_FIELDS
+    .filter((f) => String(details[f.key] || '').trim())
+    .map((f) => ({ ...f, value: f.type === 'date' ? formatShortDate(details[f.key]) : String(details[f.key]).trim() })),
+  ...customFieldsOf(details)
+    .filter((f) => f.label && f.value)
+    .map((f, i) => ({ key: `custom${i}`, label: f.label, value: f.value, custom: true })),
+];
+// v1.10.84 (#172) - the Invoices search also finds a bill by its order /
+// dispatch / reference details (marketplace order ID, AWB in Dispatch Doc No,
+// your own fields) and the client's phone or GSTIN.
+export const billMatchesSearch = (bill, query) => {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return true;
+  const c = bill?.data?.client || {};
+  return [bill?.clientName, bill?.invoiceNumber, c.phone, c.gstin,
+    ...filledOrderDetails(bill?.data?.details || {}).map((f) => f.value)]
+    .some((v) => String(v || '').toLowerCase().includes(q));
+};
+export const customFieldsOf = (details = {}) => (Array.isArray(details?.customFields) ? details.customFields : [])
+  .map((f) => ({ label: String(f?.label || '').trim(), value: String(f?.value || '').trim() }));
 
 // v1.10.70 - where a PDF page is allowed to end.
 //
@@ -592,9 +771,32 @@ export const splitLineTax = (item, isInterState, taxInclusive = false, isIntraUT
   // x.xx5 lands a hair either side, so screen, CSV and JSON rounded the same
   // half paisa differently. A 0.0000001 nudge makes every total of these
   // halves round it UP, everywhere, without moving anything else.
-  const half = paise / 200 + (paise % 2 ? 1e-7 : 0);
+  // v1.10.88 - and SGST's half a hair DOWN, so CGST + SGST of any group of
+  // lines is exactly their tax, as the invoice prints it (computeInvoiceTotals).
+  const nudge = paise % 2 ? 1e-7 : 0;
+  const half = paise / 200 + nudge;
+  const rest = paise / 200 - nudge;
   // 5 UTs without a legislature: CGST + UTGST; the SGST bucket stays zero.
-  return { taxable: afterDiscount, cgst: half, sgst: isIntraUT ? 0 : half, utgst: isIntraUT ? half : 0, igst: 0, cess };
+  return { taxable: afterDiscount, cgst: half, sgst: isIntraUT ? 0 : rest, utgst: isIntraUT ? rest : 0, igst: 0, cess };
+};
+
+// v1.10.88 - the printed invoice's per-row CGST and SGST (or UTGST), for
+// invoices with invoiceOptions.gstSplit 2 (totals.exactSplit). taxes: each
+// row's tax in rupees, rounded to the paisa here as computeInvoiceTotals rounds
+// each line. Every row splits into two halves; a row with an odd paisa gives
+// that paisa to CGST and SGST in turn (1st odd row CGST, 2nd SGST, 3rd CGST...).
+// So each row's CGST + SGST is its tax, and the columns add up to the totals
+// block: CGST = half the total tax rounded up, SGST / UTGST the rest. (Giving
+// CGST the odd paisa on every row would put a paisa too many in the CGST
+// column for every second odd row.)
+export const splitRowsGst = (taxes) => {
+  let oddRows = 0;
+  return taxes.map((t) => {
+    const paise = Math.round((Number(t) || 0) * 100);
+    const odd = paise % 2 !== 0;
+    const cgstPaise = Math.floor(paise / 2) + (odd && oddRows++ % 2 === 0 ? 1 : 0);
+    return { tax: paise / 100, cgst: cgstPaise / 100, sgst: (paise - cgstPaise) / 100 };
+  });
 };
 
 // v1.10.76 (#81) - GSTR-3B Table 6: input tax credit set off against output
@@ -637,7 +839,32 @@ export const setOffITC = (liability, credit) => {
 // save applies only the difference from what the bill last did.
 const STOCK_SIGN = {
   'tax-invoice': -1, 'bill-of-supply': -1, composition: -1, 'delivery-challan': -1,
-  'credit-note': 1, quotation: 0, proforma: 0,
+  'credit-note': 1, quotation: 0, proforma: 0, 'sales-order': 0,
+};
+// v1.10.85 (#148) - alternate units. A line billed in a product's second unit
+// (Box = 12 Pcs) keeps unitFactor 12 and baseUnit 'Pcs': stock, cost and the
+// GSTR-1 HSN summary count it in the base unit (2 boxes = 24 Pcs). Lines
+// without unitFactor (every line saved before) count as they always did.
+export const lineFactor = (it) => (Number(it?.unitFactor) > 0 ? Number(it.unitFactor) : 1);
+// A line without a factor gives its quantity exactly as before (no rounding).
+export const baseQty = (it) => (lineFactor(it) === 1 ? (Number(it?.quantity) || 0)
+  : Math.round((Number(it?.quantity) || 0) * lineFactor(it) * 1000) / 1000);
+// The alternate-unit fields a copied line keeps (none for a plain line). The
+// base unit is never blank: GSTR-1 reads its UQC.
+export const altLineFields = (it) => (lineFactor(it) !== 1
+  ? { unitFactor: lineFactor(it), baseUnit: String(it?.baseUnit || '').trim() || 'Nos' } : {});
+// v1.10.88 (#244) - a kit sold from its items: the line keeps the kit's items
+// as they were when it was picked (kitItems: [{ productId, qty }], qty per ONE
+// kit, see kitLineFields in utils/manufacturing.js). Its stock moves are those
+// items x the quantity, never the kit itself. Every route (save, edit, cancel,
+// delete, credit note, challan to invoice) goes through stockEffect and the
+// bill's stockApplied record, so all of them follow and undo it exactly.
+// [[productId, quantity in the base unit]] a line moves.
+export const lineStockParts = (it) => {
+  const q = baseQty(it); // #148 - in the product's base unit
+  if (!it?.productId || !q) return [];
+  const kit = Array.isArray(it.kitItems) ? it.kitItems.filter((k) => k?.productId && Number(k.qty) > 0) : [];
+  return kit.length ? kit.map((k) => [k.productId, Math.round(q * Number(k.qty) * 1000) / 1000]) : [[it.productId, q]];
 };
 // What a bill of this type and status should have done to stock.
 export const stockEffect = (items, invoiceType, status) => {
@@ -645,9 +872,9 @@ export const stockEffect = (items, invoiceType, status) => {
   const out = {};
   if (!sign) return out;
   for (const it of items || []) {
-    const q = Number(it?.quantity) || 0;
-    if (!it?.productId || !q) continue;
-    out[it.productId] = Math.round(((out[it.productId] || 0) + sign * q) * 1000) / 1000;
+    // Older credit notes implicitly returned every line to sellable stock.
+    if (invoiceType === 'credit-note' && (it?.returnCondition ?? 'Good') !== 'Good') continue;
+    for (const [id, q] of lineStockParts(it)) out[id] = Math.round(((out[id] || 0) + sign * q) * 1000) / 1000;
   }
   return out;
 };
@@ -661,6 +888,25 @@ export const appliedStock = (bill) => {
   if (bill.autoGenerated || bill.status === 'cancelled') return {};
   return stockEffect(bill.data.items, 'tax-invoice', bill.status);
 };
+// v1.10.83 (#121) - a product saved as a Service (kind: 'service') has no
+// stock: it is never counted, never low and never "out of stock". Products
+// saved before this have no kind and stay Goods.
+export const isServiceProduct = (p) => p?.kind === 'service';
+// Stock to show and alert on, or null when it is not tracked: a service, or a
+// product whose stock was never entered (null/blank is "not tracked", not 0).
+export const trackedStock = (p) => (isServiceProduct(p) || p?.stock === null || p?.stock === undefined || p?.stock === ''
+  ? null : (Number(p.stock) || 0));
+// Products at or below the low-stock threshold (services and untracked left out).
+export const findLowStock = (products, threshold) => (products || [])
+  .filter((p) => trackedStock(p) !== null && trackedStock(p) <= Number(threshold));
+// The products a stock change ({ productId: change }) touches, with their new
+// stock (store.js applyStockChanges saves them). A service is left out, and
+// (#244) a kit sold from its items: it holds no stock of its own.
+export const stockUpdates = (products, changes) => Object.keys(changes || {})
+  .filter((id) => changes[id])
+  .map((id) => (products || []).find((p) => p.id === id))
+  .filter((p) => p && !isServiceProduct(p) && !p.kit)
+  .map((p) => ({ ...p, stock: Math.round(((Number(p.stock) || 0) + changes[p.id]) * 1000) / 1000 }));
 // Change needed to go from one record to another (zero entries left out).
 export const stockDelta = (from, to) => {
   const out = {};
@@ -680,6 +926,12 @@ export const printedSubtotal = (t) => (t?.taxInclusive
   ? Math.round(((Number(t.taxableAmount) || 0) + (Number(t.totalDiscount) || 0)) * 100) / 100
   : (Number(t?.subtotal) || 0));
 
+// v1.10.86 (#202) - ONE key for a client's name, used wherever a bill, a
+// receipt or a saved client is matched by name: case, spaces at the ends and
+// extra spaces inside do not count ("ABC  Traders " is "abc traders"). Bills
+// typed with odd spacing or case fall into the same ledger as the saved client.
+export const clientKey = (name) => String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
 // What this client has already been billed in the financial year of
 // `invoiceDate` (sales only, rupees, including GST), for the ₹50L threshold of
 // sections 194Q / 206C(1H). `excludeId` leaves out the invoice being edited.
@@ -687,14 +939,18 @@ export const printedSubtotal = (t) => (t?.taxInclusive
 // count the same way (the invoice screen used to always pass 0, which made
 // TCS/TDS 0 on any invoice under ₹50L however much the client had bought).
 export const clientYearToDate = (bills, clientName, invoiceDate, excludeId = null) => {
-  const name = String(clientName || '').trim().toLowerCase();
+  const name = clientKey(clientName);
   if (!name) return 0;
-  const fy = getFinancialYearLabel(invoiceDate ? new Date(invoiceDate) : new Date());
+  const fy = getFinancialYearLabel(invoiceDate ? parseLocalDate(invoiceDate) : new Date());
   return (bills || []).reduce((sum, b) => {
     if (!b || b.id === excludeId || !countsAsSales(b)) return sum;
     if ((b.currency || 'INR') !== 'INR') return sum;
-    if (String(b.clientName || '').trim().toLowerCase() !== name) return sum;
-    if (!b.invoiceDate || getFinancialYearLabel(new Date(b.invoiceDate)) !== fy) return sum;
+    if (clientKey(b.clientName) !== name) return sum;
+    if (!b.invoiceDate || getFinancialYearLabel(parseLocalDate(b.invoiceDate)) !== fy) return sum;
+    // v1.10.85 (review) - only what was billed up to this invoice's date: an
+    // old invoice opened again must not count the ones made after it (its
+    // TDS / TCS, and so its total, would change).
+    if (invoiceDate && String(b.invoiceDate).slice(0, 10) > String(invoiceDate).slice(0, 10)) return sum;
     return sum + (Number(b.totalAmount) || 0);
   }, 0);
 };
@@ -703,16 +959,41 @@ export const clientYearToDate = (bills, clientName, invoiceDate, excludeId = nul
 // owed, so payment history, receipts and reports agree with the status. Used
 // by the Dashboard and the Clients screen (Clients used to set the paid amount
 // only, with no payment). The id gives the payment a real receipt number.
-export const markPaidPatch = (bill, note = 'Marked paid') => {
+// v1.10.85 (#184) - mode: how it was paid (askPaidMode); a cash one reaches the Cash book.
+export const markPaidPatch = (bill, note = 'Marked paid', mode = 'other') => {
   const payments = Array.isArray(bill.payments) ? bill.payments : [];
   const already = payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-  const outstanding = Math.max(0, (Number(bill.totalAmount) || 0) - already);
+  // TDS the client deducts is not paid to us (see amountDue).
+  const outstanding = Math.max(0, amountDue(bill) - already);
   const now = new Date();
+  const amount = Math.round(outstanding * 100) / 100;
+  const add = outstanding > 0.005;
   return {
-    paidAmount: Number(bill.totalAmount) || 0,
-    payments: outstanding > 0.005
-      ? [...payments, { id: `pay_${now.getTime()}`, amount: Math.round(outstanding * 100) / 100, date: now.toISOString().split('T')[0], mode: 'other', note, recordedAt: now.toISOString(), auto: true }]
+    // What the payments add up to (it used to be the invoice total, even
+    // when more had been received or TDS was deducted).
+    paidAmount: Math.round((already + (add ? amount : 0)) * 100) / 100,
+    payments: add
+      ? [...payments, { id: `pay_${now.getTime()}`, amount, date: localToday(), mode: mode || 'other', note, recordedAt: now.toISOString(), auto: true }]
       : payments,
+  };
+};
+
+// v1.10.85 (#185) - New Invoice's "Received now": ONE payment on the bill,
+// kept under the same id on every save (auto-saves too). Returns the payments
+// with that one (ownId) taken out and the new one, when there is one, added:
+// a re-save replaces it, a cleared amount removes it, never a second copy.
+export const withReceivedNow = (payments, ownId, payment) => [
+  ...(Array.isArray(payments) ? payments : []).filter((p) => !ownId || p?.id !== ownId),
+  ...(payment ? [payment] : []),
+];
+// The payment itself, with the fields the Dashboard's Record Payment gives one.
+export const receivedNowPayment = ({ id, amount, mode, date, recordedAt }) => {
+  const amt = Math.round((Number(amount) || 0) * 100) / 100;
+  if (!(amt > 0)) return null;
+  return {
+    id: id || 'pay_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    amount: amt, date: date || localToday(), mode: mode || 'cash',
+    note: 'Received with the invoice', recordedAt: recordedAt || new Date().toISOString(),
   };
 };
 
@@ -727,9 +1008,7 @@ export const isAutoPaidPayment = (p) => !!p && (p.auto === true
 export const markUnpaidPatch = (bill) => {
   const payments = (Array.isArray(bill.payments) ? bill.payments : []).filter((p) => !isAutoPaidPayment(p));
   const paidAmount = Math.round(payments.reduce((s, p) => s + (Number(p.amount) || 0), 0) * 100) / 100;
-  const total = Number(bill.totalAmount) || 0;
-  const status = paidAmount <= 0.005 ? 'unpaid' : (paidAmount >= total - 0.005 ? 'paid' : 'partial');
-  return { payments, paidAmount, status };
+  return { payments, paidAmount, status: paymentStatusFor(bill, paidAmount) };
 };
 
 // The online documentation. Help buttons link straight to the section for
@@ -804,7 +1083,7 @@ export const getStatesForCountry = (countryName) => {
 // taxRates: common rates for that country's tax dropdown (always allow custom entry)
 // taxIdRegex: optional pattern for soft validation (warning only, never blocks save)
 export const COUNTRIES = [
-  { name: 'India', code: 'IN', currency: 'INR', currencySymbol: '₹', taxLabel: 'GST', taxIdLabel: 'GSTIN', taxIdPlaceholder: '22AAAAA0000A1Z5', bankLabel: 'IFSC Code', postalLabel: 'PIN Code', stateLabel: 'State', hasStates: true, taxRates: [0, 0.1, 0.25, 3, 5, 12, 18, 28, 40], taxIdRegex: /^\d{2}[A-Z]{5}\d{4}[A-Z]\d[A-Z][A-Z\d]$/ },
+  { name: 'India', code: 'IN', currency: 'INR', currencySymbol: '₹', taxLabel: 'GST', taxIdLabel: 'GSTIN', taxIdPlaceholder: '22AAAAA0000A1Z5', bankLabel: 'IFSC Code', postalLabel: 'PIN Code', stateLabel: 'State', hasStates: true, taxRates: [0, 0.1, 0.25, 1.5, 3, 5, 12, 18, 28, 40], taxIdRegex: /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d][A-Z][A-Z\d]$/ },
   { name: 'United Arab Emirates', code: 'AE', currency: 'AED', currencySymbol: 'AED', taxLabel: 'VAT', taxIdLabel: 'TRN', taxIdPlaceholder: '100123456700003', bankLabel: 'IBAN', postalLabel: 'Postal Code', stateLabel: 'Emirate', hasStates: false, taxRates: [0, 5], taxIdRegex: /^\d{15}$/ },
   { name: 'United States', code: 'US', currency: 'USD', currencySymbol: '$', taxLabel: 'Sales Tax', taxIdLabel: 'EIN / TIN', taxIdPlaceholder: '12-3456789', bankLabel: 'Routing Number', postalLabel: 'ZIP Code', stateLabel: 'State', hasStates: false, taxRates: [0, 4, 6, 7, 8, 9, 10], taxIdRegex: /^\d{2}-?\d{7}$/ },
   { name: 'United Kingdom', code: 'GB', currency: 'GBP', currencySymbol: '£', taxLabel: 'VAT', taxIdLabel: 'VAT Number', taxIdPlaceholder: 'GB123456789', bankLabel: 'Sort Code', postalLabel: 'Postcode', stateLabel: 'County', hasStates: false, taxRates: [0, 5, 20], taxIdRegex: /^GB\d{9}(\d{3})?$/i },
@@ -915,6 +1194,18 @@ export const decodeGstin = (value) => {
   };
 };
 
+// v1.10.86 - what a typed GSTIN fills in on the business form (first-run
+// welcome, Settings → Company): the state and the PAN, only where still empty,
+// never over what was typed. {} for a GSTIN that is short or fails its checksum.
+export const gstinFill = (current, gstin) => {
+  const d = decodeGstin(gstin);
+  if (!d || !d.checksumOk) return {};
+  const patch = {};
+  if (d.state && !String(current?.state || '').trim()) patch.state = d.state;
+  if (!String(current?.pan || '').trim()) patch.pan = d.pan;
+  return patch;
+};
+
 // v1.10.31 — GST-H1: legacy codes normalized.
 // AP was reorganised in June 2014; old GSTINs with prefix `28` (before
 // bifurcation) should map to the current code `37` (Andhra Pradesh).
@@ -985,7 +1276,7 @@ export const isUnionTerritoryWithoutLegislature = (stateCode) => {
 // whose getDate() returns NaN, producing "NaN-NaN-NaN" in GSTR-1 export rows.
 export const formatDateGST = (dateStr) => {
   if (!dateStr) return '';
-  const d = new Date(dateStr);
+  const d = parseLocalDate(dateStr);
   if (isNaN(d.getTime())) return '';
   const dd = String(d.getDate()).padStart(2, '0');
   const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -1011,10 +1302,19 @@ export const generateEWayBillJSON = (profile, client, details, items, totals, in
   if (profile?.country && profile.country !== 'India') {
     throw new Error('E-Way Bill is an Indian GST portal feature. Set business country to "India" in Settings to enable it.');
   }
-  const taxInclusive = !!opts.taxInclusive;
+  // Under a LUT (totals.lutZeroRated) no tax is charged: rates 0, and the
+  // prices had no tax in them to back out.
+  const zeroRated = !!totals?.lutZeroRated;
+  const taxInclusive = !!opts.taxInclusive && !zeroRated;
   const fromStateCode = getStateCode(profile.state || profile.gstin);
   const toStateCode = getStateCode(client.state || client.gstin);
-  const isInterstate = fromStateCode && toStateCode && fromStateCode !== toStateCode;
+  // The invoice's own split (computeInvoiceTotals, which follows place of
+  // supply, SEZ and exports) decides the per-item rates. Comparing the client's
+  // state here could disagree with it - IGST rates on items whose header
+  // carried CGST + SGST - and the portal rejects such a bill.
+  const isInterstate = typeof totals?.isInterstate === 'boolean'
+    ? totals.isInterstate
+    : !!(fromStateCode && toStateCode && fromStateCode !== toStateCode);
 
   // Pincodes are mandatory (the portal rejects 0). Try profile.pin / client.pin first,
   // then fall back to extracting digits from address. If still missing, throw — the user
@@ -1025,18 +1325,42 @@ export const generateEWayBillJSON = (profile, client, details, items, totals, in
     const fromAddr = String(obj?.address || '').match(/\b(\d{6})\b/);
     return fromAddr ? Number(fromAddr[1]) : 0;
   };
-  const fromPincode = extractPin(profile);
-  const toPincode = extractPin(client);
-  if (!fromPincode) throw new Error('Your business PIN code is required for the E-Way Bill. Set it in Settings → Company Details.');
-  if (!toPincode) throw new Error("Client PIN code is required for the E-Way Bill. Add it in the client's address.");
+  // #241 - goods can leave from a godown (Settings -> Business details) and go
+  // to a ship-to address (the invoice's Ship to). The NIC transactionType:
+  // 1 Regular, 2 Bill To - Ship To, 3 Bill From - Dispatch From, 4 both. The
+  // from/to state codes stay the GSTIN parties'; actFrom/actToStateCode are
+  // where the goods really move. opts.dispatchFrom 'office' skips the godown
+  // for this one bill (the E-Way Bill choice beside the button).
+  const useGodown = !!profile.useWarehouse && opts.dispatchFrom !== 'office';
+  let dispatch = profile;
+  if (useGodown) {
+    dispatch = { address: profile.warehouseAddress?.trim(), city: profile.warehouseCity?.trim(), state: profile.warehouseState, pin: profile.warehousePin };
+    if (!dispatch.address || !dispatch.city || !getStateCode(dispatch.state) || !/^[1-9]\d{5}$/.test(dispatch.pin)) {
+      throw new Error('Complete the godown address, city, state and six-digit PIN in Settings → Business → Business details, or pick Dispatch from: Office, then click E-Way Bill again.');
+    }
+  }
+  const shipTo = details?.shipToSameAsBilling === false
+    && (details.shippingAddress || details.shippingCity || details.shippingState)
+    ? { address: details.shippingAddress || '', city: details.shippingCity || '', state: details.shippingState || client.state, pin: details.shippingPin }
+    : null;
+  const deliver = shipTo || client;
+  const fromPincode = extractPin(dispatch);
+  const toPincode = extractPin(deliver);
+  if (!fromPincode) throw new Error('Your business PIN code is missing. Add it in Settings → Business → Business details (PIN Code), then click E-Way Bill again.');
+  if (!toPincode) {
+    throw new Error(shipTo
+      ? 'The shipping PIN code is missing. Fill Shipping PIN under Ship to on this invoice, then click E-Way Bill again.'
+      : "The client's PIN code is missing. Fill PIN Code under Billed To on this invoice (or on the client in Clients), then click E-Way Bill again.");
+  }
+  const actToStateCode = Number(shipTo ? getStateCode(shipTo.state || client.gstin) : toStateCode) || 0;
 
   const itemList = items.map((item, idx) => {
     // v1.10.1 — back-calculate taxable when the invoice is MRP-inclusive.
     // v1.10.22 — honour discountType (percent | fixed).
     // v1.10.31 — GST-C5: cess rate now populated per item (was 0).
-    const gross = (Number(item.quantity) || 0) * (Number(item.rate) || 0) - resolveLineDiscount(item);
-    const taxRate = Number(item.taxPercent) || 0;
-    const cessRate = Number(item.cessPercent) || 0;
+    const gross = (Number(item.quantity) || 0) * (Number(item.rate) || 0) - resolveLineDiscount(item, taxInclusive);
+    const taxRate = zeroRated ? 0 : Number(item.taxPercent) || 0;
+    const cessRate = zeroRated ? 0 : Number(item.cessPercent) || 0;
     const taxable = taxInclusive && taxRate > 0
       ? gross / (1 + taxRate / 100)
       : gross;
@@ -1046,7 +1370,7 @@ export const generateEWayBillJSON = (profile, client, details, items, totals, in
       productDesc: item.name || '',
       hsnCode: Number(item.hsn) || 0,
       quantity: item.quantity || 0,
-      qtyUnit: getUnitUQC(item.unit),
+      qtyUnit: getUnitUQC(item.unit) === 'NA' ? 'OTH' : getUnitUQC(item.unit), // NA is not an e-way bill unit
       taxableAmount: Math.round(taxable * 100) / 100,
       cgstRate: isInterstate ? 0 : taxRate / 2,
       sgstRate: isInterstate ? 0 : taxRate / 2,
@@ -1064,16 +1388,21 @@ export const generateEWayBillJSON = (profile, client, details, items, totals, in
       docType: invoiceType === 'delivery-challan' ? 'CHL' : 'INV',
       docNo: details.invoiceNumber || '',
       docDate: formatDateGST(details.invoiceDate),
+      transactionType: useGodown ? (shipTo ? 4 : 3) : (shipTo ? 2 : 1),
       fromGstin: profile.gstin || '',
-      fromAddr1: (profile.address || '').substring(0, 120),
-      fromPlace: profile.city || profile.state || '',
+      fromTrdName: profile.businessName || '',
+      fromAddr1: (dispatch.address || '').substring(0, 120),
+      fromPlace: dispatch.city || dispatch.state || '',
       fromPincode: fromPincode,
       fromStateCode: Number(fromStateCode) || 0,
+      actFromStateCode: Number(useGodown ? getStateCode(dispatch.state) : fromStateCode) || 0,
       toGstin: client.gstin || 'URP',
-      toAddr1: (client.address || '').substring(0, 120),
-      toPlace: client.city || client.state || '',
+      toTrdName: client.name || '',
+      toAddr1: (deliver.address || '').substring(0, 120),
+      toPlace: deliver.city || deliver.state || '',
       toPincode: toPincode,
       toStateCode: Number(toStateCode) || 0,
+      actToStateCode,
       // v1.10.1 — When tax-inclusive, subtotal is MRP-inclusive; the
       // pre-tax totalValue must back out the embedded tax. Prefer
       // totals.taxableAmount which computeInvoiceTotals fills correctly
@@ -1116,40 +1445,56 @@ export const generateEWayBillJSON = (profile, client, details, items, totals, in
 export const getUpcomingFilings = (today = new Date()) => {
   const out = [];
   const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const push = (label, dueDate) => {
+  const push = (label, dueDate, extra) => {
     const diff = Math.round((dueDate - t) / 86400000);
-    if (diff >= 0 && diff <= 60) out.push({ label, dueDate: dueDate.toISOString().split('T')[0], daysAway: diff });
+    // Local date: toISOString() is UTC, which in India is the previous day
+    // for a local midnight, so every due date was shown a day early.
+    if (diff >= 0 && diff <= 60) out.push({ label, dueDate: toLocalIsoDate(dueDate), daysAway: diff, ...extra });
   };
-  // Iterate next 3 months so we catch upcoming month-end deadlines.
-  for (let i = 0; i < 3; i++) {
+  // From LAST month: its returns fall due this month (GSTR-3B for September
+  // is due 20 October) and are the most urgent ones. Starting at this month
+  // left them out of the list entirely.
+  for (let i = -1; i < 3; i++) {
     const nextMonth = new Date(t.getFullYear(), t.getMonth() + i, 1);
     const m = nextMonth.getMonth();
     const y = nextMonth.getFullYear();
-    push(`GSTR-1 (${nextMonth.toLocaleString('en-IN', { month: 'short', year: 'numeric' })})`, new Date(y, m + 1, 11));
-    push(`GSTR-3B (${nextMonth.toLocaleString('en-IN', { month: 'short', year: 'numeric' })})`, new Date(y, m + 1, 20));
+    // v1.10.86 - type + period: the month's "Filed" mark on GST Returns
+    // (`${month 0-11}_${year}`) takes the reminder off (utils/attention.js).
+    const period = `${m}_${y}`;
+    push(`GSTR-1 (${nextMonth.toLocaleString('en-IN', { month: 'short', year: 'numeric' })})`, new Date(y, m + 1, 11), { type: 'gstr1', period });
+    push(`GSTR-3B (${nextMonth.toLocaleString('en-IN', { month: 'short', year: 'numeric' })})`, new Date(y, m + 1, 20), { type: 'gstr3b', period });
     // Quarterly TDS / TCS — applies to the quarter the month falls into.
     const quarterEnd = m % 3 === 2; // Mar / Jun / Sep / Dec
     if (quarterEnd) {
-      push(`Form 26Q (TDS Q ending ${nextMonth.toLocaleString('en-IN', { month: 'short' })})`, new Date(y, m + 2, 0)); // last day of next month after quarter
-      push(`Form 27EQ (TCS Q ending ${nextMonth.toLocaleString('en-IN', { month: 'short' })})`, new Date(y, m + 1, 15));
+      // The January-March quarter is due later: 26Q on 31 May, 27EQ on 15 May.
+      const isQ4 = m === 2;
+      // v1.10.88 - type: the bell shows 26Q as its own reminder (utils/attention.js tdsReturn).
+      push(`Form 26Q (TDS Q ending ${nextMonth.toLocaleString('en-IN', { month: 'short' })})`, isQ4 ? new Date(y, 4, 31) : new Date(y, m + 2, 0), { type: 'tds26q' }); // last day of next month after quarter
+      push(`Form 27EQ (TCS Q ending ${nextMonth.toLocaleString('en-IN', { month: 'short' })})`, isQ4 ? new Date(y, 4, 15) : new Date(y, m + 1, 15));
     }
   }
 
   // Advance-tax installments — same 60-day lookahead. Users on the presumptive
   // scheme (single 15-Mar payment) still see all four so they can plan cashflow,
   // but the interest calc only fires against the 15-Mar row.
+  // Each date is tried this year and next; push() keeps only the ones 0-60
+  // days away. (The 15 March instalment used to jump to next year from
+  // 1 March, so it never showed in the fortnight it is due.)
   const advDates = [
-    { label: 'Advance Tax Installment 1 (15% cumulative)', date: new Date(t.getFullYear(), 5, 15) },   // 15 Jun
-    { label: 'Advance Tax Installment 2 (45% cumulative)', date: new Date(t.getFullYear(), 8, 15) },   // 15 Sep
-    { label: 'Advance Tax Installment 3 (75% cumulative)', date: new Date(t.getFullYear(), 11, 15) },  // 15 Dec
-    { label: 'Advance Tax Installment 4 (100% — final)',    date: new Date(t.getFullYear() + (t.getMonth() >= 2 ? 1 : 0), 2, 15) }, // 15 Mar
+    { label: 'Advance Tax Installment 1 (15% cumulative)', month: 5 },   // 15 Jun
+    { label: 'Advance Tax Installment 2 (45% cumulative)', month: 8 },   // 15 Sep
+    { label: 'Advance Tax Installment 3 (75% cumulative)', month: 11 },  // 15 Dec
+    { label: 'Advance Tax Installment 4 (100% — final)',    month: 2 },   // 15 Mar
   ];
-  advDates.forEach(a => push(a.label, a.date));
-
-  // ITR filing due dates (annually)
-  const itrYear = t.getMonth() >= 3 ? t.getFullYear() : t.getFullYear() - 1;
-  push('ITR filing (non-audit) — due', new Date(itrYear + 1, 6, 31));  // 31 July
-  push('ITR filing (audit / §44AB) — due', new Date(itrYear + 1, 9, 31)); // 31 Oct
+  for (const y of [t.getFullYear(), t.getFullYear() + 1]) {
+    // v1.10.88 - type: the bell shows these as its own reminder (utils/attention.js advanceTax).
+    advDates.forEach(a => push(a.label, new Date(y, a.month, 15), { type: 'advanceTax' }));
+    // ITR for the year that ended on 31 March: 31 July / 31 October. It used
+    // to point at the NEXT year's deadline from April, so the one actually
+    // due that July never appeared.
+    push('ITR filing (non-audit) — due', new Date(y, 6, 31));
+    push('ITR filing (audit / §44AB) — due', new Date(y, 9, 31));
+  }
 
   return out.sort((a, b) => a.daysAway - b.daysAway);
 };
@@ -1340,6 +1685,21 @@ export const htmlHasText = (html) => {
   }
 };
 
+// ERR-006 - a client's paper is saved and restored WITH its custom size: the
+// key 'custom' alone came back with no width, which getPaperSize reads as
+// 80mm, i.e. a thermal receipt. Falls back to the invoice's current paper, not
+// to A4 (a shop that prints everything on 80mm keeps it). Tested in tax-test.
+export const clientPaperPrefs = (options = {}) => ({
+  preferredPaperSize: options.paperSize || 'a4',
+  preferredCustomPaperWidth: options.customPaperWidth || 80,
+  preferredCustomPaperHeight: options.customPaperHeight || 297,
+});
+export const clientPaperOptions = (cli, prev = {}) => ({
+  paperSize: cli?.preferredPaperSize || prev.paperSize || 'a4',
+  customPaperWidth: cli?.preferredCustomPaperWidth || prev.customPaperWidth || 80,
+  customPaperHeight: cli?.preferredCustomPaperHeight || prev.customPaperHeight || 297,
+});
+
 export const getPaperSize = (key, options = {}) => {
   const base = PAPER_SIZES[key] || PAPER_SIZES.a4;
   if (base.kind !== 'custom') return base;
@@ -1406,6 +1766,16 @@ export const splitNumberedTerms = (html) => {
   });
 };
 
+// v1.10.89 - the saved copy of a business. Two entries may share a GSTIN (older
+// versions and restored backups could leave that): then the one of its own name,
+// and none when neither is, so one never replaces the other.
+export const copyOfBusiness = (list, p) => {
+  const key = businessKeyOf(p);
+  const same = key ? (list || []).filter((x) => businessKeyOf(x) === key) : [];
+  const name = (x) => String(x?.businessName || '').trim().replace(/\s+/g, ' ').toUpperCase();
+  return same.find((x) => name(x) === name(p)) || (same.length === 1 ? same[0] : null);
+};
+
 // v1.10.77 (#84) - the saved business profile that is the SAME business as
 // this one: the same GSTIN, or the same name on a saved profile that has no
 // GSTIN yet (ignoring case and spaces). Saving updates that profile instead of
@@ -1416,9 +1786,9 @@ export const splitNumberedTerms = (html) => {
 // with the same name it is the one to update (a corrected GSTIN typo).
 export const findSameBusiness = (list, p, loaded = null) => {
   const norm = (v) => String(v || '').trim().replace(/\s+/g, ' ').toUpperCase();
-  const gstin = norm(p?.gstin);
   const name = norm(p?.businessName);
-  return (list || []).find((bp) => (gstin && norm(bp.gstin) === gstin) || (name && norm(bp.businessName) === name && !norm(bp.gstin)))
+  return copyOfBusiness(list, p)
+    || (list || []).find((bp) => name && norm(bp.businessName) === name && !norm(bp.gstin))
     || (loaded && name && norm(loaded.businessName) === name ? loaded : null);
 };
 
@@ -1528,7 +1898,7 @@ export const getFYOptions = (n = 5, today = new Date()) => {
 // Get filing period as MMYYYY from a date range
 export const getFilingPeriod = (dateStr) => {
   if (!dateStr) return '';
-  const d = new Date(dateStr);
+  const d = parseLocalDate(dateStr);
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   return `${mm}${d.getFullYear()}`;
 };
@@ -1551,6 +1921,7 @@ export const BUILTIN_UNITS = [
   { label: 'cm',      uqc: 'CMS', kind: 'goods' },
   { label: 'Ft',      uqc: 'FTS', kind: 'goods' },
   { label: 'In',      uqc: 'INS', kind: 'goods' },
+  { label: 'Rft',     uqc: 'OTH', kind: 'goods' }, // running feet (#140): glass polish, channel
   { label: 'Sq.ft',   uqc: 'SQF', kind: 'both'  }, // construction services use this too
   { label: 'Sq.m',    uqc: 'SQM', kind: 'both'  },
   { label: 'Hrs',     uqc: 'HRS', kind: 'services' },
@@ -1570,6 +1941,10 @@ export const BUILTIN_UNITS = [
   { label: 'Bag',     uqc: 'BAG', kind: 'goods' },
   { label: 'Roll',    uqc: 'ROL', kind: 'goods' },
   { label: 'Bottle',  uqc: 'BTL', kind: 'goods' },
+  // v1.10.84 (#143) - a service with no quantity: the line's amount is its
+  // rate (quantity is held at 1 and printed as "-"), and GSTR-1 reports UQC
+  // NA with quantity 0, as the portal expects.
+  { label: 'NA',      uqc: 'NA',  kind: 'both' },
 ];
 
 // Default unit per invoice mode — used when adding a new line item so the user
@@ -1599,9 +1974,14 @@ export const getDefaultUnitForMode = (mode) => {
 // Filter units by invoice mode for the dropdown. Service mode hides
 // kg/ltr/box etc. (the user can still pick them via "Add custom…" if
 // they truly need a goods unit on a service invoice — rare).
+// v1.10.83 - in Services mode the units a freelancer reaches for come first.
+const SERVICE_UNITS_FIRST = ['Hrs', 'Day', 'Month', 'Project', 'Nos'];
 export const filterUnitsByMode = (units, mode) => {
   if (mode === 'mixed' || !mode) return units;
-  return units.filter(u => u.kind === mode || u.kind === 'both' || u.custom);
+  const list = units.filter(u => u.kind === mode || u.kind === 'both' || u.custom);
+  if (mode !== 'services') return list;
+  const rank = (u) => { const i = SERVICE_UNITS_FIRST.indexOf(u.label); return i === -1 ? SERVICE_UNITS_FIRST.length : i; };
+  return list.map((u, i) => [u, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([u]) => u);
 };
 
 const CUSTOM_UNITS_KEY = 'gst_customUnits';
@@ -1639,7 +2019,9 @@ export const getUnitUQC = (label) => {
 };
 // v1.10.77 - GSTR-1 HSN summary: a service (SAC 99xxxx) has no unit; the
 // portal expects UQC "NA" and quantity 0 for it (delivery charges, setup fees).
-export const hsnUqc = (item) => (/^99/.test(String(item?.hsn || '').trim()) ? 'NA' : getUnitUQC(item?.unit));
+// v1.10.85 (#148) - a line in an alternate unit reports its base unit.
+export const hsnUqc = (item) => (/^99/.test(String(item?.hsn || '').trim()) ? 'NA'
+  : getUnitUQC(lineFactor(item) !== 1 ? (String(item?.baseUnit || '').trim() || 'Nos') : item?.unit));
 
 // ========== Tax ID validation ==========
 // Returns { ok: boolean, message: string }. Empty value is treated as ok (field is optional).
@@ -1667,9 +2049,13 @@ export const detectCountryFromBrowser = () => {
 // ========== Currency exchange rate snapshot ==========
 // Stored on the invoice itself so historical reports stay accurate even if rates change.
 // User enters rate manually; we don't fetch from the network (offline-first).
-export const formatExchangeRateLine = (currency, rate, baseCurrency = 'INR') => {
+// v1.10.83 - `total` (in the invoice currency) adds the invoice value in the
+// base currency, e.g. "1 USD = 84.1000 INR · Total ₹84,100.00".
+export const formatExchangeRateLine = (currency, rate, baseCurrency = 'INR', total = null) => {
   if (!rate || !currency || currency === baseCurrency) return '';
-  return `1 ${currency} = ${Number(rate).toFixed(4)} ${baseCurrency}`;
+  const line = `1 ${currency} = ${Number(rate).toFixed(4)} ${baseCurrency}`;
+  if (total === null || !(Number(rate) > 0)) return line;
+  return `${line} · Total ${formatCurrency(Math.round(Number(total) * Number(rate) * 100) / 100, baseCurrency)}`;
 };
 
 // ========== Payment accounts ==========
@@ -1732,6 +2118,12 @@ export const createEmptyAccount = (label = 'New account') => ({
   accountType: '',
   ifsc: '',
   swift: '',
+  // v1.10.83 - getting paid from abroad: IBAN (for clients in Europe / the
+  // Gulf) and a PayPal / Wise / Payoneer link, printed on foreign-currency invoices.
+  iban: '',
+  paymentLink: '',
+  // RBI purpose code for payments from abroad (utils/purposeCodes.js).
+  purposeCode: '',
   upiId: '',
   isDefault: false,
   isActive: true,
@@ -1776,73 +2168,128 @@ export const setDefaultAccount = (accounts, accountId) => {
 // Soft UPI VPA format check (warning-only). Allows alphanumerics, dot, hyphen,
 // underscore on either side of the @ — covers Indian VPAs like
 // "9999999999@upi", "acme.corp@hdfcbank", "merchant-1@paytm".
-export const isValidUpiId = (s) => /^[\w.\-]+@[\w.\-]+$/.test(String(s || '').trim());
+export const isValidUpiId = (s) => /^[\w.-]+@[\w.-]+$/.test(String(s || '').trim());
 
 // ========== Feature modules ==========
-// Each module can be turned off by the user in Settings → Modules. Modules in
-// the 'core' group are always on (creating invoices, managing clients, settings)
-// — disabling them would leave the app unusable.
+// Each module can be turned off by the user in Settings → Features. `core`
+// modules are always on (creating invoices, managing clients, the dashboard)
+// — disabling them would leave the app unusable. Turning a module off only
+// hides it; no data is ever deleted.
 //
-// `nav` is the corresponding sidebar view id (or null if the module doesn't
-// have its own page). When a module is disabled, its nav entry is hidden and
-// any related fields/sections in other views are suppressed too.
+// v1.10.83 - the sidebar is listed item by item in MENU_ITEMS (order,
+// switch, one plain line each), and the other modules are grouped by the
+// screen they live on, so the Features tab reads like the app itself.
+// `module: null` = always shown (Settings, Support & About with the
+// DiceCodes branding, and Lock app, which only appears once a PIN is set).
+// `section` is the part of the sidebar: 'main' (top) or 'bottom'.
+export const MENU_ITEMS = [
+  // v1.10.88 - the menu says what the screen holds (the id stays 'dashboard';
+  // the page itself and the window title still say Dashboard).
+  { id: 'dashboard', label: 'Dashboard', module: 'dashboard', core: true, section: 'main', help: 'Your invoices, sales, dues and shortcuts at a glance.' },
+  { id: 'new', label: 'New invoice', module: 'invoicing', core: true, section: 'main', help: 'Tax invoices, quotations, credit notes and challans.' },
+  { id: 'clients', label: 'Clients', module: 'clients', core: true, section: 'main', help: 'The people and businesses you bill.' },
+  // v1.10.86 - listed in the order of the default menu groups
+  // (utils/menuGroups.js): Sales, Stock & buying, Money & reports.
+  { id: 'receipts', label: 'Receipts', module: 'receipts', section: 'main', help: 'Payment receipts for money you receive.' },
+  { id: 'recurring', label: 'Recurring', module: 'recurring', section: 'main', help: 'Invoices that repeat every week, month or year.' },
+  { id: 'inventory', label: 'Products', module: 'inventory', section: 'main', help: 'Your product and service list, with stock.' },
+  { id: 'purchases', label: 'Purchases', module: 'purchases', section: 'main', help: 'Bills from your suppliers, for stock and input tax credit.' },
+  // v1.10.88 - opens Purchases on its Suppliers tab. It shares the Purchases
+  // switch (the Features list has one switch per module), so it shows when
+  // Purchases is on.
+  { id: 'suppliers', label: 'Suppliers', module: 'purchases', section: 'main', help: 'Your saved suppliers, their bills and what you owe them. Shown when Purchases is on.' },
+  // v1.10.88 - in Money & reports now (utils/menuGroups.js), before Cash & bank.
+  { id: 'expenses', label: 'Expenses', module: 'expenses', section: 'main', help: 'Rent, salaries and other running costs.' },
+  { id: 'cashbook', label: 'Cash & bank', module: 'cashBook', section: 'main', help: 'Cash in hand and bank accounts: cash in and out, money moved to and from the bank, and the ledger of each account.' },
+  { id: 'reports', label: 'Reports', module: 'reports', section: 'main', help: 'Sales, profit and loss, dues and stock reports.' },
+  { id: 'filing', label: 'GST returns', module: 'gstReturns', section: 'main', indiaOnly: true, help: 'GSTR-1 and GSTR-3B files, with a filing guide.' },
+  { id: 'incometax', label: 'Income tax', module: 'incomeTax', section: 'main', indiaOnly: true, help: 'Old vs new regime calculator and bank statement import.' },
+  { id: 'guide', label: 'User guide', module: 'guide', section: 'top', help: 'In the gear menu at the top right: the online help and the keyboard shortcuts.' },
+  { id: 'notifications', label: 'Notifications', module: 'notifications', section: 'top', help: 'The bell at the top right: overdue invoices, GST due dates and low stock.' },
+  // v1.10.86 - pair a phone or tablet (QR code) from any screen.
+  { id: 'phone', label: 'Pair a phone', module: 'phoneButton', section: 'top', help: 'In the gear menu: the QR code to use the app on a phone or tablet on the same Wi-Fi.' },
+  { id: 'offline', label: 'Offline mode', module: 'offlineButton', section: 'top', help: 'In the gear menu: turn Offline mode on or off, and see what changes.' },
+  { id: 'darkMode', label: 'Dark mode', module: 'darkMode', section: 'top', help: 'In the gear menu: light or dark screens.' },
+  { id: 'support', label: 'Support & About', module: null, section: 'bottom', help: 'Who makes this app, version and how to get help.' },
+  // v1.10.86 - Control Panel moved into Settings (App & updates, Data & Backups).
+  // A saved order or hidden list naming 'controlpanel' still loads: unknown ids are ignored.
+  { id: 'settings', label: 'Settings', module: null, section: 'bottom', help: 'Always here, so you can turn things back on.' },
+];
+
 export const FEATURE_GROUPS = [
   {
-    id: 'sales',
-    label: 'Sales & Invoicing',
-    description: 'Invoice creation, recurring invoices, payment receipts',
-    modules: [
-      { id: 'invoicing', label: 'Tax invoices, proforma, credit notes', nav: 'new', core: true },
-      { id: 'recurring', label: 'Recurring invoices', nav: 'recurring', defaultOn: true },
-      { id: 'receipts',  label: 'Payment receipts',  nav: 'receipts',  defaultOn: true },
-    ],
+    id: 'menu',
+    label: 'Menu',
+    // One switch per module: Suppliers uses the Purchases one.
+    modules: MENU_ITEMS.filter((m, i, all) => m.module && all.findIndex(x => x.module === m.module) === i).map(m => ({
+      id: m.module, label: m.label, help: m.help, core: !!m.core, indiaOnly: !!m.indiaOnly, defaultOn: true,
+    })),
   },
   {
-    id: 'directory',
-    label: 'Directory',
-    description: 'Clients and product catalog',
+    id: 'invoice',
+    label: 'Invoice screen',
     modules: [
-      { id: 'clients',   label: 'Clients',   nav: 'clients', core: true },
-      { id: 'inventory', label: 'Products & Services (inventory)', nav: 'inventory', defaultOn: true },
+      // v1.10.83 - this switch used to do nothing (the TDS / TCS boxes always
+      // showed), so its default is now "on": updating changes nothing for
+      // anyone who bills with TDS. New installs get it from their business type.
+      { id: 'tdsTcs', label: 'TDS / TCS', help: 'Show tax deducted or collected at source on an invoice.', defaultOn: true, indiaOnly: true },
+      { id: 'ewayBill', label: 'E-way bill', help: 'Button to download the e-way bill file for goods you send.', defaultOn: true, indiaOnly: true },
+      // v1.10.83 (#111) - off by default: only businesses above the turnover
+      // limit need it, and everyone else should never see it.
+      { id: 'einvoice', label: 'E-invoicing (IRN)', help: 'Only if your yearly turnover is above ₹5 crore: make the e-invoice file and print the IRN with its QR code.', defaultOn: false, indiaOnly: true },
+      // v1.10.84 (#129) - cafes and shops find or add the customer by phone.
+      { id: 'phoneFirst', label: 'Customer phone box', help: 'A phone box at the top of the invoice: typing a number fills in that customer, or adds a new one with just a name. Clients shows their visits.', defaultOn: true },
+      // v1.10.85 (#135) - off by default, like purchase orders; on for the
+      // wholesale, manufacturing and everything business types.
+      { id: 'salesOrders', label: 'Sales orders', help: "Take the customer's order (or turn a quotation into one), send it in parts with delivery challans and invoice it. A Sales orders tab on the Dashboard shows Open, Partly dispatched, Dispatched or Invoiced.", defaultOn: false },
+      // v1.10.88 (#239) - for online sellers; off until wanted (utils/returns.js).
+      { id: 'returnsRto', label: 'Online orders: returns and RTO', help: 'For Amazon, Flipkart, Meesho and courier orders: scan a returned parcel, mark it RTO or Customer return with the quantity and condition of each item, track claims for damaged or lost items, and see the Returns tab on the Dashboard with the loss.', defaultOn: false },
+      { id: 'upiQr', label: 'UPI QR code', help: 'Print a UPI QR code so customers can pay by scanning.', defaultOn: true, indiaOnly: true },
+      // v1.10.85 (#147) - counter shops: a new invoice starts with the customer "Cash Sale".
+      { id: 'cashSaleDefault', label: 'Start with "Cash Sale"', help: 'New invoices start with the customer "Cash Sale", for walk-in counter sales. Type or pick a name to bill someone else.', defaultOn: false },
+      // v1.10.84 (#140) - glass, mirror, flex, tile shops; off until wanted.
+      { id: 'sizeBilling', label: 'Size billing (Sq.ft)', help: 'For glass, mirror, flex and tile shops: an item line can be "Sq.ft" - type Length x Width in inches and the pieces, pick 3 or 6 inch rounding, and the square feet and amount are worked out. An "Rft" line (polish, channel) takes the square feet or the edges of the glass lines. The invoice prints Size and SQFT columns.', defaultOn: false },
+      // v1.10.85 - off until wanted; the level names are set below the switch.
+      { id: 'priceLevels', label: 'Price levels', help: 'Up to 3 price lists (for example Retail, Wholesale, Dealer). A product can have a price for each level and a client can be given a level; their invoices then take that price.', defaultOn: false },
     ],
   },
   {
     id: 'purchases',
-    label: 'Purchases & Expenses',
-    description: 'Vendor bills, expense tracking, ITC',
+    label: 'Purchases screen',
     modules: [
-      { id: 'expenses',  label: 'Expense tracker', nav: 'expenses',  defaultOn: true },
-      { id: 'purchases', label: 'Purchase bills',  nav: 'purchases', defaultOn: true },
-      { id: 'gstr2b',    label: 'GSTR-2B reconciliation (purchase ITC matching)', nav: null, defaultOn: true, indiaOnly: true },
+      // v1.10.83 (#112) - a tab on the Purchases screen; off until wanted.
+      { id: 'purchaseOrders', label: 'Purchase orders', help: 'Send orders to suppliers and turn them into bills when goods arrive.', defaultOn: false },
+      { id: 'gstr2b', label: 'GSTR-2B matching', help: 'Match your purchase bills with GSTR-2B (a tab on GST returns).', defaultOn: true, indiaOnly: true },
     ],
   },
   {
-    id: 'gst',
-    label: 'GST & Tax (India)',
-    description: 'GSTR returns, e-Way Bill, TDS/TCS, HSN summaries',
+    id: 'products',
+    label: 'Products screen',
     modules: [
-      { id: 'gstReturns', label: 'GSTR-1 / GSTR-3B exports + filing guide', nav: 'filing', defaultOn: true, indiaOnly: true },
-      { id: 'ewayBill',   label: 'E-Way Bill JSON export', nav: null, defaultOn: true, indiaOnly: true },
-      { id: 'tdsTcs',     label: 'TDS / TCS on invoices', nav: null, defaultOn: false, indiaOnly: true },
-      { id: 'incomeTax',  label: 'Income Tax Helper (regime calc + bank import)', nav: 'incometax', defaultOn: true, indiaOnly: true },
+      // v1.10.83 (#115) - off by default: most shops buy and sell, they do not make.
+      { id: 'manufacturing', label: 'Manufacturing (bill of materials)', help: 'Say what goes into a product, then "Make" it to move the stock.', defaultOn: false },
+      // v1.10.85 (#137, #158) - on by default (nothing shows until a product
+      // has a barcode, except the box in the product form); a business type
+      // turns it on only for retail, wholesale and manufacturing.
+      { id: 'barcodes', label: 'Barcodes', help: 'A barcode on each product, a Scan barcode box on New Invoice for a USB scanner, and barcode labels to print from Products or a purchase bill.', defaultOn: true },
+      // v1.10.88 (#229, #192) - for medicine businesses; off until wanted (utils/batches.js).
+      { id: 'batches', label: 'Batch and expiry', help: 'For medicine businesses: a product can track batches. Purchase bills take the batch no. and expiry, invoices pick a batch (the one expiring first), Products shows stock by batch, and the bell reminds you before stock expires.', defaultOn: false },
     ],
   },
   {
     id: 'reports',
-    label: 'Reports',
-    description: 'Dashboards and financial reports',
+    label: 'Reports screen',
     modules: [
-      { id: 'dashboard', label: 'Dashboard', nav: 'dashboard', core: true },
-      { id: 'reports',   label: 'Reports view', nav: 'reports', defaultOn: true },
+      // v1.10.83 (#112) - off by default: most shops have one branch, and the
+      // picker on every form would only be noise for them.
+      { id: 'costCentres', label: 'Cost centres', help: 'Tag bills, purchases and expenses with a branch, site or project, and see profit for each.', defaultOn: false },
     ],
   },
   {
     id: 'integrations',
     label: 'Integrations',
-    description: 'Cloud backup and payment QR codes',
     modules: [
-      { id: 'googleDrive', label: 'Google Drive backup', nav: null, defaultOn: true },
-      { id: 'upiQr',       label: 'UPI QR code on invoices', nav: null, defaultOn: true, indiaOnly: true },
+      { id: 'googleDrive', label: 'Google Drive', help: 'Save invoice PDFs and backups to your Google Drive.', defaultOn: true },
     ],
   },
 ];
@@ -1902,7 +2349,7 @@ export const TERMS_PRESETS = [
 <ul>
   <li>Payment is due within <strong>7 days</strong> from invoice date.</li>
   <li>Late payments accrue interest at <strong>1.5% per month</strong>.</li>
-  <li>TDS, if applicable, may be deducted under Section 194J. Please share Form 16A.</li>
+  <li>TDS, if applicable, may be deducted under section 393(1) [Table: Sl. No. 6(iii)] of the Income-tax Act, 2025 (old 194J). Please share the TDS certificate (Form 131).</li>
 </ul>
 <p><strong>Intellectual Property:</strong> Final deliverables transfer to client only after the full invoice value is settled.</p>
 <p>Disputes subject to <em>[your city]</em> jurisdiction.</p>`,
@@ -1921,7 +2368,7 @@ export const TERMS_PRESETS = [
 <ul>
   <li>Net <strong>30 days</strong> from date of invoice.</li>
   <li>Interest @ <strong>24% p.a.</strong> on overdue amounts.</li>
-  <li>TDS under Section 194Q applicable for buyers with turnover &gt; ₹10 cr.</li>
+  <li>TDS under section 393(1) [Table: Sl. No. 8(ii)] (old 194Q) applies for buyers with turnover &gt; ₹10 cr.</li>
 </ul>
 <p><strong>Returns:</strong> Goods sold are not returnable unless defective and notified within 7 days of delivery.</p>
 <p>Subject to <em>[your city]</em> jurisdiction.</p>`,
@@ -1963,7 +2410,7 @@ export const TERMS_PRESETS = [
 <ul>
   <li>Net <strong>15 days</strong> from invoice date.</li>
   <li>Late payments accrue interest at <strong>18% p.a.</strong></li>
-  <li>TDS under Section 194J applicable.</li>
+  <li>TDS under section 393(1) [Table: Sl. No. 6(iii)] (old 194J) applicable.</li>
 </ul>
 <p><strong>SLA & Support:</strong> Support is provided per the agreed SLA. Outages caused by hosting providers, third-party APIs, or scheduled maintenance are excluded.</p>
 <p><strong>IP & Confidentiality:</strong> Custom code is licensed to client on full settlement. Confidential information is protected per the signed NDA.</p>
@@ -1983,7 +2430,7 @@ export const TERMS_PRESETS = [
 <ul>
   <li>Payment as per agreed milestones in the contract.</li>
   <li>Final payment due within <strong>30 days</strong> of completion certificate.</li>
-  <li>TDS under Section 194C applicable.</li>
+  <li>TDS under section 393(1) [Table: Sl. No. 6(i)] (old 194C) applicable.</li>
   <li>Retention, if any, will be released as per the contract terms.</li>
 </ul>
 <p><strong>Defects Liability:</strong> 12 months from handover, covering workmanship only.</p>
@@ -2033,7 +2480,7 @@ export const TERMS_PRESETS = [
     body: `<ul>
   <li>Rent is payable on or before the <strong>5th of every month</strong>.</li>
   <li>Late payments attract a penalty of ₹100 per day after grace period.</li>
-  <li>TDS under Section 194I applicable for tenant if annual rent exceeds ₹2.4 lakh.</li>
+  <li>TDS under section 393(1) [Table: Sl. No. 2(ii)] (old 194-I) applicable for the tenant when rent is above ₹50,000 a month.</li>
   <li>Maintenance, electricity, and water charges are billed separately as per usage.</li>
   <li>Premises must be vacated in the same condition as handed over, normal wear and tear excepted.</li>
   <li>Disputes subject to <em>[your city]</em> jurisdiction.</li>
@@ -2056,7 +2503,7 @@ export const TERMS_PRESETS = [
     id: 'export',
     label: 'Export / International (LUT)',
     region: 'IN',
-    body: `<p><strong>Tax Status:</strong> Supplied as a zero-rated export under <strong>LUT (Letter of Undertaking)</strong> — IGST not charged. Bond / LUT reference: <em>[insert LUT number]</em>.</p>
+    body: `<p><strong>Tax Status:</strong> SUPPLY MEANT FOR EXPORT/SUPPLY TO SEZ UNIT OR SEZ DEVELOPER FOR AUTHORISED OPERATIONS UNDER BOND OR LETTER OF UNDERTAKING WITHOUT PAYMENT OF INTEGRATED TAX. LUT ARN: <em>[insert LUT ARN]</em>.</p>
 <p><strong>Payment</strong></p>
 <ul>
   <li>Payable in <em>[USD/EUR/etc.]</em> by SWIFT wire transfer to the bank account printed above.</li>
@@ -2090,8 +2537,10 @@ export const TDS_SECTIONS = [
   { code: '194J-tech', label: '194J — Technical services (lower rate)', rate: 2 },
   { code: '194I', label: '194I — Rent (land / building)', rate: 10 },
   { code: '194I-pm', label: '194I — Rent (plant / machinery)', rate: 2 },
-  { code: '194H', label: '194H — Commission / brokerage', rate: 5 },
-  { code: '194O', label: '194O — E-commerce participant', rate: 1 },
+  // v1.10.85 - 2% and 0.1% from 1 October 2024 (Finance (No. 2) Act 2024;
+  // they were 5% and 1%). Saved invoices keep the rate they were made with.
+  { code: '194H', label: '194H — Commission / brokerage', rate: 2 },
+  { code: '194O', label: '194O — E-commerce participant', rate: 0.1 },
   { code: '195',  label: '195 — Payments to non-residents (varies)', rate: 0 },
   { code: 'custom', label: 'Custom section / rate', rate: 0 },
 ];
@@ -2104,10 +2553,125 @@ export const TDS_SECTIONS = [
 // with it keep it and reprint unchanged (see REMOVED_TCS_SECTIONS).
 export const REMOVED_TCS_SECTIONS = { '206C(1H)': '206C(1H) — removed from 1 April 2025 (older invoices only)' };
 export const TCS_SECTIONS = [
-  { code: '52',       label: 'CGST 52 — E-commerce operator', rate: 1 },
+  // 0.5% since 10 July 2024 (Notification 15/2024-Central Tax; 1% before).
+  // Saved invoices keep the rate they were made with.
+  { code: '52',       label: 'CGST 52 — E-commerce operator', rate: 0.5 },
   { code: '206C(1)',  label: '206C(1) — Tendu leaves / scrap / minerals (varies)', rate: 1 },
   { code: 'custom',   label: 'Custom rate', rate: 0 },
 ];
+
+// v1.10.85 (#180) - the Income-tax Act, 2025 (from 1 April 2026) moved TDS
+// to sections 392-393 and TCS to section 394, each with a Table and serial
+// number; returns must quote those, not 194C or 206C (CBDT FAQ Q2.5). Rates
+// and thresholds as amended by the Finance Act, 2026. Checked against the Act
+// as amended, the Income-tax Rules 2026 and the CBDT transition FAQs.
+// An invoice dated before 1 April 2026 is under the 1961 Act and keeps the
+// lists above; saved invoices keep the section they were made with.
+// `short` is what is printed ("TDS (393(1) Sl. 6(i) @ 2%)"); `old` is the
+// 1961 section it replaces.
+export const NEW_ACT_FROM = '2026-04-01';
+// v1.10.88 (#180 part 2) - every 2025 Act rate and limit below is checked
+// against the Act as amended by the Finance Act, 2026 (Act No. 4 of 2026) on
+// the CBDT site: s.393 https://wm.incometaxindia.gov.in/w/section-393-6 ,
+// s.394 .../w/section-394-6 , s.397 .../w/section-397-6 , definitions s.402
+// .../w/section-402-6 (checked 28 Nov 2026). `src` names the table row.
+// Limits (utils/tdsRules.js reads them): `single` one bill above it; `yearly`
+// the tax year's total to the payee above it ("amount or aggregate of amounts
+// exceeds the threshold", s.393(1)(a)); `monthly` rent for a month above it;
+// `above` TDS only on the part above it (Sl. 8(ii) Note 1(b)). `group` is the
+// serial whose limit two rows share (6(iii) professional + technical).
+export const TDS_SECTIONS_2025 = [
+  { code: '393-8ii', short: '393(1) Sl. 8(ii)', old: '194Q', rate: 0.1, above: 5000000, group: '8ii', src: 's.393(1) Table Sl. 8(ii) + Note 1; "buyer" s.402(6)', label: '393(1) Table Sl. 8(ii) — Purchase of goods (buyer turnover > ₹10 cr; on the amount above ₹50 lakh)' },
+  { code: '393-6i-ind', short: '393(1) Sl. 6(i)', old: '194C', rate: 1, single: 30000, yearly: 100000, group: '6i', src: 's.393(1) Table Sl. 6(i)(a); "work" incl. manpower supply s.402(47)(f), ins. by FA 2026', label: '393(1) Table Sl. 6(i) — Contractor, incl. manpower supply (individual / HUF)' },
+  { code: '393-6i-oth', short: '393(1) Sl. 6(i)', old: '194C-co', rate: 2, single: 30000, yearly: 100000, group: '6i', src: 's.393(1) Table Sl. 6(i)(b)', label: '393(1) Table Sl. 6(i) — Contractor, incl. manpower supply (others)' },
+  { code: '393-6iii-prof', short: '393(1) Sl. 6(iii)', old: '194J', rate: 10, yearly: 50000, group: '6iii', src: 's.393(1) Table Sl. 6(iii), rate (b); limit (i) (director fees: nil)', label: '393(1) Table Sl. 6(iii) — Professional fees, director fees, royalty (10%)' },
+  { code: '393-6iii-tech', short: '393(1) Sl. 6(iii)', old: '194J-tech', rate: 2, yearly: 50000, group: '6iii', src: 's.393(1) Table Sl. 6(iii), rate (a)', label: '393(1) Table Sl. 6(iii) — Technical services, film royalty, call centre (2%)' },
+  { code: '393-2ii-lb', short: '393(1) Sl. 2(ii)', old: '194I', rate: 10, monthly: 50000, src: 's.393(1) Table Sl. 2(ii)(b)', label: '393(1) Table Sl. 2(ii) — Rent: land, building, furniture (above ₹50,000 a month)' },
+  { code: '393-2ii-pm', short: '393(1) Sl. 2(ii)', old: '194I-pm', rate: 2, monthly: 50000, src: 's.393(1) Table Sl. 2(ii)(a)', label: '393(1) Table Sl. 2(ii) — Rent: plant, machinery, equipment (above ₹50,000 a month)' },
+  { code: '393-1ii', short: '393(1) Sl. 1(ii)', old: '194H', rate: 2, yearly: 20000, group: '1ii', src: 's.393(1) Table Sl. 1(ii)', label: '393(1) Table Sl. 1(ii) — Commission / brokerage (above ₹20,000 a year)' },
+  { code: '393-8v', short: '393(1) Sl. 8(v)', old: '194O', rate: 0.1, src: 's.393(1) Table Sl. 8(v) (limit nil; deducted by the operator)', label: '393(1) Table Sl. 8(v) — E-commerce participant (deducted by the operator)' },
+  { code: '393-2-17', short: '393(2) Sl. 17', old: '195', rate: 0, src: 's.393(2) Table Sl. 17 (rates in force)', label: '393(2) Table Sl. 17 — Payments to non-residents (rates in force or DTAA)' },
+  { code: 'custom', short: '', label: 'Custom section / rate', rate: 0 },
+];
+// TCS on sale of goods (old 206C(1H)) has no place in section 394: it stays
+// gone. GST's own TCS (CGST section 52) is not income tax and is unchanged.
+// v1.10.88 - rates as amended by FA 2026 (s.394(1) Table, footnotes 86-89).
+export const TCS_SECTIONS_2025 = [
+  { code: '52', short: 'CGST 52', rate: 0.5, label: 'CGST 52 — E-commerce operator (GST)' },
+  { code: '394-1', short: '394(1) Sl. 1', old: '206C(1)', rate: 2, src: 's.394(1) Table Sl. 1 (1% -> 2%, FA 2026)', label: '394(1) Table Sl. 1 — Alcoholic liquor for human consumption' },
+  { code: '394-2', short: '394(1) Sl. 2', old: '206C(1)', rate: 2, src: 's.394(1) Table Sl. 2 (5% -> 2%, FA 2026)', label: '394(1) Table Sl. 2 — Tendu leaves' },
+  { code: '394-3', short: '394(1) Sl. 3', old: '206C(1)', rate: 2, src: 's.394(1) Table Sl. 3', label: '394(1) Table Sl. 3 — Timber, other forest produce' },
+  { code: '394-4', short: '394(1) Sl. 4', old: '206C(1)', rate: 2, src: 's.394(1) Table Sl. 4 (1% -> 2%, FA 2026)', label: '394(1) Table Sl. 4 — Scrap' },
+  { code: '394-5', short: '394(1) Sl. 5', old: '206C(1)', rate: 2, src: 's.394(1) Table Sl. 5 (1% -> 2%, FA 2026)', label: '394(1) Table Sl. 5 — Coal, lignite, iron ore' },
+  { code: '394-6', short: '394(1) Sl. 6', old: '206C(1F)', rate: 1, src: 's.394(1) Table Sl. 6', label: '394(1) Table Sl. 6 — Motor vehicle sold for more than ₹10 lakh' },
+  // v1.10.88 (#180, #198) - a travel agent's TCS; 2% from the first rupee (the
+  // 5% / 20% slabs went, FA 2026). LRS (Sl. 7) is collected by banks only.
+  { code: '394-8', short: '394(1) Sl. 8', old: '206C(1G)', rate: 2, src: 's.394(1) Table Sl. 8 (substituted by FA 2026)', label: '394(1) Table Sl. 8 — Overseas tour programme package' },
+  { code: '394-9', short: '394(1) Sl. 9', old: '206C(1C)', rate: 2, src: 's.394(1) Table Sl. 9', label: '394(1) Table Sl. 9 — Licence or lease of a parking lot, toll plaza, mine or quarry' },
+  { code: 'custom', short: '', label: 'Custom rate', rate: 0 },
+];
+// The lists for a date: the 2025 Act from 1 April 2026 (no date = today).
+const underNewAct = (date) => String(date || new Date().toISOString().slice(0, 10)).slice(0, 10) >= NEW_ACT_FROM;
+export const tdsSectionsFor = (date) => (underNewAct(date) ? TDS_SECTIONS_2025 : TDS_SECTIONS);
+export const tcsSectionsFor = (date) => (underNewAct(date) ? TCS_SECTIONS_2025 : TCS_SECTIONS);
+// A 1961 code moved to the 2025 Act for a new document dated from 1 April
+// 2026 (null when there is no single place for it, e.g. 206C(1) "varies").
+export const newActCode = (code, kind = 'tds') => {
+  const list = kind === 'tcs' ? TCS_SECTIONS_2025 : TDS_SECTIONS_2025;
+  if (list.some((s) => s.code === code)) return code;
+  const hits = list.filter((s) => s.old === code);
+  return hits.length === 1 ? hits[0].code : null;
+};
+// A document's TDS / TCS moved to the 2025 Act: { section, rate }, or null when
+// it stays. The rate follows the new section only when it was the old one's
+// usual rate (a rate typed for a lower-deduction certificate stays).
+const OLD_DEFAULT_RATES = { '194H': [5, 2], '194O': [1, 0.1] }; // before / after 1 Oct 2024
+export const movedSection = (code, rate, kind = 'tds') => {
+  const to = code ? newActCode(code, kind) : null;
+  if (!to || to === code) return null;
+  const oldList = kind === 'tcs' ? TCS_SECTIONS : TDS_SECTIONS;
+  const newList = kind === 'tcs' ? TCS_SECTIONS_2025 : TDS_SECTIONS_2025;
+  const usual = [oldList.find((s) => s.code === code)?.rate, ...(OLD_DEFAULT_RATES[code] || [])];
+  const typed = Number(rate);
+  const keep = rate !== undefined && rate !== '' && !usual.includes(typed);
+  return { section: to, rate: keep ? rate : newList.find((s) => s.code === to)?.rate ?? rate };
+};
+// A document's options with its 1961 sections moved, when its date is under
+// the 2025 Act (recurring invoices made from an older template).
+export const withNewActSections = (opts = {}, date) => {
+  if (!underNewAct(date)) return opts;
+  const tds = movedSection(opts.tdsSection, opts.tdsRate, 'tds');
+  const tcs = movedSection(opts.tcsSection, opts.tcsRate, 'tcs');
+  if (!tds && !tcs) return opts;
+  return {
+    ...opts,
+    ...(tds ? { tdsSection: tds.section, tdsRate: tds.rate } : {}),
+    ...(tcs ? { tcsSection: tcs.section, tcsRate: tcs.rate } : {}),
+  };
+};
+// What an invoice, a PDF and the TDS / TCS report print for a section.
+export const sectionShort = (code) => {
+  const s = [...TDS_SECTIONS_2025, ...TCS_SECTIONS_2025].find((x) => x.code === code);
+  if (s) return s.short || '';
+  return String(code || '').replace(/-(co|tech|pm)$/, '');
+};
+// " (393(1) Sl. 6(i) @ 2%)" after TDS / TCS on an invoice; " (@ 2%)" for a
+// custom section; '' with no section.
+export const sectionPrint = (code, rate) => {
+  if (!code) return '';
+  const short = code === 'custom' ? '' : sectionShort(code);
+  return ` (${short ? `${short} @ ` : '@ '}${Number(rate) || 0}%)`;
+};
+// The full name of any section ever offered (a saved invoice keeps its own).
+export const sectionOptionLabel = (code) => {
+  const now = [...TDS_SECTIONS_2025, ...TCS_SECTIONS_2025].find((x) => x.code === code && x.code !== 'custom');
+  if (now) return now.label;
+  const before = [...TDS_SECTIONS, ...TCS_SECTIONS].find((x) => x.code === code && x.code !== 'custom');
+  if (before) return `${before.label} (Income-tax Act, 1961)`;
+  return REMOVED_TCS_SECTIONS[code] || String(code || '');
+};
+// 194Q and its 2025 place (Sl. 8(ii)) count only above ₹50 lakh a year.
+export const isPurchaseOfGoodsTds = (code) => !code || code === '194Q' || code === '393-8ii';
 
 // v1.10.6 — audit L3: getTDSSection / getTCSSection had no importers.
 // Components filter TDS_SECTIONS / TCS_SECTIONS directly.
@@ -2146,9 +2710,188 @@ export const CURRENCY_NAMES = {
   NZD: { major: 'Dollars',  minor: 'Cents' },
 };
 
+// v1.10.79 (#94) - where the editor keeps an invoice's PDF in Saved Invoices:
+// <client>/<month>/<TYPE>_<number>.pdf (see saveToInvoicesFolder).
+export const savedPdfNameFor = (bill) => ({
+  fileName: `${INVOICE_TYPES[bill?.invoiceType || bill?.data?.invoiceType || 'tax-invoice']?.prefix || 'INV'}_${String(bill?.invoiceNumber || bill?.id || '').replace(/\//g, '-')}.pdf`,
+  clientName: bill?.data?.client?.name || 'General',
+});
+
+// v1.10.79 (#95) - a place of supply the way the GST portal writes it:
+// "10-Bihar". Takes a code, a state name or a GSTIN.
+export const placeOfSupplyLabel = (stateOrCode) => {
+  const raw = String(stateOrCode || '').trim();
+  const code = /^\d{2}$/.test(raw) ? raw : getStateCode(raw);
+  if (!code) return raw;
+  const name = PORTAL_STATE_NAMES[code] || INDIAN_STATES.find((s) => getStateCode(s) === code);
+  return name ? `${code}-${name}` : code;
+};
+// The GST portal's own spelling where it differs from INDIAN_STATES.
+const PORTAL_STATE_NAMES = {
+  '01': 'Jammu & Kashmir', '26': 'Dadra & Nagar Haveli & Daman & Diu', '35': 'Andaman & Nicobar Islands', '97': 'Other Territory',
+};
+
+// v1.10.79 (#96) - a quantity that was added up (6356.96 kg over many
+// invoices) comes out of floating point as 6356.959999999999. Round it once,
+// where it is shown or exported: 3 decimals on screen (grams, millilitres),
+// 2 for the GST portal (its quantity field takes 2).
+export const roundQty = (n, places = 3) => {
+  const f = 10 ** places;
+  return Math.round((Number(n) || 0) * f) / f;
+};
+
+// v1.10.78 (#93) - the next number of a document counter: one more than the
+// last one used, but at least `start`, so a business can carry on from its
+// paper bill book (1001). A number already used is never handed out again.
+// Only tax invoices pass a start ("Start numbering from" in Settings; see
+// startFor); every other type counts from 1.
+export const MAX_START_NUMBER = 999999999;
+export const nextCounterValue = (current, start = 1) => {
+  const last = Math.max(0, Math.floor(Number(current) || 0));
+  const from = Math.min(MAX_START_NUMBER, Math.max(1, Math.floor(Number(start) || 1)));
+  return Math.max(last + 1, from);
+};
+// The start a document type uses: Settings' start for tax invoices, else 1.
+export const startFor = (invoiceType, numberSettings) =>
+  ((invoiceType || 'tax-invoice') === 'tax-invoice' ? numberSettings?.startNumber : 1);
+
+// ---- v1.10.79 (#95) invoice number series ----
+// Each business can have its own series (own prefix, start, counters) or use
+// the shared one. Invoices are stored under their number, so a business with
+// its own series must print a prefix no other series uses.
+export const DOC_TYPE_PREFIXES = ['INV', 'QUO', 'SO', 'EST', 'BOS', 'COMP', 'CN', 'DC', 'RCP', 'DN'];
+export const DEFAULT_NUMBER_SETTINGS = { format: 'branded', brandPrefix: '', separator: '/', showFinYear: true, startNumber: 1, padDigits: 4 };
+// Who a series belongs to: the GSTIN, else the business name (as belongsToProfile matches).
+export const businessKeyOf = (profile) => {
+  const gstin = String(profile?.gstin || '').trim().toUpperCase();
+  if (gstin) return gstin;
+  const name = String(profile?.businessName || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return name ? `NAME:${name}` : '';
+};
+// The settings a business numbers with: its own series, else the shared one.
+export const numberSeriesFor = (shared, seriesMap, businessKey) => {
+  const base = { ...DEFAULT_NUMBER_SETTINGS, ...(shared || {}) };
+  const own = businessKey ? seriesMap?.[businessKey] : null;
+  return own ? { ...base, ...own, own: true } : { ...base, own: false };
+};
+// The counter a document type uses in that series.
+export const counterKeyFor = (typePrefix, series, businessKey) =>
+  (series?.own && businessKey ? `counter_${typePrefix}@${businessKey}` : `counter_${typePrefix}`);
+// A document number. With a brand prefix, tax invoices print the brand alone
+// (ACME/2026-27/0001) and every other type the brand and its type
+// (ACME-QUO/..., ACME-DC/..., ACME-RCP/...): they count separately, so one
+// prefix for all of them made a quotation collide with an invoice of the same
+// number. A per-type prefix from Print Settings (explicitPrefix) is used as is.
+export const formatDocNumber = ({ settings, typePrefix, next, explicitPrefix = false, fyLabel = '' }) => {
+  const s = { ...DEFAULT_NUMBER_SETTINGS, ...(settings || {}) };
+  const brand = String(s.brandPrefix || '').trim();
+  const pfx = explicitPrefix ? typePrefix : (brand ? (typePrefix === 'INV' ? brand : `${brand}-${typePrefix}`) : typePrefix);
+  const sep = s.separator || '/';
+  if (s.format === 'random') return `${pfx}${sep}${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+  const padded = String(next).padStart(s.padDigits || 4, '0');
+  // fyStyle 'short' writes 26-27 instead of 2026-27 (two characters fewer
+  // against the portal's 16).
+  const fy = s.fyStyle === 'short' ? String(fyLabel).replace(/^\d\d(?=\d\d-)/, '') : fyLabel;
+  return s.showFinYear && fy ? `${pfx}${sep}${fy}${sep}${padded}` : `${pfx}${sep}${padded}`;
+};
+
+// v1.10.84 (#145) - the counter value a hand-typed number stands for, when it
+// is written exactly as the series writes its numbers (same prefix, year,
+// separator; any zero padding); otherwise null. `format` is the series'
+// value -> number function.
+export const seriesNumberOf = (typed, format) => {
+  const t = String(typed || '').trim();
+  const m = t.match(/(\d+)$/);
+  const n = m ? Number(m[1]) : 0;
+  if (!(n >= 1) || n > MAX_START_NUMBER) return null;
+  const w = String(format(n));
+  const wm = w.match(/(\d+)$/);
+  return wm && Number(wm[1]) === n && w.slice(0, -wm[1].length) === t.slice(0, -m[1].length) ? n : null;
+};
+
+// GST (CGST Rule 46 / 53): an invoice, bill of supply or credit note number is
+// at most 16 characters of letters, digits, "-" and "/"; GSTR-1 refuses any
+// other. Why this number format breaks that, or '' when it does not.
+export const GST_DOC_NUMBER = /^[A-Za-z0-9\-/]{1,16}$/;
+// Checked: what GSTR-1 refuses. (Bills of supply have the same legal limit;
+// the default COMP/2026-27/0001 is 17 characters - to be decided separately.)
+const GST_NUMBERED_TYPES = ['tax-invoice', 'credit-note'];
+export const numberFormatProblem = (settings, { nextInvoice = 1, own = false, customPrefixes = {}, fyLabel = '' } = {}) => {
+  const s = { ...DEFAULT_NUMBER_SETTINGS, ...(settings || {}) };
+  if (s.format !== 'random' && !/^[-/]$/.test(s.separator || '/')) return `The GST portal does not accept "${s.separator}" in invoice numbers. Use / or -.`;
+  for (const type of GST_NUMBERED_TYPES) {
+    const override = own ? '' : String(customPrefixes?.[type] || '').trim();
+    const sample = formatDocNumber({
+      settings: s.format === 'random' ? { ...s, format: 'branded', showFinYear: false, padDigits: 6 } : s,
+      typePrefix: override || INVOICE_TYPES[type].prefix, explicitPrefix: !!override,
+      next: type === 'tax-invoice' ? nextInvoice : 1, fyLabel,
+    });
+    if (!GST_DOC_NUMBER.test(sample)) {
+      return `${INVOICE_TYPES[type].label} numbers would look like ${sample}: ${sample.length} characters, but the GST portal allows 16. Use a shorter prefix, the short year (${String(fyLabel).replace(/^\d\d(?=\d\d-)/, '') || '26-27'}), or fewer digits.`;
+    }
+  }
+  return '';
+};
+// Why a business's own prefix cannot be used, or '' when it can. Its numbers
+// must never look like another series' numbers.
+// v1.10.85 - SO (sales orders) and DN (debit notes) became document prefixes
+// in 1.10.85. A business that already numbered with one of them keeps it (its
+// settings save as before; prefixClashWarning says what to watch for).
+export const NEW_TYPE_PREFIXES = ['SO', 'DN'];
+const savedOwnPrefix = (seriesMap, businessKey) => String(seriesMap?.[businessKey]?.brandPrefix || '').trim().toUpperCase();
+export const prefixClashWarning = (prefix) => {
+  const p = String(prefix || '').trim().toUpperCase();
+  if (p === 'SO') return 'SO is also the prefix of Sales Orders: a sales order could get a number one of these invoices already has (the app then takes the next free number). Choose another prefix to keep them apart.';
+  if (p === 'DN') return 'DN is also the prefix of debit notes (purchase returns): a debit note can carry the same number as one of these invoices. Choose another prefix to keep them apart.';
+  return '';
+};
+export const ownPrefixProblem = (prefix, { shared, seriesMap, businessKey, customPrefixes } = {}) => {
+  const p = String(prefix || '').trim().toUpperCase();
+  if (!p) return 'A business with its own numbering needs its own prefix, such as its initials.';
+  const keptFromBefore = NEW_TYPE_PREFIXES.includes(p) && savedOwnPrefix(seriesMap, businessKey) === p;
+  if (DOC_TYPE_PREFIXES.includes(p) && !keptFromBefore) return `${p} is used for every business by default. Choose another prefix.`;
+  if (p === String(shared?.brandPrefix || '').trim().toUpperCase()) return `${p} is the shared numbering's prefix. Choose another.`;
+  const takenBy = Object.entries(seriesMap || {}).find(([k, v]) => k !== businessKey && String(v?.brandPrefix || '').trim().toUpperCase() === p);
+  if (takenBy) return `Another business already numbers with ${p}. Choose another.`;
+  if (Object.values(customPrefixes || {}).some((v) => String(v || '').trim().toUpperCase() === p)) return `${p} is a prefix per document type (Settings → Invoices). Choose another.`;
+  return '';
+};
+
 // v1.10.74 - today's LOCAL date as YYYY-MM-DD (toISOString is UTC, so before
 // 05:30 IST it gave yesterday). Call it when needed, not once at load.
-export const localToday = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const toLocalIsoDate = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const localToday = () => toLocalIsoDate(new Date());
+
+// A YYYY-MM-DD string as a LOCAL date. new Date('2026-04-01') is midnight UTC,
+// which west of Greenwich is still 31 March - the wrong month, quarter and
+// financial year. Anything else is passed to new Date() as before.
+export const parseLocalDate = (value) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || '').trim());
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
 };
+
+// What the client still has to pay to settle a bill: the total less any TDS
+// the client deducts (they pay "Net Receivable" and deposit the TDS with the
+// government). Without this an invoice with TDS could never become Paid.
+export const amountDue = (bill) => {
+  const total = Number(bill?.totalAmount) || 0;
+  const tds = Number(bill?.data?.totals?.tdsAmount) || 0;
+  return Math.round((total - Math.min(Math.max(0, tds), total)) * 100) / 100;
+};
+// Status a bill's payments put it in (cancelled is never decided here).
+export const paymentStatusFor = (bill, paid) => {
+  const due = amountDue(bill);
+  if (due > 0 && paid >= due - 0.005) return 'paid';
+  return paid > 0.005 ? 'partial' : 'unpaid';
+};
+
+// v1.10.83 (#117) - the purchase tax as the bill shows it: IGST between
+// states, otherwise CGST + SGST, half each. SGST takes the odd paisa, so the
+// two always add up to the tax exactly (filing needs the heads separately).
+export function splitPurchaseTax(tax, interstate) {
+  const t = Math.round((Number(tax) || 0) * 100) / 100;
+  if (interstate) return { cgst: 0, sgst: 0, igst: t };
+  const cgst = Math.round(t * 50) / 100;
+  return { cgst, sgst: Math.round((t - cgst) * 100) / 100, igst: 0 };
+}

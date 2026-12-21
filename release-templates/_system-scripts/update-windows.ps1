@@ -45,12 +45,42 @@ Write-Host ''
 # --- Step 1: Belt-and-braces backup of data folder BEFORE anything ---
 $dataDir = Join-Path $SystemDir 'data'
 if (Test-Path $dataDir) {
-  $backupsHome = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'FreeGSTBill Backups'
-  if (-not (Test-Path $backupsHome)) { New-Item -ItemType Directory -Path $backupsHome | Out-Null }
+  # v1.10.87 (#225) - Documents can be missing or moved (OneDrive): Windows
+  # then gives an empty path and New-Item failed with "Could not find file
+  # 'FreeGSTBill Backups'", stopping the update. Try Documents, then the
+  # user's own Documents folder, then a backups folder beside the app.
+  $backupsHome = $null
+  $candidates = @()
+  $docs = [Environment]::GetFolderPath('MyDocuments')
+  if ($docs) { $candidates += (Join-Path $docs 'FreeGSTBill Backups') }
+  if ($env:USERPROFILE) { $candidates += (Join-Path (Join-Path $env:USERPROFILE 'Documents') 'FreeGSTBill Backups') }
+  $candidates += (Join-Path $RootDir 'backups')
+  foreach ($c in $candidates) {
+    try {
+      if (-not (Test-Path -LiteralPath $c)) { New-Item -ItemType Directory -Path $c -Force -ErrorAction Stop | Out-Null }
+      # v1.10.87 (review) - it must also take a file (an offline OneDrive folder
+      # exists but cannot be written to).
+      $probe = Join-Path $c ('.fgsb-write-test-' + [Guid]::NewGuid().ToString('N'))
+      Set-Content -LiteralPath $probe -Value 'ok' -ErrorAction Stop
+      Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue
+      $backupsHome = $c
+      break
+    } catch { }
+  }
+  if (-not $backupsHome) {
+    Write-Host '  ERROR: no folder could be made for the backup before updating.' -ForegroundColor Red
+    Write-Host '  Nothing was changed. Check that the disk is not full, then try again.'
+    Read-Host '  Press Enter to close'
+    exit 1
+  }
   $stamp = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'
   $preUpdateBackup = Join-Path $backupsHome "pre-update-$stamp.zip"
   Write-Host "  Backing up your data to $preUpdateBackup ..."
-  Compress-Archive -Path "$dataDir\*" -DestinationPath $preUpdateBackup -Force
+  # v1.10.90 (ERR-121) - the books only, as backup-windows.ps1: with the 30 daily
+  # copies this step could take minutes.
+  $skip = @('backups', 'errors.log', 'port.txt', 'server.lock', 'phone-access')
+  $books = @(Get-ChildItem -LiteralPath $dataDir -Force | Where-Object { $skip -notcontains $_.Name } | ForEach-Object { $_.FullName })
+  if ($books.Count -gt 0) { Compress-Archive -LiteralPath $books -DestinationPath $preUpdateBackup -Force }
 }
 
 $tmp = $null
@@ -87,7 +117,10 @@ Write-Host '  Downloading update...'
 Invoke-WebRequest -Uri $zipUrl -OutFile $zipPath -UseBasicParsing
 
 Write-Host '  Extracting...'
-Expand-Archive -Path $zipPath -DestinationPath $tmp -Force
+# v1.10.83 - the ZIP now carries about 12,000 package files. Expand-Archive
+# takes minutes over that many; .NET's own unzip takes seconds.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[IO.Compression.ZipFile]::ExtractToDirectory($zipPath, $tmp)
 
 # The extract may contain either the pretty release structure
 # (root has Free GST Billing - WINDOWS.hta + _system/) or the source zipball
@@ -110,6 +143,10 @@ Write-Host '  Applying update (your data folder is untouched)...'
 # packages. (A folder the user extracted and opened may hold its own empty
 # copies of these; they must not land on top of the real ones.)
 $keep = @('data', 'node_modules', 'node', 'Saved Invoices', 'Trash')
+# v1.10.83 - a release that ships its packages replaces node_modules too, and
+# then nothing needs npm. Older packages (or the source zipball) still do.
+$shipped = Test-Path -LiteralPath (Join-Path $newSystem 'node_modules\express\package.json')
+if ($shipped) { $keep = $keep | Where-Object { $_ -ne 'node_modules' } }
 Get-ChildItem -Path $newSystem -Force | Where-Object { $keep -notcontains $_.Name } | ForEach-Object {
   $dest = Join-Path $SystemDir $_.Name
   if (Test-Path $dest) { Remove-Item $dest -Recurse -Force -ErrorAction SilentlyContinue }
@@ -119,15 +156,48 @@ Get-ChildItem -Path $newSystem -Force | Where-Object { $keep -notcontains $_.Nam
 Get-ChildItem -Path $sourceRoot -File | Where-Object { $_.Extension -match '\.(hta|command|sh)$' -or $_.Name -match '^Free GST Billing' } | ForEach-Object {
   Copy-Item -Path $_.FullName -Destination (Join-Path $RootDir $_.Name) -Force
 }
+# v1.10.83 - a clean update: files an older version had and this one does not
+# are removed. Only for a full release package (never a source zipball, which
+# has no built app), and never the books, saved PDFs, the bin or Node.js.
+if ($shipped) {
+  $shippedNames = @(Get-ChildItem -Path $newSystem -Force | ForEach-Object { $_.Name })
+  $protected = @('data', 'Saved Invoices', 'Trash', 'node', 'node-dir.txt')
+  Get-ChildItem -Path $SystemDir -Force | Where-Object {
+    $shippedNames -notcontains $_.Name -and $protected -notcontains $_.Name -and -not $_.Name.StartsWith('.')
+  } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+  $rootNames = @(Get-ChildItem -Path $sourceRoot -File | ForEach-Object { $_.Name })
+  Get-ChildItem -Path $RootDir -File | Where-Object {
+    ($_.Name -like 'Free GST Billing - *' -or $_.Name -eq 'READ ME FIRST.txt') -and $rootNames -notcontains $_.Name
+  } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+}
 
 # --- Step 5: Reinstall dependencies (safest - new package.json may add packages) ---
-Write-Host '  Re-installing dependencies...'
+if (-not $shipped) { Write-Host '  Re-installing dependencies...' }
 Push-Location $SystemDir
 # v1.10.69 - Node.js may live inside the app folder (see install-windows.ps1).
-$updNodeDir = Join-Path $SystemDir 'node'
-if (Test-Path (Join-Path $updNodeDir 'node.exe')) { $env:Path = "$updNodeDir;$env:Path" }
-npm install --omit=dev --no-audit --no-fund --loglevel=error
+# v1.10.81 (#109) - and it must be new enough: an old Node.js on PATH (6.10)
+# brought npm 3, which broke the install, and this still said "complete".
+. (Join-Path $SystemDir 'ensure-node.ps1')
+$npmOk = $false
+if ($shipped) {
+  # Only Node.js itself may still be needed (fetched once if this PC has none).
+  $npmOk = [bool](Use-GoodNode)
+} elseif ((Use-GoodNode) -and (Test-InstallReady)) {
+  if ($script:NodeWasFetched -or (Test-PackagesBroken)) { Reset-Packages }
+  npm install --omit=dev --no-audit --no-fund --loglevel=error
+  $npmOk = ($LASTEXITCODE -eq 0)
+  if (-not $npmOk) { Show-InstallHelp }
+}
 Pop-Location
+if (-not $npmOk) {
+  if ($tmp) { Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue }
+  Write-Host ''
+  Write-Host '  The new version is in place, but it is not ready to run yet (see above).' -ForegroundColor Red
+  Write-Host '  Your data is safe (a backup was made above). Fix the problem shown,'
+  Write-Host '  then open the app from its icon: it finishes the install by itself.'
+  Read-Host '  Press Enter to close'
+  exit 1
+}
 
 # --- Cleanup ---
 if ($tmp) { Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue }

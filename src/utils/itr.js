@@ -24,7 +24,27 @@
  * FY as CURRENT_FY makes the app default to that year end-to-end. Callers
  * that need a specific FY pass it explicitly.
  */
-export const CURRENT_FY = '2025-26';
+export const CURRENT_FY = '2026-27';
+
+// v1.10.84 - the years the Income Tax screen offers, newest first. From
+// 1 April 2026 the Income-tax Act, 2025 replaces the 1961 Act and calls the
+// year a "tax year" (no separate assessment year). The Finance Act 2026 kept
+// every rate, slab, rebate and limit of FY 2025-26 (see scripts/tax-test.mjs).
+export const TAX_YEARS = ['2026-27', '2025-26'];
+
+export const yearLabel = (fy) => {
+  const start = Number(String(fy).split('-')[0]);
+  if (start >= 2026) return `Tax year ${fy}`;
+  return `FY ${fy} (AY ${start + 1}-${String((start + 2) % 100).padStart(2, '0')})`;
+};
+
+// Return due dates: salary-only returns (ITR-1/2) 31 July; business without
+// an audit 31 August (Finance Act 2026, from the returns for FY 2025-26);
+// audit cases 31 October.
+export const filingDueDates = (fy) => {
+  const y = Number(String(fy).split('-')[0]) + 1;
+  return { salary: `${y}-07-31`, business: `${y}-08-31`, audit: `${y}-10-31` };
+};
 
 // ----------------------------- Regimes ---------------------------------------
 
@@ -130,16 +150,15 @@ export const NEW_REGIME_SLABS_FY_2025_26 = [
  * v1.10.31 — Backward-compat alias for pre-v1.10.31 callers that read
  * NEW_REGIME_SLABS directly. Resolves to the CURRENT_FY's table.
  */
-export const NEW_REGIME_SLABS = CURRENT_FY === '2025-26'
-  ? NEW_REGIME_SLABS_FY_2025_26
-  : NEW_REGIME_SLABS_FY_2024_25;
+export const NEW_REGIME_SLABS = getNewRegimeSlabs(CURRENT_FY);
 
 /**
  * v1.10.31 — Pick the new-regime slab table for a given FY. Extending
  * to a new FY = add a new SLABS constant + a case here.
  */
 export function getNewRegimeSlabs(fy = CURRENT_FY) {
-  if (fy === '2025-26') return NEW_REGIME_SLABS_FY_2025_26;
+  // v1.10.84 - FY 2025-26 and every later year until a Finance Act changes them.
+  if (String(fy) >= '2025-26') return NEW_REGIME_SLABS_FY_2025_26;
   return NEW_REGIME_SLABS_FY_2024_25; // FY 24-25 and earlier
 }
 
@@ -153,7 +172,7 @@ export function get87AConfig(regime, fy = CURRENT_FY) {
     return { threshold: 500_000, cap: 12_500 };
   }
   // new regime
-  if (fy === '2025-26') return { threshold: 1_200_000, cap: 60_000 };
+  if (String(fy) >= '2025-26') return { threshold: 1_200_000, cap: 60_000 };
   return { threshold: 700_000, cap: 25_000 }; // FY 24-25
 }
 
@@ -314,6 +333,18 @@ export function computeSurcharge(tax, totalIncome, regime = 'new', opts = {}) {
   })();
 
   const extraIncome = totalIncome - applicableThreshold;
+  // With the tax at the threshold known (opts.taxAt, from computeTax): the
+  // statutory test - tax + surcharge now may exceed tax + surcharge at the
+  // threshold by no more than the extra income. Using today's tax for both
+  // sides ignored the tax on that extra income and gave too much relief.
+  if (typeof opts.taxAt === 'function') {
+    const taxAtT = Math.max(0, Number(opts.taxAt(applicableThreshold)) || 0);
+    const surchargeAtT = applicableThreshold === 5_000_000 ? 0
+      : computeSurchargeInner(taxAtT, applicableThreshold, regime, { specialRateTax: Math.min(specialTax, taxAtT) });
+    const ceiling = taxAtT + surchargeAtT + extraIncome;
+    if (tax + rawSurcharge > ceiling) return round2(Math.max(0, ceiling - tax));
+    return round2(rawSurcharge);
+  }
   const extraTaxBurden = rawSurcharge - surchargeAtThreshold;
   if (extraTaxBurden > extraIncome) {
     // Cap: don't collect more extra tax than the extra income.
@@ -355,9 +386,19 @@ function computeSurchargeInner(tax, totalIncome, regime, opts) {
  *           income + ₹50k LTCG used to get ₹12,500 rebate — statute denies
  *           it because total income (₹5.3L) exceeds ₹5L threshold.
  */
+//
+// New regime: marginal relief just above the threshold. The law caps the tax
+// on slab income at what the income exceeds the threshold by, so ₹12,10,000
+// pays ₹10,000 (FY 25-26), not ₹61,000. It is given as part of the rebate here
+// (the excess over that cap), so every caller sees the right tax. The old
+// regime has no such relief.
 export function computeRebate87A(totalIncome, tax, regime = 'new', fy = CURRENT_FY) {
   const { threshold, cap } = get87AConfig(regime, fy);
   if (totalIncome <= threshold) return Math.min(tax, cap);
+  if (regime === 'new') {
+    const excess = totalIncome - threshold;
+    if (tax > excess) return round2(tax - excess);
+  }
   return 0;
 }
 
@@ -494,7 +535,14 @@ export function computeTax(inputs) {
   // cap on 111A/112A gains actually fires (was dead code before). Total
   // income for surcharge tier also uses gross LTCG (Section 2(45)).
   const totalIncomeForSurcharge = taxableIncome + stcgAtSpecialRate + ltcgAtSpecialRate;
-  const surcharge = computeSurcharge(taxAfterRebate, totalIncomeForSurcharge, regime, { specialRateTax });
+  // Tax if total income were `total` instead (slab income lower by the
+  // difference), for surcharge marginal relief.
+  const taxAt = (total) => {
+    const slabIncome = Math.max(0, taxableIncome - (totalIncomeForSurcharge - total));
+    const t = computeSlabTax(slabIncome, slabs);
+    return Math.max(0, t + specialRateTax - computeRebate87A(total, t, regime, fy));
+  };
+  const surcharge = computeSurcharge(taxAfterRebate, totalIncomeForSurcharge, regime, { specialRateTax, taxAt });
 
   const cess = computeCess(taxAfterRebate + surcharge);
   const totalTax = round2(taxAfterRebate + surcharge + cess);
@@ -726,35 +774,54 @@ const BANK_FORMATS = [
     }),
   },
   // Fallback — best-effort column detection.
+  // v1.10.85 (#175) - whole words only: "Cr" used to match "desCRiption", so
+  // the description column was read as the credit. A statement with one
+  // Amount column (signed, or with a Dr / Cr column, or "500.00 Cr") works too.
   {
     name: 'Generic',
     match: () => true,
-    map: (row, hIdx) => ({
-      date: row[hIdx.date],
-      description: row[hIdx.description],
-      debit: parseAmt(row[hIdx.debit]),
-      credit: parseAmt(row[hIdx.credit]),
-      balance: parseAmt(row[hIdx.balance]),
-    }),
-    headerMap: (headers) => ({
-      date: findCol(headers, /Date/i),
-      description: findCol(headers, /Description|Narration|Particulars|Remarks/i),
-      debit: findCol(headers, /Debit|Withdrawal|Dr/i),
-      credit: findCol(headers, /Credit|Deposit|Cr/i),
-      balance: findCol(headers, /Balance/i),
-    }),
+    map: (row, hIdx) => {
+      const base = { date: row[hIdx.date], description: row[hIdx.description], balance: parseAmt(row[hIdx.balance]) };
+      if (hIdx.debit >= 0 || hIdx.credit >= 0) return { ...base, debit: parseAmt(row[hIdx.debit]), credit: parseAmt(row[hIdx.credit]) };
+      const raw = String(row[hIdx.amount] ?? '');
+      const amt = parseAmt(raw.replace(/\s*(cr|dr)\.?\s*$/i, ''));
+      const side = `${row[hIdx.drcr] ?? ''} ${(/(cr|dr)\.?\s*$/i.exec(raw) || [])[1] || ''}`.trim().toLowerCase();
+      const isCredit = /^(cr|c\b|credit|deposit)/.test(side) || (!side && amt > 0);
+      return { ...base, debit: isCredit ? 0 : Math.abs(amt), credit: isCredit ? Math.abs(amt) : 0 };
+    },
+    headerMap: (headers) => {
+      const date = findCol(headers, /Date/i);
+      const description = findCol(headers, /Description|Narration|Particulars|Remarks|Details/i);
+      const balance = findCol(headers, /Balance/i);
+      const drcr = findCol(headers, /^\s*(dr\s*\/\s*cr|cr\s*\/\s*dr|debit\s*\/\s*credit|(transaction |txn )?type)\s*$/i);
+      const skip = [date, description, balance, drcr];
+      const col = (pattern) => headers.findIndex((h, i) => !skip.includes(i) && pattern.test(String(h || '').trim()));
+      const debit = col(/\b(debit|withdrawals?|dr)\b/i);
+      const credit = col(/\b(credit|deposits?|cr)\b/i);
+      const amount = col(/\bamount\b/i);
+      return { date, description, balance, drcr, debit, credit, amount };
+    },
   },
 ];
 
 /**
  * Parse a bank-statement CSV string. Returns:
- *   { bankName, transactions: [{ date, description, debit, credit, balance, category }] }
+ *   { bankName, transactions: [{ date, description, debit, credit, balance, reference, category }] }
  *
  * The `category` field is auto-populated by `autoCategorize`. Users override
  * in the UI review grid.
  */
-export function parseBankStatement(csvText) {
-  const rows = parseCSV(csvText);
+export function parseBankStatement(csvText, bankName = '') {
+  return parseBankRows(parseCSV(csvText), bankName);
+}
+
+// v1.10.85 (#175) - the bank names a person can choose instead of auto-detect
+// (Bank matching), and the parser for rows already split into cells (an
+// Excel .xlsx statement read by utils/xlsxRead.js).
+export const BANK_NAMES = BANK_FORMATS.map(f => f.name).filter(n => n !== 'Generic');
+
+export function parseBankRows(input, bankName = '') {
+  const rows = (input || []).map(r => (r || []).map(c => (c === null || c === undefined ? '' : String(c))));
   if (rows.length < 2) throw new Error('CSV must have a header row + at least one transaction');
   // Find the actual header row — some banks prepend account-info lines
   let headerRowIdx = 0;
@@ -768,15 +835,17 @@ export function parseBankStatement(csvText) {
   const headers = rows[headerRowIdx];
   const dataRows = rows.slice(headerRowIdx + 1);
 
-  const format = BANK_FORMATS.find(f => f.match(headers));
+  const format = BANK_FORMATS.find(f => bankName && f.name === bankName) || BANK_FORMATS.find(f => f.match(headers));
   const hIdx = format.headerMap(headers);
+  // v1.10.85 (#175) - the cheque / reference / UTR number, when the bank gives one.
+  const refIdx = findCol(headers, /Ref|Chq|Cheque|Instrument|UTR/i);
 
   const transactions = dataRows
     .filter(r => r.length >= 3 && r.some(c => c && String(c).trim())) // skip blank / footer rows
     .map(r => {
       const parsed = format.map(r, hIdx);
       if (!parsed.date) return null;
-      return { ...parsed, category: autoCategorize(parsed.description) };
+      return { ...parsed, reference: refIdx >= 0 ? String(r[refIdx] || '').trim() : '', category: autoCategorize(parsed.description) };
     })
     .filter(Boolean);
 
@@ -1062,10 +1131,14 @@ export function computeAdvanceTaxSchedule(totalTax, tdsAlreadyDeducted = 0, paid
       };
     });
   const totalPaid = paid.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+  // Advance tax is what is paid by 31 March; §234B looks only at that.
+  const yearEnd = `${Number(String(fy).split('-')[0]) + 1}-03-31`;
+  const paidByYearEnd = paid.filter(p => p.date && p.date <= yearEnd).reduce((s, p) => s + (Number(p.amount) || 0), 0);
   return {
     applies: true,
     netLiability,
     totalPaid: round2(totalPaid),
+    paidByYearEnd: round2(paidByYearEnd),
     totalOutstanding: round2(Math.max(0, netLiability - totalPaid)),
     schedule: rows,
     mode,
@@ -1193,7 +1266,11 @@ export function compute234AInterest(netTaxPayable, taxPaid, filingDate, dueDate,
  */
 export function compute234BInterest(schedule, assessmentPaymentDate, fy) {
   if (!schedule.applies) return 0;
-  const paidByYearEnd = schedule.totalPaid;
+  // Advance tax paid by 31 March only: tax paid after the year (self-
+  // assessment) does not make the advance tax sufficient, it only stops the
+  // interest running. It used to count every payment, so paying in June
+  // wiped out 234B interest that was owed.
+  const paidByYearEnd = schedule.paidByYearEnd ?? schedule.totalPaid;
   const netLiab = schedule.netLiability;
   if (paidByYearEnd >= 0.9 * netLiab) return 0;
   // v1.10.31 — Rule 119A: round shortfall down to nearest ₹100 before

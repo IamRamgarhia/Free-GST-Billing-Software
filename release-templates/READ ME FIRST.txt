@@ -8,6 +8,23 @@
 
 
 -----------------------------------------------------------
+  EASIEST: INSTALL WITH ONE LINE (no ZIP, no warnings)
+-----------------------------------------------------------
+
+  Windows: press Windows + R, paste this line, press Enter:
+
+    powershell -ExecutionPolicy Bypass -c "[Net.ServicePointManager]::SecurityProtocol='Tls12'; irm https://raw.githubusercontent.com/IamRamgarhia/Free-GST-Billing-Software/main/install.ps1 | iex"
+
+  Mac / Linux: open Terminal, paste this line, press Return:
+
+    curl -fsSL https://raw.githubusercontent.com/IamRamgarhia/Free-GST-Billing-Software/main/install.sh | bash
+
+  It installs the app, adds an icon and opens it. The same
+  line later updates it (your data is kept and backed up)
+  or repairs it. Or use this ZIP: follow the steps below.
+
+
+-----------------------------------------------------------
   STEP 1 - EXTRACT THIS FOLDER FIRST
 -----------------------------------------------------------
 
@@ -35,6 +52,17 @@
 
   A small window opens with one button.
 
+  MAC: install Node.js first (free): https://nodejs.org ->
+  macOS Installer (LTS). Then hold Control, click
+  "Free GST Billing - MAC" and choose Open, then Open again.
+  A Terminal window asks "Install now? [Y/n]": press Return.
+
+  LINUX: see the step-by-step guide below.
+
+  STEP-BY-STEP GUIDES, for every computer, with every click
+  explained (no technical knowledge needed):
+  https://dicecodes.com/free-gst-software-documentation/install.html
+
 
 -----------------------------------------------------------
   STEP 3 - CLICK INSTALL, THEN WAIT
@@ -42,9 +70,10 @@
 
   Click "Install". There is nothing to fill in.
 
-  It downloads what the app needs (about 30 MB the first
-  time), sets everything up, and then opens the app in your
-  web browser by itself. Takes 1 to 3 minutes.
+  It sets everything up (if this PC has no Node.js, the
+  engine the app runs on, it downloads it: about 30 MB, one
+  time) and then opens the app in your web browser by
+  itself. Takes 1 to 3 minutes.
 
   A black window appears while it works. Leave it alone -
   it closes on its own.
@@ -62,12 +91,13 @@
   FROM NOW ON
 -----------------------------------------------------------
 
-  A "Free GST Billing" shortcut is put on your Desktop.
-  Use that to open the app every day.
+  A "Free GST Billing" icon is put on your Desktop and in
+  the Start menu. Click it to open the app every day: it
+  starts the app and opens it in its own window.
 
-  You can also open the launcher again any time. It is your
-  Open button, your Update button and your Backup button,
-  all in one file:
+  Update, Back up, Restore and Stop are also in the app's
+  Control Panel. The launcher stays in this folder for
+  updates and repairs:
 
     Open App .......... starts the app
     More options ...... Update, Back up, Restore,
@@ -115,28 +145,105 @@
 
 
 -----------------------------------------------------------
-  IF SOMETHING GOES WRONG
+  IF SOMETHING GOES WRONG - FIX IT YOURSELF
 -----------------------------------------------------------
 
-  "Some files are missing"
+  Find the message you see. Your invoices are never lost
+  by any of these: they stay in "_system\data".
+
+  "Some files are missing" / "extract the ZIP first"
       The ZIP was not fully extracted, or the launcher was
       opened from inside the ZIP. Go back to STEP 1.
 
-  "Cannot connect to server" / a blank page
-      The app is not running. Open the Desktop shortcut and
-      click "Open App".
+  "Windows protected your PC"
+      Click "More info", then "Run anyway" (see STEP 3).
 
-  The installer cannot download anything
-      It needs internet for the first install only. Check
-      your connection, or a work proxy, and click Install
-      again - it carries on from where it stopped.
+  Mac: "could not be executed because you do not have
+  appropriate access privileges"
+      Open Terminal (Applications -> Utilities), type
+      chmod +x  (with a space after it), drag the file
+      "Free GST Billing - MAC" into the Terminal window,
+      press Enter, then open the file again.
 
-  Anything else
-      Open an issue, with a screenshot if you can:
-      https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+  Mac: "cannot be opened because Apple cannot check it" /
+  "unidentified developer"
+      The app is not signed by Apple. Hold Control and click
+      "Free GST Billing - MAC", choose Open, then Open again.
+      Only the first time. (Or: System Settings -> Privacy &
+      Security -> Open Anyway.)
 
-      The full guide is inside the app, under Help, and at:
-      https://github.com/IamRamgarhia/Free-GST-Billing-Software/blob/main/docs/USER_GUIDE.md
+  "Node.js ... is too old", "npm ERR!", or a file called
+  "npm-debug.log" in the _system folder
+      This PC has an old Node.js (the engine the app runs
+      on). Version 1.10.81 and later set up a new one inside
+      this folder by themselves: just click Install or Open
+      App again. On an older version:
+        1. Install "Node.js LTS" from https://nodejs.org
+           (default options).
+        2. Open the "_system" folder. It is hidden: in File
+           Explorer click View -> Show -> Hidden items.
+        3. Delete the folder "node_modules" ONLY.
+           Never delete the "data" folder.
+        4. Open the launcher and click Install.
+
+  "could not install the app's dependencies" /
+  "cannot reach the internet"
+      Check the connection (open any website). At an
+      office, a proxy or firewall may block nodejs.org or
+      github.com. Then click Install again - it carries on
+      where it stopped. Or paste the one-line install from
+      the top of this file: it also repairs.
+
+  "Still starting..." / "The server has not answered in
+  90 seconds"
+      The first start after an install or update is slow
+      (antivirus checks every new file). Wait a minute and
+      open http://localhost:47371 in your browser. Still
+      nothing? Close the black window and open the app
+      again from its icon.
+
+  "Free GST Billing is already installed on this computer"
+      You extracted a new ZIP into a new folder. Your
+      invoices are in the folder it names. Click "Update
+      the installed copy" in the launcher, then delete the
+      new folder.
+
+  "The app cannot write to its own folder"
+      Do not keep it in C:\Program Files. Move the whole
+      Free-GST-Billing folder to Documents or D:\ and open
+      it from there.
+
+  "Drive ... is almost full"
+      The install needs about 400 MB free. Empty the
+      Recycle Bin or delete old downloads.
+
+  "Node.js was downloaded but will not run"
+      Your antivirus removed it. Add this folder to the
+      antivirus exclusions and click Install again.
+
+  "Cannot connect to server" / "This site can't be
+  reached" / a blank page
+      The app is not running. Click the Free GST Billing
+      icon on your Desktop.
+
+  The update finished but the app looks the same
+      Reload the page with Ctrl + F5.
+
+  Forgot the PIN?
+      In this folder (next to the launcher) make a new text
+      file named RESET-PIN, then reload the app. The PIN is
+      removed; your invoices are not touched.
+
+  Still stuck?
+      Report it here, with a screenshot (hide your GSTIN and
+      bank details) and the message you see:
+      https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/new?template=bug_report.yml
+
+      Fixes come in the Saturday update - one every week -
+      and anything urgent straight away.
+
+      The full guide, with every screen explained:
+      https://dicecodes.com/free-gst-software-documentation/
 
 
 ===========================================================

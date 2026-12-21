@@ -13,6 +13,9 @@
    immediately. */
 
 :root {
+  /* v1.10.83 - the browser's own pop-ups (suggestion lists, date pickers)
+     follow the app's theme, not Windows dark mode. */
+  color-scheme: light;
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --primary-light: rgba(37, 99, 235, 0.08);
@@ -23,6 +26,10 @@
      dynamic tints that used to be color-mix now use rgba(var(--primary-rgb), α). */
   --primary-rgb: 37, 99, 235;
   --primary-darker: #1e3a8a;
+  /* v1.10.86 - lighter shades of the accent, for text on dark surfaces; the
+     App colour (utils/appColour.js) sets all of these for its own colour. */
+  --primary-soft: #60a5fa;
+  --primary-pale: #93c5fd;
   --bg: #f0f2f5;
   --bg-primary: #f0f2f5;
   --bg-secondary: #f8fafc;       /* card / inset surface — light grey on light, dark slate on dark */
@@ -56,11 +63,14 @@
 
 /* Dark Mode */
 [data-theme="dark"] {
+  color-scheme: dark;
   --primary: #3b82f6;
   --primary-hover: #2563eb;
   --primary-light: rgba(59, 130, 246, 0.12);
   --primary-rgb: 59, 130, 246;
   --primary-darker: #1e3a8a;
+  --primary-soft: #60a5fa;
+  --primary-pale: #93c5fd;
   --bg: #0f172a;
   --bg-primary: #0f172a;
   --bg-secondary: #1e293b;       /* card / inset surface in dark mode */
@@ -91,7 +101,7 @@
 }
 [data-theme="dark"] .form-input { background-color: #1e293b; border-color: #334155; color: #f1f5f9; }
 [data-theme="dark"] .form-input::placeholder { color: #64748b; }
-[data-theme="dark"] .form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
+[data-theme="dark"] .form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(var(--primary-rgb),0.2); }
 [data-theme="dark"] select.form-input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E"); }
 [data-theme="dark"] .btn-secondary { background: #1e293b; color: #f1f5f9; border-color: #334155; }
 [data-theme="dark"] .btn-secondary:hover:not(:disabled) { background: #334155; border-color: #475569; }
@@ -99,16 +109,16 @@
 [data-theme="dark"] .data-table th { background: rgba(30,41,59,0.55); color: #94a3b8; }
 [data-theme="dark"] .data-table td { border-bottom-color: rgba(148,163,184,0.08); }
 [data-theme="dark"] .data-table tr:hover td { background: rgba(51,65,85,0.35); }
-[data-theme="dark"] .data-table tr:hover td:first-child { box-shadow: inset 3px 0 0 #60a5fa; }
+[data-theme="dark"] .data-table tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--primary-soft); }
 .row-overdue td { background: #fef2f2; }
 [data-theme="dark"] .row-overdue td { background: rgba(220,38,38,0.12) !important; color: #f1f5f9; }
 .row-warning td { background: #fffbeb; }
 [data-theme="dark"] .row-warning td { background: rgba(217,119,6,0.1) !important; color: #f1f5f9; }
 [data-theme="dark"] .search-input, [data-theme="dark"] .filter-select, [data-theme="dark"] .filter-date { background-color: #1e293b; border-color: #334155; color: #f1f5f9; }
 [data-theme="dark"] .template-editor, [data-theme="dark"] .template-card { background: #1e293b; border-color: #334155; }
-[data-theme="dark"] .quick-templates-section { background: rgba(59,130,246,0.08); border-color: #334155; }
-[data-theme="dark"] .quick-template-btn { background: #0f172a; border-color: #3b82f6; color: #60a5fa; }
-[data-theme="dark"] .quick-template-btn:hover { background: #3b82f6; color: white; }
+[data-theme="dark"] .quick-templates-section { background: rgba(var(--primary-rgb),0.08); border-color: #334155; }
+[data-theme="dark"] .quick-template-btn { background: #0f172a; border-color: var(--primary); color: var(--primary-soft); }
+[data-theme="dark"] .quick-template-btn:hover { background: var(--primary); color: white; }
 [data-theme="dark"] .client-card-header:hover, [data-theme="dark"] .payment-history, [data-theme="dark"] .upload-preview { background: #1e293b; }
 [data-theme="dark"] .payment-row, [data-theme="dark"] .upload-area { border-color: #334155; }
 [data-theme="dark"] .type-badge { background: #334155; color: #94a3b8; }
@@ -116,14 +126,14 @@
 [data-theme="dark"] .product-suggestion-item, [data-theme="dark"] .client-picker-item, [data-theme="dark"] .client-suggestion-item { border-color: #334155; }
 [data-theme="dark"] .product-suggestion-item:hover { background: #334155; }
 [data-theme="dark"] .client-picker-item, [data-theme="dark"] .client-suggestion-item { background: #0f172a; }
-[data-theme="dark"] .client-picker-item:hover, [data-theme="dark"] .client-suggestion-item:hover { background: rgba(59,130,246,0.12); }
-[data-theme="dark"] .client-suggestion-save { border-color: #3b82f6; color: #60a5fa; }
-[data-theme="dark"] .client-suggestion-save:hover { background: rgba(59,130,246,0.12); }
-[data-theme="dark"] .btn-client-edit { background: rgba(59,130,246,0.12); border-color: #3b82f6; color: #60a5fa; }
-[data-theme="dark"] .btn-client-edit:hover { background: #3b82f6; color: white; }
+[data-theme="dark"] .client-picker-item:hover, [data-theme="dark"] .client-suggestion-item:hover { background: rgba(var(--primary-rgb),0.12); }
+[data-theme="dark"] .client-suggestion-save { border-color: var(--primary); color: var(--primary-soft); }
+[data-theme="dark"] .client-suggestion-save:hover { background: rgba(var(--primary-rgb),0.12); }
+[data-theme="dark"] .btn-client-edit { background: rgba(var(--primary-rgb),0.12); border-color: var(--primary); color: var(--primary-soft); }
+[data-theme="dark"] .btn-client-edit:hover { background: var(--primary); color: white; }
 [data-theme="dark"] .client-suggestion-edit { background: #0f172a; border-color: #334155; color: #64748b; }
-[data-theme="dark"] .client-suggestion-edit:hover { background: rgba(59,130,246,0.12); color: #60a5fa; }
-[data-theme="dark"] .extra-section-editor { background: rgba(59,130,246,0.08); border-color: #334155; }
+[data-theme="dark"] .client-suggestion-edit:hover { background: rgba(var(--primary-rgb),0.12); color: var(--primary-soft); }
+[data-theme="dark"] .extra-section-editor { background: rgba(var(--primary-rgb),0.08); border-color: #334155; }
 [data-theme="dark"] .client-actions-bar { background: #1e293b; border-color: #334155; }
 /* Force invoice preview to always be light (PDF output) */
 [data-theme="dark"] .invoice-preview-container,
@@ -168,7 +178,7 @@
 [data-theme="dark"] .inv-footer-details p { color: #64748b !important; }
 [data-theme="dark"] .inv-detail-label { color: #94a3b8 !important; }
 [data-theme="dark"] .inv-terms { color: #94a3b8 !important; }
-[data-theme="dark"] .inv-sig-label { color: #94a3b8 !important; }
+[data-theme="dark"] .inv-sig-label { color: #475569 !important; }
 [data-theme="dark"] .inv-sig-line { border-color: #1e293b !important; }
 [data-theme="dark"] .inv-sig-name { color: #0f172a !important; }
 [data-theme="dark"] .inv-tax-badge { background: rgba(37,99,235,0.08) !important; color: #2563eb !important; }
@@ -207,92 +217,18 @@ body {
 .app-layout {
   display: flex;
   height: 100vh;
+  height: calc(100vh / var(--ui-zoom, 1)); /* v1.10.86 - Text size zooms vh too */
   overflow: hidden;
   position: relative;
 }
 
-/* PWA Install Banner */
-.pwa-install-banner {
-  position: fixed;
-  top: 0;
-  left: 260px;
-  right: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
+/* v1.10.86 - the Control Panel's buttons, now cards in Settings (AppSettings.jsx).
+   The green / red "app running" dot on its menu button went with it: when the
+   server stops, the app shows its own "not running" screen (App.jsx serverDown). */
+.app-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: 0.75rem;
-  padding: 0.65rem 1.25rem;
-  background: linear-gradient(135deg, #1e40af, #3b82f6);
-  color: white;
-  font-size: 0.9rem;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-}
-.pwa-install-banner span { flex: 1; }
-.pwa-install-btn {
-  background: white;
-  color: #1e40af;
-  border: none;
-  padding: 0.4rem 1rem;
-  border-radius: 6px;
-  font-weight: 600;
-  font-size: 0.85rem;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.pwa-install-btn:hover { background: #e0e7ff; }
-.pwa-dismiss-btn {
-  background: none;
-  border: none;
-  color: rgba(255,255,255,0.7);
-  cursor: pointer;
-  padding: 0.25rem;
-  display: flex;
-  align-items: center;
-}
-.pwa-dismiss-btn:hover { color: white; }
-
-@media (max-width: 768px) {
-  .pwa-install-banner { left: 0; }
-}
-
-/* Server Status Indicator */
-.server-status {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  margin-top: 0.5rem;
-  border-radius: 8px;
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: #94a3b8;
-  background: rgba(255,255,255,0.03);
-}
-.server-status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.server-status-online .server-status-dot {
-  background: #22c55e;
-  box-shadow: 0 0 6px #22c55e;
-}
-.server-status-online { color: #86efac; }
-.server-status-offline .server-status-dot {
-  background: #ef4444;
-  box-shadow: 0 0 6px #ef4444;
-  animation: pulse-red 1.5s ease-in-out infinite;
-}
-.server-status-offline { color: #fca5a5; }
-.server-status-checking .server-status-dot {
-  background: #f59e0b;
-  animation: pulse-red 1s ease-in-out infinite;
-}
-.server-status-checking { color: #fcd34d; }
-@keyframes pulse-red {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
 }
 
 /* Server Down Overlay */
@@ -425,34 +361,88 @@ body {
      CSS had no overflow rule so bottom items got clipped invisibly.
      Now: sidebar scrolls internally, brand stays at top. */
   height: 100vh;
+  height: calc(100vh / var(--ui-zoom, 1));
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,0.15) transparent;
+}
+/* v1.10.78 (#92) - a scrollbar you can grab (was "thin", a hairline): 10px in
+   Chrome/Edge via ::-webkit-scrollbar below. Firefox has no such selector, so
+   it gets the standard properties; set for Chrome they would switch its
+   ::-webkit-scrollbar styling off. */
+@supports not selector(::-webkit-scrollbar) {
+  .sidebar { scrollbar-width: auto; scrollbar-color: rgba(255,255,255,0.22) transparent; }
+  html:not([data-theme="dark"]) .sidebar { scrollbar-color: rgba(15, 23, 42, 0.22) transparent; }
 }
 
 /* v1.10.77 (#84) - sidebar auto-hide (desktop only; phones already slide it
-   away). A 68px strip of icons, opening over the page on hover or keyboard
-   focus. */
+   away). v1.10.87 (maintainer) - a click collapses it to a 64px strip of icons
+   and it STAYS so (it used to pop open over the page whenever the mouse passed
+   over it); the same button, or Ctrl+B, opens it again. Each icon names itself
+   when pointed at (title). */
 .sidebar-autohide-toggle {
-  display: flex; align-items: center; gap: 0.45rem; margin: -0.6rem 0 1rem 0.2rem;
-  font-size: 0.72rem; color: rgba(255,255,255,0.55); cursor: pointer; white-space: nowrap;
+  margin-left: auto; flex-shrink: 0; width: 34px; height: 34px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: transparent; border: 1px solid transparent; color: rgba(255,255,255,0.6);
 }
-.sidebar-autohide-toggle input { accent-color: var(--primary); margin: 0; }
+.sidebar-autohide-toggle:hover { background: rgba(255,255,255,0.08); color: #fff; }
+.sidebar-autohide-toggle.on { background: rgba(var(--primary-rgb), 0.18); border-color: rgba(var(--primary-rgb), 0.45); color: var(--primary-pale); }
+.sidebar-autohide-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Support & About stands out in the sidebar: a rose pill, solid when open. */
+.nav-btn.nav-btn-support {
+  background: rgba(225, 29, 72, 0.14); border: 1px solid rgba(225, 29, 72, 0.35); color: #fda4af;
+}
+.nav-btn.nav-btn-support:hover { background: rgba(225, 29, 72, 0.24); color: #fff; }
+.nav-btn.nav-btn-support > svg { color: #fb7185; }
+.nav-btn.nav-btn-support-active,
+.nav-btn.nav-btn-support-active:hover { background: #e11d48; border-color: #e11d48; color: #fff; box-shadow: 0 4px 12px rgba(225, 29, 72, 0.35); }
+.nav-btn.nav-btn-support-active > svg { color: #fff; fill: #fff; }
 @media (min-width: 769px) {
   .app-layout.sidebar-autohide > .sidebar {
     position: fixed; left: 0; top: 0; bottom: 0; z-index: 900;
-    width: 68px; padding-left: 0.75rem; padding-right: 0.75rem;
+    width: 64px; padding-left: 0.5rem; padding-right: 0.5rem;
     transition: width 0.18s ease, box-shadow 0.18s ease;
   }
-  .app-layout.sidebar-autohide > .sidebar:hover { width: 260px; box-shadow: 8px 0 30px rgba(15, 23, 42, 0.25); }
-  /* Keyboard focus opens it too. Not :focus-within: a clicked menu item keeps
-     focus, so the menu stayed open over the page after every click. Own rule,
-     so a browser without :has() still gets the hover rule above. */
-  .app-layout.sidebar-autohide > .sidebar:has(:focus-visible) { width: 260px; box-shadow: 8px 0 30px rgba(15, 23, 42, 0.25); }
   .app-layout.sidebar-autohide > .sidebar .nav-btn { white-space: nowrap; overflow: hidden; }
-  .app-layout.sidebar-autohide > .main-content { margin-left: 68px; }
-  .app-layout.sidebar-autohide .settings-savebar { left: 68px; }
+  .app-layout.sidebar-autohide > .main-content { margin-left: 64px; }
+  .app-layout.sidebar-autohide .settings-savebar { left: 64px; }
+
+  /* v1.10.78 (#92) - the closed rail is slim and clean: the logo and centred
+     icons only, nothing cut in half. The name, the Auto-hide checkbox and the
+     business switcher come back when it opens. */
+  .app-layout.sidebar-autohide > .sidebar {
+    scrollbar-width: none;
+  }
+  .app-layout.sidebar-autohide > .sidebar::-webkit-scrollbar { width: 0; }
+  .app-layout.sidebar-autohide > .sidebar .sidebar-brand { justify-content: center; gap: 0; }
+  .app-layout.sidebar-autohide > .sidebar .sidebar-autohide-toggle { margin: 0 auto; }
+  /* The strip keeps the button (to open it again), not the logo or the name. */
+  .app-layout.sidebar-autohide > .sidebar .sidebar-brand > :not(.sidebar-autohide-toggle),
+  .app-layout.sidebar-autohide > .sidebar .sidebar-free-row,
+  .app-layout.sidebar-autohide > .sidebar .profile-switcher { display: none; }
+  .app-layout.sidebar-autohide > .sidebar .nav-btn {
+    justify-content: center; gap: 0; padding-left: 0; padding-right: 0; font-size: 0;
+  }
+  .app-layout.sidebar-autohide > .sidebar .nav-btn > svg { flex-shrink: 0; }
+  .app-layout.sidebar-autohide > .sidebar .nav-btn > span:not(.nav-badge):not(.nav-dot) { display: none; }
+  /* v1.10.86 - the red dots sit on the icon's corner (no count), and on the
+     thin line of a group that has one inside. */
+  .app-layout.sidebar-autohide > .sidebar .nav-dot {
+    position: absolute; top: 5px; right: 9px; margin: 0; width: 9px; min-width: 0; height: 9px; padding: 0; font-size: 0;
+  }
+  .app-layout.sidebar-autohide > .sidebar .nav-group-btn { position: relative; overflow: visible; }
+  .app-layout.sidebar-autohide > .sidebar .nav-group-btn .nav-dot { top: -4px; right: auto; left: calc(50% - 4px); }
+  /* v1.10.84 - in the closed rail the badges and dots sit in the icon's corner. */
+  .app-layout.sidebar-autohide > .sidebar .nav-btn { position: relative; }
+  .app-layout.sidebar-autohide > .sidebar .nav-badge {
+    top: 6px !important; right: 10px !important; min-width: 0 !important; width: 8px; height: 8px !important; padding: 0 !important; font-size: 0 !important;
+  }
+  /* v1.10.86 - in the closed rail a group header is a thin line between the
+     groups; the names, grips and "Arrange menu" come back when it opens. */
+  .app-layout.sidebar-autohide > .sidebar .nav-group-btn {
+    font-size: 0; padding: 0; height: 1px; margin: 0.4rem 0.6rem; border-radius: 0; background: rgba(148, 163, 184, 0.3); pointer-events: none;
+  }
+  .app-layout.sidebar-autohide > .sidebar :is(.nav-group-chevron, .nav-group-shut:not(.nav-group-has-dot)) { display: none !important; }
 }
 @media (max-width: 768px) { .sidebar-autohide-toggle { display: none; } }
 
@@ -460,15 +450,17 @@ body {
    left by half their width, so the loop is seamless. */
 .low-stock-ticker { display: flex; align-items: center; gap: 0.75rem; overflow: hidden; }
 .low-stock-ticker-label { display: inline-flex; align-items: center; gap: 0.35rem; flex-shrink: 0; font-size: 0.85rem; font-weight: 700; color: #d97706; }
-.low-stock-ticker-window { flex: 1; min-width: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
-.low-stock-ticker-track { display: inline-flex; gap: 0.5rem; white-space: nowrap; animation: low-stock-scroll linear infinite; }
+.low-stock-ticker-window { flex: 1; min-width: 0; overflow: hidden; }
+.low-stock-ticker-window.is-scrolling { -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
+.low-stock-ticker-track { display: inline-flex; gap: 0.5rem; white-space: nowrap; }
+.is-scrolling > .low-stock-ticker-track { animation: low-stock-scroll linear infinite; }
 .low-stock-ticker:hover .low-stock-ticker-track, .low-stock-ticker:focus-within .low-stock-ticker-track { animation-play-state: paused; }
 @keyframes low-stock-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .low-stock-chip { padding: 0.3rem 0.7rem; border-radius: 6px; font: inherit; font-size: 0.8rem; cursor: pointer; background: #fffbeb; border: 1px solid #fde68a; color: #d97706; flex-shrink: 0; }
 .low-stock-chip.low-stock-out { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
 @media (prefers-reduced-motion: reduce) {
-  .low-stock-ticker-track { animation: none; }
-  .low-stock-ticker-window { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  .is-scrolling > .low-stock-ticker-track { animation: none; }
+  .low-stock-ticker-window, .low-stock-ticker-window.is-scrolling { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
   .low-stock-ticker-track > [aria-hidden="true"] { display: none; }
 }
 
@@ -476,8 +468,174 @@ body {
    sidebar took most of the screen and squeezed every page into a sliver, so it
    now slides in from the left behind a menu button in a slim top bar and closes
    again once a page is picked. The desktop layout is unchanged. */
+/* v1.10.83 - Dark mode, Notifications, User guide and Lock at the top right of
+   every screen (they were in the sidebar). It sits in the content area's top
+   padding, so it costs almost no height. On phones the same buttons sit in
+   the phone top bar instead. */
+.app-topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: -1.25rem 0 1rem;
+}
+.topbar-free {
+  margin-right: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #15803d;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  cursor: default;
+  white-space: nowrap;
+}
+[data-theme="dark"] .topbar-free { color: #4ade80; background: rgba(34, 197, 94, 0.14); }
+/* On a PC the promise is in the top bar; a phone has no top bar, so the menu keeps it. */
+/* v1.10.86 - "Free forever" under the app name in the menu (was the top bar). */
+.sidebar-free-row { display: flex; justify-content: center; margin: -1.4rem 0 1rem; }
+.sidebar-free-row .topbar-free { display: inline-block; margin-right: 0; font-size: 0.68rem; padding: 0.22rem 0.65rem; }
+/* v1.10.87 (maintainer) - on a PC it sits in the top bar before Search (and
+   leaves the menu); a narrow window drops it so the bar stays one line. */
+.topbar-free-bar { flex-shrink: 0; font-size: 0.68rem; padding: 0.22rem 0.65rem; }
+.fit-search-icon .topbar-free-bar { display: none; }
+@media (min-width: 769px) { .sidebar-free-row { display: none; } }
+@media (max-width: 1180px) { .topbar-free-bar { display: none; } }
+.topbar-btn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.topbar-btn:hover { color: var(--primary); background: var(--primary-light); }
+.topbar-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.topbar-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* v1.10.86 - one line at the top of every screen (maintainer, 15 Nov: "what
+   if we have all things in one in top bar"): the page title, its (?), count
+   and extras on the left, then the search, the page's icon buttons and main
+   button, then the app's own icons. The screen fills .page-bar-title and
+   .page-bar-actions (components/PageHeader.jsx). When the line is too full
+   the bar steps down (components/pageBarSlots.js): .fit-search-icon (the
+   search box becomes an icon), (v1.10.88: the page's icons are in the gear menu),
+   .fit-wrap (the title's own controls take a second line), .fit-wrap-all
+   (the whole bar wraps, the last resort). */
+.app-topbar > * { flex-shrink: 0; }
+.page-bar-actions:empty { display: none; }
+/* Pushes the rest to the right; it stays (empty) on the invoice screen. */
+.page-bar-title { min-width: 0; margin-right: auto; }
+.page-bar-head { display: flex; align-items: center; gap: 0.4rem 0.6rem; min-width: 0; }
+.page-bar-head .page-title { display: inline-flex; align-items: center; margin: 0; font-size: 1.3rem; white-space: nowrap; }
+.page-bar-meta { font-size: 0.72rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+.page-bar-head .card-period, .page-bar-field { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 500; white-space: nowrap; }
+.page-bar-head .filter-select, .page-bar-head .page-bar-select { width: auto; min-width: 0; height: 36px; padding-top: 0.3rem; padding-bottom: 0.3rem; }
+.page-bar-head .card-period .filter-select { max-width: 7.5rem; }
+.page-bar-head .page-bar-select { max-width: 8rem; font-size: 0.85rem; padding-left: 0.6rem; padding-right: 1.8rem; }
+.page-bar-head [role="group"] .btn { height: 36px; padding: 0 0.8rem; }
+.page-bar-actions { display: flex; align-items: center; gap: 0.4rem; }
+.page-bar-actions > .btn { height: 36px; padding: 0 0.95rem; white-space: nowrap; }
+.topbar-global { display: flex; align-items: center; gap: 0.4rem; padding-left: 0.6rem; margin-left: 0.2rem; border-left: 1px solid var(--border-color); }
+.topbar-search > svg, .topbar-search-kbd { flex-shrink: 0; }
+.fit-search-icon .topbar-search { width: 36px; padding: 0; justify-content: center; cursor: pointer; }
+.fit-search-icon .topbar-search-text, .fit-search-icon .topbar-search-kbd { display: none; }
+/* The page's icon buttons (BarButton): words only inside the gear menu. */
+.page-bar-btn:disabled { opacity: 0.45; cursor: default; }
+a.page-bar-btn { text-decoration: none; }
+.page-bar-btn .pb-label { display: none; }
+.fit-wrap .page-bar-title { flex: 1 1 0; }
+.fit-wrap .page-bar-head, .fit-wrap .page-bar-field, .fit-wrap .card-period { flex-wrap: wrap; }
+.fit-wrap-all { flex-wrap: wrap; row-gap: 0.5rem; }
+/* v1.10.86 - a search box you can see; it opens the Ctrl+K quick search.
+   On a phone it is a search icon like the buttons next to it. */
+.topbar-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0 0.5rem 0 0.75rem;
+  border-radius: 9px;
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: text;
+}
+.topbar-search:hover { border-color: var(--primary); color: var(--text-secondary); }
+.topbar-search:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.topbar-search-text { flex: 1; text-align: left; }
+.topbar-search-kbd {
+  font-family: inherit;
+  font-size: 0.68rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 5px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+}
+.mobile-topbar .topbar-search {
+  min-width: 0;
+  width: 36px;
+  padding: 0;
+  margin-right: 0;
+  justify-content: center;
+  flex-shrink: 0;
+  border-color: transparent;
+  background: rgba(255,255,255,0.08);
+  color: inherit;
+  cursor: pointer;
+}
+.mobile-topbar .topbar-search-text,
+.mobile-topbar .topbar-search-kbd { display: none; }
+html:not([data-theme="dark"]) .mobile-topbar .topbar-search { background: rgba(15, 23, 42, 0.06); color: #0f172a; }
+.mobile-topbar .topbar-btn:not(.page-bar-btn) { flex-shrink: 0; border-color: transparent; background: rgba(255,255,255,0.08); color: inherit; }
+/* v1.10.86 - a phone-wide bar has no room for the pairing button (Settings has it). */
+@media (max-width: 480px) { .mobile-topbar > .topbar-phone { display: none; } }
+
 .mobile-topbar,
 .sidebar-backdrop { display: none; }
+/* v1.10.86 - on a phone the bar is a row under the phone top bar: the title,
+   the ⋯ menu and the main button; the count and extras on a line below. The
+   search and the app's icons are in the phone top bar. */
+@media (max-width: 768px) {
+  .app-topbar { margin: 0 0 0.9rem; justify-content: flex-start; flex-wrap: wrap; row-gap: 0.5rem; column-gap: 0.6rem; }
+  .app-topbar:not(:has(.page-title)) { display: none; }
+  .app-topbar > .topbar-search, .app-topbar > .topbar-global, .app-topbar > .page-bar-btn { display: none; }
+  .app-topbar .page-bar-title, .app-topbar .page-bar-head { display: contents; }
+  .app-topbar .page-title { order: 1; font-size: 1.2rem; white-space: normal; }
+  .app-topbar .page-bar-actions { order: 2; margin-left: auto; }
+  .app-topbar .page-bar-actions > .btn { padding: 0 0.75rem; }
+  .app-topbar:has(.page-bar-head > :nth-child(2))::after { content: ""; order: 3; flex-basis: 100%; height: 0; }
+  .app-topbar .page-bar-meta { order: 4; }
+  .app-topbar .page-bar-head > :not(.page-title):not(.page-bar-meta) { order: 5; max-width: 100%; }
+  .app-topbar :is(.page-bar-field, .card-period) { flex-wrap: wrap; }
+  .app-topbar .page-bar-field > select { flex: 1 1 auto; max-width: none; }
+}
 @media (max-width: 768px) {
   .mobile-topbar {
     display: flex;
@@ -508,10 +666,13 @@ body {
     color: #fff;
     cursor: pointer;
   }
-  .mobile-topbar-title { font-weight: 700; font-size: 1rem; white-space: nowrap; }
+  /* v1.10.86 - the name gives way (…) before the ☰ button is squeezed. */
+  .mobile-topbar-title { font-weight: 700; font-size: 1rem; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .mobile-topbar-business {
     margin-left: auto;
     min-width: 0;
+    flex: 1 1 0; /* v1.10.86 - gives way first, then the app name */
+    text-align: right;
     font-size: 0.8rem;
     opacity: 0.8;
     white-space: nowrap;
@@ -524,7 +685,7 @@ body {
     left: 0;
     bottom: 0;
     z-index: 1200;
-    width: min(280px, 85vw);
+    width: min(280px, calc(85vw / var(--ui-zoom, 1)));
     transform: translateX(-100%);
     transition: transform 0.2s ease;
     box-shadow: 4px 0 24px rgba(0,0,0,0.35);
@@ -539,14 +700,16 @@ body {
   }
   /* Two classes so this outranks the base .main-content padding further down. */
   .app-layout > .main-content { padding: calc(52px + 1rem) 1rem 1.5rem; }
-  .app-layout .settings-savebar { left: 0; } /* the sidebar is off-screen on phones */
+  .app-layout .settings-savebar { left: 0; padding-inline: 0.75rem !important; gap: 0.5rem !important; } /* the sidebar is off-screen on phones */
+  .settings-savebar .btn { flex: 1 1 auto; padding-inline: 0.6rem; white-space: nowrap; } /* v1.10.89 - side by side */
   .app-layout .settings-bar { top: -1rem; } /* just under the fixed mobile header; two classes to outrank the base rule below */
-  .pwa-install-banner { top: 52px; }
 }
-.sidebar::-webkit-scrollbar { width: 6px; }
+.sidebar::-webkit-scrollbar { width: 10px; }
 .sidebar::-webkit-scrollbar-thumb {
-  background: rgba(255,255,255,0.15);
-  border-radius: 3px;
+  background: rgba(255,255,255,0.22);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 .sidebar::-webkit-scrollbar-thumb:hover {
   background: rgba(255,255,255,0.25);
@@ -586,7 +749,18 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   font-weight: 500;
+  line-height: 1.35;
 }
+/* v1.10.83 - "Free forever" under the app name. */
+.sidebar-free { color: #22c55e; font-weight: 700; }
+/* v1.10.83 - the business's own logo / name in the menu: a long name gets two
+   lines, then "..." (the full name is its tooltip); a logo fits a white tile. */
+.sidebar-brand-text { min-width: 0; flex: 1; }
+.sidebar-title.sidebar-title-own { font-size: 1rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; margin-bottom: 2px; }
+.sidebar-logo.sidebar-logo-own { background: #fff; padding: 3px; overflow: hidden; }
+.sidebar-logo.sidebar-logo-own img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.sidebar-logo-letter { color: #fff; font-weight: 800; font-size: 1.15rem; }
+html:not([data-theme="dark"]) .sidebar-free { color: #16a34a; }
 
 .sidebar-nav {
   display: flex;
@@ -617,7 +791,7 @@ body {
   justify-content: center;
   transition: background 0.15s, color 0.15s;
 }
-.profile-switcher-edit:hover { background: rgba(255,255,255,0.12); color: #60a5fa; }
+.profile-switcher-edit:hover { background: rgba(255,255,255,0.12); color: var(--primary-soft); }
 .profile-switcher-btn {
   display: flex;
   align-items: center;
@@ -666,7 +840,16 @@ body {
   transition: background 0.1s;
 }
 .profile-switcher-item:hover { background: rgba(255,255,255,0.08); }
-.profile-switcher-item.active { color: #60a5fa; font-weight: 600; }
+.profile-switcher-item.active { color: var(--primary-soft); font-weight: 600; }
+/* v1.10.86 - "Edit business details" (was the pencil, now Customise menu): a
+   normal-strength entry, set apart from the business names above it. */
+.profile-switcher-item.profile-switcher-details { display: flex; align-items: center; gap: 0.45rem; }
+.profile-switcher-item + .profile-switcher-details { border-top: 1px solid rgba(255,255,255,0.08); }
+html:not([data-theme="dark"]) .profile-switcher-item + .profile-switcher-details { border-top-color: var(--border); }
+/* v1.10.88 - "+ Add another business": in the app colour, right under the names. */
+.profile-switcher-item.profile-switcher-add { color: var(--primary-soft); font-weight: 600; }
+html:not([data-theme="dark"]) .profile-switcher-item.profile-switcher-add { color: var(--primary); }
+.profile-switcher-item.profile-switcher-add + .profile-switcher-details { border-top: 0; }
 .profile-switcher-manage {
   border-top: 1px solid rgba(255,255,255,0.08);
   color: #64748b;
@@ -698,11 +881,129 @@ body {
 .nav-btn-active {
   background: var(--primary) !important;
   color: white !important;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.35);
 }
 
 .nav-btn-bottom {
   margin-top: auto;
+}
+
+/* v1.10.86 - sidebar groups that open and close (components/SidebarMenu.jsx);
+   arranging is in Customise menu (.mc-*, below). Light-theme colours further down. */
+.nav-groups { position: relative; display: flex; flex-direction: column; gap: 0.6rem; margin: 0.75rem 0 0.35rem; }
+/* Slightly shorter rows (were 0.7rem) so the three group names cost little height. */
+.sidebar-nav .nav-btn { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+.nav-group, .nav-group-items { display: flex; flex-direction: column; gap: 0.25rem; }
+.nav-group-head { display: flex; align-items: center; }
+.nav-group-btn {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.4rem;
+  padding: 0.3rem 1rem; border: 0; border-radius: 6px; background: transparent; color: #64748b;
+  font-family: inherit; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  text-align: left; cursor: pointer;
+}
+@media (hover: hover) { .nav-group-btn:hover { color: #cbd5e1; background: rgba(255,255,255,0.04); } }
+.nav-group-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-group-chevron { flex-shrink: 0; transition: transform 0.15s ease; }
+.nav-group-chevron.closed { transform: rotate(-90deg); }
+.nav-group-btn:focus-visible, .nav-groups .nav-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.nav-row { display: flex; align-items: center; }
+.nav-row > .nav-btn { flex: 1; min-width: 0; }
+.nav-row > .nav-btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* v1.10.86 - the red dot on a menu item that needs you (utils/attention.js),
+   with a small count where it helps; also on a group header and the phone's
+   menu button. Red in both themes; the ring keeps it clear on the open item. */
+.nav-dot {
+  margin-left: auto; flex-shrink: 0; width: 8px; height: 8px; border-radius: 999px;
+  background: #ef4444; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.22);
+}
+.nav-dot-count {
+  width: auto; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
+  font-size: 0.68rem; font-weight: 700; line-height: 18px; text-align: center; color: #fff;
+  letter-spacing: 0; text-transform: none; box-shadow: none;
+}
+.nav-dot-count::after { content: attr(data-count); }
+.nav-btn-active .nav-dot { box-shadow: 0 0 0 2px #fff; }
+.nav-group-btn .nav-dot { width: 7px; height: 7px; }
+.nav-group-btn .nav-dot + .nav-group-chevron { margin-left: 0; }
+.mobile-topbar-btn { position: relative; flex-shrink: 0; } /* never squeezed by a long top bar */
+.mobile-topbar-btn .nav-dot { position: absolute; top: 5px; right: 5px; margin: 0; box-shadow: 0 0 0 2px #0f172a; }
+/* v1.10.86 - "Customise menu" (components/MenuCustomise.jsx), opened by the
+   pencil at the top of the sidebar. Theme colours come from the variables. */
+.modal-content.mc-dialog { max-width: 540px; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.mc-dialog:focus { outline: none; }
+.mc-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 1.1rem 1.25rem 0.9rem; border-bottom: 1px solid var(--border-color); }
+.mc-title { margin: 0; font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 0.4rem; }
+.mc-close {
+  width: 34px; height: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; padding: 0;
+  border-radius: 8px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); cursor: pointer;
+}
+.mc-close:hover { background: var(--bg-secondary); }
+.mc-body { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.85rem; }
+.mc-intro { margin: 0; font-size: 0.8rem; line-height: 1.5; color: var(--text-secondary); }
+.mc-group { border: 1px solid var(--border-color); border-radius: 10px; padding: 0.6rem 0.85rem 0.65rem; }
+.mc-group-head {
+  display: flex; align-items: center; gap: 0.75rem; min-height: 34px;
+  padding-bottom: 0.55rem; margin-bottom: 0.35rem; border-bottom: 1px solid var(--border-color);
+}
+.mc-group-name { flex: 1; min-width: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+.mc-open { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.75rem; color: var(--text-secondary); }
+.mc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.mc-row { display: flex; align-items: center; gap: 0.75rem; min-height: 42px; padding: 0.25rem 0; }
+.mc-icon { width: 20px; flex-shrink: 0; display: flex; justify-content: center; color: var(--text-secondary); }
+.mc-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.mc-label { font-size: 0.875rem; font-weight: 600; }
+.mc-note { font-size: 0.72rem; line-height: 1.35; color: var(--text-muted); }
+.mc-link { background: none; border: 0; padding: 0; min-height: 0 !important; font: inherit; color: var(--primary); text-decoration: underline; cursor: pointer; }
+.mc-row-off .mc-icon, .mc-row-off .mc-label { opacity: 0.45; }
+.mc-row-hidden .mc-label, .mc-row-hidden .mc-icon { color: var(--text-muted); }
+.mc-always { font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; }
+.mc-arrows { display: inline-flex; gap: 4px; flex-shrink: 0; }
+.mc-arrow {
+  width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; padding: 0;
+  border-radius: 7px; border: 1px solid var(--border-color); background: var(--bg-secondary); color: var(--text-secondary); cursor: pointer;
+}
+.mc-arrow:hover:not(:disabled) { color: var(--primary); border-color: var(--primary); }
+.mc-arrow:disabled { opacity: 0.35; cursor: default; }
+.mc-switch { position: relative; display: inline-flex; flex-shrink: 0; cursor: pointer; }
+.mc-switch input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.mc-switch-track { position: relative; width: 36px; height: 20px; border-radius: 999px; background: #cbd5e1; transition: background 0.15s; }
+.mc-switch-track::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform 0.15s;
+}
+.mc-switch input:checked + .mc-switch-track { background: var(--primary); }
+.mc-switch input:checked + .mc-switch-track::after { transform: translateX(16px); }
+.mc-switch input:focus-visible + .mc-switch-track { outline: 2px solid var(--primary); outline-offset: 2px; }
+.mc-switch-off { opacity: 0.45; cursor: default; }
+[data-theme="dark"] .mc-switch-track { background: #475569; }
+.mc-empty { margin: 0.25rem 0; font-size: 0.78rem; color: var(--text-muted); }
+.mc-foot { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.85rem 1.25rem; border-top: 1px solid var(--border-color); }
+.mc-foot .btn { display: inline-flex; align-items: center; gap: 0.4rem; }
+.mc-dialog :is(.mc-arrow, .mc-close, .mc-link):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* Drag by the grip; a blue line shows where it lands. */
+.mc-grip, .mc-grip-space { width: 24px; height: 32px; flex-shrink: 0; }
+.mc-grip {
+  display: flex; align-items: center; justify-content: center; margin-left: -0.35rem;
+  border-radius: 6px; color: var(--text-muted); cursor: grab; touch-action: none;
+}
+.mc-grip:hover { color: var(--text-primary); background: var(--bg-secondary); }
+.mc-grip-space { margin-left: -0.35rem; }
+.mc-drag-on, .mc-drag-on * { cursor: grabbing !important; user-select: none; }
+.mc-held { opacity: 0.45; }
+.mc-drop-line {
+  position: absolute; left: 1.25rem; right: 1.25rem; height: 3px; margin-top: -1.5px; border-radius: 2px;
+  background: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22); pointer-events: none; z-index: 2;
+}
+/* A phone: a sheet from the bottom, full width. */
+@media (max-width: 600px) {
+  /* v1.10.86 - .modal-overlay (further down) centred it, so the sheet floated. */
+  .modal-overlay.mc-overlay { align-items: flex-end; }
+  .modal-content.mc-dialog { width: 100%; max-width: none; max-height: 92vh; border-radius: 16px 16px 0 0; }
+  .mc-head, .mc-body, .mc-foot { padding-left: 1rem; padding-right: 1rem; }
+  .mc-row { gap: 0.6rem; }
+  .mc-drop-line { left: 1rem; right: 1rem; }
+  .mc-arrow { width: 36px; height: 36px; }
+  .mc-foot { padding-bottom: calc(0.85rem + env(safe-area-inset-bottom)); }
 }
 
 .main-content {
@@ -734,29 +1035,8 @@ body {
 }
 
 /* ========= Page Headers ========= */
-/* v1.10.37 — All page headers get the treatment introduced in the
-   Settings redesign: soft primary-accent gradient card, rounded 12px
-   corners, subtle border. Reported: "I like the heading you gave into
-   Settings — I want you to do in all the pages, that looks better."
-   By upgrading the shared class instead of each file, every page
-   (Dashboard, Clients, Inventory, GST Returns, Income Tax, Reports,
-   Purchase Bills, Recurring Invoices, Expenses, Receipts, User Guide,
-   Settings) inherits the same visual identity automatically. Right-
-   side action slot is preserved via the existing justify-content:
-   space-between + align-items: center. */
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding: 1.1rem 1.35rem;
-  background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.12), var(--card-bg));
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  margin-bottom: 1.5rem;
-}
-
+/* v1.10.86 - the page header is part of the top bar now (.page-bar-* in the
+   top bar section above); the v1.10.37 gradient card is gone. */
 .page-title {
   font-size: 1.55rem;
   font-weight: 700;
@@ -770,15 +1050,6 @@ body {
   font-size: 0.86rem;
   margin: 0;
 }
-/* Fallback for dark mode — some browsers render color-mix() with
-   `oklab` slightly differently; the fallback ensures the gradient
-   still reads correctly. */
-[data-theme="dark"] .page-header {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.14), var(--card-bg));
-}
-/* v1.10.77 (#84) - compact header (Dashboard): a plain title row. */
-.page-header.page-header-compact,
-[data-theme="dark"] .page-header.page-header-compact { padding: 0; background: none; border: 0; border-radius: 0; }
 
 .section-title {
   font-size: 0.95rem;
@@ -852,6 +1123,28 @@ select.form-input {
   padding-right: 2rem;
 }
 
+/* v1.10.86 (maintainer: "this placement of down arrow is not correct in all
+   places") - every drop-down draws the same arrow, with room on the right.
+   The browser's own arrow sat against the right edge of the filters, "Totals
+   for" and status pills. !important so a screen's inline padding or its
+   `background:` shorthand (status colours) cannot take the room or the arrow
+   away; the colour of the box is kept. */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%236b7280' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.7rem center !important;
+  background-size: 12px 12px !important;
+  padding-right: 2rem !important;
+}
+[data-theme="dark"] select:not([multiple]):not([size]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E") !important;
+}
+/* The small status pills keep a tighter arrow. */
+select.status-select { padding-right: 1.6rem !important; background-position: right 0.5rem center !important; }
+
 textarea.form-input { resize: vertical; min-height: 60px; }
 
 /* ========= Buttons ========= */
@@ -868,6 +1161,7 @@ textarea.form-input { resize: vertical; min-height: 60px; }
   border: none;
   gap: 0.5rem;
   font-family: inherit;
+  text-decoration: none; /* a link styled as a button (<a class="btn">) */
 }
 
 .btn:disabled {
@@ -878,12 +1172,12 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 .btn-primary {
   background: var(--primary);
   color: white;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 2px 8px rgba(var(--primary-rgb), 0.25);
 }
 
 .btn-primary:hover:not(:disabled) {
   background: var(--primary-hover);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.3);
   transform: translateY(-1px);
 }
 
@@ -923,7 +1217,7 @@ textarea.form-input { resize: vertical; min-height: 60px; }
   background: var(--primary-light);
   color: var(--primary);
 }
-.icon-btn-blue:hover { background: rgba(37, 99, 235, 0.18); box-shadow: 0 2px 6px rgba(37,99,235,0.15); }
+.icon-btn-blue:hover { background: rgba(var(--primary-rgb), 0.18); box-shadow: 0 2px 6px rgba(var(--primary-rgb),0.15); }
 
 .icon-btn-red {
   background: var(--danger-light);
@@ -938,6 +1232,80 @@ textarea.form-input { resize: vertical; min-height: 60px; }
    for every column at natural width while still preventing infinite
    stretch on ultra-wide displays. */
 .dashboard-container { max-width: 1400px; margin: 0 auto; width: 100%; }
+/* v1.10.86 - Customise Dashboard: the blocks are flex items, so their CSS
+   order follows the order chosen (the blocks only have bottom margins, so the
+   spacing is the same as before). */
+.dashboard-blocks { display: flex; flex-direction: column; }
+.dash-customise-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 10px; }
+.dash-customise-list li { display: flex; align-items: center; gap: 0.35rem; padding: 0.45rem 0.6rem; border-top: 1px solid var(--border); }
+.dash-customise-list li:first-child { border-top: 0; }
+.dash-customise-list li.is-hidden label { color: var(--text-muted); }
+.dash-customise-list label { flex: 1; display: flex; align-items: center; gap: 0.55rem; font-size: 0.88rem; cursor: pointer; min-width: 0; }
+.dash-customise-list input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); flex-shrink: 0; }
+.dash-customise-list .icon-btn:disabled { opacity: 0.3; cursor: default; }
+/* v1.10.86 - a sortable column header: a button that looks like the header
+   text; the arrow is drawn here so the header's text stays the column name. */
+.th-sort { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; display: inline-flex; align-items: center; white-space: nowrap; }
+.th-sort::after { content: "\2195"; margin-left: 0.3em; opacity: 0.35; font-size: 0.9em; }
+.th-sort:hover::after { opacity: 0.7; }
+.th-sort:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 3px; }
+th[aria-sort] .th-sort { color: var(--primary); }
+th[aria-sort="ascending"] .th-sort::after { content: "\25B2"; opacity: 1; font-size: 0.7em; }
+th[aria-sort="descending"] .th-sort::after { content: "\25BC"; opacity: 1; font-size: 0.7em; }
+/* v1.10.86 - Clients: search with Sort by beside it. */
+.client-search-bar { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.client-search-bar .search-box { flex: 1 1 240px; }
+.client-sort { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--text-muted); margin-left: auto; }
+/* v1.10.86 (#197) - a scanned return label's invoice, above the invoice list. */
+.scan-return-card { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin: 0.6rem 0.85rem; padding: 0.7rem 0.9rem; border: 1.5px solid rgba(var(--primary-rgb), 0.45); border-radius: 10px; background: rgba(var(--primary-rgb), 0.07); color: var(--text-primary); }
+.scan-return-icon { color: var(--primary); flex-shrink: 0; }
+.scan-return-info { flex: 1 1 260px; min-width: 0; }
+.scan-return-title { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.88rem; }
+.scan-return-codes { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.15rem; overflow-wrap: anywhere; }
+.scan-return-done { font-size: 0.8rem; font-weight: 600; color: var(--success); margin-top: 0.2rem; }
+.scan-return-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.scan-return-actions .btn { font-size: 0.8rem; padding: 0.4rem 0.8rem; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
+.scan-return-hint { margin: 0; padding: 0.35rem 1.25rem; font-size: 0.75rem; color: var(--text-muted); border-bottom: 1px solid var(--border); display: flex; align-items: center; }
+@media (max-width: 600px) { .scan-return-actions { width: 100%; } .scan-return-actions .btn { flex: 1 1 auto; justify-content: center; } }
+/* v1.10.86 - the Dashboard on fewer lines (maintainer: "all things should be
+   in one line"): "Totals for" in the title row, the filters, Dates & more,
+   Print and Columns on one row at 1366, the total cards laid out alike. */
+/* The ⋯ / Print menus were white with light text in dark mode. */
+[data-theme="dark"] .actions-menu { background: var(--bg-primary) !important; }
+.dash-filters .search-box { flex: 1 1 160px; min-width: 160px; }
+.dash-filters .dash-type-select { max-width: 11rem; } /* "Composition (Bill of Supply)" made it 214 px */
+.dash-filter-btn { font-size: 0.8rem; padding: 0.45rem 0.7rem; gap: 0.35rem; white-space: nowrap; }
+.dash-filter-btn.is-set { border-color: var(--primary); color: var(--primary); }
+.dash-filter-icon { padding: 0.45rem; }
+.dash-filter-end { margin-left: auto; display: inline-flex; gap: 0.5rem; }
+.filter-popover-wrap { position: relative; }
+.filter-popover {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 60;
+  width: max-content; max-width: calc(100vw - 32px);
+  display: flex; flex-direction: column; gap: 0.6rem; padding: 0.85rem;
+  background: #fff; border: 1px solid var(--border); border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+[data-theme="dark"] .filter-popover { background: var(--bg-secondary); }
+.filter-popover.align-right { left: auto; right: 0; }
+.filter-popover label { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; gap: 0.5rem; font-size: 0.78rem; color: var(--text-muted); }
+.dash-totals > .stat-card { align-items: flex-start; padding: 1.25rem; gap: 0.75rem; }
+.dash-totals .stat-icon { width: 40px; height: 40px; border-radius: 10px; }
+.dash-totals .stat-label { display: flex; align-items: center; white-space: nowrap; min-height: 22px; margin-bottom: 0.3rem; }
+/* A narrow card (a small laptop) keeps the label on one line: the icon makes room. */
+@container (max-width: 186px) { .dash-totals .stat-icon { display: none; } }
+
+/* v1.10.86 - saved filter sets above the invoice list. */
+.saved-filters { padding: 0.5rem 0.85rem; display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--border); }
+.saved-filters-label { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.saved-filter-chip { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; font-size: 0.75rem; }
+.saved-filter-chip button { background: none; border: 0; color: var(--text-primary); font: inherit; font-weight: 600; cursor: pointer; padding: 0.25rem 0.65rem; }
+.saved-filter-chip button + button { padding: 0.25rem 0.45rem; color: var(--text-muted); border-left: 1px solid var(--border); display: inline-flex; }
+.saved-filter-chip button:hover { background: rgba(var(--primary-rgb), 0.08); }
+.saved-filter-chip.is-on { border-color: var(--primary); background: var(--primary); }
+.saved-filter-chip.is-on button { color: #fff; }
+.saved-filter-chip.is-on button + button { border-left-color: rgba(255, 255, 255, 0.35); }
+.saved-filter-chip button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 /* v1.10.37 — Widened 800 → 1100px. Reported: "settings page could
    be widened so nav pills fit on one line". 11-chip jump-nav needs
    ~950px to render without horizontal scroll, so 1100 gives comfortable
@@ -994,6 +1362,13 @@ textarea.form-input { resize: vertical; min-height: 60px; }
   margin: 0;
 }
 
+/* v1.10.87 (#235) - a large amount (₹2,33,940.00) ran past the card's edge on
+   narrower cards: it now scales with the card's width (container units), the
+   text box may shrink, and a very long number wraps inside the card. */
+.stat-card { container-type: inline-size; }
+.stat-card > div:not(.stat-icon) { min-width: 0; }
+.stat-value { font-size: clamp(1.05rem, 6.2cqi, 1.5rem); overflow-wrap: anywhere; }
+
 .stat-value-green { color: var(--success); }
 .stat-value-purple { color: var(--purple); }
 
@@ -1004,6 +1379,9 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 }
 
 .table-header h3 { margin: 0; font-size: 1rem; }
+/* A button next to the export buttons (Purchases: Supplier statement | Print
+   / PDF) sat flush against them: the header is not a flex row, so no gap. */
+.table-header > .btn { margin-right: 0.4rem; }
 
 /* v1.10.33 — Scroll container gets a fade at the right edge so
    users know there's more table off-screen on narrow viewports. */
@@ -1016,10 +1394,10 @@ textarea.form-input { resize: vertical; min-height: 60px; }
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  /* v1.10.33 — Bumped from 900px to 1100px. The 8-column + 8-icon
-     action row needs 1050-1100px to render without ellipsis pressure
-     on Amount / Client. */
-  min-width: 1100px;
+  /* No width floor: cells don't wrap, so a table is as wide as its content
+     and .table-scroll scrolls only when it really is wider. The old 1100 px
+     floor (for the Dashboard's former 8-icon row) cut the last column off
+     every table at 1366 px. */
   /* Financial columns look right when digits align; tabular-nums
      guarantees monospace-style digit widths without a mono font. */
   font-variant-numeric: tabular-nums;
@@ -1067,6 +1445,32 @@ textarea.form-input { resize: vertical; min-height: 60px; }
   box-shadow: inset 3px 0 0 var(--primary);
 }
 
+/* v1.10.84 - the Invoices list has 9 columns: slightly tighter cells, so at
+   1366 px with the full menu it fits without scrolling sideways. */
+.data-table.invoice-table { min-width: 0; } /* the 1100 px floor was for the old 8-icon action row */
+.data-table.invoice-table th,
+.data-table.invoice-table td { padding-left: 0.4rem; padding-right: 0.4rem; }
+
+/* v1.10.84 - the Actions column of the Invoices list (and its Trash tab) stays
+   on screen: at 1366 px with the full menu, the ⋯ button (Delete) was off the
+   right edge of the scrolling table. Pinned right, on a solid background in
+   every row state, so the rows never show through it. */
+.data-table .col-sticky-actions {
+  position: sticky; right: 0; z-index: 1;
+  background-color: #fff;
+  /* v1.10.87 (maintainer) - no shadow line at its left edge: it showed as a
+     grey stripe between Status and Actions even when nothing scrolled. */
+}
+.data-table th.col-sticky-actions { background-color: #f9fafb; }
+.data-table tr:hover td.col-sticky-actions { background-color: #f9fafb; }
+.data-table tr.row-overdue td.col-sticky-actions { background-color: #fef2f2; }
+[data-theme="dark"] .data-table .col-sticky-actions { background-color: #1e293b; }
+[data-theme="dark"] .data-table th.col-sticky-actions { background-color: #1e293b; }
+[data-theme="dark"] .data-table tr:hover td.col-sticky-actions { background-color: #253247; }
+[data-theme="dark"] .data-table tr.row-overdue td.col-sticky-actions {
+  background: linear-gradient(rgba(220, 38, 38, 0.12), rgba(220, 38, 38, 0.12)), #1e293b !important;
+}
+
 /* v1.10.33 — Actions column: keep it flush right so the last icon
    never hits the scroll edge, and give it a tiny left padding so
    Delete doesn't kiss the Email button on narrow rows. */
@@ -1099,13 +1503,13 @@ textarea.form-input { resize: vertical; min-height: 60px; }
   border-radius: 999px;
   vertical-align: middle;
 }
-[data-theme="dark"] .currency-chip { background: rgba(59,130,246,0.18); color: #93c5fd; }
+[data-theme="dark"] .currency-chip { background: rgba(var(--primary-rgb),0.18); color: var(--primary-pale); }
 
 .table-actions {
   display: flex;
   gap: 0.3rem;                /* v1.10.33 — was 0.25rem; tighter set felt cluttered */
   flex-wrap: nowrap;
-  justify-content: flex-end;  /* right-align inside the cell */
+  justify-content: center;   /* v1.10.79 (#94): centred under a centred Actions heading on every screen */
 }
 
 /* v1.10.33 — Muted em-dash placeholder for empty numeric cells
@@ -1163,6 +1567,12 @@ textarea.form-input { resize: vertical; min-height: 60px; }
   border-bottom: 1px solid var(--border);
   gap: 0.75rem;
   flex-wrap: wrap;
+}
+
+.generator-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
 }
 
 .split-view {
@@ -1253,6 +1663,12 @@ textarea.form-input { resize: vertical; min-height: 60px; }
   gap: 0.5rem;
 }
 
+/* v1.10.89 - bold, italic and size of the item name and description. */
+.item-text-controls { display: grid; gap: 0.4rem; }
+.item-text-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.82rem; }
+.item-text-row > span { flex: 0 0 6.5rem; }
+.item-text-row > select { flex: 1 1 9rem; max-width: 14rem; font-size: 0.8rem; }
+
 .option-toggle {
   display: flex;
   align-items: center;
@@ -1271,6 +1687,7 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 }
 
 .option-toggle input[type="checkbox"] {
+  flex: none;
   width: 16px;
   height: 16px;
   accent-color: var(--primary);
@@ -1299,9 +1716,93 @@ textarea.form-input { resize: vertical; min-height: 60px; }
   padding: 2rem;
   max-width: 560px;
   width: 90%;
-  max-height: 85vh;
+  max-height: calc(85vh / var(--ui-zoom, 1));
   overflow-y: auto;
   box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+
+/* v1.10.89 (maintainer, 13 Dec 2026) - a form in a window fits the screen
+   without scrolling: no double space between rows, and on a computer a wider
+   window with four columns (a box that took the whole row takes half). When a
+   long one still scrolls, its Save / Cancel row stays in sight. */
+.modal-content > .grid > .form-group { margin-bottom: 0; }
+.modal-content > .grid:has(> .form-group) { row-gap: 0.8rem; }
+.modal-content:has(> .grid > .form-group) > .justify-end:last-child {
+  position: sticky; bottom: -2rem; z-index: 2; margin: 1rem -2rem -2rem; padding: 0.9rem 2rem;
+  background: inherit; border-top: 1px solid var(--border); border-radius: 0 0 12px 12px;
+}
+.form-fit { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.form-half { grid-column: 1 / -1; }
+@media (min-width: 900px) {
+  .modal-content > .form-fit { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .modal-content > .form-fit > .form-half { grid-column: span 2; }
+  .modal-content:has(> .grid > .form-group) { max-width: 880px !important; padding-top: 1.5rem; max-height: calc(92vh / var(--ui-zoom, 1)); }
+  .modal-content > .grid-cols-2:has(> .form-group) { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
+  .modal-content > .grid > :is(details, .notice, .form-section) { grid-column: 1 / -1 !important; }
+}
+
+/* #242 - the Add / Edit purchase bill (and purchase order) window. At 720px
+   the item line squeezed Name and HSN and left Discount ~0 wide. Wider on a
+   desktop (90% of the screen, up to 1100px), and each box keeps a readable
+   width (flex-basis: Name, an 8-digit HSN, Discount with its ₹/% list): a
+   narrower window wraps the line onto two rows instead of shrinking boxes. */
+/* v1.10.88 (#255) - now a page of its own (.purchase-page), not a window:
+   the same boxes, the line (.pi-line) with its serial / batch boxes under it
+   (.pi-extra), an Amount and an MRP box on each line. */
+.purchase-items { container-type: inline-size; }
+.purchase-item-row { margin-bottom: 0.5rem; }
+.pi-line { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; }
+.pi-line > .form-group { margin: 0; min-width: 0; }
+.pi-line > .pi-name { flex: 3 1 180px; }
+.pi-line > .pi-hsn { flex: 1 1 96px; }
+.pi-line > .pi-qty { flex: 0.7 1 64px; }
+.pi-line > .pi-unit { flex: 0.9 1 86px; }
+.pi-line > .pi-rate { flex: 1 1 84px; }
+.pi-line > .pi-mrp { flex: 1 1 80px; }
+.pi-line > .pi-discount { flex: 1.3 1 128px; }
+.pi-line > .pi-tax { flex: 1 1 96px; }
+.pi-line > .pi-cess { flex: 0.8 1 72px; } /* 56px left half the box to the spinner: a click in the middle missed it */
+.pi-line > .pi-amount { flex: 1 1 96px; }
+.pi-line > .pi-remove { flex: 0 0 32px; }
+.purchase-item-row > .pi-extra { margin: 0.4rem 0 0; }
+.pi-amount-val {
+  min-height: 36px; display: flex; align-items: center; justify-content: flex-end;
+  padding: 0 0.6rem; border-radius: 8px; background: var(--bg-secondary);
+  font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* One row per line: labels only over the first line; the boxes share the
+   width rather than drop onto a second row. */
+@container (min-width: 960px) {
+  .pi-line { flex-wrap: nowrap; }
+  .purchase-item-row.pi-later > .pi-line > .form-group > .form-label { display: none; }
+}
+/* Wrapped onto two rows: every line keeps its labels, with a rule between lines. */
+@container (max-width: 959.98px) {
+  .purchase-item-row { padding-bottom: 0.6rem; border-bottom: 1px dashed var(--border); }
+}
+.purchase-page { padding-bottom: 0.5rem; }
+.purchase-page > .notice, .purchase-page > p { margin-bottom: 1rem; }
+.purchase-section { padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
+.purchase-section-title { font-size: 1rem; font-weight: 600; margin: 0 0 1rem; }
+/* The totals and Save, docked along the bottom of the scrolling page (the
+   -2rem takes back .main-content's padding, as .settings-bar does at the top). */
+.purchase-page-foot {
+  position: sticky; bottom: -2rem; z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem;
+  padding: 0.85rem 1.25rem;
+  background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.08);
+}
+.purchase-foot-sums { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; font-size: 0.85rem; color: var(--text-secondary); }
+.purchase-foot-sums strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.purchase-foot-end { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-left: auto; }
+.purchase-foot-total { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; margin-right: 0.5rem; }
+.purchase-foot-total > span { font-size: 0.78rem; color: var(--text-secondary); }
+.purchase-foot-total > strong { font-size: 1.5rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+.purchase-foot-total > small { font-size: 0.78rem; font-weight: 600; color: var(--danger); }
+@media (max-width: 768px) {
+  .app-layout .purchase-page-foot { bottom: -1.5rem; }
+  .purchase-section { padding: 1rem; }
 }
 
 /* Payment History */
@@ -1349,7 +1850,7 @@ textarea.form-input { resize: vertical; min-height: 60px; }
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: linear-gradient(135deg, var(--primary), #3b82f6);
+  background: linear-gradient(135deg, var(--primary), rgba(var(--primary-rgb), 0.85));
   color: white;
   display: flex;
   align-items: center;
@@ -1448,6 +1949,18 @@ textarea.form-input { resize: vertical; min-height: 60px; }
   font-size: 0.85rem;
 }
 .line-item-field .form-label { margin-bottom: 0.3rem; font-size: 0.7rem; }
+/* v1.10.83 - the item name wraps and grows instead of being cut off; drag the
+   corner to make it taller. */
+.line-item-field textarea.line-item-name {
+  min-width: 0;
+  padding: 0.4rem 0.55rem;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  resize: vertical;
+  overflow: hidden;
+  min-height: 2.1rem;
+  font-family: inherit;
+}
 .line-item-delete { justify-content: flex-end; padding-bottom: 0.35rem; min-width: 0; }
 
 /* Product auto-search dropdown */
@@ -1461,7 +1974,7 @@ textarea.form-input { resize: vertical; min-height: 60px; }
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0,0,0,0.12);
   z-index: 50;
-  max-height: 180px;
+  max-height: 280px; /* #182 - up to 50 matches scroll here */
   overflow-y: auto;
 }
 .product-suggestion-item {
@@ -1882,6 +2395,10 @@ textarea.form-input { resize: vertical; min-height: 60px; }
 .invoice-preview-container[data-pdf-font-weight="normal"] { font-weight: 400; }
 .invoice-preview-container[data-pdf-font-weight="bold"]   { font-weight: 600; }
 .invoice-preview-container[data-pdf-font-weight="ultra"]  { font-weight: 800; }
+/* v1.10.89 (#290) - "bolder" than 600 is 900, which is Arial Black where the PC
+   has no Helvetica: a heavy figure sitting higher than its label. */
+.invoice-preview-container[data-text-bold="1"] strong,
+.invoice-preview-container[data-text-bold="1"] b { font-weight: 700; }
 .invoice-preview-container[data-pdf-font-weight="ultra"] .inv-title,
 .invoice-preview-container[data-pdf-font-weight="ultra"] .inv-business-name,
 .invoice-preview-container[data-pdf-font-weight="ultra"] .inv-table thead th,
@@ -1956,6 +2473,12 @@ a:focus-visible {
 .invoice-preview-container[data-row-density="comfortable"] .inv-table td { padding: 12px 14px !important; line-height: 1.6 !important; }
 .invoice-preview-container[data-row-density="comfortable"] .inv-parties,
 .invoice-preview-container[data-row-density="comfortable"] .inv-section { padding: 20px 24px !important; }
+/* v1.10.88 (#246) - Boxed grid and Tally style keep their own side padding;
+   Row spacing changes only the height of their item rows (Compact used to
+   make Tally's 3px rows 4px). Same weight as the rules above, so these win;
+   before data-table-fit, which must still narrow the sides when it steps in. */
+.invoice-preview-container[data-row-density="compact"] .grid-items :is(th, td) { padding: 1px 6px !important; line-height: 1.2 !important; }
+.invoice-preview-container[data-row-density="comfortable"] .grid-items :is(th, td) { padding: 6px 6px !important; line-height: 1.5 !important; }
 
 /* v1.9.2 — user-configurable colours via CSS custom properties.
    PrintSettings sets --pdf-primary-text etc. on the container; these
@@ -2327,6 +2850,36 @@ a:focus-visible {
    Bumped to a readable dark grey; .printing-mode drops it even darker. */
 .inv-td-muted { color: #475569; }
 .inv-td-amount { font-weight: 600; color: #0f172a; white-space: nowrap; }
+
+/* v1.10.86 (#188) - a word longer than its box (an SKU, a long email or URL,
+   a name typed without spaces) now breaks inside the box. It used to make the
+   item table, or the address block, wider than the sheet; the PDF of a too-wide
+   sheet is shrunk as a whole, so the invoice came out small with a blank strip
+   down the right side. Amount cells stay on one line (white-space: nowrap). */
+.invoice-preview-container { overflow-wrap: break-word; }
+/* In a table, flex row or grid a long word also widens its column, so these
+   boxes may break anywhere. Not the HSN, quantity or place-of-supply boxes:
+   squeezed, they broke short codes in two ("48191 / 010", "Karnatak / a"). */
+.invoice-preview-container .inv-td-name,
+.invoice-preview-container .grid-desc,
+.invoice-preview-container .inv-party-name,
+.invoice-preview-container .inv-party-details,
+.invoice-preview-container .inv-business-name,
+.invoice-preview-container .inv-business-details,
+.invoice-preview-container .grid-inv table:not(.inv-table):not(.inv-hsn-summary) td { overflow-wrap: anywhere; }
+/* The place of supply column keeps whole words ("Karnataka"), as before. */
+.invoice-preview-container .inv-party-right,
+.invoice-preview-container .inv-party-right * { overflow-wrap: normal; }
+/* v1.10.86 (#188) - when the item columns need more room than the sheet has
+   (every column on, large amounts), the table steps down to tighter padding
+   and smaller figures, only as far as it must (utils/invoiceFit.js). */
+.invoice-preview-container[data-table-fit] :is(.inv-table, .inv-hsn-summary) :is(th, td) { padding-left: 0.25rem !important; padding-right: 0.25rem !important; }
+.invoice-preview-container[data-table-fit] .inv-table .inv-td { font-size: 0.66rem !important; }
+.invoice-preview-container[data-table-fit] :is(.inv-table.grid-items, .inv-hsn-summary) td { font-size: 0.9em !important; }
+.invoice-preview-container[data-table-fit="2"] :is(.inv-table, .inv-hsn-summary) :is(th, td) { padding-left: 0.15rem !important; padding-right: 0.15rem !important; }
+.invoice-preview-container[data-table-fit="2"] .inv-table .inv-td { font-size: 0.6rem !important; }
+.invoice-preview-container[data-table-fit="2"] :is(.inv-table.grid-items, .inv-hsn-summary) td { font-size: 0.8em !important; }
+.invoice-preview-container[data-table-fit="2"] .inv-table .inv-th { font-size: 0.55rem !important; }
 
 .inv-tr-even td { background: #fafbfc; }
 
@@ -2701,25 +3254,33 @@ kbd {
 .rich-editor table { border-collapse: collapse; width: 100%; }
 .rich-editor table th, .rich-editor table td { border: 1px solid var(--border); padding: 0.35rem 0.5rem; }
 
-.inv-signature { text-align: right; min-width: 180px; }
-
-.inv-sig-label {
-  font-size: 0.75rem;
-  color: #94a3b8;
-  margin-bottom: 2.5rem;
-}
-
-.inv-sig-line {
-  border-bottom: 1.5px solid #1e293b;
-  width: 180px;
-  margin-left: auto;
-  margin-bottom: 0.4rem;
-}
+/* v1.10.88 - bottom right of the footer, level with the bottom of the bank /
+   terms boxes beside it: "For <business>", signature or a space to sign,
+   a line, "Authorized Signatory". */
+.inv-signature { text-align: right; min-width: 180px; align-self: flex-end; margin-left: 1.5rem; }
 
 .inv-sig-name {
   font-size: 0.825rem;
-  font-weight: 600;
+  font-weight: 700;
   color: #0f172a;
+  margin: 0 0 0.35rem;
+}
+
+/* Room to sign by hand when no signature image is uploaded. */
+.inv-sig-space { height: 50px; }
+
+.inv-sig-line {
+  border-bottom: 1px solid #1e293b;
+  width: 180px;
+  margin: 0.3rem 0 0.25rem auto;
+}
+
+.inv-sig-label {
+  font-size: 0.75rem;
+  /* v1.10.87 - #475569 (was #94a3b8, 2.6:1): it prints on every invoice now
+     (#231) and must read in black-and-white print (4.5:1, smoke #64). */
+  color: #475569;
+  margin: 0;
 }
 
 /* ========= Toast ========= */
@@ -2761,6 +3322,95 @@ kbd {
 }
 
 .toast-close:hover { opacity: 1; }
+
+/* v1.10.83 - "Report" / "How to fix" on an error toast. Inherits the toast's
+   text colour, so it reads on every toast type in light and dark mode. */
+.toast-action {
+  background: none;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 0.15rem 0.5rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.toast-action:hover { background: rgba(0,0,0,0.06); }
+
+/* v1.10.83 - the "This screen ran into a problem" panel (ErrorBoundary.jsx). */
+.problem-panel {
+  max-width: 640px;
+  margin: 2rem auto;
+  padding: 1.5rem;
+  border-left: 4px solid #f59e0b;
+}
+.problem-panel h2 { margin: 0 0 0.5rem; font-size: 1.15rem; }
+.problem-panel p { margin: 0 0 0.75rem; line-height: 1.55; color: var(--text-secondary, #4b5563); }
+.problem-panel code {
+  display: block;
+  padding: 0.5rem 0.65rem;
+  border-radius: 6px;
+  background: var(--bg-secondary, #f8fafc);
+  font-size: 0.8rem;
+  word-break: break-word;
+  white-space: pre-wrap;
+  margin-bottom: 0.9rem;
+}
+.problem-panel-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* v1.10.90 - a failed load or save, over whatever screen is open. */
+.problem-banner {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 9000;
+  width: min(480px, calc(100vw - 2rem));
+  margin: 0;
+  max-height: 70vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+}
+.problem-banner-close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: var(--text-secondary, #4b5563);
+  padding: 0.25rem;
+}
+.problem-known {
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: var(--bg-secondary, #f8fafc);
+  margin-bottom: 0.9rem;
+  font-size: 0.88rem;
+}
+.problem-known a { font-weight: 600; }
+.problem-known a, #problem-log a { color: var(--primary); }
+.problem-log-list { list-style: none; margin: 0; padding: 0; }
+.problem-log-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  align-items: baseline;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--border-color, #e5e7eb);
+}
+.problem-log-msg { flex: 1 1 240px; min-width: 0; word-break: break-word; }
+.problem-log-server {
+  max-height: 260px;
+  overflow: auto;
+  padding: 0.6rem;
+  border-radius: 6px;
+  background: var(--bg-secondary, #f8fafc);
+  font-size: 0.72rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
 
 @keyframes toast-slide {
   from { transform: translateX(100%); opacity: 0; }
@@ -2822,18 +3472,227 @@ kbd {
 }
 
 .type-chip:hover { border-color: var(--primary); color: var(--primary); }
+/* v1.10.83 - a white chip with pale text was unreadable in dark mode (Business type, Region). */
+/* v1.10.83 - hovering the picked chip turned its text blue on blue (invisible). */
+.type-chip-active:hover { color: white; }
+[data-theme="dark"] .type-chip:not(.type-chip-active) { background: #1e293b; border-color: #334155; color: #e2e8f0; }
 
 .type-chip-active {
   background: var(--primary);
   color: white;
   border-color: var(--primary);
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 2px 8px rgba(var(--primary-rgb), 0.25);
 }
 
 .type-desc {
   font-size: 0.8rem;
   color: var(--text-muted);
   font-style: italic;
+}
+
+/* ========= v1.10.86 (#147, #189) - New Invoice: shorter, total on screen ========= */
+/* Document type (a drop-down) and Goods / Services side by side; they wrap
+   under each other on a phone. */
+.invoice-type-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1rem; margin-bottom: 0.75rem; }
+.invoice-type-field { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; max-width: 100%; }
+.invoice-type-field .form-label { margin: 0; }
+.invoice-type-grow { flex: 1 1 10rem; }
+.type-select { width: 100%; max-width: 20rem; }
+.segmented { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-secondary); }
+.segmented-btn { border: 0; border-radius: 999px; padding: 0.35rem 0.85rem; background: transparent; font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
+.segmented-btn:hover { color: var(--primary); }
+.segmented-btn-active, .segmented-btn-active:hover { background: var(--primary); color: #fff; }
+
+/* A part of the form that opens on click; closed, it says what is in it. */
+.fold-section { border-top: 1px solid var(--border); }
+.fold-section > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 0.15rem 0.5rem; padding: 0.75rem 0; cursor: pointer; list-style: none; user-select: none; }
+.fold-section > summary::-webkit-details-marker { display: none; }
+.fold-section > summary::before {
+  content: ''; flex: none; width: 0.45rem; height: 0.45rem; margin: 0 0.35rem 0 0.15rem;
+  border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted);
+  transform: rotate(-45deg); transition: transform 0.15s;
+}
+.fold-section[open] > summary::before { transform: rotate(45deg); }
+.fold-section > summary:hover .fold-title { color: var(--primary); }
+.fold-title { font-size: 0.92rem; font-weight: 600; color: var(--text); }
+/* What is in it, on its own line under the title (lined up with it). */
+.fold-summary { flex-basis: 100%; min-width: 0; padding-left: 1.4rem; font-size: 0.8rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.fold-section[open] > summary .fold-summary { display: none; }
+.fold-body { padding: 0.25rem 0 0.75rem; }
+.fold-body > .form-group:last-child, .fold-body > .grid > .form-group:last-child { margin-bottom: 0; }
+
+/* ========= v1.10.86 - New Invoice cards: open / close, drag to reorder ========= */
+/* Each card's header opens and closes it; closed, it says in one line what is
+   in it. The grip and the ⋯ menu move it (InvoiceCards.jsx). */
+.inv-card { position: relative; margin-bottom: 1rem; }
+.inv-card-head {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.75rem;
+  min-height: 3.5rem; padding: 0.5rem 0.75rem 0.5rem 1.5rem; cursor: pointer; user-select: none;
+}
+.inv-card-title { display: flex; align-items: center; min-width: 0; margin: 0; }
+.inv-card-toggle {
+  border: 0; background: none; padding: 0.25rem 0; margin: 0; font: inherit; color: inherit;
+  letter-spacing: inherit; text-align: left; cursor: pointer;
+}
+.inv-card-head:hover .inv-card-toggle { text-decoration: underline; text-underline-offset: 3px; }
+/* Up to two lines; the rest is in its tooltip. */
+.inv-card-summary {
+  flex: 1 1 8rem; min-width: 0; font-size: 0.82rem; line-height: 1.35; color: var(--text-secondary);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+}
+.inv-card-space { flex: 1 1 0; }
+.inv-card-tools { display: flex; align-items: center; gap: 0.25rem; margin-left: auto; }
+/* The settings window: options on the left, a small live preview on the right. */
+.modal-content.panel-settings {
+  max-width: 1080px; width: 94%; height: calc(88vh / var(--ui-zoom, 1)); max-height: none; padding: 0;
+  display: flex; flex-direction: column; overflow: hidden; outline: none;
+}
+.panel-settings-head { display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 1.25rem 0.5rem; }
+.panel-settings-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; padding: 0 1.25rem 0.75rem; border-bottom: 1px solid var(--border); }
+.panel-settings-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.panel-settings-options { overflow-y: auto; padding: 1rem 1.25rem; }
+.panel-settings-options .options-grid { gap: 0.45rem 0.75rem; }
+.panel-settings-label { font-size: 0.85rem; font-weight: 700; color: var(--text); margin: 0 0 0.3rem; }
+.panel-settings-options .form-label { font-size: 0.85rem; font-weight: 700; color: var(--text); text-transform: none; letter-spacing: normal; }
+.panel-settings-preview { min-height: 0; display: flex; flex-direction: column; gap: 0.4rem; padding: 1rem 1.25rem; background: var(--bg-secondary); border-left: 1px solid var(--border); }
+.panel-settings-page { flex: 1; min-height: 0; overflow: auto; }
+.panel-settings-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem 1.25rem; border-top: 1px solid var(--border); }
+@media (max-width: 760px) {
+  .modal-content.panel-settings { width: 100%; height: calc(100dvh / var(--ui-zoom, 1)); border-radius: 0; }
+  /* The preview stays in sight above the options. */
+  .panel-settings-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: 34% minmax(0, 1fr); }
+  .panel-settings-preview { order: -1; border-left: 0; border-bottom: 1px solid var(--border); padding: 0.5rem 0.75rem; }
+  .panel-settings-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .panel-settings-tabs > button { flex: none; }
+}
+.inv-card-tools .icon-btn { color: var(--text-muted); background: transparent; }
+.inv-card-tools .icon-btn:hover { color: var(--text); background: var(--bg-secondary); }
+.inv-card-grip {
+  display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px;
+  border-radius: 7px; color: var(--text-muted); cursor: grab; touch-action: none;
+}
+.inv-card-grip:hover { color: var(--text); background: var(--bg-secondary); }
+.inv-card-chevron { flex: none; margin: 0 0.25rem; color: var(--text-muted); transition: transform 0.15s; }
+.inv-card-open .inv-card-chevron { transform: rotate(180deg); }
+.inv-card-body { padding: 0.25rem 1.5rem 1.5rem; }
+.inv-card-body > .fold-section:first-child { border-top: 0; }
+.inv-card-body > .fold-section:last-child > .fold-body { padding-bottom: 0; }
+/* While one is dragged: it fades, and a blue line shows where it will land
+   (in the gap between two cards, so nothing else moves). */
+.inv-card-drag-on, .inv-card-drag-on * { cursor: grabbing !important; user-select: none; }
+.inv-card-held { opacity: 0.45; }
+.inv-card-drop-before::before, .inv-card-drop-after::after {
+  content: ''; position: absolute; left: 0.5rem; right: 0.5rem; height: 3px; border-radius: 2px;
+  background: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22); pointer-events: none; z-index: 2;
+}
+.inv-card-drop-before::before { top: calc(-0.5rem - 2px); }
+/* Above the first card there is no gap (the form's box would cut the line off). */
+.inv-card-first.inv-card-drop-before::before { top: 0; }
+.inv-card-drop-after::after { bottom: calc(-0.5rem - 2px); }
+/* Customize, in the Document type card under the type. */
+.inv-items-opts { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-bottom: 1rem; }
+/* An item row's foot: + Add description on the left; the line's amount and
+   its delete button at the right, in the same place on every row. */
+.line-item-foot { flex-basis: 100%; display: flex; align-items: flex-end; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
+.line-item-foot > .line-item-description-row { flex: 0 1 auto; min-width: 0; }
+.line-item-foot-desc > .line-item-description-row { flex: 1 1 14rem; }
+.line-item-foot > .line-item-description-row > textarea { width: 100%; }
+.line-item-end { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+.line-item-amount { font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; }
+.line-item-amount strong { margin-left: 0.25rem; font-size: 0.92rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.btn.add-item-btn, [data-theme="dark"] .btn.add-item-btn { border-style: dashed; border-color: var(--primary); color: var(--primary); }
+/* The item name: beside the preview, or on a phone, it has the row's first
+   line to itself, so HSN / Qty / Unit / Rate share the next line and
+   Discount / GST the one after, none of them stretched alone across the row. */
+.line-item-name-field { flex: 2.5 1 0%; min-width: 220px; position: relative; }
+/* v1.10.88 - the grip left of the Item box: drag it (or Alt+Up / Alt+Down) to
+   move the line. While dragging, the line fades and a blue line shows where it lands. */
+.line-item-name-wrap { display: flex; align-items: flex-start; gap: 0.2rem; }
+.line-item-name-wrap > textarea { flex: 1 1 auto; }
+.line-item-grip {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 2.1rem;
+  margin-left: -0.3rem; padding: 0; border: 0; border-radius: 6px; background: transparent;
+  color: var(--text-muted); cursor: grab; touch-action: none;
+}
+.line-item-grip:hover, .line-item-grip:focus-visible { color: var(--text); background: var(--bg-secondary); }
+.line-item-row { position: relative; }
+.line-item-held { opacity: 0.45; }
+.line-item-drop-before::before, .line-item-drop-after::after {
+  content: ''; position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px;
+  background: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22); pointer-events: none; z-index: 2;
+}
+.line-item-drop-before::before { top: calc(-0.5rem - 2px); }
+.line-item-drop-after::after { bottom: calc(-0.5rem - 2px); }
+/* A drop-down's text stopped short of its arrow (Unit read "No" on a phone). */
+.line-item-field select.form-input { padding-left: 0.45rem; padding-right: 1.3rem; background-position: right 0.4rem center; }
+@media (max-width: 1599px) {
+  .split-view:not(.split-view-focus) .line-item-name-field { flex-basis: 100%; }
+  /* A services row (SAC, Qty, Rate, Discount, GST) fits on one line. */
+  .split-view:not(.split-view-focus) .line-item-row .line-item-field { min-width: 64px; }
+}
+@media (max-width: 900px) { .line-item-name-field { flex-basis: 100%; min-width: 0; } }
+@media (max-width: 480px) {
+  .inv-card-head { padding-left: 1rem; padding-right: 0.5rem; }
+  .inv-card-body { padding: 0.25rem 1rem 1rem; }
+  /* The one line under the title, not squeezed beside it. */
+  .inv-card-summary { order: 3; flex-basis: 100%; margin-top: -0.25rem; }
+  .inv-card-space { display: none; }
+  /* HSN / Qty / Unit / Rate on one line, Discount / GST on the next. */
+  .line-item-row .line-item-field { min-width: 60px; }
+}
+
+/* The private note: yellow, never printed. Its text was pale on yellow in dark mode. */
+.private-note-box { background: #fefce8; border: 1px dashed #ca8a04; border-radius: 8px; padding: 0.75rem 1rem; }
+.private-note-box .form-label { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 600; color: #92400e; }
+[data-theme="dark"] .private-note-box { background: rgba(202, 138, 4, 0.1); border-color: #a16207; }
+[data-theme="dark"] .private-note-box .form-label { color: #fcd34d; }
+
+/* Settings -> New invoice starts with. */
+.invoice-start-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 1.25rem; }
+.invoice-start-due { display: flex; gap: 0.5rem; }
+.invoice-start-due > select { flex: 1 1 auto; min-width: 0; }
+.invoice-start-due > input { flex: 0 0 5.5rem; }
+
+/* The totals while typing, in the bar that stays on screen beside Save. */
+.invoice-total-bar {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; margin-left: auto;
+  padding: 0.45rem 1rem; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--bg-secondary); font-size: 0.8rem; color: var(--text-muted);
+}
+.itb-cell { white-space: nowrap; }
+/* v1.10.89 - on a computer the bar is one row: Back, the buttons, the total.
+   When a small window has no room, the buttons take a second row. */
+@media (min-width: 769px) {
+  .generator-toolbar { justify-content: flex-start; gap: 0.5rem 0.6rem; }
+  .generator-actions { order: 1; justify-content: flex-start; gap: 0.4rem; }
+  .generator-actions .btn { padding-left: 0.75rem; padding-right: 0.75rem; }
+  .invoice-total-bar { order: 2; padding: 0.35rem 0.9rem; }
+  .itb-more { display: none; }
+}
+@media (min-width: 769px) and (max-width: 1500px) {
+  .generator-toolbar .btn { padding-left: 0.55rem; padding-right: 0.55rem; font-size: 0.82rem; gap: 0.35rem; }
+}
+@media (min-width: 769px) and (max-width: 1440px) {
+  .generator-actions .tb-label { display: none; } /* its icon and tooltip stay */
+  .generator-actions { gap: 0.25rem; }
+  .generator-toolbar .btn { padding-left: 0.4rem; padding-right: 0.4rem; font-size: 0.78rem; gap: 0.25rem; }
+}
+.itb-cell strong { font-weight: 700; color: var(--text); }
+.itb-total strong { font-size: 1rem; color: var(--primary); }
+/* On a phone the page scrolls as one, so the form's box must grow with
+   it: at its old viewport height the sticky bar (Save, the totals) scrolled
+   away after one screen. Stuck, its first row (Back) goes under the fixed
+   phone header and the buttons, then the totals, stay just below it
+   (--tb-first-row is measured in InvoiceGenerator). */
+@media (max-width: 900px) {
+  .generator-container { flex: none; }
+}
+@media (max-width: 768px) {
+  .app-layout .generator-toolbar { top: calc(-1rem - var(--tb-first-row, 0px)); }
+  .invoice-total-bar { order: 3; }
+  .invoice-total-bar { width: 100%; margin-left: 0; border-radius: 10px; justify-content: space-between; padding: 0.45rem 0.75rem; gap: 0.2rem 0.75rem; }
+  .type-select { max-width: none; }
+  .invoice-type-field { flex: 1 1 100%; }
 }
 
 /* ========= Filters ========= */
@@ -3065,6 +3924,9 @@ kbd {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  /* A phone: the buttons go under the name instead of past the screen edge. */
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-bottom: 0.35rem;
   font-size: 0.875rem;
 }
@@ -3147,11 +4009,16 @@ kbd {
 }
 .status-select:hover { transform: translateY(-1px); }
 .status-select:focus-visible {
-  box-shadow: 0 0 0 3px rgba(59,130,246,0.25);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb),0.25);
 }
 
 /* ========= Stats Grid 4-col ========= */
 .stats-grid-4 { grid-template-columns: repeat(4, 1fr); }
+/* v1.10.83 - the total cards scrolled sideways on a phone and squeezed on a
+   small laptop: as many columns as fit, down to one. */
+@media (max-width: 1100px) {
+  .stats-grid, .stats-grid-4 { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)) !important; }
+}
 
 .stat-icon-amber { background: rgba(245, 158, 11, 0.08); color: #f59e0b; }
 .stat-value-amber { color: #d97706; }
@@ -3338,7 +4205,7 @@ kbd {
 
 /* ========= Scrollbar ========= */
 /* v1.10.77 (#84) - 12px, easy to grab with a mouse (was 6px). The sidebar
-   keeps its own thin one. */
+   has its own 10px one (v1.10.78, #92). */
 ::-webkit-scrollbar { width: 12px; height: 12px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.55); border-radius: 6px; border: 2px solid transparent; background-clip: padding-box; }
@@ -3361,15 +4228,24 @@ html:not([data-theme="dark"]) .sidebar {
   background: #ffffff;
   color: #0f172a;
   border-right: 1px solid var(--border);
-  scrollbar-color: rgba(15, 23, 42, 0.18) transparent;
 }
-html:not([data-theme="dark"]) .sidebar::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.18); }
-html:not([data-theme="dark"]) .sidebar::-webkit-scrollbar-thumb:hover { background: rgba(15, 23, 42, 0.32); }
+html:not([data-theme="dark"]) .sidebar::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.22); background-clip: padding-box; }
+html:not([data-theme="dark"]) .sidebar::-webkit-scrollbar-thumb:hover { background: rgba(15, 23, 42, 0.38); background-clip: padding-box; }
 html:not([data-theme="dark"]) .sidebar-title { color: #0f172a; }
 html:not([data-theme="dark"]) .sidebar-subtitle { color: #64748b; }
 html:not([data-theme="dark"]) .sidebar-autohide-toggle { color: #64748b; }
+html:not([data-theme="dark"]) .sidebar-autohide-toggle:hover { background: rgba(15, 23, 42, 0.06); color: #0f172a; }
+html:not([data-theme="dark"]) .sidebar-autohide-toggle.on { background: rgba(var(--primary-rgb), 0.10); border-color: rgba(var(--primary-rgb), 0.35); color: var(--primary); }
+html:not([data-theme="dark"]) .nav-btn.nav-btn-support { background: #fff1f2; border-color: #fecdd3; color: #be123c; }
+html:not([data-theme="dark"]) .nav-btn.nav-btn-support:hover { background: #ffe4e6; color: #9f1239; }
+html:not([data-theme="dark"]) .nav-btn.nav-btn-support > svg { color: #e11d48; }
+html:not([data-theme="dark"]) .nav-btn.nav-btn-support-active,
+html:not([data-theme="dark"]) .nav-btn.nav-btn-support-active:hover { background: #e11d48; border-color: #e11d48; color: #fff; }
+html:not([data-theme="dark"]) .nav-btn.nav-btn-support-active > svg { color: #fff; }
 html:not([data-theme="dark"]) .nav-btn { color: #475569; }
 html:not([data-theme="dark"]) .nav-btn:hover { background: rgba(15, 23, 42, 0.06); color: #0f172a; }
+/* v1.10.86 - menu groups in the light theme. */
+@media (hover: hover) { html:not([data-theme="dark"]) .nav-group-btn:hover { color: #0f172a; background: rgba(15, 23, 42, 0.04); } }
 html:not([data-theme="dark"]) .profile-switcher-btn,
 html:not([data-theme="dark"]) .profile-switcher-edit {
   background: rgba(15, 23, 42, 0.04);
@@ -3382,13 +4258,14 @@ html:not([data-theme="dark"]) .profile-switcher-menu { background: #ffffff; bord
 html:not([data-theme="dark"]) .profile-switcher-item { color: #334155; }
 html:not([data-theme="dark"]) .profile-switcher-item:hover { background: rgba(15, 23, 42, 0.06); }
 html:not([data-theme="dark"]) .profile-switcher-manage { border-top-color: var(--border); color: #64748b; }
-html:not([data-theme="dark"]) .server-status { background: rgba(15, 23, 42, 0.04); color: #64748b; }
 html:not([data-theme="dark"]) .mobile-topbar { background: #ffffff; color: #0f172a; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12); }
-html:not([data-theme="dark"]) .mobile-topbar-btn { background: rgba(15, 23, 42, 0.06); color: #0f172a; }
+html:not([data-theme="dark"]) .mobile-topbar-btn,
+html:not([data-theme="dark"]) .mobile-topbar .topbar-btn:not(.page-bar-btn) { background: rgba(15, 23, 42, 0.06); color: #0f172a; }
+html:not([data-theme="dark"]) .mobile-topbar-btn .nav-dot { box-shadow: 0 0 0 2px #fff; } /* v1.10.86 */
 
 /* v1.10.77 (#84) - PIN lock screen (AppLock.jsx) */
 .app-lock-screen {
-  min-height: 100vh;
+  min-height: calc(100vh / var(--ui-zoom, 1));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3405,6 +4282,8 @@ html:not([data-theme="dark"]) .mobile-topbar-btn { background: rgba(15, 23, 42, 
   align-items: center;
   gap: 0.5rem;
 }
+/* v1.10.86 - wider while the forgotten-PIN steps are open (the folder path and its buttons). */
+.app-lock-card:has(.app-lock-help) { max-width: 460px; }
 .app-lock-card h1 { font-size: 1.35rem; margin: 0.25rem 0 0; }
 .app-lock-card p { margin: 0; }
 .app-lock-input {
@@ -3426,3 +4305,606 @@ html:not([data-theme="dark"]) .mobile-topbar-btn { background: rgba(15, 23, 42, 
   font-size: 0.85rem;
 }
 .app-lock-help { font-size: 0.8rem; color: var(--text-muted); text-align: left; line-height: 1.5; }
+/* v1.10.86 - the forgotten-PIN steps: numbered, with the folder path and buttons. */
+.app-lock-help p { margin: 0.5rem 0; }
+.app-lock-help ol { margin: 0.5rem 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.app-lock-help li { color: var(--text-primary); }
+.app-lock-path { display: block; margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-radius: 6px; background: var(--input-bg, rgba(100, 116, 139, 0.12)); font-size: 0.78rem; word-break: break-all; }
+.app-lock-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem; }
+
+/* v1.10.81 - welcome note for new users (WelcomeCard.jsx). Dark first, as the
+   rest of this file; light below. */
+.welcome-card {
+  position: relative; margin-bottom: 1.5rem; padding: 1.5rem 1.75rem 1.35rem;
+  border-radius: 16px; border: 1px solid rgba(129, 140, 248, 0.35);
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.20) 0%, rgba(124, 58, 237, 0.16) 55%, rgba(225, 29, 72, 0.14) 100%);
+  color: #e2e8f0;
+}
+.welcome-card h2 { margin: 0 2rem 0.45rem 0; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.01em; color: #fff; }
+.welcome-card-lead { margin: 0 0 0.9rem; max-width: 62ch; line-height: 1.55; color: #cbd5e1; }
+.welcome-card-points { list-style: none; margin: 0 0 1.15rem; padding: 0; display: grid; gap: 0.45rem; max-width: 70ch; }
+.welcome-card-points li { position: relative; padding-left: 1.4rem; line-height: 1.5; }
+.welcome-card-points li::before { content: '✓'; position: absolute; left: 0; top: 0; font-weight: 800; color: #4ade80; }
+.welcome-card-points strong { color: #fff; }
+.welcome-card-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.welcome-card-btn {
+  display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.6rem 1.05rem; border-radius: 10px;
+  font: inherit; font-size: 0.9rem; font-weight: 600; text-decoration: none; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.08); color: #fff;
+}
+.welcome-card-btn:hover { background: rgba(255, 255, 255, 0.16); }
+.welcome-card-btn-primary { background: #e11d48; border-color: #e11d48; box-shadow: 0 6px 18px rgba(225, 29, 72, 0.35); }
+.welcome-card-btn-primary:hover { background: #be123c; }
+.welcome-card-btn-quiet { background: transparent; border-color: transparent; color: #cbd5e1; text-decoration: underline; text-underline-offset: 3px; }
+.welcome-card-btn-quiet:hover { background: transparent; color: #fff; }
+.welcome-card-btn:focus-visible, .welcome-card-close:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.welcome-card-close {
+  position: absolute; top: 0.8rem; right: 0.8rem; width: 34px; height: 34px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: transparent; border: 0; color: #cbd5e1;
+}
+.welcome-card-close:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+html:not([data-theme="dark"]) .welcome-card {
+  border-color: #c7d2fe; color: #334155;
+  background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 55%, #fff1f2 100%);
+}
+html:not([data-theme="dark"]) .welcome-card h2,
+html:not([data-theme="dark"]) .welcome-card-points strong { color: #0f172a; }
+html:not([data-theme="dark"]) .welcome-card-lead { color: #475569; }
+html:not([data-theme="dark"]) .welcome-card-points li::before { color: #16a34a; }
+html:not([data-theme="dark"]) .welcome-card-btn { background: #fff; border-color: #cbd5e1; color: #0f172a; }
+html:not([data-theme="dark"]) .welcome-card-btn:hover { background: #f1f5f9; }
+html:not([data-theme="dark"]) .welcome-card-btn-primary { background: #e11d48; border-color: #e11d48; color: #fff; }
+html:not([data-theme="dark"]) .welcome-card-btn-primary:hover { background: #be123c; }
+html:not([data-theme="dark"]) .welcome-card-btn-quiet { background: transparent; border-color: transparent; color: #475569; }
+html:not([data-theme="dark"]) .welcome-card-close { color: #64748b; }
+html:not([data-theme="dark"]) .welcome-card-close:hover { background: rgba(15, 23, 42, 0.06); color: #0f172a; }
+@media (max-width: 600px) {
+  .welcome-card { padding: 1.2rem 1.1rem 1.1rem; }
+  .welcome-card h2 { font-size: 1.2rem; }
+  .welcome-card-btn { flex: 1 1 100%; justify-content: center; }
+}
+
+/* v1.10.84 - "Print" beside each part of the invoice form that prints. */
+.label-with-toggle { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.label-with-toggle > span { display: inline-flex; gap: 0.75rem; }
+.print-toggle {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  font-size: 0.8rem; font-weight: 600; color: var(--text-muted); cursor: pointer; user-select: none;
+}
+.print-toggle input { width: 15px; height: 15px; accent-color: var(--primary); }
+
+/* v1.10.84 - bank details as one aligned list (labels | values). */
+.inv-bank-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 0.75rem; align-items: baseline; }
+.inv-bank-grid .inv-detail-label { min-width: 0; display: block; }
+.inv-bank-grid p { overflow-wrap: anywhere; }
+
+/* v1.10.86 - the update's progress window (components/UpdateOverlay.jsx). */
+.update-bar { position: relative; height: 10px; margin: 1.1rem 0 0.9rem; border-radius: 999px; background: rgba(100, 116, 139, 0.22); overflow: hidden; }
+.update-bar > div { height: 100%; width: 0; border-radius: inherit; background: var(--primary, #2563eb); transition: width 0.6s ease; }
+.update-bar-moving > div { position: absolute; width: 35%; animation: update-bar-move 1.4s ease-in-out infinite; }
+@keyframes update-bar-move { from { left: -35%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .update-bar-moving > div { animation: none; left: 0; width: 100%; opacity: 0.5; } }
+/* ========= v1.10.86 - totals cards, phone width, spacing ========= */
+
+/* Dashboard / Purchases totals: from about Rs 10 lakh the amount was wider
+   than its card at 1366 px, and the whole Dashboard scrolled sideways. Each
+   card now keeps its share of the row and the amount steps down in size to
+   fit (--len is the amount's length in characters, set by the screen). */
+.stats-grid-4 > .stat-card { container-type: inline-size; min-width: 0; }
+.stats-grid-4 > .stat-card > div:not(.stat-icon) { min-width: 0; }
+.stats-grid-4 .stat-value { white-space: nowrap; font-size: clamp(0.95rem, calc((100cqi - 4.25rem) / (var(--len, 8) * 0.62)), 1.5rem); }
+
+@media (max-width: 900px) {
+  /* New Invoice on a phone: the form and the preview were two 250 px boxes,
+     each scrolling on its own, under the button bar. Now the page scrolls as
+     one - the whole form, then the preview below it. */
+  .generator-container { height: auto; }
+  .split-view { flex: none; }
+  .split-view > .editor-pane { flex: none; overflow: visible; }
+  .split-view > .preview-pane { flex: none; }
+}
+
+@media (max-width: 768px) {
+  /* The invoice buttons (Save, Save PDF, Print, WhatsApp...) in one row that
+     scrolls sideways, so the bar that stays on screen is two rows, not five. */
+  .generator-actions { flex-wrap: nowrap; overflow-x: auto; width: 100%; justify-content: flex-start; padding-bottom: 2px; }
+  .generator-actions > * { flex-shrink: 0; }
+  .generator-toolbar { margin-bottom: 1rem; }
+
+  /* Finger-sized tap targets: small buttons, chips, status pickers and the
+     round (?) help buttons were 19-28 px tall. */
+  .main-content .btn:not(#section-phone *), .modal-overlay .btn { min-height: 36px; }
+  .type-chip, .status-select { min-height: 34px; }
+  .main-content .icon-btn:not(#section-phone *), .modal-overlay .icon-btn { min-width: 32px; min-height: 32px; }
+  .main-content button:not(#section-phone *), .modal-overlay button { min-height: 32px; }
+  .main-content .form-input:not(#section-phone *), .modal-overlay .form-input { min-height: 36px; }
+
+  /* Invoice list: the client column was squeezed to ~85 px, so a long name
+     ran to ten lines and every row was 200 px tall. */
+  .data-table td.td-client { min-width: 170px; }
+
+  /* Income tax: Old vs New regime side by side did not fit a phone. */
+  .regime-cards { grid-template-columns: 1fr !important; }
+
+  /* Client cards: the totals go under the name, which had a 100 px column. */
+  .client-card-header { flex-wrap: wrap; gap: 0.75rem; padding: 1rem; }
+  .client-card-stats { flex-wrap: wrap; gap: 0.75rem 1.25rem; }
+}
+
+/* v1.10.86 - spacing: boxes stacked with no gap looked joined into one. A few
+   general rules instead of one fix per screen (the invoice sheet itself and
+   the phone-access section are left as they are). */
+/* Rows of buttons or chips that wrap onto a second line: the lines touched. */
+.main-content [style*="flex-wrap: wrap"]:not(.invoice-preview-container *):not(#section-phone *),
+.modal-overlay [style*="flex-wrap: wrap"]:not(.invoice-preview-container *) { row-gap: 0.5rem !important; }
+/* A notice (info, warning, note, error) never touches the box or button
+   above or below it. */
+:is(.main-content, .modal-overlay) * + .notice:not(#section-phone *),
+:is(.main-content, .modal-overlay) .notice + *:not(#section-phone *) { margin-top: 0.75rem; }
+
+/* ========= v1.10.86 - Settings -> Appearance (utils/appLook.js) ========= */
+/* App colour: the invoice sheet keeps the default accent (its own colours are
+   Print & PDF's --pdf-accent; the few var(--primary) inside it stay blue). */
+html[data-accent] .invoice-preview-container { --primary: #2563eb; --primary-hover: #1d4ed8; --primary-light: rgba(37, 99, 235, 0.08); --primary-rgb: 37, 99, 235; --primary-darker: #1e3a8a; }
+html[data-accent][data-theme="dark"] .invoice-preview-container { --primary: #3b82f6; --primary-hover: #2563eb; --primary-light: rgba(59, 130, 246, 0.12); --primary-rgb: 59, 130, 246; }
+
+/* Text size: the app is zoomed as a whole, the invoice sheet zoomed back so
+   the preview, the PDF and the print are unchanged. vh / vw inside a zoomed
+   element are zoomed too, so screen-height rules divide by --ui-zoom. */
+@media screen {
+  html[data-text-size] #root { zoom: var(--ui-zoom, 1); }
+  html[data-text-size] .invoice-preview-container { zoom: calc(1 / var(--ui-zoom, 1)); }
+}
+/* Larger text: the Live preview bar wraps (it ran past the narrower pane). */
+html:is([data-text-size="lg"], [data-text-size="xl"]) .preview-pane-label { flex-wrap: wrap; row-gap: 0.4rem; border-radius: 14px !important; }
+
+/* Compact lists: tighter rows in every list (Invoices, Purchases, Expenses,
+   Products, reports) and smaller client cards, so more fit on the screen. */
+html[data-compact] .data-table th { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+html[data-compact] .data-table td { padding-top: 0.3rem; padding-bottom: 0.3rem; }
+html[data-compact] .data-table .icon-btn { width: 26px; height: 26px; }
+html[data-compact] .data-table .status-select { min-height: 0; padding-top: 0.15rem; padding-bottom: 0.15rem; }
+html[data-compact] .client-list > .glass-panel { margin-bottom: 0.5rem; }
+html[data-compact] .client-card-header { padding: 0.6rem 1rem; }
+html[data-compact] .client-card-header .client-avatar { width: 32px; height: 32px; font-size: 0.95rem; border-radius: 8px; }
+
+/* The App colour swatches. */
+.colour-swatches { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.colour-swatch {
+  width: 36px; height: 36px; border-radius: 50%; cursor: pointer; padding: 0;
+  border: 2px solid var(--card-bg); box-shadow: 0 0 0 1px var(--border-color);
+  display: inline-flex; align-items: center; justify-content: center; color: #fff;
+}
+.colour-swatch.on { box-shadow: 0 0 0 2px var(--text); }
+.colour-swatch-custom { position: relative; overflow: hidden; background: conic-gradient(#ef4444, #f59e0b, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444); }
+.colour-swatch-custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: 0; padding: 0; }
+.look-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; padding: 1rem 0; border-top: 1px solid var(--border-color); }
+.look-row:first-of-type { border-top: 0; padding-top: 0.25rem; }
+.look-row-label { flex: 1 1 220px; min-width: 0; }
+.look-row-label b { display: block; font-size: 0.92rem; }
+.look-row-label span { display: block; font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem; line-height: 1.45; }
+
+/* v1.10.88 - Settings: how each card saves, under its title (one line, muted). */
+.save-note { font-size: 0.75rem; color: var(--text-muted); margin: 0 0 0.75rem; font-style: italic; }
+/* The rows of one card (the Backups card), each with its own small title. */
+.settings-row { padding: 1.1rem 0 0; margin-top: 1.1rem; border-top: 1px solid var(--border-color); }
+.settings-row-title { margin: 0 0 0.3rem; font-size: 0.98rem; font-weight: 700; display: flex; align-items: center; }
+/* The search box at the top of Settings, with its list of matches. */
+.settings-search { position: relative; margin-bottom: 0.45rem; }
+.settings-search-icon { position: absolute; left: 0.65rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+.settings-search .form-input { padding-left: 2rem; width: 100%; }
+.settings-search-results { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 35; max-height: 60vh; overflow-y: auto;
+  background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18); padding: 0.3rem; }
+.settings-search-item { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; width: 100%; text-align: left;
+  padding: 0.5rem 0.65rem; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.settings-search-item:hover, .settings-search-item:focus-visible { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.settings-search-tab { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+.settings-search-none { margin: 0; padding: 0.5rem 0.65rem; font-size: 0.82rem; color: var(--text-muted); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
+.seg .btn { padding: 0.45rem 0.85rem; }
+.seg .btn[aria-pressed="true"] { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+/* "What's new" slides (WhatsNewSlides.jsx). */
+.wns { max-width: 460px; padding: 1.25rem 1.5rem 1.25rem; outline: none; display: flex; flex-direction: column; gap: 1rem; }
+.wns-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.wns-kicker { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.wns-close { background: none; border: 0; color: var(--text-muted); cursor: pointer; padding: 0.3rem; border-radius: 6px; display: inline-flex; }
+.wns-close:hover { background: var(--bg-tertiary); color: var(--text); }
+.wns-slide { min-height: 228px; }
+.wns-icon { width: 52px; height: 52px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; background: var(--primary-light); color: var(--primary); margin-bottom: 0.85rem; }
+.wns-title { margin: 0 0 0.6rem; font-size: 1.2rem; line-height: 1.3; }
+.wns-text { margin: 0; color: var(--text-secondary); line-height: 1.6; }
+.wns-list { margin: 0; padding-left: 1.15rem; display: flex; flex-direction: column; gap: 0.45rem; line-height: 1.45; }
+.wns-list li::marker { color: var(--primary); }
+.wns-dots { display: flex; justify-content: center; gap: 0.25rem; }
+.wns-dot { width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.wns-dot::before { content: ''; width: 8px; height: 8px; border-radius: 999px; background: var(--border-color); transition: width 0.2s ease, background 0.2s ease; }
+.wns-dot.on::before { width: 20px; background: var(--primary); }
+.wns-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem; }
+.wns-actions-end { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-left: auto; }
+@media (max-width: 480px) {
+  .wns { width: calc(100% - 2rem); padding: 1.1rem 1.1rem 1.2rem; }
+  .wns-actions-end { width: 100%; }
+  .wns-actions-end .btn { flex: 1 1 auto; }
+}
+
+/* ========= v1.10.86 - small motions. None when the system asks for less
+   motion (Windows: Settings -> Accessibility -> Visual effects -> Animation
+   effects off). Nothing here runs while typing or scrolling. ========= */
+/* The success toast draws its tick (an invoice saved, a PDF downloaded). */
+@keyframes tick-draw { to { stroke-dashoffset: 0; } }
+/* The Save PDF button while the PDF is being made: a bar along its foot. */
+.btn-progress { position: relative; overflow: hidden; }
+.btn-progress::after {
+  content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: 40%;
+  border-radius: 3px; background: var(--primary); animation: btn-progress 1.1s ease-in-out infinite;
+}
+@keyframes btn-progress { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@keyframes wns-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .toast-tick circle { stroke-dasharray: 64; stroke-dashoffset: 64; animation: tick-draw 0.35s ease-out forwards; }
+  .toast-tick path { stroke-dasharray: 10; stroke-dashoffset: 10; animation: tick-draw 0.25s ease-out 0.3s forwards; }
+  .wns-slide { animation: wns-in 0.22s ease-out; }
+  /* Fold-out panels (<details>) open and close smoothly where the browser
+     can (Edge, Chrome, the Windows app's window); elsewhere they open at once,
+     as before. */
+  @supports (interpolate-size: allow-keywords) {
+    details { interpolate-size: allow-keywords; }
+    details::details-content { overflow: clip; overflow-clip-margin: 6px; transition: block-size 0.2s ease, content-visibility 0.2s allow-discrete; }
+    details:not([open])::details-content { block-size: 0; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-progress::after { animation: none; width: 100%; opacity: 0.5; }
+}
+
+
+/* v1.10.86 - Quick search (Ctrl+K): groups, "How do I…" rows with a Guide button. */
+.modal-content.qs-panel { max-width: 580px; width: 92%; padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.qs-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1rem; border-bottom: 1px solid var(--border-color); }
+.qs-input { border: 0 !important; background: transparent !important; flex: 1; font-size: 0.95rem; min-width: 0; box-shadow: none !important; }
+.qs-esc { background: none; border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-muted); font-size: 0.7rem; padding: 0.1rem 0.4rem; cursor: pointer; }
+.qs-list { max-height: min(430px, calc(70vh / var(--ui-zoom, 1))); overflow-y: auto; padding-bottom: 0.25rem; }
+.qs-group { padding: 0.55rem 1rem 0.2rem; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.qs-row { display: flex; align-items: center; gap: 0.35rem; padding-right: 0.6rem; }
+.qs-row-on { background: var(--bg-tertiary); }
+.qs-main { display: flex; align-items: center; gap: 0.55rem; flex: 1; min-width: 0; padding: 0.5rem 0.4rem 0.5rem 1rem; border: 0; background: transparent; color: var(--text-primary); text-align: left; font-size: 0.88rem; cursor: pointer; }
+.qs-icon { color: var(--primary); flex-shrink: 0; }
+.qs-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.qs-label { overflow-wrap: anywhere; }
+.qs-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 1px; }
+.qs-hint { font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+.qs-guide { display: inline-flex; align-items: center; gap: 0.25rem; flex-shrink: 0; padding: 0.2rem 0.55rem; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-primary, transparent); color: var(--primary); font-size: 0.72rem; font-weight: 600; cursor: pointer; }
+.qs-guide:hover, .qs-guide:focus-visible { border-color: var(--primary); }
+.qs-empty { text-align: center; color: var(--text-muted); padding: 1.25rem; margin: 0; font-size: 0.85rem; }
+.qs-link { background: none; border: 0; padding: 0; color: var(--primary); cursor: pointer; font-size: inherit; }
+.qs-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.35rem 1rem; border-top: 1px solid var(--border-color); font-size: 0.7rem; color: var(--text-muted); }
+/* "Take me there": the box the answer is about, outlined for a moment. */
+.qs-spot { outline: 3px solid var(--primary) !important; outline-offset: 3px; border-radius: 6px; animation: qs-spot 0.8s ease-in-out 3; }
+@keyframes qs-spot { 50% { outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .qs-spot { animation: none; } }
+/* A phone: the search sits at the top, full width, above the keyboard. */
+@media (max-width: 600px) {
+  .qs-overlay { align-items: flex-start; padding-top: 0.5rem; }
+  .modal-content.qs-panel { width: calc(100% - 1rem); max-height: calc(100dvh - 1rem); }
+  .qs-list { max-height: calc(100dvh - 8rem); }
+  .qs-keys, .qs-hint { display: none; }
+}
+
+/* v1.10.86 - the suggestion list of a text box (components/ComboInput.jsx),
+   in place of the browser's black <datalist> list. Drawn on <body>. */
+.combo-pop {
+  position: fixed; z-index: 10001; display: flex; flex-direction: column; overflow: hidden;
+  background: #fff; color: var(--text); border: 1px solid var(--border-color); border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16); font-size: 0.875rem;
+}
+[data-theme="dark"] .combo-pop { background: #1e293b; border-color: #334155; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); }
+.combo-search {
+  display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; margin: 0;
+  padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border-color); color: var(--text-muted); cursor: text;
+}
+.combo-search input {
+  flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; box-shadow: none;
+  padding: 0.15rem 0; font: inherit; color: var(--text);
+}
+.combo-search input::placeholder { color: var(--text-muted); }
+.combo-search:focus-within { color: var(--primary); box-shadow: inset 0 -2px 0 var(--primary); }
+/* The whole bar shows the focus (above), not a ring squeezed round the text. */
+.combo-search input:focus-visible { outline: none !important; }
+.combo-list { list-style: none; margin: 0; padding: 4px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.combo-opt {
+  display: flex; flex-direction: column; gap: 2px; padding: 0.5rem 0.7rem; border-radius: 6px;
+  line-height: 1.3; cursor: pointer; overflow-wrap: anywhere;
+}
+.combo-opt.is-active { background: var(--primary-light); color: var(--primary); }
+[data-theme="dark"] .combo-opt.is-active { background: rgba(var(--primary-rgb), 0.22); color: var(--primary-pale); }
+.combo-opt.is-current .combo-opt-value { font-weight: 600; }
+.combo-opt-label { font-size: 0.75rem; color: var(--text-muted); }
+.combo-opt.is-active .combo-opt-label { color: inherit; opacity: 0.8; }
+.combo-empty { padding: 0.75rem; color: var(--text-muted); font-size: 0.82rem; line-height: 1.4; }
+.combo-more { flex-shrink: 0; padding: 0.45rem 0.75rem; border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.72rem; }
+@media (pointer: coarse) { .combo-opt { padding: 0.65rem 0.75rem; } }
+
+/* v1.10.86 - the Edit window of a list row (components/EditDialog.jsx), on
+   the Customise menu window's look (.mc-*). */
+.modal-content.mc-dialog.ed-dialog { max-width: 520px; }
+.ed-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem 1rem; }
+.ed-grid > .form-group { margin: 0; min-width: 0; }
+.ed-grid > .ed-wide { grid-column: 1 / -1; }
+.ed-actions { display: flex; gap: 0.5rem; }
+.ed-dialog .mc-foot { align-items: center; }
+.btn.ed-delete { color: var(--danger); }
+.btn.ed-delete:hover:not(:disabled) { border-color: var(--danger); background: var(--danger-light); }
+@media (max-width: 600px) {
+  .ed-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* v1.10.86 - New Invoice: boxes that share one row (Due date, Currency,
+   Place of supply; the client's Country, City, State, then PIN and GSTIN).
+   A foreign currency (with its rate box) takes a row of its own. */
+.inv-row3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); grid-auto-flow: row dense; gap: 0 1rem; }
+.inv-row3 > .form-group { margin-bottom: 0; }
+.inv-row3 > .form-group.full-width { grid-column: 1 / -1; margin-top: 0.75rem; }
+/* Same label height in all three (the Print ticks made two of them taller),
+   and the Currency box fills its column. */
+.inv-row3 .label-with-toggle,
+.inv-row3 [data-invoice-currency] .form-label { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; height: 1.5rem; margin: 0 0 0.4rem; flex-wrap: nowrap; }
+.inv-row3 [data-invoice-currency] .form-label { justify-content: flex-start; gap: 0.35rem; }
+.inv-row3 .label-with-toggle .form-label { margin: 0; white-space: nowrap; }
+
+/* v1.10.86 - classes the screens used but nothing defined (boxes in "More
+   invoice details" touched side by side). tests/css-classes-test.mjs now fails
+   on any spacing / button class that is used but not defined. */
+.gap-3 { gap: 0.75rem; }
+.p-0 { padding: 0; }
+.p-3 { padding: 0.75rem; }
+.btn-sm { padding: 0.35rem 0.75rem; font-size: 0.8rem; }
+.btn-link, .link-btn { background: none; border: 0; padding: 0; color: var(--primary); cursor: pointer; font: inherit; text-decoration: underline; }
+.stat-icon-red { background: var(--danger-light); color: var(--danger); }
+
+/* v1.10.87 (maintainer) - Reports > Client Analytics / Product Performance:
+   long product or client names made the tables wider than their cards (the
+   Revenue column was cut, Qty sold / Txns stuck out) and pushed the page past
+   the window. Columns may shrink, names wrap, amounts stay on one line, and a
+   table still too wide scrolls inside its card. */
+.report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 1rem; }
+.report-grid > * { min-width: 0; overflow-x: auto; }
+.report-grid .data-table td:first-child { white-space: normal; overflow-wrap: anywhere; min-width: 9rem; }
+.report-grid .data-table th, .report-grid .data-table td:not(:first-child) { white-space: nowrap; }
+
+/* v1.10.87 (maintainer) - Reports > Profit & Loss statement: grouped rows,
+   tinted subtotals, a coloured result band, and notes beside it. */
+.pl-wrap { display: flex; flex-wrap: wrap; gap: 1.5rem; padding: 1.25rem 1.5rem 1.5rem; align-items: flex-start; }
+.pl-statement { flex: 3 1 420px; min-width: 0; display: flex; flex-direction: column; }
+.pl-notes { flex: 2 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem 1.1rem; border-radius: 12px; background: var(--bg-secondary); border: 1px solid var(--border-color); }
+.pl-notes h4 { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--text); }
+.pl-notes p { margin: 0; font-size: 0.82rem; line-height: 1.55; color: var(--text-secondary); }
+.pl-note { margin: 0; font-size: 0.8rem; line-height: 1.5; padding: 0.6rem 0.75rem; border-radius: 8px; }
+.pl-section { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); padding: 1rem 0.75rem 0.35rem; }
+.pl-section:first-child { padding-top: 0; }
+.pl-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border-color); font-size: 0.92rem; }
+.pl-row > span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+.pl-row small, .pl-result small { font-weight: 500; font-size: 0.78rem; color: var(--text-secondary); }
+.pl-sub { background: var(--bg-tertiary); border-bottom: 0; border-radius: 8px; font-weight: 700; margin-top: 0.25rem; }
+.pl-debit { color: var(--danger); }
+.pl-credit { color: var(--success); }
+.pl-result { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1.1rem; padding: 0.9rem 1rem; border-radius: 12px; font-size: 1.05rem; font-weight: 800; }
+.pl-result > span:last-child { font-size: 1.3rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pl-result-profit { background: var(--success-light); color: var(--success); border: 1px solid rgba(5, 150, 105, 0.25); }
+.pl-result-loss { background: var(--danger-light); color: var(--danger); border: 1px solid rgba(220, 38, 38, 0.25); }
+.pl-result small { color: inherit; opacity: 0.85; }
+
+/* v1.10.87 (#194) - the purchase form's top boxes in one column on a phone:
+   two columns cut the purchase number (PUR/26-27/000...) and the supplier name. */
+@media (max-width: 520px) {
+  .purchase-head-grid { grid-template-columns: 1fr; }
+  .purchase-head-grid > * { grid-column: auto !important; }
+}
+
+/* v1.10.88 - the app's own tooltip (src/utils/tooltips.js). Dark ink on the
+   light theme and a light slip on the dark theme, so it always stands off the
+   page; a thin bar in the app colour ties it to the chosen accent. */
+:root { --tip-bg: #1f2937; --tip-text: #f9fafb; --tip-border: rgba(255,255,255,0.08); --tip-shadow: 0 6px 20px rgba(15,23,42,0.22); }
+[data-theme="dark"] { --tip-bg: #e2e8f0; --tip-text: #0f172a; --tip-border: rgba(15,23,42,0.12); --tip-shadow: 0 6px 20px rgba(0,0,0,0.5); }
+.app-tip {
+  position: fixed; left: 0; top: 0; z-index: 20000; pointer-events: none;
+  max-width: min(300px, calc(100vw - 12px)); padding: 0.45rem 0.65rem 0.45rem 0.75rem;
+  background: var(--tip-bg); color: var(--tip-text); border: 1px solid var(--tip-border);
+  border-left: 3px solid var(--primary); border-radius: 8px; box-shadow: var(--tip-shadow);
+  font-family: inherit; font-size: 0.78rem; font-weight: 500; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; text-align: left;
+  opacity: 0; transform: translateY(3px); visibility: hidden;
+  transition: opacity 0.12s ease, transform 0.12s ease, visibility 0s linear 0.12s;
+}
+.app-tip.show { opacity: 1; transform: none; visibility: visible; transition: opacity 0.12s ease, transform 0.12s ease; }
+.app-tip[data-place="bottom"] { transform: translateY(-3px); }
+.app-tip[data-place="bottom"].show { transform: none; }
+.app-tip::after {
+  content: ''; position: absolute; left: var(--tip-arrow, 50%); width: 8px; height: 8px; margin-left: -4px;
+  background: var(--tip-bg); transform: rotate(45deg);
+}
+.app-tip[data-place="top"]::after { bottom: -5px; border-right: 1px solid var(--tip-border); border-bottom: 1px solid var(--tip-border); }
+.app-tip[data-place="bottom"]::after { top: -5px; border-left: 1px solid var(--tip-border); border-top: 1px solid var(--tip-border); }
+@media (prefers-reduced-motion: reduce) { .app-tip, .app-tip.show { transition: none; transform: none; } }
+@media print { .app-tip { display: none !important; } }
+
+/* v1.10.88 - Accessibility switches (Settings -> Appearance, and the gear menu;
+   utils/appLook.js A11Y). Each is an attribute on <html>. The invoice sheet
+   keeps its own colours, so previews, PDFs and prints do not change. */
+/* High contrast: darker words, stronger lines (about 7:1 for body text). */
+html[data-contrast] {
+  --text: #000000; --text-primary: #000000; --text-secondary: #1f2937; --text-muted: #374151;
+  --border: #6b7280; --border-color: #6b7280; --card-bg: #ffffff; --bg: #e5e7eb; --bg-primary: #e5e7eb;
+}
+html[data-contrast][data-theme="dark"] {
+  --text: #ffffff; --text-primary: #ffffff; --text-secondary: #e2e8f0; --text-muted: #cbd5e1;
+  --border: #94a3b8; --border-color: #94a3b8; --card-bg: #0b1220; --bg: #000000; --bg-primary: #000000;
+}
+html[data-contrast] .invoice-preview-container { --text: #111827; --text-primary: #111827; --text-secondary: #6b7280; --text-muted: #9ca3af; --border: rgba(229,231,235,0.8); --border-color: #e2e8f0; }
+html[data-contrast] .form-input, html[data-contrast] .search-input, html[data-contrast] .filter-select,
+html[data-contrast] .filter-date, html[data-contrast] .btn-secondary { border-color: var(--border-color) !important; }
+html[data-contrast] .data-table th { color: var(--text) !important; }
+html[data-contrast] .data-table td { border-bottom-color: var(--border-color) !important; }
+html[data-contrast] .glass-panel, html[data-contrast] .card, html[data-contrast] .stat-card { border: 1px solid var(--border-color); }
+html[data-contrast] .btn-primary { background: var(--primary-darker); }
+html[data-contrast][data-theme="dark"] .btn-primary { background: var(--primary); color: #000; }
+html[data-contrast] .main-content a:not(.btn):not(.icon-btn):not(.topbar-btn) { text-decoration: underline; }
+
+/* Bigger buttons and spacing: 44px targets, roomier rows and boxes. */
+html[data-bigger] .btn { min-height: 44px; padding: 0.7rem 1.4rem; font-size: 0.95rem; }
+html[data-bigger] .topbar-btn { width: 44px; height: 44px; }
+html[data-bigger] .icon-btn { width: 38px; height: 38px; }
+html[data-bigger] .form-input, html[data-bigger] .search-input, html[data-bigger] .filter-select,
+html[data-bigger] .filter-date { min-height: 44px; font-size: 0.95rem; }
+html[data-bigger] .data-table td { padding-top: 0.8rem; padding-bottom: 0.8rem; }
+html[data-bigger] .nav-btn { min-height: 44px; }
+html[data-bigger] input[type="checkbox"], html[data-bigger] input[type="radio"] { width: 20px; height: 20px; }
+html[data-bigger] .app-tip { font-size: 0.9rem; }
+
+/* Reduce motion: no slides, fades or scrolling text, whatever Windows says. */
+html[data-reduce-motion] *, html[data-reduce-motion] *::before, html[data-reduce-motion] *::after {
+  animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important;
+}
+html[data-reduce-motion] .is-scrolling > .low-stock-ticker-track { animation: none !important; }
+html[data-reduce-motion] .low-stock-ticker-window { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+html[data-reduce-motion] .low-stock-ticker-track > [aria-hidden="true"] { display: none; }
+
+/* Always show keyboard focus: a thick ring the Tab key cannot lose, and
+   underlined links. */
+html[data-show-focus] :focus-visible { outline: 3px solid var(--primary) !important; outline-offset: 2px !important; box-shadow: 0 0 0 6px rgba(var(--primary-rgb), 0.25) !important; }
+html[data-show-focus] .form-input:focus, html[data-show-focus] select:focus, html[data-show-focus] textarea:focus { outline: 3px solid var(--primary) !important; outline-offset: 1px; }
+html[data-show-focus] .main-content a:not(.btn):not(.icon-btn):not(.topbar-btn) { text-decoration: underline; }
+
+/* v1.10.88 - the gear menu at the top right (components/GearMenu.jsx): the
+   screen's other buttons, the app's buttons, then Accessibility. */
+.gear-menu { position: relative; display: flex; }
+.gear-panel {
+  display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 950;
+  flex-direction: column; min-width: 250px; max-height: calc(100vh / var(--ui-zoom, 1) - 90px); overflow-y: auto;
+  padding: 4px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18); text-align: left;
+}
+[data-theme="dark"] .gear-panel { background: var(--bg-secondary); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); }
+.gear-panel.is-open { display: flex; }
+.gear-panel > div { display: flex; flex-direction: column; }
+.gear-panel > div:empty { display: none; }
+.gear-panel > div:not(:empty) ~ div { border-top: 1px solid var(--border-color); margin-top: 4px; padding-top: 4px; }
+.gear-panel .page-bar-btn {
+  width: 100%; height: auto; min-height: 34px; justify-content: flex-start; gap: 0.6rem; padding: 0.45rem 0.65rem;
+  border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-size: 0.86rem; text-align: left;
+}
+.gear-panel .page-bar-btn > svg { color: var(--text-secondary); flex-shrink: 0; }
+.gear-panel .page-bar-btn:hover:not(:disabled) { background: var(--bg-tertiary); color: var(--text); }
+.gear-panel .pb-label { display: inline; }
+.gear-head { font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); padding: 0.35rem 0.65rem 0.2rem; }
+.gear-tick {
+  width: 16px; height: 16px; margin: 1px; flex-shrink: 0; border: 1.5px solid var(--border-color); border-radius: 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.gear-tick.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+html[data-bigger] .gear-panel .page-bar-btn { width: 100%; height: auto; min-height: 44px; font-size: 0.95rem; }
+@media (max-width: 768px) { .gear-panel { position: fixed; top: 56px; right: 8px; max-height: calc(100vh / var(--ui-zoom, 1) - 70px); } }
+
+/* v1.10.88 - the pairing window (PhoneAccessSettings.jsx PairPanel): the QR
+   code with its expiry, refresh and address in one column, the steps and the
+   two codes beside it, the safety note across the foot. One column on a phone. */
+.phone-pair { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 1rem 1.5rem; align-items: start; font-size: 0.88rem; }
+.phone-pair-qr { display: flex; flex-direction: column; align-items: stretch; gap: 0.6rem; text-align: center; }
+.phone-pair-qrbox { background: #fff; padding: 8px; border-radius: 10px; line-height: 0; border: 1px solid var(--border-color); align-self: center; }
+.phone-pair-expiry { margin: 0; font-size: 0.8rem; color: var(--text-secondary); }
+.phone-pair-addr { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.78rem; color: var(--text-secondary); text-align: left; }
+.phone-pair-addr .form-input { padding-top: 0.4rem; padding-bottom: 0.4rem; font-size: 0.85rem; }
+.phone-pair-steps { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
+.phone-pair-steps ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.55rem; line-height: 1.5; }
+.phone-pair-alt { display: block; margin-top: 0.3rem; font-size: 0.8rem; color: var(--text-secondary); }
+.phone-pair-codes { margin: 0; display: grid; gap: 0.4rem; }
+.phone-pair-codes > div { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; padding: 0.45rem 0.7rem; border-radius: 8px; background: var(--bg-secondary); border: 1px solid var(--border-color); }
+.phone-pair-qr .btn { font-size: 0.82rem; padding: 0.4rem 0.8rem; }
+.phone-pair-codes dt { font-size: 0.78rem; color: var(--text-secondary); }
+.phone-pair-codes dd { margin: 0; font-size: 0.92rem; font-weight: 700; letter-spacing: 0.03em; white-space: nowrap; color: var(--text); }
+.phone-pair-note { grid-column: 1 / -1; margin: 0; padding: 0.6rem 0.8rem; border-radius: 8px; font-size: 0.8rem; line-height: 1.5;
+  background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text); }
+@media (max-width: 560px) { .phone-pair { grid-template-columns: 1fr; } .phone-pair-qr { max-width: 260px; justify-self: center; } }
+
+/* ========= v1.10.88 - Reports -> Overview (ReportsOverview.jsx) =========
+   Plain HTML/CSS bars and one SVG line, in the app's colour variables so
+   dark mode follows. Wide charts scroll sideways in .ov-scroll on a phone. */
+:root { --ov-amber: #d97706; --ov-cyan: #0891b2; }
+[data-theme="dark"] { --ov-amber: #fbbf24; --ov-cyan: #22d3ee; }
+.ov-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+.ov-dates { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; }
+.ov-dates .form-input { width: auto; }
+.ov-switch { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; cursor: pointer; }
+.ov-period { font-size: 0.8rem; color: var(--text-secondary); }
+.ov-print { margin-left: auto; }
+.ov-warn { color: var(--warn-text); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: var(--radius); padding: 0.6rem 0.9rem; font-size: 0.85rem; margin: 0 0 1rem; }
+.ov-cards { grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); margin-bottom: 1.25rem; }
+.ov-card { font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; padding: 1.1rem 1.25rem; }
+.ov-card:hover { border-color: var(--primary); }
+.ov-card:focus-visible, .ov-col:focus-visible, .ov-hbar:focus-visible, .ov-row:focus-visible, .ov-xlabel:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ov-card-body { display: flex; flex-direction: column; min-width: 0; }
+.ov-note, .ov-change { font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.2rem; }
+.ov-good { color: var(--success) !important; }
+.ov-bad { color: var(--danger) !important; }
+.ov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 1rem; }
+.ov-panel { padding: 1.1rem 1.25rem; min-width: 0; }
+.ov-wide { grid-column: 1 / -1; }
+.ov-title { margin: 0 0 0.75rem; font-size: 1rem; display: flex; align-items: center; }
+.ov-subtitle { margin: 1rem 0 0.4rem; font-size: 0.85rem; color: var(--text-secondary); }
+.ov-empty { margin: 0.25rem 0; font-size: 0.85rem; }
+.ov-legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.5rem; }
+.ov-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.ov-legend i, .ov-donut-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.ov-scroll { overflow-x: auto; max-width: 100%; }
+.ov-cols { display: flex; gap: 4px; align-items: stretch; }
+.ov-col { flex: 1 1 0; min-width: 60px; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; background: none; border: 0; border-radius: 8px; padding: 0.3rem 0.1rem; font: inherit; color: inherit; cursor: pointer; }
+.ov-col:hover, .ov-xlabel:hover, .ov-hbar:is(button):hover, .ov-row:hover { background: var(--bg-tertiary); }
+.ov-col-bars { display: flex; align-items: flex-end; gap: 3px; height: 140px; width: 100%; justify-content: center; border-bottom: 1px solid var(--border-color); }
+.ov-bar { width: 14px; min-height: 1px; border-radius: 3px 3px 0 0; }
+.ov-col-label { font-size: 0.75rem; font-weight: 600; }
+.ov-col-net { font-size: 0.7rem; color: var(--text-secondary); white-space: nowrap; }
+.ov-line { display: block; width: 100%; height: 140px; }
+.ov-xlabels { display: flex; }
+.ov-xlabel { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; background: none; border: 0; border-radius: 6px; padding: 0.25rem 0; font: inherit; font-size: 0.72rem; font-weight: 600; color: inherit; cursor: pointer; }
+.ov-xlabel span { font-weight: 400; color: var(--text-secondary); }
+.ov-hbars, .ov-list, .ov-facts, .ov-donut-legend { list-style: none; margin: 0; padding: 0; }
+.ov-hbar { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; width: 100%; padding: 0.35rem 0.4rem; background: none; border: 0; border-radius: 6px; font: inherit; font-size: 0.83rem; color: inherit; text-align: left; }
+button.ov-hbar { cursor: pointer; }
+.ov-hbar-label { overflow-wrap: anywhere; min-width: 0; }
+.ov-hbar-sub { display: block; font-size: 0.72rem; color: var(--text-secondary); }
+.ov-hbar-track { height: 10px; background: var(--bg-tertiary); border-radius: 5px; overflow: hidden; }
+.ov-hbar-fill { display: block; height: 100%; border-radius: 5px; }
+.ov-hbar-value { font-weight: 600; white-space: nowrap; }
+.ov-facts { margin-top: 0.75rem; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.ov-link { background: none; border: 0; padding: 0; font: inherit; color: var(--danger); text-decoration: underline; cursor: pointer; }
+.ov-row { display: flex; justify-content: space-between; gap: 0.75rem; width: 100%; padding: 0.3rem 0.4rem; background: none; border: 0; border-radius: 6px; font: inherit; font-size: 0.83rem; color: inherit; text-align: left; cursor: pointer; }
+.ov-row span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ov-donut-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; }
+.ov-donut { width: 140px; height: 140px; border-radius: 50%; flex-shrink: 0; -webkit-mask: radial-gradient(circle, transparent 46%, #000 47%); mask: radial-gradient(circle, transparent 46%, #000 47%); }
+.ov-donut-legend { flex: 1; min-width: 160px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.ov-donut-legend li { display: grid; grid-template-columns: 14px 1fr auto auto; align-items: center; gap: 0.5rem; }
+.ov-days { display: flex; gap: 0.4rem; justify-content: space-between; }
+.ov-day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; font-size: 0.75rem; }
+.ov-day b { font-weight: 600; color: var(--text-secondary); }
+.ov-day-bar { display: flex; align-items: flex-end; height: 90px; width: 100%; max-width: 28px; background: var(--bg-tertiary); border-radius: 4px; overflow: hidden; }
+.ov-day-bar span { display: block; width: 100%; background: var(--primary); }
+@media print {
+  body:has(#reports-overview) .app-layout { height: auto !important; overflow: visible !important; }
+  body:has(#reports-overview) .main-content { overflow: visible !important; }
+  body:has(#reports-overview) * { visibility: hidden !important; }
+  body:has(#reports-overview) #reports-overview,
+  body:has(#reports-overview) #reports-overview * { visibility: visible !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body:has(#reports-overview) #reports-overview { position: absolute; left: 0; top: 0; width: 100%; }
+  #reports-overview .ov-scroll { overflow: visible; }
+  #reports-overview .ov-print, #reports-overview .icon-btn { display: none !important; }
+  #reports-overview .ov-panel { break-inside: avoid; }
+}
+
+/* v1.10.88 - Support & About -> Help without paying: the "Star it on GitHub"
+   row is the main free ask, so it gets a soft amber tint. */
+.support-star-row { padding: 0.7rem 0.8rem; margin: 0.25rem 0 0.6rem; background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: var(--radius); }
+.support-star-row:hover { border-color: #f59e0b; }
+.support-star-row svg { color: #d97706; fill: currentColor; }
+[data-theme="dark"] .support-star-row svg { color: #fbbf24; }
+.support-star-row + a { border-top-color: transparent !important; } /* the tinted box already separates it */

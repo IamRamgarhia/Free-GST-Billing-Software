@@ -11,6 +11,8 @@ export default [
   nav: 'Welcome',
   lead: 'Make GST invoices, keep track of who owes you, and prepare your GST returns. On your own computer, with no account and no monthly fee.',
   body: `
+<div class="note tip"><strong>Free forever. Works on your computer, even offline. No tracking. No ads.</strong>
+<p>Your invoices never leave your computer, there is no account to make, and nothing is ever sold to you inside the app. Don't take our word for it: <a href="security.html#check-yourself">check it yourself in two minutes</a>.</p></div>
 <ul class="doors">
   <li><a href="install.html"><b>Install it</b><span>Download, extract, click Install. About three minutes, no admin rights needed.</span></a></li>
   <li><a href="first-invoice.html"><b>Make your first invoice</b><span>From a blank app to a GST tax invoice you can send, in five minutes.</span></a></li>
@@ -47,7 +49,7 @@ export default [
 
 <section id="is-it-free">
 <h2>Is it really free?</h2>
-<p>Yes. It is open source under the MIT licence. There is no trial, no invoice limit, no feature that unlocks for money, and no advertising. The code is public on <a href="${SITE.repo}">GitHub</a>, so anyone can check what it does.</p>
+<p>Yes. It is open source under the MIT licence. There is no trial, no invoice limit, no feature that unlocks for money, and no advertising. The code is public on <a href="${SITE.repo}">GitHub</a>, so anyone can check what it does. Is it safe? See <a href="security.html">Security and privacy</a>.</p>
 </section>
 
 <section id="get-help">
@@ -59,132 +61,51 @@ export default [
 
 // =============================================================================
 {
-  slug: 'install',
-  title: 'Install',
-  lead: 'Download one ZIP, extract it, open the launcher for your computer and click Install. On Windows it sets up everything it needs by itself.',
-  body: `
-<section id="download">
-<h2>Download</h2>
-<p>Download the ZIP. The link always gives you the newest version.</p>
-<p><a class="download" href="${SITE.download}">Download Free GST Billing</a></p>
-<div class="note warn"><strong>Use this link, not GitHub's green Code button</strong>
-<p>The green <span class="ui">Code</span> button on GitHub gives you the source code, not the app. It will not install.</p></div>
-</section>
-
-<section id="windows">
-<h2>Install on Windows</h2>
-<ol class="steps">
-  <li><strong>Extract the ZIP</strong>Right-click the downloaded file and choose ${ui('Extract All\u2026')}, then ${ui('Extract')}. Put it somewhere you will remember, such as <code>Documents</code>.</li>
-  <li><strong>Open the launcher</strong>In the new folder, double-click <b>Free GST Billing - WINDOWS</b>. Each launcher is named after the computer it is for.</li>
-  <li><strong>Click Install</strong>A small window opens with one button. Click ${ui('Install')}. There is nothing to fill in.</li>
-  <li><strong>Wait for the browser</strong>A black window does the work and closes by itself. It takes one to three minutes the first time. The app then opens in your browser at <code>http://localhost:47371</code>.</li>
-</ol>
-<figure class="pair">
-  <img src="${img('launcher-install.png')}" alt="The launcher before install, showing one Install button">
-  <img src="${img('launcher-ready.png')}" alt="The launcher after install, showing one Open App button">
-  <figcaption>Before install, the launcher shows one button. Afterwards it shows ${ui('Open App')}, and everything else is under <i>More options</i>.</figcaption>
-</figure>
-</section>
-
-<section id="extract-first">
-<h2>Extract the ZIP before opening anything</h2>
-<p>Windows lets you double-click a file while you are still looking <em>inside</em> a ZIP. When you do, it copies just that one file to a temporary folder and runs it there, so the rest of the app is not next to it.</p>
-<p>The launcher notices this and says <i>Please extract the ZIP first</i>, with a button that opens your Downloads folder. Close it, extract the ZIP, and open the launcher from the extracted folder.</p>
-<figure class="narrow"><img src="${img('launcher-zip.png')}" alt="The launcher explaining that the ZIP needs to be extracted first"></figure>
-</section>
-
-<section id="windows-protected">
-<h2>"Windows protected your PC"</h2>
-<p>You may see this blue warning the first time. It appears for software that is not signed with a paid certificate, which costs a few hundred dollars a year and would make a free app not free.</p>
-<ol>
-  <li>Click ${ui('More info')}.</li>
-  <li>Click ${ui('Run anyway')}.</li>
-</ol>
-<p>If the file will not open at all, right-click <b>Free GST Billing - WINDOWS</b>, choose ${ui('Properties')}, tick ${ui('Unblock')} at the bottom, and click ${ui('OK')}.</p>
-<p>If your antivirus removes a file during install, add the app's folder to its exclusions and click ${ui('Install')} again.</p>
-</section>
-
-<section id="what-install-does">
-<h2>What the installer does</h2>
-<ul>
-  <li><strong>Sets up Node.js inside the app folder</strong>, if your PC does not already have it. Node.js is the engine the app runs on. It is downloaded once (about 30 MB) from nodejs.org and kept in <code>_system\\node</code>. Nothing is installed into Windows, and no administrator rights are needed.</li>
-  <li><strong>Downloads the app's building blocks</strong> from the internet. This is the only other download.</li>
-  <li><strong>Puts a Free GST Billing shortcut</strong> on your Desktop and in the Start menu, with the app's icon.</li>
-  <li><strong>Opens the app</strong> in your browser when it is done.</li>
-</ul>
-<p>If you already have Node.js, the installer uses yours and leaves it alone.</p>
-</section>
-
-<section id="one-command">
-<h2>Install with one command (optional)</h2>
-<p>If you are comfortable with a terminal, this does all of the above. Open PowerShell and paste:</p>
-<pre><code>irm https://raw.githubusercontent.com/IamRamgarhia/Free-GST-Billing-Software/main/install.ps1 | iex</code></pre>
-<p>It installs to <code>%LOCALAPPDATA%\\Programs\\Free GST Billing</code>. To choose another folder, run this first:</p>
-<pre><code>$env:FREEGSTBILL_DIR = 'D:\\Apps\\Free GST Billing'</code></pre>
-<p>If the app is already installed in that folder with data in it, the command stops and tells you to update from inside the app instead, so it can never write over your books.</p>
-</section>
-
-<section id="mac">
-<h2>Install on a Mac</h2>
-<p>On a Mac, Node.js has to be installed first. It is free.</p>
-<ol class="steps">
-  <li><strong>Install Node.js</strong>Download the installer from <a href="https://nodejs.org/en/download">nodejs.org</a>, or if you use Homebrew, run <code>brew install node@20</code>.</li>
-  <li><strong>Extract the ZIP</strong>Double-click the downloaded ZIP. macOS extracts it next to the download.</li>
-  <li><strong>Open the launcher</strong>In the folder, open <b>Free GST Billing - MAC</b>. If macOS says it is from an unidentified developer, right-click it, choose ${ui('Open')}, then ${ui('Open')} again.</li>
-  <li><strong>Let it finish</strong>A Terminal window sets the app up the first time, then opens it in your browser.</li>
-</ol>
-</section>
-
-<section id="linux">
-<h2>Install on Linux or a NAS</h2>
-<p>As on a Mac, install Node.js 18 or newer first, for example <code>sudo apt install nodejs npm</code>. Then:</p>
-<pre><code>unzip Free-GST-Billing.zip
-cd Free-GST-Billing
-chmod +x "Free GST Billing - LINUX.sh"
-./"Free GST Billing - LINUX.sh"</code></pre>
-<p>The app then runs at <code>http://localhost:47371</code>. To update later from inside the app, the system also needs <code>unzip</code> or python3.</p>
-</section>
-
-<section id="first-run">
-<h2>The first time the app opens</h2>
-<p>A short welcome asks for your business details and bank or UPI, then offers to set up your invoices for your kind of business. See <a href="first-run.html">The first-run setup</a>.</p>
-</section>
-
-<section id="open-daily">
-<h2>Opening the app every day</h2>
-<p>Double-click the <b>Free GST Billing</b> shortcut on your Desktop, then ${ui('Open App')}. The launcher is also where you update, back up, restore, and move to another PC, under ${ui('More options')}.</p>
-<div class="note tip"><strong>Keep the launcher</strong>
-<p>It is the one file you need. You never have to download anything again to update; the launcher does it for you.</p></div>
-</section>
-
-<section id="uninstall">
-<h2>Removing the app</h2>
-<p>Nothing is installed into Windows itself, so removing the app is just deleting it:</p>
-<ol>
-  <li><strong>Back up your data first</strong> if you might want it again. See <a href="backup.html#export-import">Export everything to one file</a>.</li>
-  <li>In the launcher, open ${ui('More options')} and click ${ui('Stop the app')}.</li>
-  <li>Delete the app's folder, and the <b>Free GST Billing</b> shortcuts on the Desktop and in the Start menu.</li>
-</ol>
-</section>
-`,
-},
-
-// =============================================================================
-{
   slug: 'first-run',
   title: 'The first-run setup',
   nav: 'First-run setup',
-  lead: 'The screens you see the first time the app opens: a four-step welcome for your business details, then a three-step setup for how your invoices look. Both can be skipped and changed later.',
+  lead: 'The screens you see the first time the app opens: one four-step welcome that asks what kind of business you run, your business details and your bank details. You can skip it and change everything later.',
   body: `
 <section id="welcome">
-<h2>Step 1 of the welcome: where you invoice from</h2>
-<p>The first screen explains what the app does, and asks <b>Where will you be invoicing from?</b></p>
+<h2>Step 1 of the welcome: your business type and where you invoice from</h2>
+<p>The first screen asks two things. The buttons at the bottom, ${ui('Skip Setup')} and ${ui('Get Started')}, stay on screen while you scroll, on a PC and on a phone.</p>
+<p>A small <b>Safe and private</b> box at the bottom sums up how your data is kept: on this computer, with no account, working offline, in open-source code anyone can check. Its ${ui('How we keep it safe')} link opens <a href="security.html">Is it safe? Security and privacy</a>.</p>
+</section>
+
+<section id="business-type">
+<h3>What kind of business do you run?</h3>
+<p>Click the card that fits you best; it turns blue (click it again to un-pick it). Each card has a one-line hint:</p>
+<div class="table-wrap"><table>
+  <tr><th>Card</th><th>For</th></tr>
+  <tr><td>Retail shop / kirana</td><td>Selling from a counter, keeping stock, buying from suppliers.</td></tr>
+  <tr><td>Freelancer / consultant</td><td>Billing for your time or services, no stock.</td></tr>
+  <tr><td>Restaurant / cafe</td><td>Quick bills, UPI payments, buying supplies.</td></tr>
+  <tr><td>Wholesale / trading</td><td>Buying and selling goods in bulk and sending them with e-way bills.</td></tr>
+  <tr><td>Manufacturing</td><td>Making products from raw material.</td></tr>
+  <tr><td>Service / repair shop</td><td>Repairs and services, spare parts in stock, yearly contracts.</td></tr>
+  <tr><td>Everything</td><td>Every feature the app has.</td></tr>
+</table></div>
+<p>When you finish (or skip) the welcome, your choice:</p>
+<ul>
+  <li>decides which screens the sidebar shows (a freelancer, for example, does not see Products or Purchases). Hidden screens are only hidden: nothing is deleted, and you can switch any feature back on in <a href="settings.html#features">Settings → Features</a>;</li>
+  <li>sets a matching <a href="print-settings.html#business-type">print style</a>;</li>
+  <li>puts the matching ready-made terms on your bills instead of the general <b>Standard Terms</b> (see <a href="settings.html#business-type">what a business type sets</a>);</li>
+  <li>for a retail shop or restaurant, starts every new invoice with the customer <b>Cash Sale</b>.</li>
+</ul>
+<p>Pick none and every feature stays as it is. You can change the type any time in <a href="settings.html#business-type">Settings → Business → Business type</a>.</p>
+<div class="note tip"><strong>Not sure?</strong>
+<p>Pick the one closest to what you do most. A shop that also repairs things can pick Retail shop / kirana. If you want to see everything first, pick <b>Everything</b> and hide what you do not use later.</p>
+</div>
+</section>
+
+<section id="region">
+<h3>Where will you be invoicing from?</h3>
 <table>
   <tr><td>🇮🇳 India</td><td>GST, GSTR-1 and 3B, UPI. The default.</td></tr>
   <tr><td>🌍 Outside India</td><td>VAT and other local taxes</td></tr>
   <tr><td>🌐 Both</td><td>India, with clients abroad</td></tr>
 </table>
-<p>${ui('Get Started')} carries on. ${ui('Skip Setup')} goes straight to the app; fill in <a href="settings.html#company-details">Settings</a> later.</p>
+<p>${ui('Get Started')} carries on. ${ui('Skip Setup')} goes straight to the app (with the business type you picked, if any); fill in <a href="settings.html#company-details">Settings</a> later. Paper size and the language of the printed headings are in <a href="print-settings.html">Print and PDF settings</a>.</p>
 </section>
 
 <section id="business-details">
@@ -193,31 +114,32 @@ chmod +x "Free GST Billing - LINUX.sh"
 <table>
   <tr><td>Business Name</td><td>Required</td></tr>
   <tr><td>Address</td><td>Your full address</td></tr>
+  <tr><td>GSTIN</td><td>Leave blank if you are not registered. Typing all 15 characters fills in the State and PAN for you (only if they are empty)</td></tr>
   <tr><td>State</td><td>Needed to work out CGST and SGST versus IGST</td></tr>
-  <tr><td>GSTIN</td><td>Leave blank if you are not registered</td></tr>
   <tr><td>PAN, Phone, Email</td><td>Optional</td></tr>
 </table>
+<p>${ui('Next')} stays greyed out until a Business Name is typed. ${ui('Back')} returns to the first screen without losing what you typed.</p>
+<div class="note tip"><strong>Getting it right</strong>
+<p><b>State</b> is where your business is registered. The app compares it with each client's state: same state means CGST + SGST, a different state means IGST. A wrong state here makes the tax wrong on every invoice.</p>
+<p><b>GSTIN</b> is your 15-character GST number, for example <code>07ABCDE1234F1Z5</code>. Its first two digits are your state code. Not registered for GST? Leave it blank; you can make bills without GST. Everything here can be changed later in <a href="settings.html#company-details">Settings → Business details</a>.</p>
+</div>
+<p>Not sure whether you need GST registration, or which scheme to choose? See <a href="gst-basics.html#registration">GST basics: do I need GST registration?</a></p>
 </section>
 
 <section id="bank-upi">
 <h2>Step 3: bank and UPI</h2>
-<p>Where clients should pay you: bank name, account number, IFSC code and UPI ID. A UPI ID puts a scan-to-pay QR code on your invoices. You can also upload your logo and signature here, up to 500 KB each. ${ui('Skip, I’ll add later')} leaves it all for <a href="settings.html#payment-accounts">Settings</a>.</p>
+<p>Where clients should pay you: bank name, account number, IFSC code and UPI ID. A UPI ID puts a scan-to-pay QR code on your invoices. You can also upload your logo and signature here (any size: the app makes them smaller), and choose <b>Show my business name and logo in the app's menu</b> (ticked to start; change it any time in <a href="settings.html#branding">Settings → Business → Branding</a>). ${ui('Skip, I’ll add later')} leaves it all for <a href="settings.html#payment-accounts">Settings</a>.</p>
+<div class="note tip"><strong>Something wrong?</strong>
+<p><b>"Could not read this picture".</b> The browser cannot open that file (often an iPhone HEIC photo). Save it as PNG or JPG and choose it again.</p>
+<p><b>A typing mistake in the account number or IFSC.</b> Check them against your passbook or cheque book; they print on every invoice. You can correct them later in <a href="settings.html#payment-accounts">Settings → Payment accounts</a>.</p>
+</div>
 </section>
 
 <section id="all-set">
 <h2>Step 4: you're all set</h2>
-<p>A short list of what to do next. ${ui('Start Billing')} saves everything; your bank details become your first <a href="settings.html#payment-accounts">payment account</a>.</p>
-</section>
-
-<section id="setup-wizard">
-<h2>Then: setting up your invoices</h2>
-<p>Next, a three-step window sets up printing.</p>
-<ol class="steps">
-  <li><strong>What kind of business do you run?</strong>Pick one of six: Retail Shop / Kirana, Freelancer / Consultant, Restaurant / Cafe / Bar, Wholesale / Trading, Manufacturing, or Service / Repair Shop. Each sets the invoice style, receipt options and features that suit that business. See <a href="print-settings.html#business-type">Business type</a> for exactly what each one sets. Or choose <b>None of these</b> to set things up yourself.</li>
-  <li><strong>Paper size and language</strong>Pick what you mostly print on: A4, A5, 80 mm or 58 mm thermal. It becomes the paper size of new invoices. Then the language for section labels such as BILL TO: English, Hindi, Tamil, Marathi or Bengali.</li>
-  <li><strong>Ready to go</strong>A summary of your choices. ${ui('Finish setup')} applies them.</li>
-</ol>
-<p>${ui('Skip setup')}, or the ${ui('✕')}, closes it. A ${ui('✨ Finish setup')} button then waits at the bottom right of the screen, for whenever you want to come back to it. Everything it sets can also be changed in <a href="print-settings.html">Print and PDF settings</a>.</p>
+<p>A short list of what to do next: make your first invoice, download or share it, check the GST reports, and file your returns. ${ui('Start Billing')} saves everything; your bank details become your first <a href="settings.html#payment-accounts">payment account</a>. You see <b>Setup complete! Start creating invoices.</b> and the app opens.</p>
+<p>If you see <b>Failed to save. Try again.</b>, the app's engine stopped: check it is still running (see <a href="troubleshooting.html#cannot-connect">Failed to fetch</a>) and click ${ui('Start Billing')} again.</p>
+<p>Next: <a href="first-invoice.html">make your first invoice</a>.</p>
 </section>
 `,
 },
@@ -236,20 +158,20 @@ chmod +x "Free GST Billing - LINUX.sh"
 <section id="walkthrough">
 <h2>Make the invoice</h2>
 <ol class="steps">
-  <li><strong>Add your business details</strong>If you skipped the welcome, open ${ui('Settings')} and fill in <b>Company Details</b>. This is the header of every invoice. Your state matters: it decides whether GST is split into CGST and SGST, or charged as IGST.</li>
+  <li><strong>Add your business details</strong>If you skipped the welcome, open ${ui('Settings')} and fill in <b>Business details</b>. This is the header of every invoice. Your state matters: it decides whether GST is split into CGST and SGST, or charged as IGST.</li>
   <li><strong>Start a new invoice</strong>Click ${ui('New Invoice')} in the sidebar. <b>Tax Invoice</b> is already selected, which is the right choice for a normal GST sale.</li>
   <li><strong>Add the client</strong>Under <b>Billed To</b>, type the client's name. If they are registered for GST, type their GSTIN and their state fills in by itself. A mistyped GSTIN is caught straight away.</li>
-  <li><strong>Add what you sold</strong>For each line, give a description, quantity, unit, rate and GST rate. The HSN or SAC code is optional but helps your GST return. Clicking a number field selects what is there, so you can just type.</li>
+  <li><strong>Add what you sold</strong>For each line, give a description, quantity, unit, rate and GST rate. The HSN or SAC code is optional but helps your GST return. Not sure which rate or code? See <a href="gst-basics.html#which-rate">What GST rate do I charge?</a> and <a href="gst-basics.html#hsn-search">finding your HSN or SAC code</a>. Clicking a number field selects what is there, so you can just type.</li>
   <li><strong>Check the tax</strong>The preview on the right shows the totals. Same state as you: CGST and SGST. Another state: IGST. You do not need to choose.</li>
   <li><strong>Save and download</strong>Click ${ui('Save &amp; Download')}. The invoice gets its number, is saved to your records, and downloads as a PDF.</li>
 </ol>
-<figure><img src="${img('toolbar.png')}" alt="The invoice toolbar: Save, Save and Download, Print, WhatsApp, E-Way Bill, Customize, Hide Preview"><figcaption>The invoice toolbar stays at the top of the screen as you scroll.</figcaption></figure>
+<figure><img src="${img('toolbar.png')}" alt="The invoice toolbar: Save, Save and Download, Print, WhatsApp, E-Way Bill, E-invoice, Customise, Hide Preview"><figcaption>The invoice toolbar stays at the top of the screen as you scroll.</figcaption></figure>
 </section>
 
 <section id="send">
 <h2>Send it</h2>
 <ul>
-  <li>${ui('WhatsApp')} opens a message to the client. On a phone the PDF is attached for you; on a computer, WhatsApp does not let websites attach files, so download the PDF and drag it into the chat.</li>
+  <li>${ui('WhatsApp')} sends the PDF to the client. On a phone the share menu opens with the PDF attached; on a computer the PDF is copied and the chat opens: press <b>Ctrl+V</b> (Mac: <b>Cmd+V</b>) in the chat, then Send.</li>
   <li>${ui('Print')} opens your printer directly, including thermal receipt printers.</li>
   <li>Or attach the downloaded PDF to an email yourself.</li>
 </ul>
@@ -267,6 +189,7 @@ chmod +x "Free GST Billing - LINUX.sh"
   <li><a href="settings.html#payment-accounts">Add your bank or UPI</a>, so a payment QR code prints on every invoice.</li>
   <li><a href="settings.html#branding">Add your logo, signature and stamp</a>.</li>
   <li>At the end of the month, <a href="gst-returns.html">prepare your GST returns</a> from the invoices you have made.</li>
+  <li>New to GST? Read <a href="gst-basics.html">GST basics for new business owners</a>: registration, rates, HSN codes, returns and due dates.</li>
 </ul>
 <p>The <b>Getting started</b> list on the Dashboard tracks these for you, and ticks each one off once it is done.</p>
 </section>

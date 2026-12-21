@@ -1,13 +1,66 @@
-import { useState, useEffect, useMemo } from 'react';
-import { FileText, Trash2, Plus, IndianRupee, Receipt, Edit3, TrendingUp, Search, Copy, X, CheckCircle, Clock, AlertTriangle, MessageCircle, Mail, StickyNote, Send, Package, Download, Printer, Ban } from 'lucide-react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { FileText, Trash2, Plus, IndianRupee, Receipt, Edit3, TrendingUp, Search, Copy, X, CheckCircle, Clock, AlertTriangle, MessageCircle, Mail, StickyNote, Send, Package, Download, Printer, Ban, Undo2, Eye, QrCode, Upload, ClipboardList, Truck } from 'lucide-react';
 import HelpButton from './HelpButton';
-import { getAllBills, saveBill, getAllProducts, applyStockChanges, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts } from '../store';
-import { formatCurrency, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, appliedStock, stockDelta, SALES_INVOICE_TYPES } from '../utils';
-import { openWhatsAppShare } from '../utils/share';
-import PageHeader from './PageHeader';
+import AccountPicker from './AccountPicker';
+import CurrencyIcon from './CurrencyIcon';
+import { getAllBills, saveBill, getAllProducts, applyStockChanges, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill, syncTakenChallans } from '../store';
+import { formatCurrency, parseLocalDate, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, countsAsSales, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, appliedStock, stockDelta, SALES_INVOICE_TYPES, localToday, amountDue, paymentStatusFor, isModuleEnabled, TDS_SECTIONS, tdsSectionsFor, findLowStock, trackedStock, billMatchesSearch, clientKey } from '../utils';
+import { billInInr, billCurrency as fxBillCurrency, baseCurrencyOf } from '../utils/fx';
+import { withClientTds, tdsEntryAllowed } from '../utils/tdsTcs';
+import { prepareEInvoices, parseIrpResponse, matchIrnEntries, downloadJson, einvoiceFileName } from '../utils/einvoice';
+import { EInvoiceReport } from './EInvoiceModal';
+import { downloadBlob, openWhatsAppShare, invoiceShareMessage, sendPdfOnWhatsApp } from '../utils/share';
+// v1.10.86 - the single-invoice PDF moved to utils/billPdf.js (Clients uses it too).
+import { addCanvasAsA4Pages, safeBreaks, billPdfBlob, billPdfName } from '../utils/billPdf';
+import PageHeader, { BarButton } from './PageHeader';
+import ActionsMenu from './ActionsMenu';
+import BulkCsvImport from './BulkCsvImport';
+import PrintPreviewModal from './PrintPreviewModal';
+import { singleTableLines } from '../utils/invoiceFit';
+import InvoiceTrash from './InvoiceTrash';
 import SupportNudge from './SupportNudge';
+import WelcomeCard from './WelcomeCard';
 import { toast } from './Toast';
 import { confirmAction } from './ConfirmModal';
+import { useCostCentres } from './useCostCentres';
+import { CostCentreFilter } from './CostCentrePicker';
+import { matchesCentre, centreFields, centreLabel, UNTAGGED } from '../utils/costCentres';
+import { isSalesOrder, orderSummary, dispatchDraft, SO_STATUS_LABELS } from '../utils/salesOrders';
+import { periodRange, inPeriod } from '../utils/period';
+import { openingOf, openingDue, clientTotalDue, remindersByClient } from '../utils/clientLedger';
+import { paymentReceiptNo, withNextReceiptNo } from '../utils/bankMatch';
+import { askPaidMode, PAID_MODES, lastPaidMode, rememberPaidMode } from './askPaidMode';
+// v1.10.88 - the receipt window (also on Receipts), Remind All by client.
+import ReceiptForm from './ReceiptForm';
+import RemindByClient from './RemindByClient';
+import { RECEIPTS_CHANGED_EVENT } from '../utils/receiptAlloc';
+import { reorderLines } from '../utils/stock';
+import { findScannedInvoice, creditNoteDraft } from '../utils/scanReturn';
+import ScanReturnCard from './ScanReturnCard';
+import ReturnDialog from './ReturnDialog';
+import ReturnsView from './ReturnsView';
+import { returnLines, isReturnNote } from '../utils/returns';
+import { putReorderDraft } from '../utils/reorderDraft';
+// v1.10.88 - Getting started: cash and bank opening balances.
+import { getAllTransfers, getAllCashEntries } from '../store';
+import { moneyAccounts, bookLines } from '../utils/accounts';
+import { accountsWithoutOpening } from '../utils/checkBooks';
+// v1.10.86 - sort by column, Customise Dashboard, remembered and saved filters.
+import { useListSort, sortRows, readJson, writeJson, BLOCKS_KEY, normaliseLayout, takeStartScroll, DASHBOARD_FILTERS_KEY } from '../utils/listPrefs';
+import { SlidersHorizontal, Bookmark, Columns3 } from 'lucide-react';
+import FilterPopover from './FilterPopover';
+import SortTh from './SortTh';
+import DashboardCustomise from './DashboardCustomise';
+import { promptAction } from './ConfirmModal';
+
+// v1.10.85 (#135) - the dispatch status badge of a sales order.
+const SO_STATUS_COLORS = {
+  open: { bg: 'rgba(37, 99, 235, 0.14)', color: '#3b82f6' },
+  'partly-dispatched': { bg: 'rgba(245, 158, 11, 0.14)', color: '#d97706' },
+  dispatched: { bg: 'rgba(139, 92, 246, 0.14)', color: '#8b5cf6' },
+  invoiced: { bg: 'rgba(5, 150, 105, 0.14)', color: '#059669' },
+  cancelled: { bg: 'rgba(100, 116, 139, 0.16)', color: '#94a3b8' },
+};
 
 // v1.10.13 — `bg` values switched from opaque tints (#fffbeb / #f5f3ff /
 // etc.) to translucent alpha versions of the accent color. Reason:
@@ -33,6 +86,28 @@ const PAYMENT_MODES = [
   ['cheque', 'Cheque'], ['card', 'Card'], ['other', 'Other'],
 ];
 const paymentModeName = (mode) => (PAYMENT_MODES.find(([v]) => v === mode) || [])[1] || mode;
+// What marking an invoice Paid would record (as markPaidPatch works it out).
+const balanceLeft = (bill) => amountDue(bill) - (bill.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+
+// v1.10.85 - the period the cards show, kept in this browser.
+const CARD_PERIOD_KEY = 'gst_dashboardPeriod';
+const CARD_MONTH_KEY = 'gst_dashboardMonth';
+const readPref = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } };
+const writePref = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode */ } };
+// v1.10.86 - the list's filters (remembered) and named filter sets; the
+// columns a header click sorts by.
+const FILTERS_KEY = DASHBOARD_FILTERS_KEY; // v1.10.88 - shared with showInvoicesList
+const SAVED_FILTERS_KEY = 'gst_savedFilters';
+const SORT_GETTERS = {
+  date: (b) => b.invoiceDate,
+  invoice: (b) => b.invoiceNumber,
+  type: (b) => INVOICE_TYPES[b.invoiceType || 'tax-invoice']?.label,
+  client: (b) => b.clientName,
+  amount: (b) => Number(b.totalAmount) || 0,
+  dueDate: (b) => b.data?.details?.dueDate,
+  paid: (b) => Number(b.paidAmount) || 0,
+  status: (b) => STATUS_CONFIG[b.status || 'unpaid']?.label || b.status,
+};
 
 // v1.10.6 — audit L4: was a local copy of getFYOptions. Now imported
 // from ../utils so a bugfix touches one file, not five.
@@ -52,7 +127,7 @@ function ReceiptModal({ target, onClose }) {
   const clientName = bill.data?.client?.name || bill.clientName || 'Client';
   const clientAddress = bill.data?.client?.address || '';
   const clientPhone = bill.data?.client?.phone || '';
-  const receiptNo = `RCPT-${(payment.id || '').replace('pay_', '').toUpperCase().slice(0, 10)}`;
+  const receiptNo = paymentReceiptNo(payment); // v1.10.86 (#202) - its RCP number when it has one
   const paymentModeLabel = {
     'bank-transfer': 'Bank Transfer', 'upi': 'UPI', 'cash': 'Cash',
     'cheque': 'Cheque', 'card': 'Card', 'other': 'Other',
@@ -81,7 +156,7 @@ function ReceiptModal({ target, onClose }) {
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: 560 }}>
         <div className="fgsb-receipt-noprint" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-          <h3 className="section-title" style={{ margin: 0 }}>Payment Receipt</h3>
+          <h3 className="section-title" style={{ margin: 0 }}>Payment Receipt <HelpButton title="Payment Receipt" doc="dashboard#receipt" size={16} /></h3>
           <button className="icon-btn" onClick={onClose} title="Close"><X size={18} /></button>
         </div>
         <div className="fgsb-receipt-page" style={{
@@ -147,15 +222,27 @@ function ReceiptModal({ target, onClose }) {
           </div>
         </div>
         <div className="fgsb-receipt-noprint" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.75rem' }}>
-          <button className="btn btn-secondary" onClick={onClose}>Close</button>
-          <button className="btn btn-primary" onClick={doPrint}><Printer size={16} /> Print Receipt</button>
+          <button title="Close this receipt" className="btn btn-secondary" onClick={onClose}>Close</button>
+          <button title="Print this payment receipt" className="btn btn-primary" onClick={doPrint}><Printer size={16} /> Print Receipt</button>
         </div>
       </div>
     </div>
   );
 }
 
-export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConvert, onOpenProducts, onOpenSettings, onOpenGuide, onOpenSupport, activeProfile }) {
+// v1.10.83 - a payment on an invoice in a foreign currency: the rupees that
+// reached the bank, its charges and the FIRC / e-BRC number, when filled in.
+const foreignReceiptFields = (input) => {
+  const inr = Number(input?.inrReceived), charges = Number(input?.bankCharges);
+  const firc = String(input?.fircRef || '').trim();
+  return {
+    ...(inr > 0 ? { inrReceived: Math.round(inr * 100) / 100 } : {}),
+    ...(charges > 0 ? { bankCharges: Math.round(charges * 100) / 100 } : {}),
+    ...(firc ? { fircRef: firc.slice(0, 60) } : {}),
+  };
+};
+
+export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConvert, onOpenProducts, onOpenPurchases, onOpenSettings, onOpenGuide, onOpenSupport, activeProfile, onOpenCashAccounts }) {
   // v1.10.64 — requested (#55, @sangwanmail-eng): "An invoice belonging to one
   // company should not appear under the other."
   //
@@ -168,6 +255,10 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // Anything that cannot be attributed to a business is SHOWN, never hidden.
   // See belongsToProfile() in utils.js for why that matters here.
   const [allBills, setBills] = useState([]);
+  // v1.10.86 (maintainer: "that thank you banner comes and goes on refresh") -
+  // the thank-you and support cards wait for the real invoice count; with 0
+  // while loading they flashed up and vanished.
+  const [billsLoaded, setBillsLoaded] = useState(false);
   const [profileState, setProfileState] = useState(null);
 
   // v1.10.65 — requested (#58 item 1, @sangwanmail-eng): "Dashboard should
@@ -193,6 +284,13 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // loadBills() from the raw server response, so Total Invoiced, Tax Collected,
   // Outstanding and the invoice count added up EVERY company's invoices while
   // the table underneath showed only one.
+  const baseCur = baseCurrencyOf(profile);
+  // v1.10.85 - the cards for a chosen period (by invoice date); remembered.
+  const [cardPeriod, setCardPeriodState] = useState(() => readPref(CARD_PERIOD_KEY, 'all'));
+  const [cardMonth, setCardMonthState] = useState(() => readPref(CARD_MONTH_KEY, ''));
+  const setCardPeriod = (v) => { setCardPeriodState(v); writePref(CARD_PERIOD_KEY, v); };
+  const setCardMonth = (v) => { setCardMonthState(v); writePref(CARD_MONTH_KEY, v); };
+  const cardRange = useMemo(() => periodRange(cardPeriod, cardMonth), [cardPeriod, cardMonth]);
   const stats = useMemo(() => {
     // v1.10.67 (#66 item 7, @sangwanmail-eng) — these cards are turnover, so
     // only real sales count. A proforma is a quote, a delivery challan moves
@@ -200,7 +298,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     // cancelled document counts for nothing.
     const byCurrency = {};
     let count = 0;
-    for (const b of bills) {
+    const periodBills = bills.filter((b) => inPeriod(b.invoiceDate, cardRange));
+    for (const b of periodBills) {
       const sign = salesSign(b);
       if (sign === 0) continue;
       count += 1;
@@ -208,16 +307,90 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       if (!byCurrency[cur]) byCurrency[cur] = { total: 0, tax: 0, unpaid: 0 };
       byCurrency[cur].total += sign * (b.totalAmount || 0);
       byCurrency[cur].tax += sign * (b.totalTaxAmount || 0);
-      if (sign > 0 && b.status !== 'paid') byCurrency[cur].unpaid += (b.totalAmount || 0) - (b.paidAmount || 0);
+      if (sign > 0 && b.status !== 'paid') byCurrency[cur].unpaid += Math.max(0, amountDue(b) - (b.paidAmount || 0));
     }
-    return { byCurrency, count };
-  }, [bills]);
+    // v1.10.83 - more than one currency: the total in rupees too, each
+    // invoice at its own exchange rate (one without a rate is counted apart).
+    let inBase = 0, noRate = 0;
+    if (Object.keys(byCurrency).length > 1) {
+      for (const b of periodBills) {
+        const sign = salesSign(b);
+        if (sign === 0) continue;
+        const c = billInInr(b, baseCur);
+        if (c) inBase += sign * (c.totalAmount || 0); else noRate += 1;
+      }
+    }
+    return { byCurrency, count, inBase, noRate };
+  }, [bills, baseCur, cardRange]);
   const [search, setSearch] = useState('');
-  const [typeFilter, setTypeFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [fyFilter, setFyFilter] = useState('all');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
+  // v1.10.86 - the filters last used come back (not the search text).
+  const [lastFilters] = useState(() => {
+    const f = readJson(FILTERS_KEY, {});
+    return f && typeof f === 'object' ? f : {};
+  });
+  const [typeFilter, setTypeFilter] = useState(() => lastFilters.type || 'all');
+  const [statusFilter, setStatusFilter] = useState(() => lastFilters.status || 'all');
+  const [fyFilter, setFyFilter] = useState(() => (getFYOptions().some((f) => f.value === lastFilters.fy) ? lastFilters.fy : 'all'));
+  const [dateFrom, setDateFrom] = useState(() => lastFilters.from || '');
+  const [dateTo, setDateTo] = useState(() => lastFilters.to || '');
+  // v1.10.83 (#112) - '' = all; see utils/costCentres.js.
+  const [centreFilter, setCentreFilter] = useState(() => lastFilters.centre || '');
+  const currentFilters = useMemo(() => ({ type: typeFilter, status: statusFilter, fy: fyFilter, from: dateFrom, to: dateTo, centre: centreFilter }),
+    [typeFilter, statusFilter, fyFilter, dateFrom, dateTo, centreFilter]);
+  useEffect(() => { writeJson(FILTERS_KEY, currentFilters); }, [currentFilters]);
+  // v1.10.86 - named filter sets, shown as buttons above the list.
+  const [savedFilters, setSavedFiltersState] = useState(() => {
+    const v = readJson(SAVED_FILTERS_KEY, []);
+    return Array.isArray(v) ? v.filter((x) => x && x.name && x.filters) : [];
+  });
+  const setSavedFilters = (next) => { setSavedFiltersState(next); writeJson(SAVED_FILTERS_KEY, next); };
+  const applyFilters = (f) => {
+    setTypeFilter(f.type || 'all'); setStatusFilter(f.status || 'all');
+    setFyFilter(getFYOptions().some((x) => x.value === f.fy) ? f.fy : 'all');
+    setDateFrom(f.from || ''); setDateTo(f.to || ''); setCentreFilter(f.centre || '');
+  };
+  const sameFilters = (f) => ['type', 'status', 'fy', 'from', 'to', 'centre'].every((k) => (f[k] || '') === (currentFilters[k] || ''));
+  const saveCurrentFilters = async () => {
+    const name = String(await promptAction({ title: 'Name these filters', message: 'A button with this name will put these filters back in one click.', placeholder: 'e.g. Overdue this year', confirmLabel: 'Save' }) || '').trim().slice(0, 40);
+    if (!name) return;
+    setSavedFilters([...savedFilters.filter((x) => x.name !== name), { name, filters: currentFilters }]);
+  };
+  const deleteSavedFilter = async (name) => {
+    if (await confirmAction({ title: `Remove the "${name}" button?`, message: 'Only the button goes; no invoice is changed.', confirmLabel: 'Remove', tone: 'danger' })) {
+      setSavedFilters(savedFilters.filter((x) => x.name !== name));
+    }
+  };
+  // v1.10.86 - Customise Dashboard (which blocks show, in what order).
+  const [layout, setLayoutState] = useState(() => normaliseLayout(readJson(BLOCKS_KEY, null)));
+  const setLayout = (next) => { setLayoutState(next); writeJson(BLOCKS_KEY, next); };
+  const [showCustomise, setShowCustomise] = useState(false);
+  const blockOn = (id) => !layout.hidden.includes(id);
+  const blockOrder = (id) => ({ order: layout.order.indexOf(id) + 1 });
+  // "Open the app on: Invoices list" scrolls here once the page has loaded.
+  const listRef = useRef(null);
+  const [scrollToList, setScrollToList] = useState(takeStartScroll);
+  // Sort by column; the usual order until a header is clicked.
+  const { sort, toggle: toggleSort } = useListSort('dashboard', Object.keys(SORT_GETTERS));
+  const { on: ccOn, centres } = useCostCentres(profile);
+  // v1.10.84 (maintainer, 7 Nov) - folder tabs on top of the list: Invoices
+  // (active), Cancelled, Trash (deleted, 30 days; InvoiceTrash).
+  const [folder, setFolder] = useState('invoices');
+  const [allTrash, setAllTrash] = useState([]);
+  const trash = useMemo(() => allTrash.filter((b) => belongsToProfile(b, profile)), [allTrash, profile]);
+  const cancelledCount = useMemo(() => bills.filter((b) => isCancelledBill(b)).length, [bills]);
+  // v1.10.85 (#135) - with Sales orders on (Settings -> Features), orders get
+  // their own tab beside Invoices | Cancelled | Trash and leave the Invoices
+  // tab, which keeps listing what is billed. With it off they stay listed
+  // among the invoices, as any document type does.
+  const soOn = isModuleEnabled('salesOrders', getEnabledModules());
+  const orderCount = useMemo(() => bills.filter((b) => isSalesOrder(b) && !isCancelledBill(b)).length, [bills]);
+  const orderInfo = useMemo(() => new Map(bills.filter(isSalesOrder).map((o) => [o.id, orderSummary(o, bills)])), [bills]);
+  // v1.10.88 (#239) - with Online orders: returns and RTO on, a Returns tab
+  // (ReturnsView) and the scan card's RTO / return window (ReturnDialog).
+  const rtoOn = isModuleEnabled('returnsRto', getEnabledModules());
+  const returnCount = useMemo(() => (rtoOn ? bills.filter(isReturnNote).length : 0), [bills, rtoOn]);
+  const showReturns = rtoOn && folder === 'returns';
+  const [returnFor, setReturnFor] = useState(null);
   // Bulk-selection state. Stores a Set of bill IDs (not the bills themselves)
   // so we don't hold stale references when the underlying bill is edited
   // elsewhere. Cleared whenever filters change so the user doesn't accidentally
@@ -226,7 +399,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // v1.10.74 - the comment above was never wired up, so bulk actions could hit
   // ticked rows hidden by a filter. Reset during render (React's "adjust state
   // on prop change" pattern) when any filter changes.
-  const filterKey = [search, typeFilter, statusFilter, fyFilter, dateFrom, dateTo].join('|');
+  const filterKey = [search, typeFilter, statusFilter, fyFilter, dateFrom, dateTo, centreFilter, folder].join('|');
   const [selectionFilterKey, setSelectionFilterKey] = useState(filterKey);
   if (selectionFilterKey !== filterKey) {
     setSelectionFilterKey(filterKey);
@@ -250,6 +423,12 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   }, [visibleColumns]);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [paymentModal, setPaymentModal] = useState(null);
+  // v1.10.80 (#100) - the invoice shown read-only by the View button.
+  const [viewBill, setViewBill] = useState(null);
+  // v1.10.83 (#111) - e-invoicing: problems after an export, results after an IRN import.
+  const einvoiceOn = isModuleEnabled('einvoice', getEnabledModules());
+  const [einvReport, setEinvReport] = useState(null);
+  const irnFileRef = useRef(null);
   // v1.10.9 — receipt modal state. Opens automatically after
   // recordPayment succeeds; can also be opened via openReceiptFor(...)
   // for reprints.
@@ -258,13 +437,35 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // v1.10.13 — full-edit payment modal. { bill, idx, form: { amount, date, mode, note } }
   const [editPaymentModal, setEditPaymentModal] = useState(null);
   const [paymentInput, setPaymentInput] = useState({ amount: '', date: '', mode: 'bank-transfer', note: '' });
-  const [showRemindAll, setShowRemindAll] = useState(false);
+  // v1.10.88 - Remind All / Send reminders: one message per client (RemindByClient.jsx).
+  const [remindGroups, setRemindGroups] = useState(null);
+  const [showReceiptForm, setShowReceiptForm] = useState(false);
   const [clients, setClients] = useState([]);
+  // v1.10.86 (#214) - receipts (read with the bills): what was paid against
+  // clients' opening balances.
+  const [receiptsAll, setReceiptsAll] = useState([]);
+  // What is left of the clients' opening balances owed to this business
+  // ("as on" date in the cards' period) adds to Outstanding, in its currency.
+  const openingOwed = useMemo(() => Math.round(clients.reduce((s, c) => (openingOf(c, profile) > 0 && inPeriod(c.openingBalanceDate, cardRange)
+    ? s + openingDue(c, bills, receiptsAll, profile).due : s), 0) * 100) / 100, [clients, bills, receiptsAll, profile, cardRange]);
+  const outstandingShown = {
+    ...Object.fromEntries(Object.entries(stats.byCurrency).map(([cur, v]) => [cur, v.unpaid])),
+    ...(openingOwed > 0 ? { [baseCur]: (stats.byCurrency[baseCur]?.unpaid || 0) + openingOwed } : {}),
+  };
   const [productCount, setProductCount] = useState(null);   // null = not loaded yet
   const [guideDismissed, setGuideDismissed] = useState(() => {
     try { return localStorage.getItem('freegstbill_startedDismissed') === '1'; } catch { return false; }
   });
+  // v1.10.88 - accounts (cash, each bank) still without an opening balance:
+  // null while loading; the step is skipped for good with its own Skip.
+  const OPENING_SKIP_KEY = 'freegstbill_openingStepSkipped';
+  const [openingMissing, setOpeningMissing] = useState(null);
+  const [openingSkipped, setOpeningSkipped] = useState(() => {
+    try { return localStorage.getItem(OPENING_SKIP_KEY) === '1'; } catch { return false; }
+  });
+  const openingStepOn = !!onOpenCashAccounts && isModuleEnabled('cashBook', getEnabledModules());
   const [lowStockProducts, setLowStockProducts] = useState([]);
+  const [lowStockLevel, setLowStockLevel] = useState(5);
 
   // v1.10.4 — audit M14. getFYOptions is date-based (only changes across
   // April-1 boundary); memoize with an empty dep so we run it once per
@@ -272,9 +473,12 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   const fyOptions = useMemo(() => getFYOptions(), []);
 
   const loadBills = async () => {
+    // The Trash tab's list (and count), refreshed with the invoices.
+    getTrashedBills().then((t) => setAllTrash(Array.isArray(t) ? t : [])).catch(() => setAllTrash([]));
     try {
       const data = await getAllBills();
-      const today = new Date().toISOString().split('T')[0];
+      // Local date (toISOString() is UTC: still yesterday in India until 05:30).
+      const today = localToday();
 
       // v1.10.41 — Orphaned-payment reconciliation. Reported: user
       // recorded a payment in an older version — the receipt file
@@ -296,6 +500,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       let reconciled = 0;
       try {
         const receipts = await getAllReceipts().catch(() => []);
+        setReceiptsAll(receipts || []);
         const receiptsByBillKey = new Map();
         for (const r of receipts) {
           const key = r.billId || r.againstInvoice;
@@ -319,7 +524,9 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             // Match by receiptNo (post-v1.10.10 payments store the receipt no),
             // OR by amount+date signature for pre-v1.10.10 payments.
             return !currentPayments.some(p =>
-              (r.receiptNo && p.receiptNo === r.receiptNo)
+              // Receipts made from a payment carry the payment's id.
+              (r.id && p.id === r.id)
+              || (r.receiptNo && p.receiptNo === r.receiptNo)
               || (Math.abs((Number(p.amount) || 0) - (Number(r.amount) || 0)) < 0.005
                   && p.date === r.date
                   && (p.mode || '').toLowerCase() === (r.paymentMode || '').toLowerCase().replace(' ', '-'))
@@ -337,10 +544,9 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             receiptNo: r.receiptNo,
           }))];
           const totalPaid = merged.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-          const billTotal = Number(bill.totalAmount) || 0;
-          const nextStatus = totalPaid >= billTotal && billTotal > 0
-            ? 'paid'
-            : (totalPaid > 0 ? 'partial' : 'unpaid');
+          // A cancelled invoice stays cancelled: restoring a payment must not
+          // bring it back into totals and GST returns without its stock.
+          const nextStatus = isCancelledBill(bill) ? 'cancelled' : paymentStatusFor(bill, totalPaid);
           // Mutate the in-memory bill so setBills(data) below shows the
           // reconciled value immediately; also queue the server write.
           bill.payments = merged;
@@ -362,7 +568,10 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       // allSettled so one slow save can't block the rest.
       const dirty = data.filter(bill => {
         const dueDate = bill.data?.details?.dueDate;
-        return dueDate && dueDate < today && bill.status !== 'paid' && bill.status !== 'overdue' && bill.status !== 'cancelled';
+        // Only sales can be overdue: a quotation, proforma, challan or credit
+        // note is not money the client owes.
+        return dueDate && dueDate < today && bill.status !== 'paid' && bill.status !== 'overdue' && bill.status !== 'cancelled'
+          && SALES_INVOICE_TYPES.includes(bill.invoiceType || 'tax-invoice');
       });
       if (dirty.length > 0) {
         const updates = dirty.map(bill => { bill.status = 'overdue'; return saveBill(bill, { overwrite: true }); });
@@ -371,10 +580,19 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
 
       // Headline totals are derived from the business-filtered list (`stats`).
       setBills(data);
+      setBillsLoaded(true);
     } catch {
       toast('Failed to load invoices', 'error');
     }
   };
+
+  // v1.10.88 - a receipt saved or deleted in the receipt window: its invoices changed.
+  useEffect(() => {
+    const reload = () => loadBills();
+    window.addEventListener(RECEIPTS_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(RECEIPTS_CHANGED_EVENT, reload);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     loadBills();
@@ -389,29 +607,42 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       setProductCount(prods.length);
       if (cfg?.enabled === false) { setLowStockProducts([]); return; }
       const threshold = Number(cfg?.threshold ?? 5);
-      setLowStockProducts(prods.filter(p => (p.stock ?? 0) <= threshold));
+      setLowStockLevel(threshold);
+      setLowStockProducts(findLowStock(prods, threshold)); // services and uncounted left out (#121)
     });
   }, []);
 
   useEffect(() => {
     let result = bills;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      result = result.filter(b =>
-        (b.clientName || '').toLowerCase().includes(q) ||
-        (b.invoiceNumber || '').toLowerCase().includes(q)
-      );
-    }
+    if (search.trim()) result = result.filter((b) => billMatchesSearch(b, search));
     if (typeFilter !== 'all') result = result.filter(b => (b.invoiceType || 'tax-invoice') === typeFilter);
     if (statusFilter !== 'all') result = result.filter(b => (b.status || 'unpaid') === statusFilter);
+    // The folder tabs: Invoices = not cancelled, Cancelled = only cancelled.
+    if (folder === 'invoices') result = result.filter((b) => !isCancelledBill(b) && !(soOn && isSalesOrder(b)));
+    else if (folder === 'orders') result = result.filter((b) => !isCancelledBill(b) && isSalesOrder(b));
+    else if (folder === 'cancelled') result = result.filter((b) => isCancelledBill(b));
     if (fyFilter !== 'all') {
       const fy = fyOptions.find(f => f.value === fyFilter);
       if (fy) result = result.filter(b => b.invoiceDate >= fy.from && b.invoiceDate <= fy.to);
     }
     if (dateFrom) result = result.filter(b => b.invoiceDate >= dateFrom);
     if (dateTo) result = result.filter(b => b.invoiceDate <= dateTo);
+    if (centreFilter) result = result.filter(b => matchesCentre(b, centreFilter));
     setFiltered(result);
-  }, [bills, search, typeFilter, statusFilter, fyFilter, dateFrom, dateTo]);
+  }, [bills, search, typeFilter, statusFilter, fyFilter, dateFrom, dateTo, centreFilter, folder, soOn]);
+  // v1.10.86 (#197) - the search text is exactly one invoice's number, order ID
+  // or AWB (a scanned return label): looked up in all of this business's
+  // bills, whatever the filters, since a return can come in a later year.
+  const scanned = useMemo(() => findScannedInvoice(bills, search), [bills, search]);
+  // The "scan a return" hint, for a business with marketplace orders (an AWB on file).
+  const sellsOnline = useMemo(() => bills.some((b) => String(b.data?.details?.dispatchDocNo || '').trim()), [bills]);
+  // v1.10.86 - the rows as shown: sorted by the clicked header, if any.
+  const shownBills = useMemo(() => sortRows(filtered, sort, SORT_GETTERS), [filtered, sort]);
+  useEffect(() => {
+    if (!scrollToList || productCount === null) return; // wait until the blocks above have loaded
+    const t = setTimeout(() => { listRef.current?.scrollIntoView({ block: 'start' }); setScrollToList(false); }, 150);
+    return () => clearTimeout(t);
+  }, [scrollToList, productCount]);
 
   // v1.10.67 (#66 item 12, @sangwanmail-eng) — an issued invoice is not
   // deleted: its number has to stay in the books, gapless, for GST. Cancelling
@@ -440,16 +671,40 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   };
   // Saves each planned bill with its new status; moves the stock of those that saved.
   const saveWithStock = async (plans, patchFor) => {
-    const results = await Promise.allSettled(plans.map((p) => saveBill(patchFor(p.bill), { overwrite: true })));
+    const patched = plans.map((p) => patchFor(p.bill));
+    const results = await Promise.allSettled(patched.map((b) => saveBill(b, { overwrite: true })));
     await moveStock(plans.filter((_, i) => results[i].status === 'fulfilled'));
+    await syncChallans(plans.map((p, i) => [p.bill, patched[i]]).filter((_, i) => results[i].status === 'fulfilled'));
     return results;
+  };
+  // v1.10.85 - an invoice that took over a sales order's challans, cancelled
+  // or brought back: its challans are released or taken in again
+  // (syncTakenChallans). pairs: [before, after].
+  const syncChallans = async (pairs) => {
+    for (const [before, after] of pairs) {
+      if (isCancelledBill(before) === isCancelledBill(after)) continue;
+      try {
+        const n = await syncTakenChallans(after, isCancelledBill(after));
+        if (n) toast(isCancelledBill(after)
+          ? `${n} delivery challan${n === 1 ? '' : 's'} taken into ${after.invoiceNumber} count${n === 1 ? 's' : ''} again: the goods on ${n === 1 ? 'it' : 'them'} are still sent.`
+          : `${n} delivery challan${n === 1 ? '' : 's'} taken back into ${after.invoiceNumber}.`, 'info', 8000);
+      } catch { toast(`Check the delivery challans of ${after.invoiceNumber}'s sales order: they could not be updated.`, 'warning', 10000); }
+    }
+  };
+
+  // v1.10.79 (#94) - the PDF in Saved Invoices follows: stamped CANCELLED, or
+  // back to the original on Undo. A save problem here never undoes the cancel.
+  const syncSavedPdfs = async (bills, cancelled) => {
+    const results = await Promise.allSettled(bills.map((b) => markSavedPdfCancelled(b, cancelled)));
+    const failed = results.filter((r) => r.status === 'rejected' || r.value?.failed > 0).length;
+    if (failed) toast(`${failed === 1 ? 'A saved PDF' : `${failed} saved PDFs`} could not be ${cancelled ? 'marked CANCELLED' : 'put back'}. Close the PDF if it is open, then ${cancelled ? 'cancel' : 'undo'} again.`, 'warning', 8000);
   };
 
   const handleCancelInvoice = async (bill) => {
     if (isCancelledBill(bill)) return;
     const ok = await confirmAction({
       title: 'Cancel this invoice?',
-      message: `Invoice ${bill.invoiceNumber} for ${bill.clientName} keeps its number but stops counting in totals, reports and GST returns. Stock is restored for any products on it. You can undo this from the status dropdown.`,
+      message: `Invoice ${bill.invoiceNumber} for ${bill.clientName} keeps its number but stops counting in totals, reports and GST returns. Stock is restored for any products on it. To undo it, click the Undo cancel arrow among the row's actions.`,
       confirmLabel: 'Cancel invoice',
       tone: 'danger',
     });
@@ -457,10 +712,51 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       try {
         const [res] = await saveWithStock([planStock(bill, 'cancelled')], (b) => ({ ...b, status: 'cancelled', cancelledAt: new Date().toISOString() }));
         if (res.status === 'rejected') throw res.reason;
+        syncSavedPdfs([bill], true);
         toast('Invoice cancelled & stock restored', 'success');
         loadBills();
       } catch { toast('Failed to cancel', 'error'); }
     }
+  };
+
+  // v1.10.84 (maintainer, 7 Nov) - Delete on the Invoices list too: to Trash
+  // for 30 days, with its stock put back (trashBill, as on the Clients page).
+  const handleDeleteInvoice = async (bill) => {
+    if (!(await confirmAction({
+      title: 'Delete this invoice?',
+      message: `Invoice ${bill.invoiceNumber} for ${bill.clientName} goes to the Trash tab (above the invoice list) for 30 days; restore it from there. Its stock goes back. To keep its number in your records instead, use Cancel invoice.`,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    }))) return;
+    try {
+      const { stockWarning } = await trashBill(bill);
+      if (stockWarning) toast('Invoice moved to Trash, but its stock could not be put back. Check Products.', 'warning');
+      else toast('Invoice moved to Trash (30 days)', 'success');
+      loadBills();
+    } catch { toast('Failed to delete', 'error'); }
+  };
+
+  // The Trash tab: put an invoice back (stock taken out again), or delete it now.
+  const [trashBusy, setTrashBusy] = useState(false);
+  const restoreFromTrash = async (bill) => {
+    setTrashBusy(true);
+    try { await restoreBillFromTrash(bill); toast(`${bill.invoiceNumber || 'Invoice'} restored to your invoices`, 'success'); }
+    catch (err) { toast('Restore failed: ' + err.message, 'error'); }
+    setTrashBusy(false);
+    loadBills();
+  };
+  const purgeFromTrash = async (bill) => {
+    if (!await confirmAction({
+      title: 'Delete this invoice for good?',
+      message: `${bill.invoiceNumber || 'This invoice'} is removed now instead of after the 30 days. It cannot be brought back.`,
+      confirmLabel: 'Delete forever',
+      tone: 'danger',
+    })) return;
+    setTrashBusy(true);
+    try { await purgeTrashedBill(bill.id); toast('Invoice deleted for good', 'success'); }
+    catch (err) { toast('Could not delete it: ' + err.message, 'error'); }
+    setTrashBusy(false);
+    loadBills();
   };
 
   const handleView = (bill) => {
@@ -469,6 +765,13 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   };
 
   const changeStatus = async (bill, newStatus) => {
+    // v1.10.85 (#184) - Paid with a balance left records a payment: ask how it
+    // was paid (Cash reaches the Cash book). Cancelled = nothing changes.
+    let paidMode = 'other';
+    if (newStatus === 'paid' && balanceLeft(bill) > 0.005) {
+      paidMode = await askPaidMode();
+      if (!paidMode) { loadBills(); return; }
+    }
     // v1.10.67 (#66 item 12) / v1.10.76 - moving into or out of Cancelled moves
     // the stock (into it from the dropdown too, which used to skip that).
     const plan = isCancelledBill(bill) !== (newStatus === 'cancelled') ? planStock(bill, newStatus) : { bill, changes: {} };
@@ -478,7 +781,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     if (newStatus === 'paid') {
       // Also records a payment for the balance, so payment history and
       // reports agree with the status (see markPaidPatch).
-      Object.assign(updated, markPaidPatch(bill));
+      Object.assign(updated, markPaidPatch(bill, 'Marked paid', paidMode));
     }
     if (newStatus === 'unpaid') Object.assign(updated, markUnpaidPatch(bill));
     await saveBill(updated, { overwrite: true });
@@ -487,6 +790,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       if (p.id) deleteReceipt(p.id).catch(() => {});
     }
     try { await moveStock([plan]); } catch { /* the status change is saved */ }
+    await syncChallans([[bill, updated]]);
+    if (isCancelledBill(bill) !== (updated.status === 'cancelled')) syncSavedPdfs([bill], updated.status === 'cancelled');
     toast(updated.status === newStatus
       ? `Marked as ${STATUS_CONFIG[newStatus].label}`
       : `Payments recorded with a receipt remain, so it is ${STATUS_CONFIG[updated.status]?.label || updated.status}`, 'info');
@@ -495,17 +800,42 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
 
   // v1.10.77 (#86) - Undo on a cancelled document: back to the status its
   // payments say (it used to come back as Unpaid even when it had been paid).
-  const undoCancel = (bill) => {
+  // v1.10.78 (#92) - asks first: it puts the document back into totals, GST
+  // returns and stock.
+  const undoCancel = async (bill) => {
+    const type = bill.invoiceType || 'tax-invoice';
+    const what = SALES_INVOICE_TYPES.includes(type) ? 'comes back into your totals and GST returns, and any stock it uses is taken out again.'
+      : type === 'credit-note' ? 'comes back into your GST returns, and the stock it returned is added back.'
+        : type === 'delivery-challan' ? 'comes back, and the stock it sends out is taken out again.'
+          : 'comes back as an open document.';
+    const ok = await confirmAction({
+      title: 'Undo the cancel?',
+      message: `${bill.invoiceNumber} ${what}`,
+      confirmLabel: 'Yes, undo',
+      cancelLabel: 'No',
+    });
+    if (!ok) return undefined;
     const paid = (bill.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
-    const total = Number(bill.totalAmount) || 0;
-    const next = !SALES_INVOICE_TYPES.includes(bill.invoiceType || 'tax-invoice') || paid <= 0.005 ? 'unpaid' : (paid >= total - 0.005 ? 'paid' : 'partial');
+    const next = !SALES_INVOICE_TYPES.includes(bill.invoiceType || 'tax-invoice') ? 'unpaid' : paymentStatusFor(bill, paid);
     return changeStatus(bill, next);
   };
 
   const openPaymentModal = (bill) => {
     setPaymentModal(bill);
-    setPaymentInput({ amount: '', date: new Date().toISOString().split('T')[0], mode: 'bank-transfer', note: '' });
+    // v1.10.85 (#180) - the Act of the invoice's date (credit comes before
+    // payment): 393(1) Sl. 6(iii) for one dated from 1 April 2026.
+    const fees = tdsSectionsFor(bill.invoiceDate) === TDS_SECTIONS ? '194J' : '393-6iii-prof';
+    // v1.10.88 - starts on the balance due (Full fills it again) and the way
+    // the last payment was made.
+    const input = { amount: '', date: localToday(), mode: lastPaidMode(), note: '', accountId: '', tdsOn: false, tdsSection: fees, tdsRate: 10 };
+    setPaymentInput({ ...input, amount: String(payBalance(bill, input) || '') });
   };
+  // v1.10.88 - what is left to receive, with the TDS being entered taken off.
+  const payBalance = (bill, input) => {
+    const b = tdsEntryAllowed(bill) && input.tdsOn ? withClientTds(bill, { section: input.tdsSection, rate: input.tdsRate }) : bill;
+    return Math.max(0, Math.round((amountDue(b) - (Number(b.paidAmount) || 0)) * 100) / 100);
+  };
+  // tdsEntryAllowed (utils/tdsTcs.js): an Indian sales invoice not showing TDS yet.
 
   const recordPayment = async () => {
     // v1.10.74 - a payment used to flip a cancelled invoice to paid/partial
@@ -515,13 +845,28 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       toast('This invoice is cancelled. Change its status back before recording a payment.', 'warning'); return;
     }
     const amount = parseFloat(paymentInput.amount);
-    if (!isFinite(amount) || amount <= 0) {
+    const hasAmount = isFinite(amount) && amount > 0;
+    // v1.10.83 - the client paid less because they deducted TDS the invoice
+    // did not show: the TDS goes on the invoice, so it is owed only the Net
+    // Receivable. A TDS-only entry (no amount) is allowed.
+    const tdsNow = tdsEntryAllowed(paymentModal) && !!paymentInput.tdsOn;
+    if (!hasAmount && !(tdsNow && !String(paymentInput.amount || '').trim())) {
       toast('Enter a positive payment amount', 'warning'); return;
     }
-    const bill = paymentModal;
-    const billTotal = Number(bill.totalAmount) || 0;
+    const bill = tdsNow ? withClientTds(paymentModal, { section: paymentInput.tdsSection, rate: paymentInput.tdsRate }) : paymentModal;
+    if (tdsNow && !(bill.data.totals.tdsAmount > 0)) {
+      toast('Enter the TDS rate the client deducted', 'warning'); return;
+    }
     const alreadyPaid = Number(bill.paidAmount) || 0;
-    const outstanding = Math.max(0, billTotal - alreadyPaid);
+    if (!hasAmount) {
+      await saveBill({ ...bill, status: paymentStatusFor(bill, alreadyPaid) }, { overwrite: true });
+      toast(`TDS of ${formatCurrency(bill.data.totals.tdsAmount, bill.currency)} recorded on ${bill.invoiceNumber}`, 'success');
+      setPaymentModal(null);
+      loadBills();
+      return;
+    }
+    // What is left to receive: the total less TDS the client deducts.
+    const outstanding = Math.max(0, amountDue(bill) - alreadyPaid);
     if (amount > outstanding + 0.01) {
       const proceed = await confirmAction({
         title: 'Record as overpayment?',
@@ -531,18 +876,24 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       });
       if (!proceed) return;
     }
-    const paymentEntry = {
+    // v1.10.86 (#202) - with the next receipt number of the RCP series (kept
+    // on the payment too); RCPT- and its id if the counter cannot be reached.
+    const paymentEntry = await withNextReceiptNo({
       id: 'pay_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       amount, date: paymentInput.date, mode: paymentInput.mode,
       note: paymentInput.note, recordedAt: new Date().toISOString(),
-    };
+      ...foreignReceiptFields(paymentInput),
+      // v1.10.88 (#245) - the bank account it went into, when one was chosen.
+      ...(paymentInput.accountId ? { accountId: paymentInput.accountId } : {}),
+    }, () => reserveReceiptNo(bill.data?.profile || profile));
     const payments = [...(bill.payments || []), paymentEntry];
     const totalPaid = payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
     const updatedBill = {
       ...bill, payments, paidAmount: totalPaid,
-      status: totalPaid >= billTotal ? 'paid' : 'partial',
+      status: paymentStatusFor(bill, totalPaid),
     };
     await saveBill(updatedBill, { overwrite: true });
+    rememberPaidMode(paymentEntry.mode); // v1.10.88 - offered first next time
     // v1.10.10 — Also persist a Receipt record so this payment shows up
     // in the Receipts view. Prior code only appended to bill.payments —
     // the standalone Receipts page saw "No receipts generated yet"
@@ -552,17 +903,23 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       await saveReceipt({
         id: paymentEntry.id,
         date: paymentEntry.date,
-        receiptNo: `RCPT-${paymentEntry.id.replace('pay_', '').toUpperCase().slice(0, 10)}`,
+        receiptNo: paymentReceiptNo(paymentEntry),
         clientName: bill.data?.client?.name || bill.clientName || '',
         clientAddress: bill.data?.client?.address || '',
         amount: paymentEntry.amount,
         paymentMode: paymentEntry.mode,
+        ...(paymentEntry.accountId ? { accountId: paymentEntry.accountId } : {}),
         referenceNo: paymentEntry.note || '',
         againstInvoice: bill.invoiceNumber || bill.id || '',
         note: paymentEntry.note || '',
         currency: bill.currency || bill.data?.invoiceOptions?.currency || 'INR',
+        ...foreignReceiptFields(paymentInput),
         source: 'auto-from-payment',
         billId: bill.id,
+        // The business that raised the invoice: without it the receipt was
+        // listed under every business on the Receipts page.
+        ownerGstin: bill.data?.profile?.gstin || bill.ownerGstin || '',
+        ownerName: bill.data?.profile?.businessName || bill.ownerName || '',
       });
     } catch { /* non-fatal — receipt is still viewable from the invoice's Payment History */ }
     toast(`Payment of ${formatCurrency(amount, bill.currency)} recorded`, 'success');
@@ -571,7 +928,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     // ₹649 invoice + ₹650 paid was hiding the ₹1 overpayment because the
     // remaining calc used Math.max(0, …). Now: send the signed value so
     // the receipt can show "Overpaid ₹1" instead of silently rounding away.
-    setReceiptTarget({ bill: updatedBill, payment: paymentEntry, remaining: billTotal - totalPaid });
+    setReceiptTarget({ bill: updatedBill, payment: paymentEntry, remaining: amountDue(bill) - totalPaid });
     loadBills();
   };
 
@@ -579,7 +936,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   const openReceiptFor = (bill, payment) => {
     const totalPaid = (bill.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
     // v1.10.22 — signed remaining; see setReceiptTarget above for context.
-    setReceiptTarget({ bill, payment, remaining: Number(bill.totalAmount || 0) - totalPaid });
+    setReceiptTarget({ bill, payment, remaining: amountDue(bill) - totalPaid });
   };
 
   // v1.10.10 — Delete/Edit a specific payment BY INDEX.
@@ -589,7 +946,28 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // one silently edited none (or all). Now the caller passes the row
   // index directly. Modern rows still have ids for the receipt modal
   // to reference, but mutation is index-based.
+  // v1.10.86 (#202) - the receipt of a payment: the payment's id, or for an
+  // older payment with no id, the receipt with its receipt number on this
+  // invoice. '' when there is none.
+  const receiptIdOf = async (bill, payment) => {
+    if (payment?.id) return payment.id;
+    if (!payment?.receiptNo) return '';
+    try {
+      return (await getAllReceipts()).find((r) => r.receiptNo === payment.receiptNo
+        && (r.billId === bill.id || r.againstInvoice === bill.invoiceNumber || r.againstInvoice === bill.id))?.id || '';
+    } catch { return ''; }
+  };
+
+  // v1.10.88 - a part of a receipt that settled several invoices is changed
+  // on Receipts, where all its parts change together.
+  const partOfSplitReceipt = (payment) => {
+    if (!payment?.receiptId) return false;
+    toast(`This payment is part of receipt ${payment.receiptNo || ''}, which paid several invoices. Change or delete it on the Receipts page.`, 'info', 6000);
+    return true;
+  };
+
   const deletePaymentAt = async (bill, idx) => {
+    if (partOfSplitReceipt((bill.payments || [])[idx])) return;
     if (!await confirmAction({
       title: 'Delete this payment?',
       message: 'The invoice will revert to unpaid/partial if the sum drops below the total.',
@@ -599,15 +977,21 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     const target = (bill.payments || [])[idx];
     const payments = (bill.payments || []).filter((_, i) => i !== idx);
     const totalPaid = payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-    const total = Number(bill.totalAmount) || 0;
-    const updated = { ...bill, payments, paidAmount: totalPaid, status: totalPaid >= total && total > 0 ? 'paid' : (totalPaid > 0 ? 'partial' : 'unpaid') };
-    await saveBill(updated, { overwrite: true });
+    const updated = { ...bill, payments, paidAmount: totalPaid, status: paymentStatusFor(bill, totalPaid) };
     // v1.10.10 — Also remove the linked Receipt record so the Receipts
-    // page stays in sync. Silently skips if this was a legacy payment
-    // that never had a receipt written (pre-v1.10.10 recordings).
-    if (target?.id) {
-      try { await deleteReceipt(target.id); } catch { /* ignore */ }
+    // page stays in sync. A legacy payment with no receipt is fine.
+    // v1.10.85 (#175) - the receipt goes first: if it cannot be deleted, the
+    // payment stays (a receipt left behind would bring the payment back).
+    const receiptId = await receiptIdOf(bill, target);
+    if (receiptId) {
+      try { await deleteReceipt(receiptId); } catch (err) {
+        if (err?.status !== 404) {
+          toast(err?.status >= 400 && err.status < 500 && err.message ? err.message : 'Could not delete the payment\'s receipt, so the payment was kept. Try again.', 'error');
+          return;
+        }
+      }
     }
+    await saveBill(updated, { overwrite: true });
     toast('Payment deleted', 'success');
     setPaymentModal(updated);
     loadBills();
@@ -622,12 +1006,12 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // guard that recordPayment already enforces.
   const editPaymentAt = (bill, idx) => {
     const target = (bill.payments || [])[idx];
-    if (!target) return;
+    if (!target || partOfSplitReceipt(target)) return;
     setEditPaymentModal({
       bill, idx,
       form: {
         amount: String(target.amount || ''),
-        date: target.date || new Date().toISOString().split('T')[0],
+        date: target.date || localToday(),
         mode: target.mode || 'bank-transfer',
         note: target.note || '',
       },
@@ -656,13 +1040,16 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       if (!ok) return;
     }
     const target = (bill.payments || [])[idx];
-    const withId = target.id || ('pay_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+    // v1.10.86 (#202) - an older payment with no id keeps the receipt it
+    // already has, so the edit updates that receipt instead of leaving it
+    // behind and making a second one.
+    const withId = (await receiptIdOf(bill, target)) || ('pay_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
     const payments = (bill.payments || []).map((p, i) => i === idx
       // Edited by you, so no longer the automatic "Marked paid" payment (auto is dropped).
       ? { ...p, id: withId, amount: newAmount, date: form.date, mode: form.mode, note: form.note, auto: false }
       : p);
     const totalPaid = payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-    const status = totalPaid >= billTotal && billTotal > 0 ? 'paid' : (totalPaid > 0 ? 'partial' : 'unpaid');
+    const status = paymentStatusFor(bill, totalPaid);
     const updated = { ...bill, payments, paidAmount: totalPaid, status };
     await saveBill(updated, { overwrite: true });
     // Also update the linked Receipt record so the Receipts page reflects the edit.
@@ -670,7 +1057,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       await saveReceipt({
         id: withId,
         date: form.date,
-        receiptNo: `RCPT-${withId.replace('pay_', '').toUpperCase().slice(0, 10)}`,
+        // A receipt made on the Receipts page keeps its own number (RCP/...).
+        receiptNo: paymentReceiptNo({ ...target, id: withId }),
         clientName: bill.data?.client?.name || bill.clientName || '',
         clientAddress: bill.data?.client?.address || '',
         amount: newAmount,
@@ -681,6 +1069,14 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         currency: bill.currency || bill.data?.invoiceOptions?.currency || 'INR',
         source: 'auto-from-payment',
         billId: bill.id,
+        // The business that raised the invoice: without it the receipt was
+        // listed under every business on the Receipts page.
+        ownerGstin: bill.data?.profile?.gstin || bill.ownerGstin || '',
+        ownerName: bill.data?.profile?.businessName || bill.ownerName || '',
+        // v1.10.86 (review) - a foreign payment's rupee amount, bank charges and
+        // FIRC reference stay on its receipt (the payment keeps them too).
+        ...Object.fromEntries(['inrReceived', 'bankCharges', 'fircRef']
+          .filter((k) => target?.[k] !== undefined && target?.[k] !== '').map((k) => [k, target[k]])),
       });
     } catch { /* non-fatal */ }
     toast('Payment updated', 'success');
@@ -718,8 +1114,22 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     // quotation or challan is left alone unless it is being un-cancelled.
     const sel = getSelectedBills().filter((b) => isCancelledBill(b) || SALES_INVOICE_TYPES.includes(b.invoiceType || 'tax-invoice'));
     if (sel.length === 0) { toast('Payment status only applies to tax invoices and bills of supply', 'info'); return; }
-    if (!await confirmAction({
-      title: `Mark ${sel.length} invoice${sel.length !== 1 ? 's' : ''} as ${STATUS_CONFIG[newStatus]?.label || newStatus}?`,
+    const title = `Mark ${sel.length} invoice${sel.length !== 1 ? 's' : ''} as ${STATUS_CONFIG[newStatus]?.label || newStatus}?`;
+    // v1.10.85 (#184) - one answer for all of them: how they were paid.
+    // v1.10.88 - asked in the same window as "Mark as Paid?".
+    let paidMode = 'other';
+    if (newStatus === 'paid' && sel.some((b) => balanceLeft(b) > 0.005)) {
+      paidMode = await promptAction({
+        title,
+        message: 'A payment for the balance is recorded on each, dated today, so payment history and reports stay right. How were they paid? Cash payments also go into the Cash book.',
+        options: PAID_MODES,
+        defaultValue: lastPaidMode(),
+        confirmLabel: 'Mark as Paid',
+      });
+      if (!paidMode) return;
+      rememberPaidMode(paidMode);
+    } else if (!await confirmAction({
+      title,
       message: newStatus === 'paid'
         ? 'A payment for the balance is recorded on each, so payment history and reports stay right.'
         : 'The status change is reversible — you can flip it back any time.',
@@ -736,11 +1146,19 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       const results = await saveWithStock(plans, (b) => {
         const patch = { ...b, status: newStatus };
         delete patch.cancelledAt;
-        if (newStatus === 'paid') Object.assign(patch, markPaidPatch(b, 'Marked paid (bulk)'));
+        if (newStatus === 'paid') Object.assign(patch, markPaidPatch(b, 'Marked paid (bulk)', paidMode));
         if (newStatus === 'unpaid') Object.assign(patch, markUnpaidPatch(b));
         return patch;
       });
       const failed = results.filter(r => r.status === 'rejected').length;
+      const done = sel.filter((_, i) => results[i]?.status !== 'rejected');
+      syncSavedPdfs(done.filter((b) => isCancelledBill(b)), false);
+      if (newStatus === 'unpaid') {
+        for (const b of done) {
+          const kept = markUnpaidPatch(b).payments;
+          for (const pay of (b.payments || []).filter((x) => !kept.includes(x))) if (pay.id) deleteReceipt(pay.id).catch(() => {});
+        }
+      }
       if (failed > 0) toast(`${sel.length - failed} updated, ${failed} failed`, 'warning');
       else toast(`Marked ${sel.length} as ${newStatus}`, 'success');
       clearSelection();
@@ -751,10 +1169,15 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
 
   const bulkCancel = async () => {
     const sel = getSelectedBills().filter(b => !isCancelledBill(b));
-    if (sel.length === 0) return;
+    // 7 Nov (maintainer: "cancel button not working") - with only cancelled
+    // invoices ticked it did nothing, silently. Say so, and where Delete is.
+    if (sel.length === 0) {
+      if (selectedIds.size) toast('The ticked invoices are already cancelled. To remove them, use Delete invoices.', 'warning', 7000);
+      return;
+    }
     if (!await confirmAction({
       title: `Cancel ${sel.length} invoice${sel.length !== 1 ? 's' : ''}?`,
-      message: 'They keep their numbers but stop counting in totals, reports and GST returns. Stock is restored for any products on them. You can undo each one from its status dropdown.',
+      message: 'They keep their numbers but stop counting in totals, reports and GST returns. Stock is restored for any products on them. To undo one, click the Undo cancel arrow among the actions on its row.',
       confirmLabel: `Cancel ${sel.length}`,
       tone: 'danger',
     })) return;
@@ -763,11 +1186,65 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       const at = new Date().toISOString();
       const results = await saveWithStock(sel.map((b) => planStock(b, 'cancelled')), (b) => ({ ...b, status: 'cancelled', cancelledAt: at }));
       const failed = results.filter(r => r.status === 'rejected').length;
+      syncSavedPdfs(sel.filter((_, i) => results[i]?.status !== 'rejected'), true);
       if (failed > 0) toast(`${sel.length - failed} cancelled, ${failed} failed`, 'warning');
       else toast(`Cancelled ${sel.length} invoice${sel.length !== 1 ? 's' : ''}`, 'success');
       clearSelection();
       loadBills();
     } catch (err) { toast('Bulk cancel failed: ' + err.message, 'error'); }
+    setBulkBusy(false);
+  };
+
+  // 7 Nov (maintainer) - Delete in the bar too: the ticked invoices (cancelled
+  // ones as well) go to the Trash for 30 days, stock put back (trashBill).
+  // One at a time, so two stock updates never race.
+  const bulkDelete = async () => {
+    const sel = getSelectedBills();
+    if (sel.length === 0) return;
+    const n = sel.length;
+    if (!await confirmAction({
+      title: `Delete ${n} invoice${n !== 1 ? 's' : ''}?`,
+      message: 'They go to the Trash tab (above the invoice list) for 30 days; restore them from there. Their stock goes back. To keep their numbers in your records instead, use Cancel invoices.',
+      confirmLabel: `Delete ${n}`,
+      tone: 'danger',
+    })) return;
+    setBulkBusy(true);
+    let done = 0, stockWarn = 0;
+    for (const b of sel) {
+      try { const r = await trashBill(b); done += 1; if (r.stockWarning) stockWarn += 1; } catch { /* counted below */ }
+    }
+    if (done < n) toast(`${done} moved to Trash, ${n - done} could not be deleted`, 'warning');
+    else if (stockWarn) toast(`${done} moved to Trash, but the stock of ${stockWarn} could not be put back. Check Products.`, 'warning');
+    else toast(`${done} invoice${done !== 1 ? 's' : ''} moved to Trash (30 days)`, 'success');
+    clearSelection();
+    loadBills();
+    setBulkBusy(false);
+  };
+
+  // v1.10.83 (#112) - tag (or untag, UNTAGGED) the ticked invoices in one go,
+  // so invoices made before cost centres existed can be sorted quickly.
+  const bulkSetCentre = async (centreId) => {
+    const sel = getSelectedBills().filter(b => b.data);
+    if (!centreId || sel.length === 0) return;
+    const centre = centres.find(c => c.id === centreId);
+    const what = centre ? `"${centreLabel(centre)}"` : 'no cost centre';
+    if (!await confirmAction({
+      title: `Set ${what} on ${sel.length} invoice${sel.length !== 1 ? 's' : ''}?`,
+      message: 'Only the cost centre changes. Amounts, numbers and status stay as they are.',
+      confirmLabel: 'Set cost centre',
+    })) return;
+    setBulkBusy(true);
+    try {
+      const results = await Promise.allSettled(sel.map((b) => {
+        const { costCentre: _id, costCentreName: _name, ...details } = b.data.details || {};
+        return saveBill({ ...b, data: { ...b.data, details: { ...details, ...centreFields(centre?.id, centre?.name) } } }, { overwrite: true });
+      }));
+      const failed = results.filter(r => r.status === 'rejected').length;
+      if (failed > 0) toast(`${sel.length - failed} updated, ${failed} failed`, 'warning');
+      else toast(`Cost centre set on ${sel.length} invoice${sel.length !== 1 ? 's' : ''}`, 'success');
+      clearSelection();
+      loadBills();
+    } catch (err) { toast('Bulk update failed: ' + err.message, 'error'); }
     setBulkBusy(false);
   };
 
@@ -807,7 +1284,64 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // stale bulkExportPDF closure whose getSelectedBills read the OLD
   // (empty) selectedIds → silent no-op. Reported: "Paid button blinks,
   // shows nothing."
-  const bulkExportPDF = async (billsOverride = null) => {
+  // v1.10.83 (#111) - one e-invoice JSON for the ticked invoices. Only the
+  // valid ones go in the file; the rest are listed with what to fix.
+  const bulkExportEInvoice = () => {
+    const { docs, problems, warned } = prepareEInvoices(getSelectedBills(), { profile, bills: allBills });
+    if (docs.length) {
+      downloadJson(einvoiceFileName(docs.length === 1 ? docs[0].DocDtls.No : `${docs.length}-invoices-${localToday()}`), docs);
+      toast(`E-invoice JSON downloaded with ${docs.length} invoice${docs.length === 1 ? '' : 's'}. Upload it on einvoice1.gst.gov.in.`, 'success', 6000);
+    }
+    if (problems.length) {
+      setEinvReport({
+        title: docs.length ? `${problems.length} invoice${problems.length === 1 ? ' was' : 's were'} left out` : 'Nothing was exported',
+        intro: warned.length ? 'Fix these, then export them again. The invoices at the end are in the file, but check them before you upload.' : 'Fix these, then export them again.',
+        rows: [...problems, ...warned],
+      });
+    } else if (warned.length) {
+      // v1.10.88 - in the file, but the portal may refuse them (PIN code, 30 days).
+      setEinvReport({ title: 'Check these before you upload', intro: 'These invoices are in the file. The portal may refuse them for the reasons below.', rows: warned });
+    }
+  };
+
+  // Bring the IRNs back from the portal's response file. Each one is stored on
+  // the invoice with the same number, date and GSTIN; nothing else changes.
+  const importIrnFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    let entries;
+    try { entries = parseIrpResponse(JSON.parse(await file.text())); } catch { entries = []; }
+    if (!entries.length) { toast('No IRN was found in that file. Choose the JSON the e-invoice portal gave you.', 'error', 7000); return; }
+    setBulkBusy(true);
+    try {
+      const fresh = (await getAllBills()).filter((b) => belongsToProfile(b, profile));
+      const results = matchIrnEntries(entries, fresh);
+      let saved = 0;
+      for (const r of results) {
+        if (!r.einvoice) continue;
+        await saveBill({ ...r.bill, einvoice: r.einvoice }, { overwrite: true });
+        saved += 1;
+      }
+      await loadBills();
+      const skipped = results.filter((r) => !r.einvoice);
+      if (saved) toast(`IRN saved on ${saved} invoice${saved === 1 ? '' : 's'}. It now prints on them.`, 'success', 6000);
+      if (skipped.length) {
+        setEinvReport({
+          title: saved ? `IRN saved on ${saved} invoice${saved === 1 ? '' : 's'}; ${skipped.length} not saved` : 'No IRN was saved',
+          rows: skipped.map((r) => ({ invoiceNumber: r.entry.docNo || `IRN ${r.entry.irn.slice(0, 12)}…`, errors: [r.reason] })),
+        });
+      }
+    } catch (err) {
+      console.error('IRN import failed', err);
+      toast('Could not save the IRNs. Try again.', 'error');
+    }
+    setBulkBusy(false);
+  };
+
+  // v1.10.83 - mode 'separate': one PDF per invoice, all in one ZIP
+  // (asked for: "download pdf in bulk one by one, not only in a merged file").
+  const bulkExportPDF = async (billsOverride = null, mode = 'merged') => {
     const sel = billsOverride || getSelectedBills();
     if (sel.length === 0) return;
     if (sel.length > 100 && !await confirmAction({
@@ -819,8 +1353,9 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     setBulkBusy(true);
     try {
       const { jsPDF } = await import('jspdf');
-      const html2canvas = (await import('html2canvas')).default;
+      const html2canvas = (await import('../utils/invoiceCanvas')).default;
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+      const files = {};
       // Build each bill in a hidden container, snap it, add as a page.
       // Reuses InvoicePreview via a dynamic import so its CSS + fonts
       // are hydrated once, then reused for each iteration.
@@ -851,12 +1386,25 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         if (sel.length > 5 && (i % 5 === 0)) {
           toast(`Exporting ${i + 1} of ${sel.length}…`, 'info', 1500);
         }
+        // v1.10.89 - the same PDF as Download PDF (its own paper size).
+        if (mode === 'separate') {
+          try {
+            const base = String(bill.invoiceNumber || `invoice-${i + 1}`).replace(/[\\/:*?"<>|]+/g, '-');
+            let name = `${base}.pdf`;
+            for (let n = 2; files[name]; n++) name = `${base} (${n}).pdf`;
+            files[name] = new Uint8Array(await (await billPdfBlob(bill)).arrayBuffer());
+            ok++;
+          } catch { /* skip broken bill silently */ }
+          continue;
+        }
         await new Promise((resolve) => {
           root.render(createElement(InvoicePreviewMod.default, {
             profile: data.profile, client: data.client, details: data.details, items: data.items,
             totals: data.totals, invoiceType: data.invoiceType, customTerms: data.customTerms,
             customNotes: data.customNotes, extraSections: data.extraSections, options: data.invoiceOptions,
-            cancelled: bill.status === 'cancelled',
+            cancelled: bill.status === 'cancelled', einvoice: bill.einvoice,
+        // v1.10.87 (review) - the Date & time line (#230) prints here too.
+        madeAt: bill.createdAt || null, payments: bill.payments,
           }));
           requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 100)));
         });
@@ -864,13 +1412,12 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           const canvas = await html2canvas(container.firstElementChild || container, {
             scale: capScale,
             backgroundColor: '#ffffff', useCORS: false, logging: false,
+            onclone: (_doc, el) => singleTableLines(el),
           });
-          const img = canvas.toDataURL('image/jpeg', 0.92);
-          const w = 210, h = (canvas.height * 210) / canvas.width;
-          if (ok > 0) doc.addPage();
-          doc.addImage(img, 'JPEG', 0, 0, w, Math.min(h, 297), undefined, 'FAST');
+          const breaks = safeBreaks(container.firstElementChild || container, canvas);
+          addCanvasAsA4Pages(doc, canvas, ok > 0, breaks);
           ok++;
-        } catch (e) { /* skip broken bill silently */ }
+        } catch { /* skip broken bill silently */ }
         // Yield to the event loop between invoices so the browser can
         // paint the progress toast and handle any user click on Abort.
         await new Promise(r => setTimeout(r, 0));
@@ -880,14 +1427,26 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       if (window.__fgsbBulkAbort) { toast(`Aborted after ${ok} of ${sel.length}`, 'warning'); }
       window.__fgsbBulkAbort = false;
       if (ok === 0) { toast('Could not generate any PDFs', 'error'); return; }
-      const filename = `freegstbill-invoices-${ok}-${new Date().toISOString().split('T')[0]}.pdf`;
-      doc.save(filename);
+      if (mode === 'separate') {
+        const { zipSync } = await import('fflate');
+        // PDFs are already compressed: store them as they are.
+        const blob = new Blob([zipSync(files, { level: 0 })], { type: 'application/zip' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `invoices-${ok}-${localToday()}.zip`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      } else {
+        doc.save(`freegstbill-invoices-${ok}-${localToday()}.pdf`);
+      }
       toast(`Exported ${ok} of ${sel.length} invoices`, 'success');
     } catch (e) {
       toast('Bulk PDF export failed — see console', 'error');
       console.error('bulkExportPDF', e);
+    } finally {
+      // Also after "Could not generate any PDFs", which returns early.
+      setBulkBusy(false);
     }
-    setBulkBusy(false);
   };
 
   // v1.9.1 — Quick bulk-print by filter. Reuses the existing bulkExportPDF
@@ -909,125 +1468,39 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     await bulkExportPDF(targetBills);
   };
 
-  // v1.10.22 — Generate a single-bill PDF as a Blob. Split out of the
-  // bulk-export path so the WhatsApp / native share flows can attach the
-  // actual PDF via navigator.share (with a text-only URL fallback on
-  // desktop / browsers that don't support file sharing yet).
-  const generateSingleBillPdfBlob = async (bill) => {
-    const data = bill.data || {};
-    const { jsPDF } = await import('jspdf');
-    const html2canvas = (await import('html2canvas')).default;
-    const InvoicePreviewMod = await import('./InvoicePreview');
-    const { createRoot } = await import('react-dom/client');
-    const { createElement } = await import('react');
-    const container = document.createElement('div');
-    container.style.cssText = 'position:fixed;left:-99999px;top:0;width:794px;background:#fff;';
-    document.body.appendChild(container);
-    const root = createRoot(container);
-    try {
-      await new Promise((resolve) => {
-        root.render(createElement(InvoicePreviewMod.default, {
-          profile: data.profile, client: data.client, details: data.details, items: data.items,
-          totals: data.totals, invoiceType: data.invoiceType, customTerms: data.customTerms,
-          customNotes: data.customNotes, extraSections: data.extraSections, options: data.invoiceOptions,
-          cancelled: bill.status === 'cancelled',
-        }));
-        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 100)));
-      });
-      const capScale = Math.min(4, Math.max(2, Math.round((window.devicePixelRatio || 1) * 1.2)));
-      const canvas = await html2canvas(container.firstElementChild || container, {
-        scale: capScale, backgroundColor: '#ffffff', useCORS: false, logging: false,
-      });
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
-      const img = canvas.toDataURL('image/jpeg', 0.92);
-      const h = (canvas.height * 210) / canvas.width;
-      doc.addImage(img, 'JPEG', 0, 0, 210, Math.min(h, 297), undefined, 'FAST');
-      return doc.output('blob');
-    } finally {
-      root.unmount();
-      document.body.removeChild(container);
-    }
-  };
-
   // v1.10.24 — Build a rich WhatsApp / Email caption that carries the full
   // payment status. Reported: "please forward with text message too with
   // status op payment." On mobile the message rides as WhatsApp caption
   // alongside the PDF; on desktop (where PDF can't attach via Web Share)
   // this text is ALL the client sees, so we want it to stand alone.
-  const buildShareMessage = (bill) => {
-    const currency = bill.currency || bill.data?.invoiceOptions?.currency || 'INR';
-    const fmt = (n) => formatCurrency(Number(n) || 0, currency);
-    const total = Number(bill.totalAmount) || 0;
-    const paidFromArr = (bill.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
-    const paid = paidFromArr > 0 ? paidFromArr : (Number(bill.paidAmount) || 0);
-    const outstanding = total - paid;
-    const dueDate = bill.data?.details?.dueDate ? new Date(bill.data.details.dueDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
-    const invDate = bill.invoiceDate ? new Date(bill.invoiceDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
-    const businessName = profile?.businessName || '';
-    const status = (bill.status || 'unpaid').toUpperCase();
-
-    // Payment line adapts to state: fully paid / overpaid / partial / unpaid.
-    let paymentLine;
-    if (outstanding < -0.005) {
-      paymentLine = `Paid: ${fmt(paid)}  (Overpaid by ${fmt(Math.abs(outstanding))})`;
-    } else if (outstanding <= 0.005) {
-      paymentLine = `Paid: ${fmt(paid)}  ✅ FULLY PAID`;
-    } else if (paid > 0.005) {
-      paymentLine = `Paid: ${fmt(paid)}  ·  *Outstanding: ${fmt(outstanding)}*`;
-    } else {
-      paymentLine = `*Amount Due: ${fmt(total)}*`;
-    }
-
-    const lines = [
-      `*Invoice: ${bill.invoiceNumber}*`,
-      `Date: ${invDate}${dueDate ? `   ·   Due: ${dueDate}` : ''}`,
-      `Client: ${bill.clientName}`,
-      `Total: ${fmt(total)}`,
-      paymentLine,
-      `Status: ${status}`,
-    ];
-    if (businessName) lines.push('', `— ${businessName}`);
-    return lines.join('\n');
+  // v1.10.84 (#156) - the one message every screen sends (utils/share.js).
+  // v1.10.87 (#226) - what the client still owes on their other invoices
+  // (and opening balance), so the message can give the total due.
+  const earlierDueFor = (bill) => {
+    const saved = clients.find(c => clientKey(c.name) === clientKey(bill.clientName));
+    return clientTotalDue(bill, bills, profile, saved ? openingDue(saved, bills, receiptsAll, profile).due : 0).earlier;
   };
+  const buildShareMessage = (bill) => invoiceShareMessage(bill, profile, earlierDueFor(bill));
 
-  const shareWhatsApp = async (bill) => {
-    const msg = buildShareMessage(bill);
-    // v1.10.22 — try the native Web Share API first, with the actual PDF
-    // attached. On mobile Chrome / Safari the share sheet lets the user
-    // pick WhatsApp (or any other target). Falls through to the text-only
-    // wa.me URL on desktop and older browsers.
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      try {
-        toast('Preparing PDF for share…', 'info', 1500);
-        const blob = await generateSingleBillPdfBlob(bill);
-        const file = new File([blob], `${bill.invoiceNumber}.pdf`, { type: 'application/pdf' });
-        const canShareFile = typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
-        if (canShareFile) {
-          await navigator.share({
-            title: `Invoice ${bill.invoiceNumber}`,
-            text: msg,
-            files: [file],
-          });
-          return;
-        }
-      } catch (e) {
-        // AbortError = user dismissed the share sheet; not an error.
-        if (e?.name !== 'AbortError') console.warn('Web Share failed, falling back to WhatsApp URL:', e);
-        else return;
-      }
-    }
-    // Fallback: text-only WhatsApp URL (existing behaviour).
-    // v1.10.24 — Explain WHY the PDF didn't attach the first time a
-    // desktop user hits this path. Once per session, then silent — no
-    // one wants a toast on every share. Framed as a browser limitation
-    // (which is what it is) so users don't blame the app.
+  // v1.10.86 - the PDF goes along: copied to the clipboard on the PC (Ctrl+V in
+  // the chat), the Share sheet on a phone (utils/share.js sendPdfOnWhatsApp).
+  // v1.10.81 (#117) - the client's saved number is used.
+  const shareWhatsApp = (bill) => sendPdfOnWhatsApp({
+    phone: getClientPhone(bill), toast,
+    prepare: async () => ({ blob: await billPdfBlob(bill), fileName: billPdfName(bill), message: buildShareMessage(bill) }),
+  });
+
+  // v1.10.89 - one invoice as its own PDF: the row's menu, and the bar when one row is ticked.
+  const downloadBill = async (bill) => {
+    setBulkBusy(true);
     try {
-      if (!sessionStorage.getItem('fgsb_whatsappDesktopExplained')) {
-        toast('Desktop browsers can\'t attach PDF to WhatsApp Web (a browser security rule). Sharing invoice details as text — download PDF and drop it into WhatsApp Web manually if you need the file. On phone the PDF attaches automatically.', 'info', 7000);
-        sessionStorage.setItem('fgsb_whatsappDesktopExplained', '1');
-      }
-    } catch { /* sessionStorage sandboxed — skip */ }
-    openWhatsAppShare(bill.clientPhone, msg);
+      downloadBlob(await billPdfBlob(bill), billPdfName(bill));
+      toast(`${bill.invoiceNumber} downloaded`, 'success');
+    } catch (err) {
+      console.error('Invoice download failed:', err);
+      toast('The PDF could not be made. Open the invoice and use Save PDF.', 'error');
+    }
+    setBulkBusy(false);
   };
 
   const shareEmail = (bill) => {
@@ -1039,26 +1512,34 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     // v1.10.74 - fill in the client's email (from the invoice, else the saved
     // client) so the mail opens addressed. Only a plain address is used, so a
     // stray "?" or "&" can't break the mailto link.
-    const rawTo = (bill.data?.client?.email || clients.find(c => c.name === bill.clientName)?.email || '').trim();
+    const rawTo = (bill.data?.client?.email || clients.find(c => clientKey(c.name) === clientKey(bill.clientName))?.email || '').trim();
     const to = /^[^\s@?&#]+@[^\s@?&#]+$/.test(rawTo) ? rawTo : '';
     window.open(`mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank');
   };
 
   const clearFilters = () => {
-    setSearch(''); setTypeFilter('all'); setStatusFilter('all'); setFyFilter('all'); setDateFrom(''); setDateTo('');
+    setSearch(''); setTypeFilter('all'); setStatusFilter('all'); setFyFilter('all'); setDateFrom(''); setDateTo(''); setCentreFilter('');
   };
 
   // v1.10.4 — trivial boolean, still cheap but consistent with the rest.
+  // v1.10.86 - any filter but the search (what Save these filters keeps).
+  const hasListFilters = typeFilter !== 'all' || statusFilter !== 'all' || fyFilter !== 'all' || !!dateFrom || !!dateTo || !!centreFilter;
   const hasFilters = useMemo(
-    () => Boolean(search || typeFilter !== 'all' || statusFilter !== 'all' || fyFilter !== 'all' || dateFrom || dateTo),
-    [search, typeFilter, statusFilter, fyFilter, dateFrom, dateTo]);
+    () => Boolean(search || typeFilter !== 'all' || statusFilter !== 'all' || fyFilter !== 'all' || dateFrom || dateTo || centreFilter),
+    [search, typeFilter, statusFilter, fyFilter, dateFrom, dateTo, centreFilter]);
 
   const sendReminder = (bill) => {
+    // Only sales are owed money: a quotation, proforma, challan or credit note
+    // never gets a payment reminder.
+    if (!SALES_INVOICE_TYPES.includes(bill.invoiceType || 'tax-invoice')) {
+      toast('Only invoices that are owed money get a payment reminder.', 'info');
+      return;
+    }
     const clientPhone = bill.clientPhone || bill.data?.client?.phone || '';
     const clientName = bill.clientName || 'Sir/Madam';
     const dueDate = bill.data?.details?.dueDate ? new Date(bill.data.details.dueDate).toLocaleDateString('en-IN') : 'N/A';
     const businessName = profile?.businessName || 'Our Company';
-    const outstanding = (bill.totalAmount || 0) - (bill.paidAmount || 0);
+    const outstanding = amountDue(bill) - (bill.paidAmount || 0);
     // v1.10.23 — don't send a payment reminder for overpaid or already-paid
     // bills. The old message read "Hi X, kindly arrange the payment of -₹1"
     // which is obviously wrong.
@@ -1072,30 +1553,33 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     // for partial invoices, which read oddly ("paid Rs. 5000 was due
     // on...") to clients. Now the wording matches the actual state.
     const isPartial = (bill.paidAmount || 0) > 0.01 && outstanding > 0.01;
+    // v1.10.87 (#226) - the total, when other invoices are unpaid too.
+    const earlier = earlierDueFor(bill);
+    const allDue = earlier > 0.005 ? ` Total due from you: ${formatCurrency(outstanding + earlier, bill.currency)} (this invoice ${outstandingStr} + earlier ${formatCurrency(earlier, bill.currency)}).` : '';
     const isOverdueDate = bill.data?.details?.dueDate && new Date(bill.data.details.dueDate) < new Date();
     const msg = isPartial
-      ? `Hi ${clientName}, this is a gentle reminder that a balance of ${outstandingStr} is pending on Invoice ${bill.invoiceNumber} (total ${totalStr}). Kindly clear the remaining amount at your earliest convenience. Thank you! - ${businessName}`
+      ? `Hi ${clientName}, this is a gentle reminder that a balance of ${outstandingStr} is pending on Invoice ${bill.invoiceNumber} (total ${totalStr}).${allDue} Kindly clear the remaining amount at your earliest convenience. Thank you! - ${businessName}`
       : isOverdueDate
-        ? `Hi ${clientName}, this is a gentle reminder that Invoice ${bill.invoiceNumber} for ${outstandingStr} was due on ${dueDate}. Kindly arrange the payment at your earliest convenience. Thank you! - ${businessName}`
-        : `Hi ${clientName}, this is a gentle reminder about the pending payment of ${outstandingStr} on Invoice ${bill.invoiceNumber}. Kindly arrange the payment at your earliest convenience. Thank you! - ${businessName}`;
+        ? `Hi ${clientName}, this is a gentle reminder that Invoice ${bill.invoiceNumber} for ${outstandingStr} was due on ${dueDate}.${allDue} Kindly arrange the payment at your earliest convenience. Thank you! - ${businessName}`
+        : `Hi ${clientName}, this is a gentle reminder about the pending payment of ${outstandingStr} on Invoice ${bill.invoiceNumber}.${allDue} Kindly arrange the payment at your earliest convenience. Thank you! - ${businessName}`;
     openWhatsAppShare(clientPhone, msg);
   };
 
   const getClientPhone = (bill) => {
     if (bill.clientPhone) return bill.clientPhone;
     if (bill.data?.client?.phone) return bill.data.client.phone;
-    const savedClient = clients.find(c => c.name === bill.clientName);
+    const savedClient = clients.find(c => clientKey(c.name) === clientKey(bill.clientName));
     return savedClient?.phone || '';
   };
 
   // v1.10.4 — audit M14. Both were rebuilt every render even though
   // they only change when `bills` changes.
-  const overdueBills = useMemo(() => bills.filter(b => b.status === 'overdue'), [bills]);
+  const overdueBills = useMemo(() => bills.filter(b => b.status === 'overdue' && SALES_INVOICE_TYPES.includes(b.invoiceType || 'tax-invoice')), [bills]);
   const overdueByCurrency = useMemo(() => {
     const acc = {};
     for (const b of overdueBills) {
       const cur = b.currency || b.data?.invoiceOptions?.currency || 'INR';
-      acc[cur] = (acc[cur] || 0) + (b.totalAmount || 0) - (b.paidAmount || 0);
+      acc[cur] = (acc[cur] || 0) + amountDue(b) - (b.paidAmount || 0);
     }
     return acc;
   }, [overdueBills]);
@@ -1105,8 +1589,21 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // each answered from what is actually saved - never from "did you look at
   // this screen". null while the data is still loading, so the card cannot
   // flash up half-ticked; null once it is all done, so it retires itself.
+  useEffect(() => {
+    if (guideDismissed || !openingStepOn || openingSkipped || !profile) return undefined;
+    let live = true;
+    Promise.all([getAllTransfers().catch(() => []), getAllCashEntries().catch(() => [])]).then(([transfers, cashEntries]) => {
+      const mine = (rows) => (rows || []).filter((r) => belongsToProfile(r, profile));
+      const accounts = moneyAccounts(profile);
+      if (live) setOpeningMissing(accountsWithoutOpening(bookLines({ transfers: mine(transfers), cashEntries: mine(cashEntries) }, accounts), accounts).length);
+    });
+    return () => { live = false; };
+  }, [guideDismissed, openingStepOn, openingSkipped, profile]);
+
   const startedSteps = useMemo(() => {
     if (guideDismissed || productCount === null || !profile) return null;
+    const openingDone = openingSkipped || openingMissing === 0;
+    if (openingStepOn && !openingDone && openingMissing === null) return null; // still loading
     const hasBank = !!(profile.paymentAccounts?.length || profile.upiId || profile.accountNumber);
     const steps = [
       { key: 'business', done: !!profile.businessName?.trim(),
@@ -1121,31 +1618,60 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       { key: 'bank', done: hasBank,
         title: 'Add bank details or UPI', hint: 'So clients can pay you, with a UPI QR on the invoice',
         cta: 'Open Settings', go: onOpenSettings },
-    ];
+      // v1.10.88 - ticks itself once cash and every bank account has one.
+      { key: 'opening', done: openingDone,
+        title: 'Set your cash and bank opening balances', hint: 'What was in cash and in each bank account on the day you started',
+        cta: 'Open', go: onOpenCashAccounts,
+        skip: () => { try { localStorage.setItem(OPENING_SKIP_KEY, '1'); } catch { /* private mode */ } setOpeningSkipped(true); } },
+    // v1.10.83 - no products step when Products is switched off (a freelancer).
+    ].filter(s => (s.key !== 'products' || isModuleEnabled('inventory', getEnabledModules())) && (s.key !== 'opening' || openingStepOn));
     return steps.every(s => s.done) ? null : steps;
-  }, [guideDismissed, productCount, profile, allBills.length, onNew, onOpenProducts, onOpenSettings]);
+  }, [guideDismissed, productCount, profile, allBills.length, onNew, onOpenProducts, onOpenSettings, onOpenCashAccounts, openingStepOn, openingSkipped, openingMissing]);
 
   return (
-    <div className="dashboard-container">
+    <div className="dashboard-container dashboard-blocks">
+      {/* v1.10.86 - in the top bar, on one line: the title and "Totals for"
+          keep their words, Lock / Customise / CSV / IRN are icons, New Invoice
+          is the main button. */}
       <PageHeader
-        compact
-        icon="📊"
         title="Dashboard"
+        help={{ title: 'Dashboard — how to use', doc: 'dashboard' }}
         subtitle="Overview of your invoices"
-        meta={`${bills.length} invoice${bills.length === 1 ? '' : 's'}`}>
-        <HelpButton title="Dashboard — how to use" doc="dashboard">
-          <ul style={{ paddingLeft: '1.1rem', margin: 0 }}>
-            <li><strong>New Invoice</strong> — start a fresh tax invoice / proforma / credit note / bill of supply / delivery challan.</li>
-            <li><strong>Filter row</strong> — search by client name or invoice number; filter by financial year, type, status and date range. <strong>Columns</strong> picks what the list shows.</li>
-            <li><strong>Row actions</strong> — Edit, Duplicate, ₹ Payment (records a payment and prints a receipt), WhatsApp, reminder, Email, and Cancel. Cancelling keeps the invoice number but takes it out of totals and GST returns; undo it from the status dropdown.</li>
-            <li><strong>WhatsApp share — mobile vs. desktop:</strong> on Android / iPhone the PDF attaches automatically via the OS share sheet (works with WhatsApp, Signal, Telegram, anywhere). On desktop, browsers block sending files to WhatsApp Web for security — we fall back to a text-only message with all invoice details. To send the PDF from desktop: open the invoice, click Save &amp; Download, then drag the file into WhatsApp Web.</li>
-            <li><strong>Bulk actions</strong> — tick rows to mark them paid / unpaid / overdue, export them, combine them into one PDF, or cancel them. <strong>Quick print</strong> combines the filtered list into one PDF.</li>
-            <li><strong>Overdue banner</strong> — click it to jump to overdue invoices with one tap.</li>
-            <li><strong>Low-stock alert</strong> — appears when any product is at or below your threshold (Settings → Stock alert).</li>
-          </ul>
-        </HelpButton>
-        <button className="btn btn-primary" onClick={onNew}><Plus size={18} /> New Invoice</button>
-      </PageHeader>
+        meta={`${bills.length} invoice${bills.length === 1 ? '' : 's'}`}
+        extras={blockOn('totals') && (
+          <span className="card-period">
+            <label htmlFor="card-period">Totals for</label>
+            <select id="card-period" className="filter-select" value={cardPeriod} onChange={(e) => setCardPeriod(e.target.value)}>
+              {/* v1.10.88 (#261) - one day: today or yesterday (utils/period.js). */}
+              <option value="today">Today</option>
+              <option value="yesterday">Yesterday</option>
+              <option value="all">All time</option>
+              <option value="this-month">This month</option>
+              <option value="last-month">Last month</option>
+              <option value="month">Choose a month…</option>
+              {fyOptions.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+            </select>
+            {cardPeriod === 'month' && (
+              <input type="month" className="filter-select" aria-label="Month" value={cardMonth} onChange={(e) => setCardMonth(e.target.value)} />
+            )}
+          </span>
+        )}
+        secondary={<>
+          {/* v1.10.86 - which blocks show, in what order; the screen the app opens on. */}
+          <BarButton icon={SlidersHorizontal} label="Customise Dashboard" onClick={() => setShowCustomise(true)}
+            title="Customise Dashboard: show, hide and move the blocks of this page" />
+          <BarButton icon={IndianRupee} label="Receive payment" onClick={() => setShowReceiptForm(true)}
+            title="Receive payment: a receipt for money from a client, for one invoice, or settled over their invoices oldest first" />
+          <BulkCsvImport kind="sales" onDone={loadBills} />
+          {einvoiceOn && (
+            <>
+              <input ref={irnFileRef} type="file" accept=".json,application/json" onChange={importIrnFile} style={{ display: 'none' }} />
+              <BarButton icon={Upload} label="Import IRN" disabled={bulkBusy} onClick={() => irnFileRef.current?.click()}
+                title="Import IRN: choose the JSON file the e-invoice portal gave back, to save each IRN on its invoice" />
+            </>
+          )}
+        </>}
+      />
 
       {/* v1.10.69 - a new user used to land here on "No invoices yet." and
           nothing else. The welcome wizard does end with a list of what to do,
@@ -1153,11 +1679,17 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           two. This stays until the work is actually done, ticks itself off
           from real data rather than from "have you seen this screen", and
           removes itself for good once everything is set up. */}
+      {showCustomise && <DashboardCustomise layout={layout} onChange={setLayout} onClose={() => setShowCustomise(false)} />}
+
+      {/* v1.10.86 - each block in a wrapper whose CSS order follows Customise Dashboard. */}
+      {blockOn('welcome') && <div style={blockOrder('welcome')}>
+      {onOpenSupport && billsLoaded && <WelcomeCard invoiceCount={bills.length} onOpenSupport={onOpenSupport} />}
+
       {startedSteps && (
         <div className="glass-panel p-6 mb-6">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.9rem' }}>
             <span style={{ fontSize: '1.15rem' }}>👋</span>
-            <h3 className="section-title" style={{ margin: 0, flex: 1 }}>Getting started</h3>
+            <h3 className="section-title" style={{ margin: 0, flex: 1 }}>Getting started <HelpButton title="Getting started" doc="dashboard#getting-started" size={16} /></h3>
             <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
               {startedSteps.filter(s => s.done).length} of {startedSteps.length} done
             </span>
@@ -1177,15 +1709,19 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 <div style={{ fontWeight: 600, fontSize: '0.88rem', color: s.done ? 'var(--text-muted)' : 'var(--text-primary)', textDecoration: s.done ? 'line-through' : 'none' }}>{s.title}</div>
                 {!s.done && <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.1rem' }}>{s.hint}</div>}
               </div>
+              {!s.done && s.skip && (
+                <button title="I do not need this step: hide it" type="button" onClick={s.skip}
+                  style={{ flexShrink: 0, background: 'none', border: 0, padding: '0 0.25rem', fontSize: '0.78rem', color: 'var(--text-muted)', cursor: 'pointer', textDecoration: 'underline' }}>Skip</button>
+              )}
               {!s.done && (
-                <button type="button" className="btn btn-secondary" onClick={s.go}
+                <button title={s.title} type="button" className="btn btn-secondary" onClick={s.go}
                   style={{ flexShrink: 0, padding: '0.35rem 0.8rem', fontSize: '0.8rem' }}>{s.cta}</button>
               )}
             </div>
           ))}
           <div style={{ marginTop: '0.9rem', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
             New to this?{' '}
-            <button type="button" onClick={onOpenGuide}
+            <button title="Open the 5-minute guide to getting started" type="button" onClick={onOpenGuide}
               style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer' }}>
               Read the 5-minute guide
             </button>
@@ -1193,11 +1729,13 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         </div>
       )}
 
-      {!startedSteps && onOpenSupport && <SupportNudge invoiceCount={bills.length} onOpen={onOpenSupport} />}
+      </div>}
 
-      {overdueBills.length > 0 && (
-        <div className="overdue-banner" onClick={() => { setStatusFilter('overdue'); }}
-          style={{ background: 'var(--danger-light)', border: '1px solid var(--danger-light)', borderRadius: 10, padding: '0.85rem 1.25rem', marginBottom: '1.25rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+      {blockOn('support') && !startedSteps && onOpenSupport && billsLoaded && <div style={blockOrder('support')}><SupportNudge invoiceCount={bills.length} salesCount={bills.filter(countsAsSales).length} onOpen={onOpenSupport} /></div>}
+
+      {blockOn('overdue') && overdueBills.length > 0 && (
+        <div className="overdue-banner" title="Show only the overdue invoices" onClick={() => { setStatusFilter('overdue'); }}
+          style={{ ...blockOrder('overdue'), background: 'var(--danger-light)', border: '1px solid var(--danger-light)', borderRadius: 10, padding: '0.85rem 1.25rem', marginBottom: '1.25rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <AlertTriangle size={20} style={{ color: '#dc2626', flexShrink: 0 }} />
           <div style={{ flex: 1 }}>
             <span style={{ fontWeight: 700, color: '#dc2626' }}>
@@ -1206,86 +1744,49 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             <span style={{ color: '#991b1b', marginLeft: 8, fontSize: '0.85rem' }}>
               — {overdueStr} outstanding
             </span>
+            {/* Its own click: the banner's click sets the Overdue filter. */}
+            <span onClick={(e) => e.stopPropagation()}>
+              <HelpButton title="Overdue invoices" doc="dashboard#overdue" size={16} />
+            </span>
           </div>
-          <button className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.3rem 0.75rem', whiteSpace: 'nowrap' }}
-            onClick={(e) => { e.stopPropagation(); setShowRemindAll(true); }}>
+          <button title="Send payment reminders to all clients who owe you" className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.3rem 0.75rem', whiteSpace: 'nowrap' }}
+            onClick={(e) => { e.stopPropagation(); setRemindGroups(remindersByClient(overdueBills, getClientPhone)); }}>
             <Send size={13} /> Remind All
           </button>
           <span style={{ fontSize: '0.78rem', color: '#dc2626', fontWeight: 500 }}>View all &rarr;</span>
         </div>
       )}
 
-      {/* Remind All Modal */}
-      {showRemindAll && (
-        <div className="modal-overlay" onClick={() => setShowRemindAll(false)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '550px' }}>
-            <h3 className="section-title">Send Payment Reminders</h3>
-            <p className="text-muted" style={{ marginBottom: '1rem', fontSize: '0.85rem' }}>
-              Click on a client below to send a WhatsApp payment reminder.
-            </p>
-            {overdueBills.length === 0 ? (
-              <p className="text-muted">No overdue invoices.</p>
-            ) : (
-              <div style={{ maxHeight: '400px', overflow: 'auto' }}>
-                {overdueBills.map(bill => {
-                  const phone = getClientPhone(bill);
-                  return (
-                    <div key={bill.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0', borderBottom: '1px solid var(--border)' }}>
-                      <div>
-                        <span className="font-medium">{bill.clientName}</span>
-                        <span className="text-muted" style={{ marginLeft: 8, fontSize: '0.8rem' }}>{bill.invoiceNumber}</span>
-                        {(() => {
-                          // v1.10.23 — signed outstanding label. Show
-                          // "Overpaid ₹1" in blue on the reminder card
-                          // instead of "-₹1" in red for overpayments.
-                          const outCur = bill.currency || bill.data?.invoiceOptions?.currency;
-                          const out = bill.totalAmount - (bill.paidAmount || 0);
-                          if (out < -0.005) {
-                            return <span style={{ marginLeft: 8, fontWeight: 600, color: '#0369a1', fontSize: '0.85rem' }}>
-                              Overpaid {formatCurrency(Math.abs(out), outCur)}
-                            </span>;
-                          }
-                          return <span style={{ marginLeft: 8, fontWeight: 600, color: '#dc2626', fontSize: '0.85rem' }}>
-                            {formatCurrency(Math.max(0, out), outCur)}
-                          </span>;
-                        })()}
-                        {phone && <span className="text-muted" style={{ marginLeft: 8, fontSize: '0.75rem' }}>{phone}</span>}
-                      </div>
-                      <button className="btn btn-primary" style={{ fontSize: '0.75rem', padding: '0.3rem 0.75rem' }}
-                        onClick={() => sendReminder({ ...bill, clientPhone: phone })}>
-                        <MessageCircle size={13} /> Remind
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={() => setShowRemindAll(false)}>Close</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Remind All: one message per client (v1.10.88). */}
+      {remindGroups && <RemindByClient groups={remindGroups} profile={profile} onClose={() => setRemindGroups(null)} />}
+      {showReceiptForm && <ReceiptForm onClose={() => setShowReceiptForm(false)} />}
 
-      <div className="stats-grid stats-grid-4">
+      {blockOn('totals') && <div style={blockOrder('totals')}>
+      {/* v1.10.86 - dash-totals: label and (?) on one line, every card laid out alike (index.css). */}
+      <div className="stats-grid stats-grid-4 dash-totals">
         <div className="stat-card">
           <div className="stat-icon stat-icon-blue"><IndianRupee size={22} /></div>
           <div style={{ flex: 1 }}>
-            <p className="stat-label">Total Invoiced</p>
+            <p className="stat-label">Total Invoiced <HelpButton title="Total Invoiced" doc="dashboard#total-invoiced" size={14} /></p>
             {Object.entries(stats.byCurrency).map(([cur, v]) => (
-              <div key={cur} className="stat-value" style={{ fontSize: Object.keys(stats.byCurrency).length > 1 ? '1.1rem' : undefined }}>
+              <div key={cur} className="stat-value" style={{ fontSize: Object.keys(stats.byCurrency).length > 1 ? '1.1rem' : undefined, '--len': formatCurrency(v.total, cur).length }}>
                 {formatCurrency(v.total, cur)}
               </div>
             ))}
             {Object.keys(stats.byCurrency).length === 0 && <h2 className="stat-value">—</h2>}
+            {Object.keys(stats.byCurrency).length > 1 && (
+              <div className="text-muted" style={{ fontSize: '0.72rem', marginTop: 2 }} title="Each invoice at the exchange rate saved on it">
+                ≈ {formatCurrency(stats.inBase, baseCur)} in all{stats.noRate ? ` (${stats.noRate} without a rate left out)` : ''}
+              </div>
+            )}
           </div>
         </div>
         <div className="stat-card">
           <div className="stat-icon stat-icon-green"><TrendingUp size={22} /></div>
           <div style={{ flex: 1 }}>
-            <p className="stat-label">Tax Collected</p>
+            <p className="stat-label">Tax Collected <HelpButton title="Tax Collected" doc="dashboard#tax-collected" size={14} /></p>
             {Object.entries(stats.byCurrency).map(([cur, v]) => (
-              <div key={cur} className="stat-value stat-value-green" style={{ fontSize: Object.keys(stats.byCurrency).length > 1 ? '1.1rem' : undefined }}>
+              <div key={cur} className="stat-value stat-value-green" style={{ fontSize: Object.keys(stats.byCurrency).length > 1 ? '1.1rem' : undefined, '--len': formatCurrency(v.tax, cur).length }}>
                 {formatCurrency(v.tax, cur)}
               </div>
             ))}
@@ -1295,67 +1796,82 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         <div className="stat-card">
           <div className="stat-icon stat-icon-amber"><Clock size={22} /></div>
           <div style={{ flex: 1 }}>
-            <p className="stat-label">Outstanding</p>
-            {Object.entries(stats.byCurrency).map(([cur, v]) => (
-              <div key={cur} className="stat-value stat-value-amber" style={{ fontSize: Object.keys(stats.byCurrency).length > 1 ? '1.1rem' : undefined }}>
-                {formatCurrency(v.unpaid, cur)}
+            <p className="stat-label">Outstanding <HelpButton title="Outstanding" doc="dashboard#outstanding" size={14} /></p>
+            {Object.entries(outstandingShown).map(([cur, unpaid]) => (
+              <div key={cur} className="stat-value stat-value-amber" style={{ fontSize: Object.keys(outstandingShown).length > 1 ? '1.1rem' : undefined, '--len': formatCurrency(unpaid, cur).length }}>
+                {formatCurrency(unpaid, cur)}
               </div>
             ))}
-            {Object.keys(stats.byCurrency).length === 0 && <h2 className="stat-value stat-value-amber">—</h2>}
+            {Object.keys(outstandingShown).length === 0 && <h2 className="stat-value stat-value-amber">—</h2>}
+            {openingOwed > 0 && (
+              <div className="text-muted" style={{ fontSize: '0.72rem', marginTop: 2 }} title="Opening balances saved on your clients, less what they paid against them">
+                Includes {formatCurrency(openingOwed, baseCur)} of opening balances
+              </div>
+            )}
           </div>
         </div>
         <div className="stat-card">
           <div className="stat-icon stat-icon-purple"><Receipt size={22} /></div>
-          <div><p className="stat-label">Invoices</p><h2 className="stat-value stat-value-purple">{stats.count}</h2></div>
+          <div style={{ flex: 1 }}><p className="stat-label">Invoices <HelpButton title="Invoices count" doc="dashboard#invoice-count" size={14} /></p><h2 className="stat-value stat-value-purple">{stats.count}</h2></div>
         </div>
       </div>
 
-      {/* Low Stock Alerts
-          v1.10.77 (#84) - one moving line under a "Low stock" heading, like a
-          news ticker, instead of a block of chips that pushed the invoices
-          down. It pauses while pointed at; with reduced motion it is a plain
-          row that scrolls sideways. Each name still opens Products (#44). */}
-      {lowStockProducts.length > 0 && (
-        <div className="glass-panel low-stock-ticker" style={{ marginBottom: '1rem', padding: '0.55rem 1rem' }}>
-          <span className="low-stock-ticker-label">
-            <Package size={16} /> Low stock ({lowStockProducts.length})
-          </span>
-          <div className="low-stock-ticker-window">
-            <div className="low-stock-ticker-track" style={{ animationDuration: `${Math.max(12, lowStockProducts.length * 4)}s` }}>
-              {[0, 1].map((copy) => lowStockProducts.map((p) => (
-                <button
-                  key={`${copy}-${p.id}`}
-                  type="button"
-                  onClick={onOpenProducts}
-                  aria-hidden={copy === 1 ? 'true' : undefined}
-                  tabIndex={copy === 1 ? -1 : undefined}
-                  title={onOpenProducts ? `Open Products to restock ${p.name}` : undefined}
-                  className={`low-stock-chip${(p.stock ?? 0) <= 0 ? ' low-stock-out' : ''}`}>
-                  <strong>{p.name}</strong>
-                  {p.hsn ? <span className="text-muted" style={{ marginLeft: 4, fontSize: '0.72rem' }}>({p.hsn})</span> : null}
-                  <span style={{ marginLeft: 6, fontWeight: 700 }}>
-                    {(p.stock ?? 0) <= 0 ? 'Out of Stock' : `Stock: ${p.stock}`}
-                  </span>
-                </button>
-              )))}
-            </div>
-          </div>
-        </div>
-      )}
+      </div>}
 
-      <div className="glass-panel">
-        <div className="table-header"><h3>Invoices</h3></div>
-        <div className="filters-bar">
+      {/* Low stock: one line, moving only when it does not fit (LowStockTicker, below). */}
+      {blockOn('lowStock') && lowStockProducts.length > 0 && <div style={blockOrder('lowStock')}>
+        <LowStockTicker products={lowStockProducts} onOpenProducts={onOpenProducts}
+          // v1.10.85 - with purchase orders on: the low items as a draft PO on Purchases.
+          onReorder={onOpenPurchases && isModuleEnabled('purchaseOrders', getEnabledModules())
+            ? () => { putReorderDraft(reorderLines(lowStockProducts, lowStockLevel)); onOpenPurchases(); } : null} />
+      </div>}
+
+      {blockOn('list') && <div className="glass-panel" ref={listRef} style={{ ...blockOrder('list'), scrollMarginTop: '0.5rem' }}>
+        <div className="table-header"><h3>Invoices <HelpButton title="Finding an invoice" doc="dashboard#invoice-list" size={16} /></h3></div>
+        {/* v1.10.84 (maintainer) - folders on top: active invoices, cancelled ones, and the Trash. */}
+        {/* v1.10.88 (maintainer) - New Invoice sits at the end of this row instead of the top bar. */}
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', margin: '0.75rem 0 0.25rem', padding: '0 1.25rem' }}>
+        <div className="invoice-folders" role="tablist" aria-label="Invoice folders" style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+          {[
+            ['invoices', 'Invoices', bills.length - cancelledCount - (soOn ? orderCount : 0), <FileText size={14} />],
+            ...(soOn ? [['orders', 'Sales orders', orderCount, <ClipboardList size={14} />]] : []),
+            ...(rtoOn ? [['returns', 'Returns', returnCount, <Undo2 size={14} />]] : []),
+            ['cancelled', 'Cancelled', cancelledCount, <Ban size={14} />],
+            ['trash', 'Trash', trash.length, <Trash2 size={14} />],
+          ].map(([id, label, count, icon]) => {
+            const active = folder === id;
+            return (
+              <button title={`Show the ${label.toLowerCase()} folder`} key={id} type="button" role="tab" aria-selected={active} onClick={() => setFolder(id)}
+                className="btn btn-secondary"
+                style={{
+                  fontSize: '0.8rem', padding: '0.35rem 0.8rem', fontWeight: active ? 700 : 600,
+                  background: active ? 'var(--primary)' : undefined, color: active ? '#fff' : undefined,
+                  borderColor: active ? 'var(--primary)' : undefined,
+                }}>
+                {icon} {label} <span style={{ opacity: 0.85 }}>({count})</span>
+              </button>
+            );
+          })}
+        </div>
+        <button type="button" title="Receive payment: a receipt for money from a client, for one invoice or settled over their invoices oldest first" className="btn btn-secondary" style={{ marginLeft: 'auto' }} onClick={() => setShowReceiptForm(true)}><IndianRupee size={16} /> Receive payment</button>
+        <button type="button" title="Start a new invoice (Ctrl+N)" className="btn btn-primary" onClick={onNew}><Plus size={18} /> New Invoice</button>
+        </div>
+        <div className="filters-bar dash-filters">
           <div className="search-box">
             <Search size={16} className="search-icon" />
-            <input type="text" placeholder="Search client or invoice..." value={search}
-              onChange={e => setSearch(e.target.value)} className="search-input" />
+            {/* v1.10.86 (#197) - a barcode scanner types the label and presses
+                Enter: the text is then selected, so the next scan replaces it. */}
+            <input type="text" placeholder="Search client, invoice, order no, AWB, phone..." value={search}
+              onChange={e => setSearch(e.target.value)} className="search-input" aria-label="Search invoices"
+              enterKeyHint="search" onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.select(); }} />
           </div>
+          {/* v1.10.84 - in the Trash tab only the search applies. */}
+          {folder !== 'trash' && !showReturns && (<>
           <select className="filter-select" value={fyFilter} onChange={e => setFyFilter(e.target.value)}>
             <option value="all">All Years</option>
             {fyOptions.map(fy => <option key={fy.value} value={fy.value}>{fy.label}</option>)}
           </select>
-          <select className="filter-select" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
+          <select className="filter-select dash-type-select" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
             <option value="all">All Types</option>
             {Object.entries(INVOICE_TYPES).map(([key, val]) => <option key={key} value={key}>{val.label}</option>)}
           </select>
@@ -1368,24 +1884,89 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             {/* v1.10.74 - rows can be Cancelled, so the filter needs it too */}
             <option value="cancelled">Cancelled</option>
           </select>
-          <input type="date" className="filter-date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} title="From" />
-          <input type="date" className="filter-date" value={dateTo} onChange={e => setDateTo(e.target.value)} title="To" />
+          {/* v1.10.86 - From / To and cost centre in one "Dates & more" box, so the row fits on one line. */}
+          <FilterPopover label={ccOn ? 'Dates & more' : 'Dates'} count={[dateFrom, dateTo, ccOn && centreFilter].filter(Boolean).length}>
+            {/* v1.10.83 - visible labels: the boxes alone read as "dd-mm-yyyy". */}
+            <label>From
+              <input type="date" className="filter-date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} title="From" /></label>
+            <label>To
+              <input type="date" className="filter-date" value={dateTo} onChange={e => setDateTo(e.target.value)} title="To" /></label>
+            {ccOn && <label>Cost centre <CostCentreFilter centres={centres} value={centreFilter} onChange={setCentreFilter} /></label>}
+          </FilterPopover>
           {hasFilters && <button className="icon-btn icon-btn-red" onClick={clearFilters} title="Clear" aria-label="Clear filters"><X size={15} /></button>}
-          <button type="button" className="btn btn-secondary" onClick={() => setShowColumnPicker(v => !v)}
-            title="Choose which columns to show" aria-label="Column picker"
-            style={{ marginLeft: 'auto', fontSize: '0.8rem', padding: '0.4rem 0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap' }}>
-            <FileText size={15} /> Columns
-          </button>
+          {/* v1.10.86 - Quick print is one Print menu here (it was a row of its own); same four choices. */}
+          <span className="dash-filter-end">
+            <ActionsMenu text="Print" icon={Printer} className="btn btn-secondary dash-filter-btn" disabled={bulkBusy}
+              label="Print the invoices shown, as one PDF" items={[
+                { label: `All shown (${filtered.length})`, icon: Download, title: 'Combine all filtered invoices into one PDF', onClick: () => bulkPrintByFilter('all') },
+                // v1.10.74 - label says "only": Partial and Overdue are not included
+                { label: `Unpaid only (${filtered.filter(b => (b.status || 'unpaid') === 'unpaid').length})`, icon: Clock, title: 'Only invoices marked Unpaid (not Partial or Overdue)', onClick: () => bulkPrintByFilter('unpaid') },
+                { label: `Overdue (${filtered.filter(b => b.status === 'overdue').length})`, icon: AlertTriangle, onClick: () => bulkPrintByFilter('overdue') },
+                { label: `Paid (${filtered.filter(b => b.status === 'paid').length})`, icon: CheckCircle, onClick: () => bulkPrintByFilter('paid') },
+              ]} />
+            <button type="button" className="btn btn-secondary dash-filter-btn dash-filter-icon" onClick={() => setShowColumnPicker(v => !v)}
+              title="Choose which columns to show" aria-label="Column picker" aria-expanded={showColumnPicker}>
+              <Columns3 size={16} />
+            </button>
+          </span>
+          </>)}
         </div>
+        {/* v1.10.86 (maintainer, 19 Nov) - the filters are remembered, so say
+            plainly when the list is filtered: nobody thinks invoices are missing. */}
+        {hasListFilters && !showReturns && (
+          <div className="notice notice-info" data-testid="filters-bar" role="status"
+            style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', padding: '0.4rem 0.75rem', margin: '0.5rem 0', fontSize: '0.82rem', borderRadius: 6 }}>
+            <span>Showing only: <strong>{[
+              typeFilter !== 'all' && (INVOICE_TYPES[typeFilter]?.label || typeFilter),
+              statusFilter !== 'all' && (STATUS_CONFIG[statusFilter]?.label || statusFilter),
+              fyFilter !== 'all' && `FY ${fyFilter}`,
+              dateFrom && `from ${parseLocalDate(dateFrom).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`,
+              dateTo && `to ${parseLocalDate(dateTo).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`,
+              centreFilter && 'one cost centre',
+            ].filter(Boolean).join(' · ')}</strong> ({filtered.length})</span>
+            <button title="Clear the filters and show every invoice" type="button" className="btn btn-secondary btn-sm" onClick={clearFilters}>Show all</button>
+          </div>
+        )}
+        {/* v1.10.86 (#197) - a scanned return label names one invoice: show it with Return / credit note. */}
+        {folder !== 'trash' && scanned && (
+          <ScanReturnCard found={scanned} onOpen={handleView} rto={rtoOn}
+            moreLeft={rtoOn && returnLines(scanned.bill, scanned.creditNotes).some((l) => l.left > 0)}
+            onReturn={(bill) => (rtoOn ? setReturnFor(scanned) : onDuplicate(creditNoteDraft(bill)))} />
+        )}
+        {returnFor && <ReturnDialog found={returnFor} onClose={() => setReturnFor(null)} onMake={(draft) => { setReturnFor(null); onDuplicate(draft); }} />}
+        {folder !== 'trash' && !search && sellsOnline && (
+          <p className="scan-return-hint">Returned parcel? Scan its label in the search box. <HelpButton title="Scan a return" doc="dashboard#scan-a-return" size={14} /></p>
+        )}
+
+        {/* v1.10.86 - saved filter sets as buttons; Save these filters names the current set. */}
+        {folder !== 'trash' && !showReturns && (savedFilters.length > 0 || hasListFilters) && (
+          <div className="saved-filters" aria-label="Saved filters">
+            <span className="saved-filters-label"><Bookmark size={12} /> Saved filters: <HelpButton title="Saved filters" doc="dashboard#saved-filters" size={14} /></span>
+            {savedFilters.map((x) => {
+              const on = sameFilters(x.filters);
+              return (
+                <span key={x.name} className={`saved-filter-chip${on ? ' is-on' : ''}`}>
+                  <button type="button" aria-pressed={on} onClick={() => applyFilters(x.filters)} title="Show the invoices these filters pick">{x.name}</button>
+                  <button type="button" onClick={() => deleteSavedFilter(x.name)} aria-label={`Remove the ${x.name} button`} title="Remove this button"><X size={12} /></button>
+                </span>
+              );
+            })}
+            {hasListFilters && !savedFilters.some((x) => sameFilters(x.filters)) && (
+              <button title="Save these filters to use again in one click" type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.25rem 0.6rem' }} onClick={saveCurrentFilters}>
+                <Plus size={12} /> Save these filters
+              </button>
+            )}
+          </div>
+        )}
 
         {/* v1.9.4 — column picker popover */}
-        {showColumnPicker && (
+        {showColumnPicker && folder !== 'trash' && !showReturns && (
           <div style={{
             padding: '0.75rem 1rem', margin: '0.5rem 0',
             background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 8,
           }}>
             <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.4rem' }}>
-              Pick columns to show
+              Pick columns to show <HelpButton title="Choosing the columns" doc="dashboard#columns" size={14} />
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
               {[
@@ -1405,41 +1986,6 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           </div>
         )}
 
-        {/* v1.9.1 — Quick bulk-print filters. One-click "print everything
-             matching X" without needing to manually tick rows. Useful for
-             month-end filing, wholesale reminders, CA handoffs. */}
-        <div style={{
-          padding: '0.5rem 0.85rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap',
-          alignItems: 'center', borderBottom: '1px solid var(--border)',
-        }}>
-          <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Quick print:
-          </span>
-          <button type="button" className="btn btn-secondary" disabled={bulkBusy}
-            style={{ fontSize: '0.72rem', padding: '0.25rem 0.6rem' }}
-            onClick={() => bulkPrintByFilter('all')}
-            title="Combine all filtered invoices into one PDF">
-            <Download size={12} /> All shown ({filtered.length})
-          </button>
-          <button type="button" className="btn btn-secondary" disabled={bulkBusy}
-            style={{ fontSize: '0.72rem', padding: '0.25rem 0.6rem' }}
-            onClick={() => bulkPrintByFilter('unpaid')}
-            title="Only invoices marked Unpaid (not Partial or Overdue)">
-            {/* v1.10.74 - label says "only": Partial and Overdue are not included */}
-            <Clock size={12} /> Unpaid only ({filtered.filter(b => (b.status || 'unpaid') === 'unpaid').length})
-          </button>
-          <button type="button" className="btn btn-secondary" disabled={bulkBusy}
-            style={{ fontSize: '0.72rem', padding: '0.25rem 0.6rem' }}
-            onClick={() => bulkPrintByFilter('overdue')}>
-            <AlertTriangle size={12} /> Overdue ({filtered.filter(b => b.status === 'overdue').length})
-          </button>
-          <button type="button" className="btn btn-secondary" disabled={bulkBusy}
-            style={{ fontSize: '0.72rem', padding: '0.25rem 0.6rem' }}
-            onClick={() => bulkPrintByFilter('paid')}>
-            <CheckCircle size={12} /> Paid ({filtered.filter(b => b.status === 'paid').length})
-          </button>
-        </div>
-
         {/* Bulk-action toolbar — only renders when at least one row is ticked. */}
         {selectedIds.size > 0 && (
           <div style={{
@@ -1448,17 +1994,44 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             background: 'var(--info-bg)', border: '1px solid var(--info-border)',
             borderRadius: '8px', color: 'var(--info-text)',
           }}>
-            <strong style={{ fontSize: '0.88rem' }}>{selectedIds.size} selected</strong>
-            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkMarkStatus('paid')}
+            <strong style={{ fontSize: '0.88rem' }}>{selectedIds.size} selected <HelpButton title="Ticking several invoices" doc="dashboard#bulk" size={14} /></strong>
+            <button title="Mark the ticked invoices as paid" type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkMarkStatus('paid')}
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><CheckCircle size={13} /> Mark paid</button>
-            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkMarkStatus('unpaid')}
+            <button title="Mark the ticked invoices as unpaid" type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkMarkStatus('unpaid')}
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><Clock size={13} /> Mark unpaid</button>
-            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkMarkStatus('overdue')}
+            <button title="Mark the ticked invoices as overdue" type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkMarkStatus('overdue')}
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><AlertTriangle size={13} /> Mark overdue</button>
-            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkExportJSON}
+            <button title="Send a WhatsApp payment reminder for the ticked invoices: one message per client" type="button" className="btn btn-secondary" disabled={bulkBusy}
+              onClick={() => {
+                const groups = remindersByClient(getSelectedBills(), getClientPhone);
+                if (groups.length) setRemindGroups(groups);
+                else toast('None of the ticked invoices has money owed, so there is no reminder to send.', 'info');
+              }}
+              style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><Send size={13} /> Send reminders</button>
+            <button title="Download the ticked invoices as a JSON file" type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkExportJSON}
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }}><FileText size={13} /> Export JSON</button>
+            {selectedIds.size === 1 ? (
+              <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => { const [bill] = getSelectedBills(); if (bill) downloadBill(bill); }}
+                style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }} title="Download this invoice as a PDF"><Download size={13} /> Download PDF</button>
+            ) : (<>
             <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkExportPDF()}
-              style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }} title="Combine selected invoices into one multi-page PDF — CAs love this for filing archives"><Download size={13} /> Bulk PDF</button>
+              style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }} title="Combine the ticked invoices into one multi-page PDF, for filing or your CA"><Download size={13} /> One merged PDF</button>
+            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={() => bulkExportPDF(null, 'separate')}
+              style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }} title="One PDF file per ticked invoice, named by invoice number, downloaded together in a ZIP"><Download size={13} /> Separate PDFs (ZIP)</button>
+            </>)}
+            {einvoiceOn && (
+              <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkExportEInvoice}
+                style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem' }} title="One e-invoice JSON with the ticked invoices, to upload on einvoice1.gst.gov.in"><QrCode size={13} /> E-invoice JSON</button>
+            )}
+            {ccOn && (
+              <select className="filter-select" value="" disabled={bulkBusy} aria-label="Set cost centre"
+                onChange={e => bulkSetCentre(e.target.value)}
+                style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', width: 'auto' }}>
+                <option value="">Set cost centre…</option>
+                {centres.filter(c => !c.archived).map(c => <option key={c.id} value={c.id}>{centreLabel(c)}</option>)}
+                <option value={UNTAGGED}>Remove cost centre</option>
+              </select>
+            )}
             {/* v1.10.7 — Cancel button for the in-flight bulk export. The
                  underlying abort flag was wired in v1.10.3; this is the
                  UI surface promised by that changelog. Setting the flag
@@ -1470,9 +2043,14 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--warn-text)', borderColor: 'var(--warn-border)' }}
                 title="Stop the bulk export after the current invoice — partial results still get saved."><X size={13} /> Cancel</button>
             )}
-            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkCancel}
+            <button title="Cancel the ticked invoices" type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkCancel}
               style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--danger)', borderColor: 'var(--danger)' }}>
-              <Ban size={13} /> Cancel invoices
+              <Ban size={13} /> {selectedIds.size === 1 ? 'Cancel invoice' : 'Cancel invoices'}
+            </button>
+            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkDelete}
+              title="Move the ticked invoices to the Trash tab for 30 days (Restore there puts them back)"
+              style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--danger)', borderColor: 'var(--danger)' }}>
+              <Trash2 size={13} /> {selectedIds.size === 1 ? 'Delete invoice' : 'Delete invoices'}
             </button>
             <button type="button" className="icon-btn" onClick={clearSelection} title="Clear selection" style={{ marginLeft: 'auto' }}>
               <X size={14} />
@@ -1480,15 +2058,22 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           </div>
         )}
 
-        {filtered.length === 0 ? (
+        {folder === 'trash' ? (
+          <InvoiceTrash items={trash.filter((b) => billMatchesSearch(b, search))} busy={trashBusy}
+            onRestore={restoreFromTrash} onPurge={purgeFromTrash} />
+        ) : showReturns ? (
+          <ReturnsView bills={bills} onOpen={handleView} onSaved={loadBills} />
+        ) : filtered.length === 0 ? (
           <div className="empty-state">
             <FileText size={48} />
-            <p>{bills.length === 0 ? 'No invoices yet.' : 'No invoices match your filters.'}</p>
-            {bills.length === 0 && <button className="btn btn-primary" onClick={onNew}><Plus size={18} /> Create Invoice</button>}
+            <p>{folder === 'orders' && orderCount === 0
+              ? 'No sales orders yet. Make one with New Invoice -> Sales Order, or from a quotation (its ... menu -> Make sales order).'
+              : bills.length === 0 ? 'No invoices yet.' : folder === 'cancelled' ? 'No cancelled invoices.' : 'No invoices match your filters.'}</p>
+            {bills.length === 0 && <button title="Start a new invoice" className="btn btn-primary" onClick={onNew}><Plus size={18} /> Create Invoice</button>}
           </div>
         ) : (
           <div className="table-scroll">
-            <table className="data-table">
+            <table className="data-table invoice-table">
               <thead>
                 <tr>
                   <th style={{ width: '32px', padding: '0.5rem 0.25rem 0.5rem 0.75rem' }}>
@@ -1498,27 +2083,30 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                       title="Select all visible"
                       style={{ width: 15, height: 15, accentColor: 'var(--primary)', cursor: 'pointer' }} />
                   </th>
-                  {visibleColumns.date && <th>Date</th>}
-                  {visibleColumns.invoice && <th>Invoice No.</th>}
-                  {visibleColumns.type && <th className="col-center">Type</th>}
-                  {visibleColumns.client && <th>Client</th>}
-                  {visibleColumns.amount && <th>Amount</th>}
+                  {/* v1.10.86 - a click on a header sorts by it (SortTh). */}
+                  {visibleColumns.date && <SortTh col="date" label="Date" sort={sort} onSort={toggleSort} />}
+                  {visibleColumns.invoice && <SortTh col="invoice" label="Invoice No." sort={sort} onSort={toggleSort} />}
+                  {visibleColumns.type && <SortTh col="type" label="Type" className="col-center" sort={sort} onSort={toggleSort} />}
+                  {visibleColumns.client && <SortTh col="client" label="Client" sort={sort} onSort={toggleSort} />}
+                  {visibleColumns.amount && <SortTh col="amount" label="Amount" sort={sort} onSort={toggleSort} />}
                   {visibleColumns.currency && <th>Currency</th>}
-                  {visibleColumns.dueDate && <th>Due Date</th>}
+                  {visibleColumns.dueDate && <SortTh col="dueDate" label="Due Date" sort={sort} onSort={toggleSort} />}
                   {visibleColumns.printed && <th>Printed</th>}
-                  <th className="col-center">Paid</th>
-                  {visibleColumns.status && <th className="col-center">Status</th>}
-                  {visibleColumns.actions && <th className="col-center">Actions</th>}
+                  <SortTh col="paid" label="Paid" className="col-center" sort={sort} onSort={toggleSort} />
+                  {visibleColumns.status && <SortTh col="status" label="Status" className="col-center" sort={sort} onSort={toggleSort} />}
+                  {visibleColumns.actions && <th className="col-center col-sticky-actions">Actions</th>}
                 </tr>
               </thead>
               <tbody>
-                {filtered.map(bill => {
+                {shownBills.map(bill => {
                   const status = bill.status || 'unpaid';
                   const sc = STATUS_CONFIG[status] || STATUS_CONFIG.unpaid;
                   // v1.10.76 (#83) - only real sales get paid, so only they get the
                   // Paid / Unpaid / Partial menu (and can be overdue).
                   const tracksPayment = SALES_INVOICE_TYPES.includes(bill.invoiceType || 'tax-invoice');
                   const readOnly = status === 'cancelled' || !!bill.convertedTo;
+                  const order = isSalesOrder(bill) ? orderInfo.get(bill.id) : null;
+                  const orderOpen = !!order && !readOnly;
                   const isOverdue = tracksPayment && status !== 'paid' && status !== 'cancelled' && bill.data?.details?.dueDate && new Date(bill.data.details.dueDate) < new Date();
                   const daysOverdue = isOverdue ? Math.floor((new Date() - new Date(bill.data.details.dueDate)) / 86400000) : 0;
                   const billCurrency = bill.currency || bill.data?.invoiceOptions?.currency || 'INR';
@@ -1530,7 +2118,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                           style={{ width: 15, height: 15, accentColor: 'var(--primary)', cursor: 'pointer' }} />
                       </td>
                       {visibleColumns.date && <td className="text-muted">{new Date(bill.invoiceDate).toLocaleDateString('en-IN')}</td>}
-                      {visibleColumns.invoice && <td><span className="invoice-badge">{bill.invoiceNumber}</span></td>}
+                      {visibleColumns.invoice && <td><span className="invoice-badge">{bill.invoiceNumber}</span>
+                        {bill.einvoice?.irn && <span title={`IRN ${bill.einvoice.irn}`} style={{ marginLeft: 6, fontSize: '0.65rem', fontWeight: 700, color: '#059669' }}>IRN</span>}</td>}
                       {visibleColumns.type && <td><span className="type-badge">{(INVOICE_TYPES[bill.invoiceType || 'tax-invoice'])?.label}</span></td>}
                       {visibleColumns.client && <td className="font-medium td-client" title={bill.clientName}>
                         {bill.clientName}
@@ -1552,10 +2141,20 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                         {/* v1.10.77 (#86) - a cancelled document is read-only: its status
                             menu is locked, with Undo to bring it back. */}
                         {status === 'cancelled' ? (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                            <span className="type-badge" style={{ background: sc.bg, color: sc.color }}>Cancelled</span>
-                            <button type="button" className="btn-link" onClick={() => undoCancel(bill)} title="Bring this document back"
-                              style={{ background: 'none', border: 0, padding: 0, color: 'var(--primary)', cursor: 'pointer', fontSize: '0.75rem', textDecoration: 'underline' }}>Undo</button>
+                          <span className="type-badge" style={{ background: sc.bg, color: sc.color }}>Cancelled</span>
+                        ) : order ? (
+                          // v1.10.85 (#135) - dispatch status, how much has gone, and the
+                          // challans / invoices made from the order.
+                          <span title={order.docs.map((x) => `${x.number}${x.convertedTo ? ` (invoiced as ${x.convertedTo})` : ''}`).join(', ')}>
+                            <span className="type-badge" style={{ background: SO_STATUS_COLORS[order.status].bg, color: SO_STATUS_COLORS[order.status].color }}>{SO_STATUS_LABELS[order.status]}</span>
+                            <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                              {order.dispatched} of {order.ordered} sent{order.invoiced > 0 ? `, ${order.invoiced} invoiced` : ''}
+                            </span>
+                            {order.docs.length > 0 && (
+                              <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--text-muted)', maxWidth: 190, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+                                {order.docs.map((x) => x.number).join(', ')}
+                              </span>
+                            )}
                           </span>
                         ) : !tracksPayment ? (
                           <span className="type-badge" title={bill.convertedTo ? `Converted to ${bill.convertedTo}` : ''}>
@@ -1572,47 +2171,67 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                         {daysOverdue > 0 && <span style={{ fontSize: '0.7rem', color: '#dc2626', display: 'block', marginTop: 2 }}>{daysOverdue}d overdue</span>}
                         </>}
                       </td>}
-                      {visibleColumns.actions && <td>
+                      {visibleColumns.actions && <td className="col-sticky-actions" style={selectedIds.has(bill.id) ? { backgroundImage: 'linear-gradient(var(--info-bg), var(--info-bg))' } : undefined}>
+                        {/* v1.10.80 (#100) - View (read-only preview) and Edit up front,
+                            with Payment, Convert and Undo where they apply; the rest
+                            in the ⋯ menu instead of a long row of icons. */}
                         <div className="table-actions" style={{ justifyContent: 'center' }}>
-                          <button className="icon-btn icon-btn-blue" onClick={() => handleView(bill)} title={readOnly ? 'View' : 'Edit'}><Edit3 size={15} /></button>
-                          <button className="icon-btn icon-btn-blue" onClick={() => onDuplicate(bill)} title="Duplicate"><Copy size={15} /></button>
+                          {bill.data && (
+                            <button className="icon-btn icon-btn-blue" onClick={() => setViewBill(bill)} title="View"
+                              aria-label={`View ${bill.invoiceNumber}`}><Eye size={15} /></button>
+                          )}
+                          {!readOnly && (
+                            <button className="icon-btn icon-btn-blue" onClick={() => handleView(bill)} title="Edit" aria-label={`Edit ${bill.invoiceNumber}`}><Edit3 size={15} /></button>
+                          )}
                           {/* Payments on sales; on anything else (cancelled, converted, an
-                              advance on a proforma) only to see the history it has. */}
+                              advance on a proforma) only to see the history it has.
+                              v1.10.86 - View · Edit · Payment · More on every list; the
+                              buttons that only some rows have go after Payment. */}
                           {((tracksPayment && !readOnly) || (bill.payments || []).length > 0) && (
                             <button className="icon-btn icon-btn-green" onClick={() => openPaymentModal(bill)}
-                              title={tracksPayment && !readOnly ? 'Payment' : 'Payment history'}><IndianRupee size={15} /></button>
+                              title={tracksPayment && !readOnly ? 'Payment' : 'Payment history'} aria-label={`Payment for ${bill.invoiceNumber}`}><CurrencyIcon currency={bill.currency || bill.data?.invoiceOptions?.currency} /></button>
+                          )}
+                          {status === 'cancelled' && (
+                            <button className="icon-btn icon-btn-blue" onClick={() => undoCancel(bill)} title="Undo cancel" aria-label={`Undo cancel of ${bill.invoiceNumber}`}>
+                              <Undo2 size={15} />
+                            </button>
+                          )}
+                          {/* v1.10.76 (#83) - gone once it has been converted (bill.convertedTo) */}
+                          {!readOnly && ['quotation', 'proforma', 'delivery-challan'].includes(bill.invoiceType) && !bill.convertedTo && (
+                            <button className="icon-btn icon-btn-green" onClick={() => onConvert(bill)} title="Convert to Tax Invoice"><FileText size={15} /></button>
+                          )}
+                          {/* v1.10.85 (#135) - dispatch a sales order: a challan for some or
+                              all of what is left to send, or one invoice for everything not
+                              yet invoiced (its challans included). */}
+                          {orderOpen && order.leftToSend && (
+                            <button className="icon-btn icon-btn-blue" onClick={() => onConvert(dispatchDraft(bill, bills, 'delivery-challan'))}
+                              title="Make delivery challan (send some or all of what is left)" aria-label={`Make delivery challan from ${bill.invoiceNumber}`}><Truck size={15} /></button>
+                          )}
+                          {orderOpen && order.leftToInvoice && (
+                            <button className="icon-btn icon-btn-green" onClick={() => onConvert(dispatchDraft(bill, bills, 'tax-invoice'))}
+                              title="Invoice the rest (everything not yet invoiced, with its challans)" aria-label={`Invoice the rest of ${bill.invoiceNumber}`}><FileText size={15} /></button>
                           )}
                           {/* v1.10.77 (#86) - cancelled and converted documents are read-only:
                               View and Duplicate only (Undo is in the Status column). */}
-                          {!readOnly && <>
-                          <button className="icon-btn icon-btn-blue" onClick={() => onPrint(bill)} title="Print"><Printer size={15} /></button>
-                          {/* v1.10.76 (#83) - gone once it has been converted (bill.convertedTo) */}
-                          {['quotation', 'proforma', 'delivery-challan'].includes(bill.invoiceType) && !bill.convertedTo && (
-                            <button className="icon-btn icon-btn-green" onClick={() => onConvert(bill)} title="Convert to Tax Invoice"><FileText size={15} /></button>
-                          )}
-                          <button className="icon-btn icon-btn-green" onClick={() => shareWhatsApp(bill)}
-                            title="Share via WhatsApp — PDF attaches on mobile Chrome/Safari. On desktop it sends the invoice as text only (browser can't attach files to WhatsApp Web — security limitation, not our app).">
-                            <MessageCircle size={15} />
-                          </button>
-                          {/* v1.10.12 — Payment-reminder button now shows for
-                               UNPAID, PARTIAL, and OVERDUE bills (not just
-                               overdue). Reported: "amount pending towards
-                               customer should give option to send via
-                               whatsapp or email as reminder predefined side
-                               of every invoice. also for partial pending too". */}
-                          {!isCancelledBill(bill) && (isOverdue || status === 'overdue' || status === 'unpaid' || status === 'partial') && (bill.totalAmount || 0) - (bill.paidAmount || 0) > 0.01 && (
-                            <button className="icon-btn icon-btn-green"
-                              onClick={() => sendReminder({ ...bill, clientPhone: getClientPhone(bill) })}
-                              title={status === 'partial' ? 'Send reminder — partial pending' : (status === 'overdue' || isOverdue ? 'Send reminder — overdue' : 'Send reminder — unpaid')}
-                              style={{ color: status === 'partial' ? '#0284c7' : '#d97706' }}>
-                              <Send size={15} />
-                            </button>
-                          )}
-                          <button className="icon-btn icon-btn-blue" onClick={() => shareEmail(bill)} title="Email"><Mail size={15} /></button>
-                          <button className="icon-btn icon-btn-red" onClick={() => handleCancelInvoice(bill)}
-                            title="Cancel invoice — keeps the number; Undo from the Status column">
-                            <Ban size={15} /></button>
-                          </>}
+                          <ActionsMenu label={`More actions for ${bill.invoiceNumber}`} items={[
+                            { label: 'Download PDF', icon: Download, onClick: () => downloadBill(bill) },
+                            { label: 'Duplicate', icon: Copy, onClick: () => onDuplicate(bill) },
+                            // v1.10.85 (#135) - the customer accepted the quotation: their order.
+                            { label: 'Make sales order', icon: ClipboardList, onClick: () => onConvert(bill, 'sales-order'),
+                              hidden: !soOn || readOnly || bill.invoiceType !== 'quotation' },
+                            { label: 'Print', icon: Printer, onClick: () => onPrint(bill), hidden: readOnly },
+                            { label: 'WhatsApp', icon: MessageCircle, tone: 'green', onClick: () => shareWhatsApp(bill), hidden: readOnly,
+                              title: 'Share via WhatsApp — PDF attaches on mobile Chrome/Safari. On desktop it sends the invoice as text only (browser can\'t attach files to WhatsApp Web — security limitation, not our app).' },
+                            // v1.10.12 — reminder for unpaid, partial and overdue bills.
+                            { label: status === 'partial' ? 'Reminder (partial pending)' : 'Send reminder', icon: Send, onClick: () => sendReminder({ ...bill, clientPhone: getClientPhone(bill) }),
+                              hidden: readOnly || !tracksPayment || isCancelledBill(bill) || !(isOverdue || status === 'overdue' || status === 'unpaid' || status === 'partial') || !(amountDue(bill) - (bill.paidAmount || 0) > 0.01) },
+                            { label: 'Email', icon: Mail, onClick: () => shareEmail(bill), hidden: readOnly },
+                            { label: order ? 'Cancel order' : 'Cancel invoice', icon: Ban, tone: 'danger', onClick: () => handleCancelInvoice(bill), hidden: readOnly,
+                              title: 'Cancel invoice — keeps the number; undo it with the Undo cancel arrow on the row' },
+                            // Also on a cancelled invoice: cancel it, then delete it if it should go.
+                            { label: 'Delete', icon: Trash2, tone: 'danger', onClick: () => handleDeleteInvoice(bill),
+                              title: 'Move to the Trash tab for 30 days (Restore there puts it back)' },
+                          ]} />
                         </div>
                       </td>}
                     </tr>
@@ -1622,19 +2241,44 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             </table>
           </div>
         )}
-      </div>
+      </div>}
+
+      {einvReport && <EInvoiceReport {...einvReport} onClose={() => setEinvReport(null)} />}
+
+      {/* v1.10.80 (#100) - View: the invoice as it prints, without opening the editor. */}
+      {viewBill?.data && (
+        <PrintPreviewModal
+          isOpen
+          onClose={() => setViewBill(null)}
+          onPrint={() => onPrint(viewBill)}
+          onDownloadPdf={() => downloadBill(viewBill)}
+          cancelled={isCancelledBill(viewBill)}
+          einvoice={viewBill.einvoice}
+          profile={viewBill.data.profile}
+          client={viewBill.data.client || {}}
+          details={viewBill.data.details || {}}
+          items={viewBill.data.items || []}
+          totals={viewBill.data.totals || {}}
+          invoiceType={viewBill.invoiceType || viewBill.data.invoiceType || 'tax-invoice'}
+          customTerms={viewBill.data.customTerms}
+          customNotes={viewBill.data.customNotes}
+          extraSections={viewBill.data.extraSections || []}
+          invoiceOptions={viewBill.data.invoiceOptions || {}}
+          payments={viewBill.payments}
+        />
+      )}
 
       {/* Payment Modal */}
       {paymentModal && (
         <div className="modal-overlay" onClick={() => setPaymentModal(null)}>
           <div className="modal-content" onClick={e => e.stopPropagation()}>
-            <h3 className="section-title">Record Payment</h3>
+            <h3 className="section-title">Record Payment <HelpButton title="Recording a payment" doc="dashboard#payments" size={16} style={{ marginLeft: 6 }} /></h3>
             <p className="text-muted" style={{ marginBottom: '1rem', fontSize: '0.85rem' }}>
               Invoice: <strong>{paymentModal.invoiceNumber}</strong> | Total: <strong>{formatCurrency(paymentModal.totalAmount, paymentModal.currency)}</strong>
               {(paymentModal.paidAmount || 0) > 0 && <> | Paid: <strong>{formatCurrency(paymentModal.paidAmount, paymentModal.currency)}</strong></>}
               {' '}| {(() => {
                 // v1.10.23 — signed remaining so overpayments surface here too.
-                const rem = paymentModal.totalAmount - (paymentModal.paidAmount || 0);
+                const rem = amountDue(paymentModal) - (paymentModal.paidAmount || 0);
                 if (rem < -0.005) {
                   return <>Overpaid: <strong style={{ color: '#0369a1' }}>{formatCurrency(Math.abs(rem), paymentModal.currency)}</strong></>;
                 }
@@ -1643,10 +2287,17 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             </p>
             <div className="grid grid-cols-2 gap-4">
               <div className="form-group">
-                <label className="form-label">Amount Received</label>
-                <input type="number" className="form-input" value={paymentInput.amount}
-                  onChange={e => setPaymentInput(prev => ({ ...prev, amount: e.target.value }))}
-                  placeholder={String(paymentModal.totalAmount - (paymentModal.paidAmount || 0))} min="0" />
+                <label className="form-label" htmlFor="dash-pay-amount">Amount Received</label>
+                {/* v1.10.88 - starts on the balance; Full fills it again (as New Invoice's Received now). */}
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <input id="dash-pay-amount" type="number" className="form-input" value={paymentInput.amount}
+                    onFocus={e => e.target.select()}
+                    onChange={e => setPaymentInput(prev => ({ ...prev, amount: e.target.value }))}
+                    placeholder={String(payBalance(paymentModal, paymentInput))} min="0" style={{ flex: 1, minWidth: 0 }} />
+                  <button type="button" className="btn btn-secondary" title="Fill in the balance of this invoice"
+                    onClick={() => setPaymentInput(prev => ({ ...prev, amount: String(payBalance(paymentModal, prev)) }))}
+                    style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}>Full</button>
+                </div>
               </div>
               <div className="form-group">
                 <label className="form-label">Payment Date</label>
@@ -1660,6 +2311,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                   {PAYMENT_MODES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
                 </select>
               </div>
+              <AccountPicker mode={paymentInput.mode} value={paymentInput.accountId} id="dash-pay-account"
+                onChange={(v) => setPaymentInput(prev => ({ ...prev, accountId: v }))} />
               <div className="form-group">
                 <label className="form-label">Note (optional)</label>
                 <input type="text" className="form-input" value={paymentInput.note}
@@ -1667,9 +2320,80 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                   placeholder="Transaction ID, ref..." />
               </div>
             </div>
+            {/* v1.10.83 - paid from abroad: what reached the bank in rupees, the
+                bank's charges and the FIRC / e-BRC number (the proof of foreign
+                exchange received for an export). All optional. */}
+            {fxBillCurrency(paymentModal) !== baseCur && (
+              <div style={{ marginTop: '0.5rem', padding: '0.6rem', borderRadius: 6, border: '1px dashed var(--border)' }}>
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem' }}>
+                  Received from abroad (optional) <HelpButton title="Payments from abroad" doc="dashboard#payment-foreign" size={14} />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="pay-inr">Credited to your bank ({baseCur})</label>
+                    <input id="pay-inr" type="number" min="0" step="any" className="form-input" value={paymentInput.inrReceived || ''}
+                      onChange={e => setPaymentInput(prev => ({ ...prev, inrReceived: e.target.value }))} placeholder="As on the bank statement" />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="pay-charges">Bank charges ({baseCur})</label>
+                    <input id="pay-charges" type="number" min="0" step="any" className="form-input" value={paymentInput.bankCharges || ''}
+                      onChange={e => setPaymentInput(prev => ({ ...prev, bankCharges: e.target.value }))} placeholder="0" />
+                  </div>
+                  <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                    <label className="form-label" htmlFor="pay-firc">FIRC / e-BRC number</label>
+                    <input id="pay-firc" type="text" className="form-input" value={paymentInput.fircRef || ''}
+                      onChange={e => setPaymentInput(prev => ({ ...prev, fircRef: e.target.value }))} placeholder="From your bank, for export of services" />
+                  </div>
+                </div>
+                {Number(paymentInput.inrReceived) > 0 && Number(paymentInput.amount) > 0 && (
+                  <p className="text-muted" style={{ margin: '0.3rem 0 0', fontSize: '0.75rem' }}>
+                    Works out to 1 {fxBillCurrency(paymentModal)} = {((Number(paymentInput.inrReceived) + (Number(paymentInput.bankCharges) || 0)) / Number(paymentInput.amount)).toFixed(4)} {baseCur} before bank charges.
+                  </p>
+                )}
+              </div>
+            )}
+            {tdsEntryAllowed(paymentModal) && (() => {
+              const preview = withClientTds(paymentModal, { section: paymentInput.tdsSection, rate: paymentInput.tdsRate }).data.totals;
+              return (
+                <div className={paymentInput.tdsOn ? 'notice notice-info' : ''} style={{ display: 'block', marginTop: '0.5rem', padding: '0.6rem', borderRadius: 6, border: paymentInput.tdsOn ? undefined : '1px dashed var(--border)' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.85rem', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={!!paymentInput.tdsOn}
+                      onChange={e => setPaymentInput(prev => {
+                        // v1.10.88 - the amount still on the balance follows it (less TDS, or back).
+                        const next = { ...prev, tdsOn: e.target.checked };
+                        return prev.amount === String(payBalance(paymentModal, prev)) ? { ...next, amount: String(payBalance(paymentModal, next)) } : next;
+                      })}
+                      style={{ width: 16, height: 16, accentColor: 'var(--primary)' }} />
+                    <strong>Client deducted TDS</strong>
+                    <span className="text-muted" style={{ fontSize: '0.75rem' }}>paid you less and deposited the rest as TDS against your PAN</span>
+                    <HelpButton title="TDS when recording a payment" doc="dashboard#payment-tds" size={14} />
+                  </label>
+                  {paymentInput.tdsOn && (
+                    <>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)', gap: '0.5rem', marginTop: '0.5rem' }}>
+                        <select className="form-input" aria-label="TDS section" value={paymentInput.tdsSection}
+                          onChange={e => {
+                            const code = e.target.value;
+                            const sec = tdsSectionsFor(paymentModal.invoiceDate).find(x => x.code === code);
+                            setPaymentInput(prev => ({ ...prev, tdsSection: code, tdsRate: code === 'custom' ? prev.tdsRate : (sec?.rate ?? prev.tdsRate) }));
+                          }}>
+                          {tdsSectionsFor(paymentModal.invoiceDate).map(x => <option key={x.code} value={x.code}>{x.label}</option>)}
+                        </select>
+                        <input type="number" step="any" min="0" max="100" className="form-input" aria-label="TDS rate %" placeholder="Rate %"
+                          value={paymentInput.tdsRate} onChange={e => setPaymentInput(prev => ({ ...prev, tdsRate: e.target.value }))} />
+                      </div>
+                      <p style={{ margin: '0.4rem 0 0', fontSize: '0.78rem' }}>
+                        TDS {formatCurrency(preview.tdsAmount, paymentModal.currency)} on the value before GST · the client now owes <strong>{formatCurrency(preview.netReceivable, paymentModal.currency)}</strong> in all.
+                        {' '}Leave Amount Received empty to record only the TDS.
+                      </p>
+                    </>
+                  )}
+                </div>
+              );
+            })()}
             {paymentModal.payments?.length > 0 && (
               <div style={{ marginTop: '1rem' }}>
-                <label className="form-label">Payment History</label>
+                <label className="form-label">Payment History <HelpButton title="Payment History" doc="dashboard#payment-history" size={14} /></label>
                 <div className="payment-history">
                   {/* v1.10.9 — each row now has View Receipt / Edit Note /
                       Delete actions. Prior code showed values only with no
@@ -1680,6 +2404,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                       <span className="font-bold" style={{ minWidth: 100 }}>{formatCurrency(p.amount, paymentModal.currency)}</span>
                       <span className="text-muted" style={{ minWidth: 90 }}>{paymentModeName(p.mode)}</span>
                       {p.note && <span className="text-muted" style={{ flex: 1 }}>· {p.note}</span>}
+                      {p.inrReceived > 0 && <span className="text-muted">· {formatCurrency(p.inrReceived, baseCur)} credited{p.fircRef ? ` · FIRC ${p.fircRef}` : ''}</span>}
                       <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.25rem' }}>
                         <button className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem' }}
                           onClick={() => openReceiptFor(paymentModal, p)}
@@ -1697,8 +2422,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
               </div>
             )}
             <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={() => setPaymentModal(null)}>Cancel</button>
-              <button className="btn btn-primary" onClick={recordPayment}>Record Payment</button>
+              <button title="Close without recording the payment" className="btn btn-secondary" onClick={() => setPaymentModal(null)}>Cancel</button>
+              <button title="Record this payment against the invoice" className="btn btn-primary" onClick={recordPayment}>Record Payment</button>
             </div>
           </div>
         </div>
@@ -1711,7 +2436,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         <div className="modal-overlay" onClick={() => setEditPaymentModal(null)}>
           <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: 520 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-              <h3 className="section-title" style={{ margin: 0 }}>Edit Payment</h3>
+              <h3 className="section-title" style={{ margin: 0 }}>Edit Payment <HelpButton title="Edit Payment" doc="dashboard#edit-payment" size={16} /></h3>
               <button className="icon-btn" onClick={() => setEditPaymentModal(null)} title="Close"><X size={18} /></button>
             </div>
             <p className="text-muted" style={{ fontSize: '0.82rem', marginBottom: '0.75rem' }}>
@@ -1750,8 +2475,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
               </div>
             </div>
             <div className="flex gap-2 justify-end mt-4">
-              <button className="btn btn-secondary" onClick={() => setEditPaymentModal(null)}>Cancel</button>
-              <button className="btn btn-primary" onClick={saveEditedPayment}>Save changes</button>
+              <button title="Close without changing the payment" className="btn btn-secondary" onClick={() => setEditPaymentModal(null)}>Cancel</button>
+              <button title="Save the changes to this payment" className="btn btn-primary" onClick={saveEditedPayment}>Save changes</button>
             </div>
           </div>
         </div>
@@ -1761,6 +2486,65 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       {receiptTarget && (
         <ReceiptModal target={receiptTarget} onClose={() => setReceiptTarget(null)} />
       )}
+    </div>
+  );
+}
+
+// v1.10.77 (#84) - low stock as one line under a "Low stock" heading, like a
+// news ticker. v1.10.78 - it only moves when the list is wider than its strip
+// (then a second copy makes the loop seamless); a short list stays still, so
+// two products no longer show up as four. Pauses while pointed at; with
+// reduced motion it is a plain row that scrolls sideways. Each name opens
+// Products (#44).
+function LowStockTicker({ products, onOpenProducts, onReorder }) {
+  const windowRef = useRef(null);
+  const trackRef = useRef(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const win = windowRef.current;
+    const track = trackRef.current;
+    if (!win || !track || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => {
+      const oneCopy = track.scrollWidth / (track.dataset.copies === '2' ? 2 : 1);
+      setScrolls(oneCopy > win.clientWidth + 1);
+    });
+    ro.observe(win);
+    ro.observe(track);
+    return () => ro.disconnect();
+  }, [products.length]);
+  const copies = scrolls ? [0, 1] : [0];
+  return (
+    <div className="glass-panel low-stock-ticker" style={{ marginBottom: '1rem', padding: '0.55rem 1rem' }}>
+      <span className="low-stock-ticker-label">
+        <Package size={16} /> Low stock ({products.length}) <HelpButton title="Low stock" doc="dashboard#low-stock" size={14} />
+        {onReorder && (
+          <button type="button" className="btn btn-secondary" onClick={onReorder} style={{ padding: '0.2rem 0.55rem', fontSize: '0.75rem', marginLeft: 6 }}
+            title="A purchase order for these products, enough to reach twice the low-stock level; you check it before saving">
+            <ClipboardList size={13} /> Make purchase order
+          </button>
+        )}
+      </span>
+      <div ref={windowRef} className={`low-stock-ticker-window${scrolls ? ' is-scrolling' : ''}`}>
+        <div ref={trackRef} data-copies={copies.length} className="low-stock-ticker-track"
+          style={scrolls ? { animationDuration: `${Math.max(12, products.length * 4)}s` } : undefined}>
+          {copies.map((copy) => products.map((p) => (
+            <button
+              key={`${copy}-${p.id}`}
+              type="button"
+              onClick={onOpenProducts}
+              aria-hidden={copy === 1 ? 'true' : undefined}
+              tabIndex={copy === 1 ? -1 : undefined}
+              title={onOpenProducts ? `Open Products to restock ${p.name}` : undefined}
+              className={`low-stock-chip${trackedStock(p) <= 0 ? ' low-stock-out' : ''}`}>
+              <strong>{p.name}</strong>
+              {p.hsn ? <span className="text-muted" style={{ marginLeft: 4, fontSize: '0.72rem' }}>({p.hsn})</span> : null}
+              <span style={{ marginLeft: 6, fontWeight: 700 }}>
+                {trackedStock(p) <= 0 ? 'Out of Stock' : `Stock: ${trackedStock(p)}`}
+              </span>
+            </button>
+          )))}
+        </div>
+      </div>
     </div>
   );
 }

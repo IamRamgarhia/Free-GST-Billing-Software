@@ -1,5 +1,7 @@
 // v1.10.77 (#85) - product helpers for bulk edit and the stock report.
-import { appliedStock, isCancelledBill } from '../utils.js';
+import { appliedStock, isCancelledBill, isServiceProduct, salesSign, baseQty } from '../utils.js';
+import { unitCost } from './manufacturing.js';
+import { parseDiscountCell } from './priceLevels.js';
 
 const num = (v) => (v === '' || v === null || v === undefined ? 0 : Number(v));
 
@@ -15,7 +17,13 @@ export const bulkRowToProduct = (product, edits) => {
   for (const k of ['purchasePrice', 'sellingPrice', 'stock']) {
     if (!Number.isFinite(num(merged[k]))) return { error: `${name}: ${k === 'stock' ? 'stock' : 'price'} must be a number` };
   }
+  // v1.10.87 (#219) - the Default discount cell: "10%" or an amount; blank removes it.
+  const disc = 'defaultDiscount' in edits ? parseDiscountCell(edits.defaultDiscount) : null;
+  if (disc?.error) return { error: `${name}: ${disc.error} (10% or an amount)` };
   const sellingPrice = num(edits.sellingPrice ?? product.sellingPrice ?? product.rate);
+  // #121 - a service keeps no stock; a blank stock stays "not tracked" (it
+  // used to become 0, so editing a price made it "Out of Stock").
+  const blank = merged.stock === '' || merged.stock === null || merged.stock === undefined;
   return {
     product: {
       ...product,
@@ -26,7 +34,8 @@ export const bulkRowToProduct = (product, edits) => {
       rate: sellingPrice,
       taxPercent: gst,
       unit: merged.unit || 'Nos',
-      stock: num(merged.stock),
+      stock: isServiceProduct(merged) || blank ? undefined : num(merged.stock),
+      ...(disc || {}),
     },
   };
 };
@@ -36,21 +45,35 @@ export const bulkRowToProduct = (product, edits) => {
 // and add back what invoices dated after it took out (each invoice's own
 // stock record, see appliedStock). Stock typed in by hand on the Products
 // screen has no date, so it counts as if it happened today.
+// v1.10.83 (#115) - production entries dated after it are undone the same
+// way, from each entry's own stock record (raw materials back, made goods out).
+// v1.10.83 (#121) - services have no stock and are left out.
+// v1.10.85 (#168) - purchase returns (debit notes) dated after it are undone
+// from their own stock record too (the goods sent back come back).
+// v1.10.85 (#148) - quantities in the base unit (2 boxes of 12 = 24 Pcs).
+// v1.10.85 - stock adjustments (damaged, found, ...) dated after it are undone
+// from their own stock record, like production entries.
 // Returns Map(productId -> quantity).
-export const closingStock = (products, bills, purchases, asOf) => {
-  const qty = new Map((products || []).map((p) => [p.id, Number(p.stock) || 0]));
+export const closingStock = (products, bills, purchases, asOf, productions = [], debitNotes = [], adjustments = []) => {
+  const qty = new Map((products || []).filter((p) => !isServiceProduct(p)).map((p) => [p.id, Number(p.stock) || 0]));
   const byName = new Map((products || []).map((p) => [String(p.name || '').trim().toLowerCase(), p.id]));
   for (const pur of purchases || []) {
     if (!pur?.date || pur.date <= asOf) continue;
     for (const it of pur.items || []) {
       const id = it.productId || byName.get(String(it.name || '').trim().toLowerCase());
-      if (id && qty.has(id)) qty.set(id, qty.get(id) - (Number(it.quantity) || 0));
+      if (id && qty.has(id)) qty.set(id, qty.get(id) - baseQty(it));
     }
   }
   for (const b of bills || []) {
     if (!b?.invoiceDate || b.invoiceDate <= asOf || isCancelledBill(b)) continue;
     for (const [id, change] of Object.entries(appliedStock(b))) {
       if (qty.has(id)) qty.set(id, qty.get(id) - change);
+    }
+  }
+  for (const pr of [...(productions || []), ...(debitNotes || []), ...(adjustments || [])]) {
+    if (!pr?.date || pr.date <= asOf) continue;
+    for (const [id, change] of Object.entries(pr.stockApplied || {})) {
+      if (qty.has(id)) qty.set(id, qty.get(id) - (Number(change) || 0));
     }
   }
   for (const [id, q] of qty) qty.set(id, Math.round(q * 1000) / 1000);
@@ -63,4 +86,54 @@ export const stockValueOf = (product, quantity) => {
   const cost = Number(product?.purchasePrice) || 0;
   const price = cost > 0 ? cost : (Number(product?.sellingPrice) || Number(product?.rate) || 0);
   return { price, value: Math.round(price * (Number(quantity) || 0) * 100) / 100, atCost: cost > 0 };
+};
+
+// v1.10.84 (#146) - cost of goods sold, for Profit & Loss: quantity sold x
+// the product's Purchase price. Profit used to be sales minus Expenses only, so
+// with no expenses entered all the sales showed as profit. Credit notes
+// (salesSign -1) take their goods back out; quotes and challans (0) count
+// nothing. A line finds its product by productId, else by name. Services,
+// charge lines (delivery) and SAC lines (99...) cost nothing. A goods line
+// whose product has no purchase price, or that is not a product at all, counts
+// 0 and its name is listed in `missing` so the report can ask for the price.
+export const costOfGoodsSold = (bills, products) => {
+  const byId = new Map((products || []).map((p) => [p.id, p]));
+  const byName = new Map((products || []).map((p) => [String(p.name || '').trim().toLowerCase(), p]));
+  const missing = new Set();
+  let cost = 0;
+  for (const bill of bills || []) {
+    const sign = salesSign(bill);
+    if (!sign) continue;
+    for (const it of bill.data?.items || []) {
+      const qty = baseQty(it); // #148 - the purchase price is per base unit
+      if (!qty || it.isCharge || /^99/.test(String(it.hsn || '').trim())) continue;
+      const p = (it.productId && byId.get(it.productId)) || byName.get(String(it.name || '').trim().toLowerCase());
+      if (isServiceProduct(p)) continue;
+      // v1.10.88 (#244) - a kit with no purchase price costs what its items cost.
+      const price = Number(p?.purchasePrice) || (p?.kit ? unitCost(p, products) : 0);
+      if (price > 0) cost += sign * qty * price;
+      else if (String(it.name || '').trim()) missing.add(String(p?.name || it.name).trim());
+    }
+  }
+  return { cost: Math.round(cost * 100) / 100, missing: [...missing] };
+};
+
+// v1.10.85 (idea from PR #178) - the cost of goods for a report shown in a
+// foreign currency: purchase prices are in the business's own currency, so
+// each invoice's cost is divided by the exchange rate saved on it (rupees per
+// unit of the invoice's currency). An invoice without a rate cannot be
+// converted: it is counted in `noRate` and adds nothing.
+export const costOfGoodsSoldIn = (bills, products, base, rateOf) => {
+  let cost = 0;
+  let noRate = 0;
+  const missing = new Set();
+  for (const bill of bills || []) {
+    const c = costOfGoodsSold([bill], products);
+    c.missing.forEach((m) => missing.add(m));
+    if (!c.cost) continue;
+    const rate = rateOf(bill, base);
+    if (rate > 0) cost += c.cost / rate;
+    else noRate += 1;
+  }
+  return { cost: Math.round(cost * 100) / 100, missing: [...missing], noRate };
 };

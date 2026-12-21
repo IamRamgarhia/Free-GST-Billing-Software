@@ -133,7 +133,7 @@ export const DEFAULT_PRINT_SETTINGS = {
   // paths exist: `corporate` → classic + CSS class variant,
   // `minimalist` → minimal + CSS class variant. See InvoicePreview.jsx
   // `pdfStyleRaw` mapping (audit L8 comment fix). --
-  pdfTemplate: 'modern',     // 'modern' | 'classic' | 'minimal' | 'corporate' | 'minimalist'
+  pdfTemplate: 'modern',     // 'modern' | 'classic' | 'minimal' | 'corporate' | 'minimalist' | 'compact-gst'
 
   // -- Company letterhead --
   letterheadEnabled: false,
@@ -247,6 +247,7 @@ export const DEFAULT_PRINT_SETTINGS = {
     'composition': '',      // default 'COMP'
     'credit-note': '',      // default 'CN'
     'delivery-challan': '', // default 'DC'
+    'sales-order': '',      // default 'SO' (v1.10.85)
   },
 
   // v1.10.11 — Compact upper-header mode. Reduces the padding + spacing
@@ -308,6 +309,19 @@ export function getPrintSettings() {
     return { ...DEFAULT_PRINT_SETTINGS };
   }
 }
+
+// v1.10.86 - (#194) the brand colour for jsPDF reports (statement PDFs), as
+// [r, g, b]; the default blue when custom colours are off.
+export function pdfAccentRGB() {
+  const ps = getPrintSettings();
+  const hex = String(ps.pdfAccent || '').replace('#', '');
+  if (ps.userColorsEnabled && /^[0-9a-f]{6}$/i.test(hex)) return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return [30, 64, 175];
+}
+
+// v1.10.86 - fired when print settings change outside Print & PDF (Settings →
+// Company → Business type), so the open Print & PDF panel reloads them.
+export const PRINT_SETTINGS_EVENT = 'fgsb:print-settings';
 
 export function savePrintSettings(settings) {
   try {
@@ -406,23 +420,25 @@ export function formatNumber(n, settings) {
   const fmt = settings.numberFormat || 'indian';
   const abs = Math.abs(num);
   const rounded = abs.toFixed(decimals);
+  // No "-0.00" for an amount that rounds to zero.
+  const neg = num < 0 && Number(rounded) !== 0;
 
   if (fmt === 'western') {
     const [int, dec] = rounded.split('.');
     const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    return (num < 0 ? '-' : '') + (dec ? `${grouped}.${dec}` : grouped);
+    return (neg ? '-' : '') + (dec ? `${grouped}.${dec}` : grouped);
   }
   if (fmt === 'european') {
     const [int, dec] = rounded.split('.');
     const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return (num < 0 ? '-' : '') + (dec ? `${grouped},${dec}` : grouped);
+    return (neg ? '-' : '') + (dec ? `${grouped},${dec}` : grouped);
   }
   // indian (default): 1,00,000 grouping
   const [int, dec] = rounded.split('.');
   const last3 = int.slice(-3);
   const rest = int.slice(0, -3);
   const grouped = rest ? rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + last3 : last3;
-  return (num < 0 ? '-' : '') + (dec ? `${grouped}.${dec}` : grouped);
+  return (neg ? '-' : '') + (dec ? `${grouped}.${dec}` : grouped);
 }
 
 export function formatCurrencyEx(n, currencyCode, settings) {
@@ -434,7 +450,9 @@ export function formatCurrencyEx(n, currencyCode, settings) {
 
 export function formatDate(dateStr, settings) {
   if (!dateStr) return '';
-  const d = new Date(dateStr);
+  // A YYYY-MM-DD date read as a local date (new Date() takes it as UTC).
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr));
+  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(dateStr);
   if (isNaN(d.getTime())) return dateStr;
   const dd = String(d.getDate()).padStart(2, '0');
   const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -445,11 +463,20 @@ export function formatDate(dateStr, settings) {
     case 'dd-mm-yyyy': return `${dd}/${mm}/${yyyy}`;
     case 'mm-dd-yyyy': return `${mm}/${dd}/${yyyy}`;
     case 'yyyy-mm-dd': return `${yyyy}-${mm}-${dd}`;
-    case 'iso': return d.toISOString().slice(0, 10);
+    case 'iso': return `${yyyy}-${mm}-${dd}`; // toISOString() is UTC: a day early in India
     case 'dd-mmm-yyyy': return `${dd}-${mon}-${yyyy}`;
     case 'dd-mon-yyyy':
     default: return `${dd} ${mon} ${yyyy}`;
   }
+}
+
+// v1.10.87 (#230) - when an invoice was made, for "Date & time" on the
+// invoice: the date as Print Settings formats it, then "3:12 pm" (local time).
+export function formatDateTime(when, settings = {}) {
+  const d = new Date(when);
+  if (!when || isNaN(d.getTime())) return '';
+  const h = d.getHours();
+  return `${formatDate(d.toISOString(), settings)}, ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
 
 // ============================================================================
