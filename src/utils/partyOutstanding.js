@@ -63,8 +63,26 @@ export function partyOutstanding(bills, months, currency = 'INR') {
 // (total less TDS less payments), in the month of the bill. Rupees only.
 // v1.10.88 (#238) - and what is left of a saved supplier's opening balance
 // (`saved`), in the month of its "as on" date.
-export const supplierOutstanding = (purchases, months, saved = []) =>
-  byParty([
+// v1.10.91 (#274, #304) - less `credits` ([{ name, amount }]: debit notes on
+// no bill not adjusted yet, pendingCredits in utils/debitNotes.js), taken off
+// that supplier's oldest amounts first; a supplier left owing nothing drops out.
+export const supplierOutstanding = (purchases, months, saved = [], credits = []) =>
+  lessCredits(byParty([
     ...purchases.map((p) => ({ name: p.supplierName, date: p.date, due: purchaseBalance(p) })),
     ...saved.map((s) => ({ name: s.name, date: s.openingBalanceDate, due: supplierOpeningDue(s) })),
-  ], months);
+  ], months), credits, months);
+
+const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+function lessCredits(rows, credits, months) {
+  const left = new Map();
+  for (const c of credits || []) left.set(clientKey(c.name), (left.get(clientKey(c.name)) || 0) + (Number(c.amount) || 0));
+  if (!left.size) return rows;
+  return rows.map((row) => {
+    let rest = left.get(clientKey(row.name)) || 0;
+    if (!(rest > 0)) return row;
+    const take = (v) => { const t = Math.min(v || 0, rest); rest -= t; return r2((v || 0) - t); };
+    const earlier = take(row.earlier);
+    const monthsLeft = Object.fromEntries(months.map((m) => [m.key, take(row.months[m.key])]).filter(([, v]) => v > 0.005));
+    return { ...row, earlier, months: monthsLeft, total: r2(earlier + Object.values(monthsLeft).reduce((s, v) => s + v, 0)) };
+  }).filter((row) => row.total > 0.005);
+}

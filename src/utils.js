@@ -761,6 +761,11 @@ export const filledOrderDetails = (details = {}, { iec = '' } = {}) => [
   ...customFieldsOf(details)
     .filter((f) => f.label && f.value)
     .map((f, i) => ({ key: `custom${i}`, label: f.label, value: f.value, custom: true })),
+  // v1.10.91 (#265) - the agent / executive, when set (utils/agents.js); custom
+  // so every design prints it. The commission % is never printed.
+  ...(String(details?.agentName || '').trim()
+    ? [{ key: 'agent', label: 'Agent', value: [details.agentName, details.agentPhone].map((v) => String(v || '').trim()).filter(Boolean).join(', '), custom: true }]
+    : []),
 ];
 // v1.10.84 (#172) - the Invoices search also finds a bill by its order /
 // dispatch / reference details (marketplace order ID, AWB in Dispatch Doc No,
@@ -2334,6 +2339,8 @@ export const FEATURE_GROUPS = [
       // v1.10.85 - off until wanted; the level names are set below the switch.
       // v1.10.91 (#276, #277) - "10 + 1" schemes; off until wanted (freeQty on a line).
       { id: 'freeQty', label: 'Free quantity (schemes)', help: 'A Free box next to Qty on invoices and purchase bills, for schemes like 10 + 1. Free units have no value and no GST, but they leave or enter stock. The invoice prints a Free column only when a line has free units.', defaultOn: false },
+      // v1.10.91 (#265) - off until wanted (utils/agents.js).
+      { id: 'agents', label: 'Agents and commission', help: 'An agent or sales executive (name, phone and commission %) on a client and on their invoices. The invoice prints the agent when set, and Reports shows Sales by agent with the commission.', defaultOn: false },
       { id: 'priceLevels', label: 'Price levels', help: 'Up to 3 price lists (for example Retail, Wholesale, Dealer). A product can have a price for each level and a client can be given a level; their invoices then take that price.', defaultOn: false },
     ],
   },

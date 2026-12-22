@@ -40,7 +40,7 @@ import { purchaseOwed, purchaseTotal, purchaseRcmTax, supplierOpeningOf } from '
 import { isKit } from './manufacturing.js';
 import { openingOf, openingDue } from './clientLedger.js';
 import { expenseDue } from './expensePayment.js';
-import { isActiveDebitNote, debitNoteTotals, dnValueOnBill } from './debitNotes.js';
+import { isActiveDebitNote, debitNoteTotals, dnValueOnBill, adjustedOnBill, pendingCredits } from './debitNotes.js';
 import { balancesOn } from './accounts.js';
 
 export const GST_PAID_CATEGORY = 'GST Paid';
@@ -86,22 +86,34 @@ function clientSide(sales, upTo) {
   return out;
 }
 
+const partyKey = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
 // Suppliers: what you owe them (payments and returns up to the date), refunds
 // they owe you, TDS you kept back, and the GST on the bills.
 function supplierSide(purchases, debitNotes, upTo) {
   const out = { owed: 0, refunds: 0, tds: 0, itc: 0, rcm: 0, returnsItc: 0 };
   const notes = debitNotes.filter((dn) => isActiveDebitNote(dn) && upTo(dn.date));
+  const owedTo = new Map(); // supplier -> what their bills still owe
   for (const p of purchases) {
     const pays = Array.isArray(p.payments) ? p.payments : [];
     const owed = purchaseOwed(p);
     const paid = pays.filter((x) => upTo(x.date || p.date)).reduce((s, x) => s + (Number(x.amount) || 0), 0);
-    const returned = notes.filter((dn) => dn.purchaseId === p.id).reduce((s, dn) => s + dnValueOnBill(p, dn), 0);
+    // v1.10.91 (#274, #304) - with the debit notes on no bill adjusted on it.
+    const returned = notes.filter((dn) => dn.purchaseId === p.id).reduce((s, dn) => s + dnValueOnBill(p, dn), 0) + adjustedOnBill(p, notes);
     const settled = !pays.length && p.paymentStatus === 'Paid';
     const bal = settled ? 0 : owed - paid - returned;
-    if (bal > 0) out.owed += bal; else out.refunds -= bal;
+    if (bal > 0) { out.owed += bal; owedTo.set(partyKey(p.supplierName), (owedTo.get(partyKey(p.supplierName)) || 0) + bal); } else out.refunds -= bal;
     out.tds += r2(purchaseTotal(p) - purchaseRcmTax(p) - owed);
     out.itc += purchaseGst(p);
     out.rcm += purchaseRcmTax(p);
+  }
+  // Debit notes on no bill not adjusted by the date: off what you owe that
+  // supplier, and what is more than that they owe you back.
+  for (const c of pendingCredits(notes, purchases)) {
+    const k = partyKey(c.name);
+    const off = Math.min(c.amount, owedTo.get(k) || 0);
+    owedTo.set(k, (owedTo.get(k) || 0) - off);
+    out.owed -= off;
+    out.refunds += c.amount - off;
   }
   out.returnsItc = sum(notes, (dn) => { const t = debitNoteTotals(dn); return t.tax + t.cess; });
   return out;

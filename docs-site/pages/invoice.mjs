@@ -381,6 +381,8 @@ export default [
 </ol>
 <p>Saving records the payment on the invoice exactly as ${ui('₹')} on the Dashboard does: dated with the invoice date, with its receipt in <a href="receipts.html">Receipts</a>. The invoice becomes <b>Paid</b>, or <b>Partly paid</b> for part of it. A <b>Cash</b> payment also goes into the <a href="cash-book.html#from-elsewhere">Cash book</a>, once.</p>
 <p>Saving again, by hand or by auto-save, never adds a second payment: the same one is changed to the new amount or way paid. Clearing the amount removes the payment and its receipt. More than the balance is kept as the client's credit.</p>
+<p><strong>Paid two ways (split):</strong> if the customer pays part in cash and part by UPI, type the first part in <b>Received now</b>, click ${ui('Split')}, and type the second part (${ui('Rest')} fills in what is left) with how it was paid. Each part is saved as its own payment with its own receipt, and a thermal receipt prints <b>Paid by: Cash 50.00, UPI 50.00</b>. ${ui('×')} removes the second part.</p>
+<p><strong>The UPI QR asks for what is still due:</strong> the QR on the invoice is for the total less any TDS the client deducts, less what is already paid. With Rs 50 of a Rs 100 bill received in cash, scanning the QR asks for Rs 50. A fully paid invoice prints no QR. This also holds when you print an invoice later that has part payments.</p>
 <p>An invoice that already has payments when you open it shows <b>Paid so far</b> instead; record or change its payments with ${ui('₹')} on the Dashboard. If the books are closed for the invoice's date, nothing is saved: neither the invoice nor the payment.</p>
 </section>
 

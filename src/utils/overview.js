@@ -29,7 +29,7 @@ import { productSales } from './stock.js';
 import { purchaseTotals } from './purchaseOrders.js';
 import { purchaseBalance, purchaseOwed, hasPurchasePayments } from './purchasePayments.js';
 import { expensePaid } from './expensePayment.js';
-import { withReturns, purchaseReturnsTax, netItc } from './debitNotes.js';
+import { withReturns, purchaseReturnsTax, netItc, pendingCredits } from './debitNotes.js';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const pad = (n) => String(n).padStart(2, '0');
@@ -196,7 +196,10 @@ export function owedByAge(prep, today = new Date()) {
 
 export function owedToSuppliers(prep) {
   const open = prep.purchases.map((p) => purchaseBalance(p)).filter((x) => x > 0.005);
-  return { amount: sum(open, (x) => x), count: open.length };
+  // v1.10.91 (#274, #304) - less debit notes on no bill not adjusted yet.
+  // ponytail: netted on the total, not supplier by supplier; per supplier if the headline ever needs it.
+  const back = sum(pendingCredits(prep.debitNotes, prep.purchases), (c) => c.amount);
+  return { amount: Math.max(0, r2(sum(open, (x) => x) - back)), count: open.length };
 }
 
 // Average days from the invoice date to the last payment, over the invoices

@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef, useCallback, useMemo, memo } from 'react';
-import { Maximize2, ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Settings, ChevronUp, ChevronDown, GripVertical, MessageCircle, Check, Loader, Truck, Printer, Eye, EyeOff, QrCode } from 'lucide-react';
+import { Maximize2, ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Settings, ChevronUp, ChevronDown, GripVertical, MessageCircle, Check, Loader, Truck, Printer, Eye, EyeOff, QrCode, X } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import html2canvas from '../utils/invoiceCanvas';
 import { saveBill, saveProduct, deleteBill, applyStockChanges, getNextInvoiceNumber, typedNumberInSeries, raiseInvoiceCounter, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, getLastTermsPreset, setLastTermsPreset, saveTermsTemplate, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, patchInvoiceDefaults, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType, activePriceLevels, saveReceipt, deleteReceipt, reserveReceiptNo, getAllReceipts } from '../store';
 import { trackedStock, clientPaperPrefs, clientPaperOptions, INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TDS_SECTIONS_2025, TCS_SECTIONS_2025, tdsSectionsFor, tcsSectionsFor, movedSection, sectionOptionLabel, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, GST_SPLIT_EXACT, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, customFieldsOf, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, SALES_INVOICE_TYPES, spreadBillDiscount, amountDue, withReceivedNow, receivedNowPayment, printsCopies, ROUND_OFF_MODES, manualRoundOff, pdfFileName } from '../utils';
 import { receiptForPayment, withNextReceiptNo } from '../utils/bankMatch';
 import { PAID_MODES, lastPaidMode, rememberPaidMode } from './askPaidMode';
+import { restAfter } from '../utils/splitPayment';
+import { agentFieldsOf } from '../utils/agents';
 import { getPrintSettings, savePrintSettings } from '../utils/printSettings';
 import { BUSINESS_SETTINGS_EVENT } from '../utils/businessSwitch';
 import { liveBusiness } from '../utils/bizKeys';
@@ -1097,6 +1099,11 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const openedPaidMode = useRef(receivedNow.mode);
   const receivedPay = useRef(null);
   const receivedReceipt = useRef('');
+  // v1.10.91 (#284) - "Received now" split two ways (e.g. part cash, part
+  // UPI): the second part is its own payment and receipt, kept like the first.
+  const [splitNow, setSplitNow] = useState(() => ({ amount: '', mode: 'upi', shown: false }));
+  const splitPay = useRef(null);
+  const splitReceipt = useRef('');
   const [units, setUnits] = useState(getAllUnits());
   const [taxInclusive, setTaxInclusive] = useState(draft?.taxInclusive || false);
 
@@ -1634,7 +1641,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     }, 2000);
 
     return () => { if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current); };
-  }, [invoiceType, client, details, items, customTerms, customNotes, internalNote, extraSections, invoiceOptions, isMeaningfulInvoice, receivedNow]);
+  }, [invoiceType, client, details, items, customTerms, customNotes, internalNote, extraSections, invoiceOptions, isMeaningfulInvoice, receivedNow, splitNow]);
 
   // Save-before-leave guard. P2 #32 rewrites this from the dangerous
   // browser `confirm()` (OK = save, Cancel = stay — users conditioned to
@@ -2110,7 +2117,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const paidWhenOpened = editingBill && !editingBill._isDuplicate ? (editingBill.payments || []) : [];
   const paidSoFar = Math.round(paidWhenOpened.reduce((sum, p) => sum + (Number(p.amount) || 0), 0) * 100) / 100;
   const canReceiveNow = SALES_INVOICE_TYPES.includes(invoiceType) && !readOnlyDoc && paidWhenOpened.length === 0;
-  const printedPayments = canReceiveNow ? [receivedNow] : paidWhenOpened; // v1.10.89 (#271) - "Paid by" on a thermal receipt
+  const printedPayments = canReceiveNow ? [receivedNow, ...(splitNow.shown ? [splitNow] : [])] : paidWhenOpened; // v1.10.89 (#271) - "Paid by" on a thermal receipt; v1.10.91 (#284) - and the QR's amount
   const receivableNow = Math.max(0, Math.round((amountDue({ totalAmount: totals.total, data: { totals } }) - (editingBill ? 0 : creditToApply)) * 100) / 100);
   // v1.10.85 (#189, #147) - profit on this bill: value before GST less what the
   // goods cost (each product's Purchase price, see costOfGoodsSold). Sales in
@@ -2590,6 +2597,12 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     setDetails((prev) => ({ ...prev, dueDate: startDueDate(prev.invoiceDate || localToday(), { dueDays: days }) }));
   };
 
+  // v1.10.91 (#265) - a new invoice takes the client's agent (none: cleared).
+  const applyAgent = (cli) => {
+    if (editingSaved || !isModuleEnabled('agents', getEnabledModules())) return;
+    setDetails((prev) => ({ ...prev, ...agentFieldsOf(cli) }));
+  };
+
   const selectSavedClient = (cli) => {
     // Spread the FULL client — earlier versions cherry-picked six fields
     // and silently dropped country/email/phone/isSEZ. Consequence: loading
@@ -2613,6 +2626,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     setSelectedClientId(cli.id);
     setShowClientSuggestions(false);
     applyCreditDays(cli);
+    applyAgent(cli);
     // v1.9.1 — auto-apply per-client print preferences (if set on the client
     // record). Overrides invoice-level defaults for this session. Only fires
     // for NEW bills (not when editing) since editing bills keep saved options.
@@ -2722,6 +2736,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // v1.10.83 - a new client abroad gets their currency on a new invoice.
     if (!editingSaved) setCurrency(currencyForClient(data, profile, { preferred: data.preferredCurrency, lastForeign: invoiceOptions.lastForeignCurrency }));
     applyCreditDays(data);
+    applyAgent(data);
     if (isEditingClient && modalClient?.id) {
       setSelectedClientId(modalClient.id);
       toast(`Client "${data.name}" updated!`, 'success');
@@ -2879,7 +2894,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // v1.10.85 (#185) - the "Received now" payment saved before is left out
     // here and added back below as it is now (or not at all, once cleared).
     const ownNowId = receivedPay.current?.id || null;
-    const seedPayments = withReceivedNow(ownBill ? editingBill.payments : [], ownNowId, null);
+    const ownSplitId = splitPay.current?.id || null; // v1.10.91 (#284)
+    const seedPayments = withReceivedNow(withReceivedNow(ownBill ? editingBill.payments : [], ownNowId, null), ownSplitId, null);
     // Also for a NEW bill once it is saved: its stored copy holds the client
     // credit applied on the first save (and any payment recorded since). A
     // later save started from no payments and wiped them.
@@ -2896,7 +2912,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 && p.date === fp.date
                 && (p.mode || '') === (fp.mode || ''))
           );
-          if (!dup && !(ownNowId && fp.id === ownNowId)) seedPayments.push(fp);
+          if (!dup && !(ownNowId && fp.id === ownNowId) && !(ownSplitId && fp.id === ownSplitId)) seedPayments.push(fp);
         }
       } catch { /* non-fatal — reconciliation pass will catch it */ }
     }
@@ -2913,10 +2929,19 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       : ownNowId ? (receivedPay.current?.receiptNo ? { ...nowBase, receiptNo: receivedPay.current.receiptNo } : nowBase)
         : await withNextReceiptNo(nowBase, () => reserveReceiptNo(profile));
     if (nowPayment) seedPayments.push(nowPayment);
+    // v1.10.91 (#284) - the second part of a split, the same way.
+    const splitBase = canReceiveNow && splitNow.shown
+      ? receivedNowPayment({ id: ownSplitId, amount: splitNow.amount, mode: splitNow.mode, date: details.invoiceDate, recordedAt: splitPay.current?.recordedAt })
+      : null;
+    const splitPayment = !splitBase ? null
+      : ownSplitId ? (splitPay.current?.receiptNo ? { ...splitBase, receiptNo: splitPay.current.receiptNo } : splitBase)
+        : await withNextReceiptNo(splitBase, () => reserveReceiptNo(profile));
+    if (splitPayment) seedPayments.push(splitPayment);
     // Cleared (or no longer a sale): its receipt is removed once the bill
     // without the payment is saved (review: removed first, a refused save left
     // the payment on the saved bill with no receipt).
     const removeNowReceipt = ownNowId && !nowPayment ? ownNowId : '';
+    const removeSplitReceipt = ownSplitId && !splitPayment ? ownSplitId : '';
     const seedPaidAmount = seedPayments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
     // v1.10.41 — Recompute status from the merged paid amount rather
     // than trusting editingBill.status. If a payment was recorded on
@@ -3158,18 +3183,22 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // book pairs them). Only after the bill: a refused save (period lock, 423)
     // has thrown before this, leaving nothing half-saved.
     receivedPay.current = nowPayment ? { id: nowPayment.id, recordedAt: nowPayment.recordedAt, receiptNo: nowPayment.receiptNo } : null;
-    if (removeNowReceipt) {
-      try { await deleteReceipt(removeNowReceipt); } catch (err) {
-        if (err?.status !== 404) toast('The invoice is saved without the payment, but its receipt could not be removed. Delete it on the Receipts page.', 'warning', 8000);
+    splitPay.current = splitPayment ? { id: splitPayment.id, recordedAt: splitPayment.recordedAt, receiptNo: splitPayment.receiptNo } : null;
+    // v1.10.91 (#284) - each part of "Received now" (one, or two when split).
+    for (const [removeId, payment, lastSig] of [[removeNowReceipt, nowPayment, receivedReceipt], [removeSplitReceipt, splitPayment, splitReceipt]]) {
+      if (removeId) {
+        try { await deleteReceipt(removeId); } catch (err) {
+          if (err?.status !== 404) toast('The invoice is saved without the payment, but its receipt could not be removed. Delete it on the Receipts page.', 'warning', 8000);
+        }
+        lastSig.current = '';
       }
-      receivedReceipt.current = '';
-    }
-    if (nowPayment) {
-      const receipt = receiptForPayment({ ...bill, id: savedNumber, invoiceNumber: savedNumber }, nowPayment);
-      const sig = JSON.stringify(receipt);
-      if (sig !== receivedReceipt.current) {
-        try { await saveReceipt(receipt); receivedReceipt.current = sig; } catch {
-          toast('The invoice and the payment received are saved, but its receipt could not be saved. Save again to retry.', 'warning', 8000);
+      if (payment) {
+        const receipt = receiptForPayment({ ...bill, id: savedNumber, invoiceNumber: savedNumber }, payment);
+        const sig = JSON.stringify(receipt);
+        if (sig !== lastSig.current) {
+          try { await saveReceipt(receipt); lastSig.current = sig; } catch {
+            toast('The invoice and the payment received are saved, but its receipt could not be saved. Save again to retry.', 'warning', 8000);
+          }
         }
       }
     }
@@ -4537,13 +4566,14 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const tdsTcsOn = isModuleEnabled('tdsTcs', getEnabledModules());
   const ewayOn = isModuleEnabled('ewayBill', getEnabledModules());
   const phoneFirstOn = isModuleEnabled('phoneFirst', getEnabledModules());
+  const agentsOn = isModuleEnabled('agents', getEnabledModules()); // v1.10.91 (#265)
   const orderInfo = isIssuedInvoice && invoiceType === 'sales-order' ? orderSummary(editingBill, allBillsForCredit) : null;
   // v1.10.86 (#147, #189) - the totals while typing, beside Save: the same
   // `totals` the preview prints and Save stores. Received is "Received now"
   // on a new or unpaid sale, else what was already paid on this invoice.
   const money = (n) => formatCurrency(Number(n) || 0, invoiceOptions.currency || 'INR');
   const itemCount = items.filter((i) => String(i.name || '').trim()).length;
-  const receivedShown = canReceiveNow ? Math.max(0, Number(receivedNow.amount) || 0) : paidSoFar;
+  const receivedShown = canReceiveNow ? Math.max(0, Number(receivedNow.amount) || 0) + (splitNow.shown ? Math.max(0, Number(splitNow.amount) || 0) : 0) : paidSoFar;
   const balanceShown = Math.max(0, Math.round((receivableNow - receivedShown) * 100) / 100);
   // v1.10.86 - the short words a folded section shows while closed.
   const clientSummary = [
@@ -5586,7 +5616,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 Paid so far <strong>{formatCurrency(paidSoFar, invoiceOptions.currency || 'INR')}</strong>. Payments are recorded and changed on the Dashboard.
               </div>
             )}
-            {canReceiveNow && (Number(receivedNow.amount) > 0 || showsExtra('receivedNow')) && (
+            {canReceiveNow && (Number(receivedNow.amount) > 0 || splitNow.shown || showsExtra('receivedNow')) && (
               <div data-testid="received-now" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: '0.75rem', flexWrap: 'wrap' }}>
                 <label htmlFor="received-now-amount" style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Received now <HelpButton title="Payment received with the invoice" doc="invoices#received-now" size={16} /></label>
                 <input id="received-now-amount" type="number" min="0" step="any" className="form-input"
@@ -5603,8 +5633,32 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                   style={{ width: 150 }}>
                   {PAID_MODES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
                 </select>
+                {/* v1.10.91 (#284) - paid two ways: part cash, part UPI. */}
+                {!splitNow.shown && (
+                  <button type="button" className="btn btn-secondary" title="Paid two ways, for example part cash and part UPI"
+                    onClick={() => setSplitNow(prev => ({ ...prev, shown: true, amount: String(restAfter(receivableNow, receivedNow.amount)) }))}
+                    style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}>Split</button>
+                )}
+                {splitNow.shown && (
+                  <span data-testid="received-split" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>and</span>
+                    <input type="number" min="0" step="any" className="form-input" aria-label="Second part received now"
+                      value={splitNow.amount} onFocus={(e) => e.target.select()}
+                      onChange={(e) => setSplitNow(prev => ({ ...prev, amount: e.target.value }))}
+                      style={{ width: 110 }} placeholder="0" />
+                    <button type="button" className="btn btn-secondary" title="Fill in what is left after the first part"
+                      onClick={() => setSplitNow(prev => ({ ...prev, amount: String(restAfter(receivableNow, receivedNow.amount)) }))}
+                      style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}>Rest</button>
+                    <select className="form-input" aria-label="How the second part was paid" value={splitNow.mode}
+                      onChange={(e) => setSplitNow(prev => ({ ...prev, mode: e.target.value }))} style={{ width: 150 }}>
+                      {PAID_MODES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+                    </select>
+                    <button type="button" className="icon-btn" title="Remove the second part" aria-label="Remove the second part"
+                      onClick={() => setSplitNow(prev => ({ ...prev, shown: false, amount: '' }))}><X size={15} /></button>
+                  </span>
+                )}
                 <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                  {Number(receivedNow.amount) > receivableNow + 0.01
+                  {receivedShown > receivableNow + 0.01
                     ? 'More than the balance: the extra is kept as the client\'s credit.'
                     : 'Saved as a payment with the invoice. Cash also goes into the Cash book.'}
                 </span>
@@ -5812,6 +5866,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 const said = [
                   filled > 0 && `${filled} order / dispatch detail${filled === 1 ? '' : 's'}`,
                   ccOn && details.costCentreName && `cost centre ${details.costCentreName}`,
+                  details.agentName && `agent ${details.agentName}`,
                   details.ecoGstin && 'e-commerce operator GSTIN',
                   invoiceOptions.purposeCode && `purpose code ${invoiceOptions.purposeCode}`,
                   hasAccounts && invoiceOptions.showBankDetails === false && 'bank details not printed',
@@ -5823,6 +5878,29 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                       help={<HelpButton title="Order, dispatch and reference details" doc="invoices#order-details" size={16} />}
                       summary={said || DETAIL_CHOICES.filter((f) => detailShown.includes(f.key)).slice(0, 3).map((f) => f.label).join(', ')}>
                       <div className="grid grid-cols-2 gap-3">
+                        {/* v1.10.91 (#265) - agent / executive, from the client; printed when set. */}
+                        {(agentsOn || details.agentName) && (
+                          <>
+                            <div className="form-group">
+                              <label className="form-label" htmlFor="inv-agent">Agent <HelpButton title="Agents and commission" doc="clients#agents" size={14} /></label>
+                              <input id="inv-agent" type="text" className="form-input" maxLength={80} disabled={readOnlyDoc} value={details.agentName || ''} placeholder="None"
+                                onChange={(e) => setDetails((prev) => ({ ...prev, agentName: e.target.value }))} />
+                            </div>
+                            <div className="form-group" style={{ display: 'grid', gridTemplateColumns: '1fr 110px', gap: 8 }}>
+                              <div>
+                                <label className="form-label" htmlFor="inv-agent-phone">Agent phone</label>
+                                <input id="inv-agent-phone" type="tel" className="form-input" maxLength={20} disabled={readOnlyDoc} value={details.agentPhone || ''}
+                                  onChange={(e) => setDetails((prev) => ({ ...prev, agentPhone: e.target.value }))} />
+                              </div>
+                              <div>
+                                <label className="form-label" htmlFor="inv-agent-commission">Commission %</label>
+                                <input id="inv-agent-commission" type="number" min="0" max="100" step="any" className="form-input" disabled={readOnlyDoc} value={details.agentCommission || ''}
+                                  title="Of the sales value before GST. Not printed." placeholder="None"
+                                  onChange={(e) => setDetails((prev) => ({ ...prev, agentCommission: e.target.value }))} />
+                              </div>
+                            </div>
+                          </>
+                        )}
                         {ccOn && (
                           <div className="form-group">
                             <label className="form-label" htmlFor="cost-centre">Cost centre</label>

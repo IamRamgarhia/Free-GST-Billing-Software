@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, Wallet, BarChart3, Clock, Search, X, Users, Package, Boxes, Building2, Percent, LayoutDashboard, ArrowLeftRight, Scale, ListChecks, BookOpen, History } from 'lucide-react';
-import { getAllBills, getAllExpenses, getAllProducts, getProfile, getAllPurchases, getAllClients } from '../store';
+import { TrendingUp, TrendingDown, Wallet, BarChart3, Clock, Search, X, Users, Package, Boxes, Building2, Percent, LayoutDashboard, ArrowLeftRight, Scale, ListChecks, BookOpen, History, UserCheck } from 'lucide-react';
+import { getAllBills, getAllExpenses, getAllProducts, getProfile, getAllPurchases, getAllClients, getEnabledModules } from '../store';
 import { costOfGoodsSold, costOfGoodsSoldIn } from '../utils/products';
-import { formatCurrency, getFYOptions, belongsToProfile, isCancelledBill, salesSign, parseLocalDate, amountDue, clientKey } from '../utils';
+import { formatCurrency, getFYOptions, belongsToProfile, isCancelledBill, salesSign, parseLocalDate, amountDue, clientKey, isModuleEnabled } from '../utils';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
 import PageHeader from './PageHeader';
@@ -12,6 +12,7 @@ import TableExport from './TableExport';
 import { billCurrency } from '../utils/partyOutstanding';
 import { billsInInr, baseCurrencyOf, billRate } from '../utils/fx';
 import CostCentreReport from './CostCentreReport';
+import AgentReport from './AgentReport';
 import { costCentresOn } from './useCostCentres';
 import TdsTcsReport from './TdsTcsReport';
 import { productSales, categoryOptions, brandOptions, serialTrail } from '../utils/stock';
@@ -49,6 +50,7 @@ const TAB_HELP = {
   products: ['Product Performance', 'reports#products'],
   stock: ['Stock', 'reports#stock'],
   costcentres: ['By cost centre', 'reports#cost-centres'],
+  agents: ['Sales by agent', 'clients#agents'],
   tds: ['TDS & TCS', 'reports#tds-tcs'],
   cashflow: ['Cash flow', 'reports#cash-flow'],
   balance: ['Balance sheet', 'reports#balance-sheet'],
@@ -75,6 +77,7 @@ export default function ReportsView({ onOpenView } = {}) {
   // v1.10.83 (#112) - the By cost centre tab needs the business itself.
   const [ownerProfile, setOwnerProfile] = useState(null);
   const [ccOn] = useState(costCentresOn);
+  const [agentsOn] = useState(() => isModuleEnabled('agents', getEnabledModules())); // v1.10.91 (#265)
   // v1.10.85 (#142) - Product Performance filters, and the purchases a serial
   // number is looked up in (every business's: products are shared).
   const [prodFilter, setProdFilter] = useState({ item: '', category: '', brand: '', serial: '' });
@@ -329,6 +332,12 @@ export default function ReportsView({ onOpenView } = {}) {
             <Building2 size={16} /> By cost centre
           </button>
         )}
+        {agentsOn && (
+          <button className={`btn ${activeTab === 'agents' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setActiveTab('agents')} title="Show sales and commission for each agent">
+            <UserCheck size={16} /> By agent
+          </button>
+        )}
         <HelpButton title={TAB_HELP[activeTab][0]} doc={TAB_HELP[activeTab][1]} size={16} style={{ alignSelf: 'center' }} />
       </div>
 
@@ -526,6 +535,11 @@ export default function ReportsView({ onOpenView } = {}) {
         <CostCentreReport bills={bills} expenses={expenses} profile={ownerProfile}
           from={periodRange.from} to={periodRange.to} currency={shownCurrency}
           subtitle={exportSubtitle('before tax, GST left out')} periodLabel={periodLabel} />
+      )}
+
+      {activeTab === 'agents' && agentsOn && (
+        <AgentReport bills={bills} from={periodRange.from} to={periodRange.to} currency={shownCurrency}
+          subtitle={exportSubtitle('commission on sales before GST')} periodLabel={periodLabel} />
       )}
 
       {activeTab === 'stock' && <StockReport businessName={businessName} />}

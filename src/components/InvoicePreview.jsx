@@ -15,6 +15,7 @@ import { itemTextStyle } from '../utils/itemText';
 import { paidByText, invoicePaidLine } from '../utils/clientLedger';
 import { batchNote, expiryText, BATCH_MODULE } from '../utils/batches';
 import { clientPan, validPan } from '../utils/tdsRules';
+import { amountStillDue } from '../utils/splitPayment';
 
 // v1.10.36 — Optional `previewOnly` prop suppresses the internal
 // `id="invoice-preview"`. The parent's on-screen preview keeps the id
@@ -260,7 +261,9 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   const upiId = account?.upiId || profile?.upiId || '';
   // The QR asks for what the client actually pays: the total less any TDS
   // they deduct (Net Receivable), not the full total.
-  const upiAmount = Number(totals.netReceivable ?? totals.total) || 0;
+  // v1.10.91 (#284) - less what is already paid (a part in cash at billing,
+  // earlier part payments): the QR asks only for the rest; none once paid.
+  const upiAmount = amountStillDue(totals, payments);
   useEffect(() => {
     if (!showUPI || !upiId || !(upiAmount > 0) || currencySymbol !== 'INR') {
       setQrDataUrl('');

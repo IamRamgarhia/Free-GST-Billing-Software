@@ -16,7 +16,7 @@
 // (tested in scripts/supplier-statement-test.mjs).
 import { formatCurrency } from '../utils.js';
 import { purchaseTotal, purchaseOwed, purchaseRcmTax, hasPurchasePayments, purchasePaymentModeName, supplierOpeningOf, supplierOpeningPaid } from './purchasePayments.js';
-import { dnValueOnBill, isActiveDebitNote, returnedOnBill } from './debitNotes.js';
+import { dnValueOnBill, isActiveDebitNote, returnedOnBill, isWithoutBill, debitNoteTotals } from './debitNotes.js';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const key = (name) => String(name || '').trim().toLowerCase();
@@ -86,6 +86,12 @@ function entriesOf(purchases, debitNotes, supplierName, saved) {
       const amount = r2(dnValueOnBill(p, dn) + (i === notes.length - 1 ? extra : 0));
       out.push({ date: dn.date || date, order: [bi, 1000 + i], kind: 'return', particulars: `Goods returned: debit note${dn.dnNumber ? ` ${dn.dnNumber}` : ''} on ${no}`, debit: amount, credit: 0 });
     });
+  });
+  // v1.10.91 (#274, #304) - goods sent back on a debit note on no bill, on
+  // its own date (after that day's bills), adjusted on a bill or not.
+  (debitNotes || []).filter((dn) => isActiveDebitNote(dn) && isWithoutBill(dn) && key(dn.supplierName) === key(supplierName)).forEach((dn, i) => {
+    const on = dn.adjustedOn ? bills.find((b) => b.id === dn.adjustedOn) : null;
+    out.push({ date: dn.date || '', order: [bills.length + i, 0], kind: 'return', particulars: `Goods returned: debit note${dn.dnNumber ? ` ${dn.dnNumber}` : ''} (no bill${on ? `, adjusted on ${on.invoiceNumber || '-'}` : ''})`, debit: debitNoteTotals(dn).total, credit: 0 });
   });
   // By date; on the same date, a bill before its own payments and returns.
   return out.sort((a, b) => String(a.date).localeCompare(String(b.date)) || a.order[0] - b.order[0] || a.order[1] - b.order[1]);

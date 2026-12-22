@@ -3,17 +3,18 @@
 // them. The maths (what can go back, totals, stock, ITC) is in
 // utils/debitNotes.js; this file is the screens and the PDF.
 import { useState } from 'react';
-import { RotateCcw, Download, Printer, Ban, Undo2, Trash2, X, Save } from 'lucide-react';
+import { RotateCcw, Download, Printer, Ban, Undo2, Trash2, X, Save, Plus, Link2, Unlink } from 'lucide-react';
 import ActionsMenu from './ActionsMenu';
 import HelpButton from './HelpButton';
 import { toast } from './Toast';
 import { confirmAction } from './ConfirmModal';
 import { formatCurrency, parseLocalDate, numberToWords, localToday, businessKeyOf, stockDelta } from '../utils';
-import { returnableLines, returnProblem, debitNoteFromBill, debitNoteTotals, debitNoteStock, unmatchedLines, freeDnNumber } from '../utils/debitNotes';
+import { returnableLines, returnProblem, debitNoteFromBill, debitNoteTotals, debitNoteStock, unmatchedLines, freeDnNumber, isWithoutBill } from '../utils/debitNotes';
 import { purchaseLineTax } from '../utils/purchaseOrders';
 import { getPrintSettings } from '../utils/printSettings';
 import { getAllProducts, applyStockChanges, saveDebitNote, deleteDebitNote, getNextDnNumber } from '../store';
 import ComboInput from './ComboInput';
+import { NewDebitNoteModal, AdjustDebitNoteModal } from './DebitNoteNoBill';
 
 const showDate = (d) => (d ? parseLocalDate(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
 const fmt = (n) => (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -60,7 +61,8 @@ async function buildDnPdf(dn, profile) {
     .forEach(line => { doc.text(line, L, ly); ly += 4.5; });
   let ry = y + 8;
   doc.setFontSize(10); doc.setTextColor(0);
-  [['Debit note No', dn.dnNumber || '-'], ['Date', showDate(dn.date) || '-'], ['Against bill No', dn.billNumber || '-'], ['Bill date', showDate(dn.billDate) || '-']]
+  // v1.10.91 (#274, #304) - a debit note on no bill has no bill rows.
+  [['Debit note No', dn.dnNumber || '-'], ['Date', showDate(dn.date) || '-'], ...(isWithoutBill(dn) ? [] : [['Against bill No', dn.billNumber || '-'], ['Bill date', showDate(dn.billDate) || '-']])]
     .forEach(([k, v]) => { doc.setFont('helvetica', 'normal'); doc.text(`${k}:`, R - 62, ry); doc.setFont('helvetica', 'bold'); doc.text(String(v), R, ry, { align: 'right' }); ry += 5; });
   y = Math.max(ly, ry) + 3;
   doc.setDrawColor(...accentRGB(ps)); doc.setLineWidth(0.5); doc.line(L, y, R, y); y += 7;
@@ -111,7 +113,8 @@ async function buildDnPdf(dn, profile) {
   doc.splitTextToSize(numberToWords(t.total), R - L).forEach(line => { doc.text(line, L, y); y += 4.2; });
   y += 3;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(40);
-  doc.splitTextToSize(`We have returned the goods above against your bill ${dn.billNumber || ''}${dn.billDate ? ` dated ${showDate(dn.billDate)}` : ''}, and debited your account with ${formatCurrency(t.total)}. Please issue your credit note for it.`, R - L)
+  const against = isWithoutBill(dn) ? '' : ` against your bill ${dn.billNumber || ''}${dn.billDate ? ` dated ${showDate(dn.billDate)}` : ''}`;
+  doc.splitTextToSize(`We have returned the goods above${against}, and debited your account with ${formatCurrency(t.total)}. Please issue your credit note for it.`, R - L)
     .forEach(line => { doc.text(line, L, y); y += 4.5; });
   if (dn.note) doc.splitTextToSize(`Note: ${dn.note}`, R - L).forEach(line => { y += 0.5; doc.text(line, L, y); y += 4.5; });
   if (dn.cancelled) {
@@ -227,7 +230,20 @@ export function ReturnToSupplierModal({ bill, debitNotes, ownerProfile, onClose,
 }
 
 // The Returns tab: every debit note, with PDF, Print, Cancel / Undo and Delete.
-export default function DebitNotesList({ notes, purchases = [], ownerProfile, onChanged }) {
+// v1.10.91 (#274, #304) - New debit note (on no bill), and Adjust on a bill for
+// one; `suppliers` and `products` are for the New debit note form.
+export default function DebitNotesList({ notes, purchases = [], ownerProfile, onChanged, suppliers = [], products = [] }) {
+  const [creating, setCreating] = useState(false);
+  const [adjusting, setAdjusting] = useState(null);
+  const billOf = (id) => (id ? purchases.find((p) => p.id === id) : null);
+  const removeAdjustment = async (dn) => {
+    try {
+      const { adjustedOn: _on, ...rest } = dn;
+      await saveDebitNote(rest);
+      toast(`${dn.dnNumber} is no longer adjusted on a bill`, 'success');
+      onChanged();
+    } catch { toast('Could not change the debit note', 'error'); }
+  };
   const setCancelled = async (dn, cancelled) => {
     // Undo: never more back than the bill has left (another return may have
     // been made while this one was cancelled).
@@ -276,12 +292,22 @@ export default function DebitNotesList({ notes, purchases = [], ownerProfile, on
       <div className="table-header" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
         <h3>Purchase returns (debit notes) <HelpButton title="Purchase returns (debit notes)" doc="purchases#purchase-returns" size={16} /></h3>
         <span className="text-muted" style={{ fontSize: '0.82rem' }}>Returned {formatCurrency(sum('total'))} · ITC taken back {formatCurrency(sum('tax') + sum('cess'))}</span>
+        <button className="btn btn-primary" onClick={() => setCreating(true)} title="Make a debit note for goods going back without their purchase bill" style={{ marginLeft: 'auto' }}>
+          <Plus size={16} /> New debit note
+        </button>
       </div>
+      {creating && (
+        <NewDebitNoteModal suppliers={suppliers} products={products} debitNotes={notes} ownerProfile={ownerProfile} saveWithStock={saveDebitNoteWithStock}
+          onClose={() => setCreating(false)} onSaved={() => { setCreating(false); onChanged(); }} />
+      )}
+      {adjusting && (
+        <AdjustDebitNoteModal dn={adjusting} purchases={purchases} onClose={() => setAdjusting(null)} onSaved={() => { setAdjusting(null); onChanged(); }} />
+      )}
       {notes.length === 0 ? (
         <div className="empty-state">
           <RotateCcw size={48} />
           {/* v1.10.86 (#213) - the Returns tab is always there now: say how to make one. */}
-          <p>No purchase returns yet. To send goods back, open a purchase bill's ⋯ menu and pick Return to supplier (debit note).</p>
+          <p>No purchase returns yet. To send goods back, open a purchase bill's ⋯ menu and pick Return to supplier (debit note), or use New debit note when you do not have the bill.</p>
         </div>
       ) : (
         <div className="table-scroll">
@@ -296,12 +322,15 @@ export default function DebitNotesList({ notes, purchases = [], ownerProfile, on
             <tbody>
               {notes.map(dn => {
                 const t = debitNoteTotals(dn);
+                const loose = isWithoutBill(dn);
+                const adjustedBill = loose ? billOf(dn.adjustedOn) : null;
                 return (
                   <tr key={dn.id} style={dn.cancelled ? { opacity: 0.65 } : undefined}>
                     <td className="text-muted">{showDate(dn.date)}</td>
                     <td><span className="invoice-badge">{dn.dnNumber}</span></td>
                     <td className="font-medium">{dn.supplierName}</td>
-                    <td className="text-muted">{dn.billNumber}{dn.billDate ? ` · ${showDate(dn.billDate)}` : ''}</td>
+                    <td className="text-muted">{!loose ? `${dn.billNumber}${dn.billDate ? ` · ${showDate(dn.billDate)}` : ''}`
+                      : adjustedBill ? `No bill · adjusted on ${adjustedBill.invoiceNumber || '-'}` : `No bill${dn.cancelled ? '' : ' · not adjusted yet'}`}</td>
                     <td style={{ textAlign: 'right' }}>{formatCurrency(t.taxable)}</td>
                     <td style={{ textAlign: 'right' }} className="text-muted">{formatCurrency(t.tax + t.cess)}</td>
                     <td style={{ textAlign: 'right' }} className="font-bold">{formatCurrency(t.total)}</td>
@@ -311,6 +340,8 @@ export default function DebitNotesList({ notes, purchases = [], ownerProfile, on
                         <button className="icon-btn icon-btn-blue" onClick={() => downloadDebitNotePdf(dn, ownerProfile)} title="Download PDF" aria-label={`Download ${dn.dnNumber}`}><Download size={15} /></button>
                         <ActionsMenu label={`More actions for ${dn.dnNumber}`} items={[
                           { label: 'Print', icon: Printer, onClick: () => printDebitNote(dn, ownerProfile) },
+                          { label: 'Adjust on a bill', icon: Link2, onClick: () => setAdjusting(dn), hidden: !loose || !!adjustedBill || !!dn.cancelled },
+                          { label: 'Remove adjustment', icon: Unlink, onClick: () => removeAdjustment(dn), hidden: !adjustedBill },
                           { label: 'Cancel debit note', icon: Ban, tone: 'danger', onClick: () => setCancelled(dn, true), hidden: !!dn.cancelled },
                           { label: 'Undo cancel', icon: Undo2, onClick: () => setCancelled(dn, false), hidden: !dn.cancelled },
                           { label: 'Delete', icon: Trash2, tone: 'danger', onClick: () => remove(dn) },
