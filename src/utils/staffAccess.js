@@ -81,7 +81,7 @@ export const hiddenSettings = (staff) => (!staff ? [] : [...OWNER_SETTINGS, ...(
 // trailing slash), so /API/Bills/ is /api/bills.
 const WORK = ['sell', 'editBills', 'delete', 'purchases', 'stock'];
 const RULES = [
-  [/^\/api\/(lock\/verify|client-errors|local-prefs|profiles\/unlock|pair|pair\/info|pictures\/[^/]+\/slim)$/, null],
+  [/^\/api\/(lock\/verify|client-errors|local-prefs|profiles\/unlock|pair|pair\/info)$/, null],
   // Each business's own copy of the invoice defaults, written when a business opens.
   [/^\/api\/meta\/(invoicedisplayoptions|defaulttermsid|lasttermspreset)(@@.*)?$/, null],
   [/^\/api\/control-panel\/(copy-pdf|open-reset-folder)$/, null],
@@ -90,7 +90,11 @@ const RULES = [
   [/^\/api\/profiles\/[^/]+\/hide-pin$/, []],
   // Invoice, receipt, PO and debit note numbers.
   [/^\/api\/meta\/[^/]+\/(increment|raise)$/, WORK],
+  // A smaller copy of a saved picture (the owner's or Settings' screens run it).
+  [/^\/api\/pictures\/[^/]+\/slim$/, ['settings']],
   [/^\/api\/meta\//, ['settings']],
+  // The CANCELLED stamp on a saved PDF comes and goes with cancelling.
+  [/^\/api\/saved-pdf\/cancel-mark$/, ['editBills']],
   [/^\/api\/(bills|receipts|recurring|save-pdf|saved-pdf|trash-pdf)(\/|$)/, ['sell', 'editBills']],
   [/^\/api\/clients(\/|$)/, ['sell', 'editBills', 'balances'], ['balances']],
   [/^\/api\/templates(\/|$)/, ['sell', 'settings']],
@@ -127,7 +131,7 @@ export function changeNeeds(method, rawPath) {
   const rule = RULES.find(([re]) => re.test(p));
   if (!rule) return { any: [], del: false };
   if (rule[1] === null) return null;
-  const del = m === 'DELETE' || p.startsWith('/api/trash/');
+  const del = m === 'DELETE' || p.startsWith('/api/trash/') || p === '/api/trash-pdf';
   return { any: (m === 'DELETE' && rule[2]) || rule[1], del, ...(m === 'POST' && SWITCH_ROUTES.test(p) ? { check: 'profile' } : {}) };
 }
 
@@ -143,16 +147,74 @@ const stable = (v) => (Array.isArray(v) ? `[${v.map(stable).join(',')}]`
   : v && typeof v === 'object' ? `{${Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(',')}}`
     : JSON.stringify(v ?? null));
 
-// A saved invoice changed in what it says (number, date, client, lines,
-// amount), or was cancelled or brought back. Payments, status, print count,
-// stock records and the like are not: Make invoices and receipts change those.
-export function billEdited(before, after) {
+// v1.10.90 (#288, review) - a saved invoice saved again by a login without
+// Edit or cancel saved invoices: it may differ from the saved copy ONLY in
+// what selling, printing and taking payments write (traced from the Dashboard,
+// the invoice screen, receipts, credit, bank matching, conversion, Trash):
+//  - payments and GST TDS/TCS credits may only grow (saved entries unchanged);
+//  - paid amount, status (not into or out of Cancelled), print count, stock
+//    records, who made it, the TDS certificate tick;
+//  - an IRN, "converted to", the client's TDS: only added when there was none;
+//  - "released from" (a sales order's challan): only taken off.
+// Everything else must be the same (deep compare, key order ignored).
+const FREE_BILL_KEYS = ['status', 'paidAmount', 'printedCount', 'lastPrintedAt', 'madeBy', 'createdAt', 'cancelledAt', 'tdsCertificate', 'payments', 'gstCredits', 'einvoice', 'convertedTo', 'releasedFrom'];
+const TDS_OPTION_KEYS = ['showTDS', 'tdsSection', 'tdsRate', 'tdsRecorded'];
+const TDS_TOTAL_KEYS = ['tdsAmount', 'netReceivable'];
+const without = (obj, keys) => Object.fromEntries(Object.entries(obj && typeof obj === 'object' ? obj : {}).filter(([k]) => !keys.includes(k)));
+const grewFrom = (before, after) => {
+  const a = Array.isArray(before) ? before : [];
+  const b = Array.isArray(after) ? after : [];
+  return b.length >= a.length && a.every((x, i) => stable(x) === stable(b[i]));
+};
+const added = (before, after) => (Array.isArray(after) ? after : []).slice(Array.isArray(before) ? before.length : 0);
+const moneyIn = (x) => Number.isFinite(Number(x?.amount)) && Number(x.amount) > 0;
+const r2 = (n) => Math.round(n * 100) / 100;
+const isCancelled = (b) => String(b?.status || '') === 'cancelled';
+
+// creditOk(entry): the server's check of a "credit-transferred-out" entry
+// (negative: this invoice's overpayment moved to a new invoice, which must
+// already record it). Every other new entry must be money in (> 0).
+export function billEdited(before, after, creditOk = () => false) {
   if (!before) return false;
-  const cancelled = (b) => String(b?.status || '') === 'cancelled';
-  if (cancelled(before) !== cancelled(after)) return true;
-  const said = (b) => stable([b?.invoiceNumber, b?.invoiceDate, b?.invoiceType, b?.clientName, b?.totalAmount, b?.data?.items, b?.data?.client, b?.data?.totals?.total]);
-  return said(before) !== said(after);
+  if (!after || typeof after !== 'object') return true;
+  if (isCancelled(before) !== isCancelled(after)) return true;
+  if (!grewFrom(before.payments, after.payments) || !grewFrom(before.gstCredits, after.gstCredits)) return true;
+  if (!added(before.payments, after.payments).every((p) => moneyIn(p) || (p?.mode === 'credit-transferred-out' && Number(p.amount) < 0 && creditOk(p)))) return true;
+  if (!added(before.gstCredits, after.gstCredits).every(moneyIn)) return true;
+  if (before.einvoice && stable(before.einvoice) !== stable(after.einvoice)) return true;
+  if (before.convertedTo && before.convertedTo !== after.convertedTo) return true;
+  if (after.releasedFrom && after.releasedFrom !== before.releasedFrom) return true;
+  // The client's TDS, recorded with a payment (Dashboard): only the first time.
+  const firstTds = !before.data?.invoiceOptions?.tdsRecorded && !(Number(before.data?.totals?.tdsAmount) > 0);
+  const rest = (b) => {
+    const data = without(b.data, ['stockApplied', 'stockReturnedOnDelete']);
+    if (firstTds) {
+      if (data.invoiceOptions) data.invoiceOptions = without(data.invoiceOptions, TDS_OPTION_KEYS);
+      if (data.totals) data.totals = without(data.totals, TDS_TOTAL_KEYS);
+    }
+    return { ...without(b, FREE_BILL_KEYS), data };
+  };
+  return stable(rest(before)) !== stable(rest(after));
 }
+
+// The paid amount and status the server keeps for such a save (not the ones
+// sent): the paid amount is what the payments add up to; a status that
+// changed is the app's own (statusFor = utils.paymentStatusFor), Overdue kept
+// while not fully paid; Cancelled never comes or goes here.
+export function staffPaidFields(before, after, statusFor) {
+  const payments = Array.isArray(after.payments) ? after.payments : [];
+  const sum = r2(payments.reduce((s, p) => s + (Number(p?.amount) || 0), 0));
+  const untouched = stable(before.payments || []) === stable(payments) && Number(after.paidAmount) === Number(before.paidAmount);
+  const paidAmount = untouched ? before.paidAmount : sum;
+  if (isCancelled(before)) return { paidAmount, status: 'cancelled' };
+  if (after.status === before.status && untouched) return { paidAmount, status: before.status };
+  const own = statusFor({ ...after, paidAmount }, Number(paidAmount) || 0);
+  return { paidAmount, status: after.status === 'overdue' && own !== 'paid' ? 'overdue' : own };
+}
+
+// A saved receipt sent again: new receipts are fine; changing a saved one
+// (amount, date, invoice...) needs Edit or cancel saved invoices.
+export const receiptEdited = (before, after) => !!before && stable(without(before, ['madeBy'])) !== stable(without(after, ['madeBy']));
 
 // A new product, or one changed in more than its stock (selling and returns
 // move stock only). Products and stock, or Purchases, may change the rest.
@@ -168,6 +230,21 @@ export function sameDetails(a, b) {
   const own = (p) => { const { id: _id, hidden: _hidden, isActive: _active, hideLock: _lock, ...rest } = p || {}; return rest; };
   return !!a && !!b && stable(own(a)) === stable(own(b));
 }
+
+// v1.10.90 (#288, review) - the copy of this browser's settings kept with the
+// books (/api/local-prefs, utils/prefsMirror.js). Without the Settings tick a
+// staff phone may write only how the app looks and lists on that screen; the
+// other keys it sends (offline mode, updates, print settings, features, each
+// business's copies...) are left out quietly, as the app sends them all once.
+const SCREEN_PREFS = /^(freegstbill_(appColour|textSize|compactLists|highContrast|biggerTargets|reduceMotion|showFocus|lastSeenVersion|theme|startedDismissed|supportNudge|welcomeCard|starBanner|happyMoments|weeklyAsk|screenNews|sidebarAutoHide)|gst_(menuClosed|newScreensSeen|dashboardColumns|dashboardBlocks|dashboardFilters|savedFilters|startView|settingsTab|listSort_[^@]*|lastUsedAccountId_[^@]*)|fgsb_(sizeStep|previewCollapsed|invoiceCards|dismissedNotifs))$/;
+const WORK_PREFS = /^gst_customUnits$/; // a unit added while billing or on a product
+const REPORT_PREFS = /^(gst_filing_status(_[^@]*)?|gst_itr[A-Za-z]*)$/; // "filed" marks, income-tax inputs
+export const mayWritePref = (staff, key) => {
+  const k = String(key);
+  return can(staff, 'settings') || SCREEN_PREFS.test(k)
+    || (WORK_PREFS.test(k) && canAny(staff, ['sell', 'editBills', 'stock', 'purchases']))
+    || (REPORT_PREFS.test(k) && can(staff, 'reports'));
+};
 
 // A staff member's name: plain text, one line, 40 characters.
 // eslint-disable-next-line no-control-regex -- stripping control characters is the point

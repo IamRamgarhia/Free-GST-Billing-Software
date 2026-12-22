@@ -40,6 +40,8 @@ export default function AppLockSettings() {
     } catch (err) {
       if (err.status === 401) toast('Current PIN is wrong', 'error');
       else if (err.status === 429) toast(`Too many wrong tries. Wait ${err.body?.wait || 30} seconds.`, 'error');
+      // v1.10.90 (#288) - a staff login already uses that PIN.
+      else if (err.body?.code === 'pin-taken') toast('This PIN is already used. Pick another one.', 'error');
       else toast('Could not save the PIN', 'error');
     } finally {
       setBusy(false);

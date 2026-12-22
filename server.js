@@ -20,7 +20,7 @@ import { validateTransfer, cleanTransfer } from './src/utils/transfers.js';
 import { validateStaff, cleanStaff, validateAttendance, cleanAttendance } from './src/utils/staffSalary.js';
 import { validateJob, cleanJob, validateMaterial, cleanMaterial } from './src/utils/jobWork.js';
 import { validatePurchasePayments, validateSupplierOpening } from './src/utils/purchasePayments.js';
-import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, copyOfBusiness, getFinancialYearLabel, INVOICE_TYPES, withNewActSections } from './src/utils.js';
+import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, copyOfBusiness, getFinancialYearLabel, INVOICE_TYPES, withNewActSections, paymentStatusFor } from './src/utils.js';
 import { resolveAppHome, HOME_ENV } from './src/utils/appHome.js';
 import { makeDir, makeDirAsync } from './src/utils/makeDir.js';
 import { lockProblem, bookedOn, isLockDate } from './src/utils/periodLock.js';
@@ -50,7 +50,7 @@ import { unsafeReason, UNSAFE_TEXT } from './src/utils/safeFolder.js';
 import { folderPickerCommands, pickedFolder } from './src/utils/pickFolder.js';
 import { pickCompany, companyFileName, companySafeName } from './src/utils/companyBackup.js';
 // v1.10.90 (#288) - Staff logins: what each staff member's ticks allow.
-import { can, canAny, changeNeeds, mayChange, billEdited, productEdited, sameDetails, cleanTicks, cleanStaffName, NO_ACCESS } from './src/utils/staffAccess.js';
+import { can, canAny, changeNeeds, mayChange, billEdited, receiptEdited, staffPaidFields, mayWritePref, productEdited, sameDetails, cleanTicks, cleanStaffName, NO_ACCESS } from './src/utils/staffAccess.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // v1.10.84 - data/, Saved Invoices/ and Trash/ live in APP_HOME: the folder
@@ -385,7 +385,8 @@ function reportDamagedFile(dir, file) {
 // Helper: read a single JSON file
 function readJSON(filePath, fallback = null) {
   try {
-    if (fs.existsSync(filePath)) return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    // A byte-order mark (Notepad, PowerShell 5.1) is read past, as readAllFromDir does.
+    if (fs.existsSync(filePath)) return JSON.parse(fs.readFileSync(filePath, 'utf-8').replace(/^\uFEFF/, ''));
   } catch { /* ignore */ }
   return fallback;
 }
@@ -597,7 +598,8 @@ app.get('/api/pictures-to-slim', async (req, res) => {
 app.post('/api/pictures/:name/slim', (req, res) => {
   const name = String(req.params.name || '');
   const m = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(String(req.body?.dataUrl || ''));
-  if (!PICTURE_NAME.test(name) || !m || (m[1] === 'jpeg' ? 'jpg' : m[1]) !== name.split('.')[1]) {
+  // v1.10.90 (#288, review) - only a picture on the list to make smaller.
+  if (!PICTURE_NAME.test(name) || !m || (m[1] === 'jpeg' ? 'jpg' : m[1]) !== name.split('.')[1] || !pictures.big().includes(name)) {
     return errRes(res, 400, 'bad-picture', new Error('Not a smaller copy of this picture'));
   }
   try {
@@ -629,15 +631,20 @@ app.post('/api/bills', (req, res) => {
   const existed = fs.existsSync(filePath);
   const before = existed ? readJSON(filePath, null) : null;
   // v1.10.90 (#288) - a staff phone without Edit or cancel saved invoices may
-  // record payments and print, but not change what a saved invoice says.
-  if (req.staff && existed && !can(req.staff, 'editBills') && billEdited(before, bill)) {
+  // record payments and print, but not change what a saved invoice says
+  // (billEdited is an allow-list). Pictures compared as they are stored. A
+  // saved copy that cannot be read is refused too (fail closed). The paid
+  // amount and status kept are worked out here, not taken from the request.
+  const limited = req.staff && existed && !can(req.staff, 'editBills');
+  if (limited && (!before || billEdited(before, pullPictures(bill, () => {}), (p) => creditMovedTo(p, bill.id)))) {
     return staffRefuse(res, "Your login can't edit or cancel saved invoices.");
   }
   const sent = typeof bill.createdAt === 'string' && !isNaN(Date.parse(bill.createdAt)) ? bill.createdAt : undefined;
   const createdAt = before?.createdAt || (existed ? sent : sent || new Date().toISOString());
   const { madeBy: _sentBy, ...rest } = bill;
   const madeBy = madeByFor(req, before, bill);
-  writeJSON(filePath, { ...rest, createdAt, ...(madeBy ? { madeBy } : {}) });
+  const paid = limited ? staffPaidFields(before, bill, paymentStatusFor) : {};
+  writeJSON(filePath, { ...rest, ...paid, createdAt, ...(madeBy ? { madeBy } : {}) });
   res.json({ success: true });
 });
 
@@ -998,8 +1005,14 @@ app.post('/api/receipts', (req, res) => {
   const receipt = req.body;
   if (!receipt.id) receipt.id = 'rcp_' + Date.now() + crypto.randomBytes(3).toString('hex');
   const filePath = path.join(DATA_DIR, 'receipts', safeFileName(receipt.id) + '.json');
+  const before = readJSON(filePath, null);
+  // v1.10.90 (#288, review) - a new receipt is selling; changing a saved one
+  // (or one that cannot be read) is editing.
+  if (req.staff && !can(req.staff, 'editBills') && ((!before && fs.existsSync(filePath)) || receiptEdited(before, receipt))) {
+    return staffRefuse(res, "Your login can't change saved receipts.");
+  }
   const { madeBy: _sentBy, ...rest } = receipt;
-  const madeBy = madeByFor(req, readJSON(filePath, null), receipt);
+  const madeBy = madeByFor(req, before, receipt);
   writeJSON(filePath, { ...rest, ...(madeBy ? { madeBy } : {}) });
   res.json({ success: true, id: receipt.id });
 });
@@ -1394,8 +1407,18 @@ app.post('/api/profiles', (req, res) => {
   const { hideLock: _lock, hidden: _hidden, isActive: _active, ...prof } = req.body || {};
   // v1.10.90 (#288) - opening another business keeps the open one in Your
   // businesses, unchanged; anything else here needs the Settings tick.
-  if (req.staff && !can(req.staff, 'settings') && !sameDetails(prof, readJSON(PROFILE_PATH, null))
-    && !(prof.id && sameDetails(prof, readJSON(profilePath(prof.id), null)))) return staffRefuse(res, "Your login can't change the business details.");
+  // (review) A saved business may only get its own details back, or the open
+  // business's when it is the same business; a new copy only for the open
+  // business, when it has none yet.
+  if (req.staff && !can(req.staff, 'settings')) {
+    const active = readJSON(PROFILE_PATH, null);
+    const file = prof.id ? readJSON(profilePath(prof.id), null) : null;
+    const isActive = sameDetails(prof, active);
+    const ok = file
+      ? sameDetails(prof, file) || (isActive && sameBusiness(file, active))
+      : isActive && !readAllFromDir('profiles').some((p) => sameBusiness(p, active));
+    if (!ok) return staffRefuse(res, "Your login can't change the business details.");
+  }
   if (!prof.id) prof.id = 'biz_' + Date.now() + crypto.randomBytes(3).toString('hex');
   if (hiddenLocked(req, prof.id)) return res.status(403).json({ error: 'This company is hidden: open it with its PIN first', code: 'hidden-locked' });
   const filePath = profilePath(prof.id);
@@ -1537,8 +1560,10 @@ app.post(LOCAL_PREFS_ROUTE, express.json({ limit: '25mb' }), (req, res) => {
   const { set = {}, remove = [] } = req.body || {};
   if (!set || typeof set !== 'object' || Array.isArray(set) || !Array.isArray(remove)) return errRes(res, 400, 'bad-request');
   const prefs = readJSON(LOCAL_PREFS_PATH, {});
-  for (const [k, v] of Object.entries(set)) if (typeof v === 'string') prefs[k] = v;
-  for (const k of remove) delete prefs[String(k)];
+  // v1.10.90 (#288, review) - a staff phone: only the keys its login may write.
+  const mine = (k) => !req.staff || mayWritePref(req.staff, k);
+  for (const [k, v] of Object.entries(set)) if (typeof v === 'string' && mine(k)) prefs[k] = v;
+  for (const k of remove) if (mine(k)) delete prefs[String(k)];
   writeJSON(LOCAL_PREFS_PATH, prefs);
   return res.json({ success: true });
 });
@@ -1622,6 +1647,17 @@ function staffOf(req) {
   const id = req.device?.staffId;
   if (!id) return null;
   return staffPublic(staffList().find((x) => x.id === id)) || { id, name: '', length: 0, can: [] };
+}
+// v1.10.90 (#288, review) - a "credit-transferred-out" entry a staff login adds
+// to a saved invoice: its overpayment moved to a new invoice, saved just before
+// (utils/clientCredit.js), which must already take at least that much from it.
+function creditMovedTo(entry, sourceId) {
+  const target = typeof entry?.creditTargetBillId === 'string'
+    ? readJSON(path.join(DATA_DIR, 'bills', safeFileName(entry.creditTargetBillId) + '.json'), null) : null;
+  const taken = (target?.payments || [])
+    .filter((p) => p?.mode === 'credit-applied' && (p.creditSourceBillIds || []).includes(sourceId))
+    .reduce((s, p) => s + (Number(p.amount) || 0), 0);
+  return Number.isFinite(Number(entry.amount)) && -Number(entry.amount) <= taken + 0.01;
 }
 // Who made a saved invoice, receipt or purchase: kept from its first save. A
 // staff phone's name comes from the server; the PC's app sends its own.
@@ -1746,6 +1782,10 @@ app.post('/api/lock/set', (req, res) => {
   if (pin !== null && !PIN_RE.test(String(pin ?? ''))) return errRes(res, 400, 'bad-request');
   const lock = currentLock();
   if (lock && !checkPin(res, lock, currentPin)) return undefined;
+  // v1.10.90 (#288, review) - the owner's PIN must not open a staff login too.
+  if (pin !== null && staffList().some((x) => pinMatches(x, pin))) {
+    return res.status(409).json({ error: 'This PIN is already used. Pick another one.', code: 'pin-taken' });
+  }
   const meta = readJSON(META_PATH, {});
   if (pin === null) delete meta[LOCK_KEY];
   else {
@@ -2313,6 +2353,11 @@ app.post('/api/save-pdf', express.raw({ type: 'application/pdf', limit: '20mb' }
     const filePath = path.join(folderPath, safeName);
     if (!isPathInside(filePath, INVOICES_DIR)) return errRes(res, 400, 'invalid-path');
 
+    // v1.10.90 (#288, review) - a staff phone without Edit or cancel saved
+    // invoices adds PDFs but never replaces one; its save goes on quietly.
+    if (req.staff && !can(req.staff, 'editBills') && fs.existsSync(filePath)) {
+      return res.json({ saved: false, kept: true, relPath: path.relative(APP_HOME, filePath).split(path.sep).join('/') });
+    }
     if (!fs.existsSync(folderPath)) makeDir(folderPath);
     fs.writeFileSync(filePath, req.body);
     // v1.10.79 (#94) - a PDF saved now replaces any original kept for Undo of
@@ -3406,7 +3451,11 @@ function runDailyBackup() {
         if (NOT_BACKED_UP.has(entry.name)) continue;
         const src = path.join(DATA_DIR, entry.name);
         const dst = path.join(tmp, entry.name);
-        if (entry.isDirectory()) await copyDirAsync(src, dst);
+        // v1.10.90 (#288, review) - without the PIN and staff PIN hashes (a
+        // restore keeps this PC's own); copied as is when it cannot be read.
+        const meta = entry.name === 'meta.json' ? readJSON(src, null) : null;
+        if (meta) await fs.promises.writeFile(dst, JSON.stringify(withoutLock(meta), null, 2));
+        else if (entry.isDirectory()) await copyDirAsync(src, dst);
         else await fs.promises.copyFile(src, dst);
       }
       await fs.promises.rename(tmp, target);
@@ -4131,7 +4180,9 @@ if (process.env.FGSB_ALLOW_UNSAFE_LAN) {
 // FGSB_PIN (a server with no screen): the app's PIN, used only while none is set.
 if (PHONE_HEADLESS && process.env.FGSB_PIN && !currentLock()) {
   const pin = String(process.env.FGSB_PIN).trim();
-  if (PIN_RE.test(pin)) {
+  if (PIN_RE.test(pin) && staffList().some((x) => pinMatches(x, pin))) {
+    console.warn('  FGSB_PIN is the PIN of a staff login; no PIN was set. Pick another one.');
+  } else if (PIN_RE.test(pin)) {
     const salt = crypto.randomBytes(16).toString('hex');
     writeJSON(META_PATH, { ...readJSON(META_PATH, {}), [LOCK_KEY]: { salt, hash: pinHash(pin, salt), length: pin.length } });
     console.log('  PIN set from FGSB_PIN. You can now delete that line: the PIN is kept with the books.');

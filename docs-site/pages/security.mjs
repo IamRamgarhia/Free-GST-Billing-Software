@@ -250,7 +250,7 @@ export default [
 <section id="on-the-phone">
 <h2>What works on the phone</h2>
 <p>The whole app: invoices, quotes, clients, products and stock, payments, reports, GST returns. The PIN lock asks for the PIN when the app opens on the phone too. Not on a phone: <a href="settings.html#updates">App &amp; updates</a> (update, restart, remove the app) and the <a href="backup.html#backup-zip">backup ZIPs</a> (backup, restore, open folders), choosing a backup folder, and phone access itself. Those act on the PC, so they are done on the PC.</p>
-<p>A phone opened with a staff PIN (<a href="settings.html#staff-logins">Staff logins</a>) is limited by the app's server itself, not only by the screens: a change their login can't make is refused with <i>Your login can't do this.</i> The PC's <b>Paired devices</b> list shows who each phone is opened as.</p>
+<p>A phone opened with a staff PIN (<a href="settings.html#staff-logins">Staff logins</a>) is limited by the app's server itself, not only by the screens: a change their login can't make is refused with <i>Your login can't do this.</i> It limits changes only: the phone can still see all the books. A phone stays whoever last typed a PIN on it (pairing or its lock screen) until another PIN is typed. The PC's <b>Paired devices</b> list shows who each phone is opened as.</p>
 <p>The phone shows the books that are on the PC: the PC must be on, with the app running, and the phone on the same Wi-Fi. Away from that Wi-Fi the app does not open on the phone; that is on purpose.</p>
 </section>
 

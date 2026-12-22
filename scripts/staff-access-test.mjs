@@ -8,7 +8,9 @@ import assert from 'node:assert/strict';
 import {
   TICKS, PRESETS, cleanTicks, can, canAny, canSee, canOpenMenuItem, hiddenSettings,
   normalPath, changeNeeds, mayChange, billEdited, productEdited, sameDetails, cleanStaffName,
+  receiptEdited, staffPaidFields, mayWritePref,
 } from '../src/utils/staffAccess.js';
+import { paymentStatusFor } from '../src/utils.js';
 
 const staff = (...ticks) => ({ id: 's1', name: 'Asha', can: ticks });
 const billing = staff(...PRESETS.find((p) => p.id === 'billing').ticks);
@@ -105,8 +107,8 @@ test('delete needs both Delete anything and the part', () => {
 test('billEdited: what the invoice says vs selling chores', () => {
   const bill = { id: 'b1', invoiceNumber: 'INV-1', invoiceDate: '2026-12-01', clientName: 'A', totalAmount: 100, status: 'unpaid', data: { items: [{ name: 'x', qty: 1 }], totals: { total: 100 } } };
   assert.ok(!billEdited(null, bill), 'a new invoice');
-  assert.ok(!billEdited(bill, { ...bill, status: 'paid', payments: [{ amount: 100 }], printCount: 2 }), 'payment and print');
-  assert.ok(!billEdited(bill, { totalAmount: 100, clientName: 'A', invoiceDate: '2026-12-01', status: 'paid', invoiceNumber: 'INV-1', data: { totals: { total: 100 }, items: [{ qty: 1, name: 'x' }] } }), 'key order');
+  assert.ok(!billEdited(bill, { ...bill, status: 'paid', payments: [{ amount: 100 }], printedCount: 2 }), 'payment and print');
+  assert.ok(!billEdited(bill, { id: 'b1', totalAmount: 100, clientName: 'A', invoiceDate: '2026-12-01', status: 'paid', invoiceNumber: 'INV-1', data: { totals: { total: 100 }, items: [{ qty: 1, name: 'x' }] } }), 'key order');
   assert.ok(billEdited(bill, { ...bill, totalAmount: 90 }));
   assert.ok(billEdited(bill, { ...bill, data: { ...bill.data, items: [{ name: 'x', qty: 2 }] } }));
   assert.ok(billEdited(bill, { ...bill, status: 'cancelled' }), 'cancel');
@@ -131,4 +133,70 @@ test('staff names', () => {
   assert.equal(cleanStaffName('  Asha \n <b>K</b> '), 'Asha bK/b');
   assert.equal(cleanStaffName('x'.repeat(60)).length, 40);
   assert.equal(cleanStaffName(null), '');
+});
+
+// ---- security review (v1.10.90) ----
+const saved = () => ({
+  id: 'b1', invoiceNumber: 'INV-1', invoiceDate: '2026-12-01', clientName: 'A', totalAmount: 100, status: 'partial', paidAmount: 20,
+  payments: [{ id: 'p1', amount: 20, mode: 'cash' }],
+  data: { items: [{ name: 'x', qty: 1 }], totals: { total: 100 }, details: { dueDate: '2026-12-10', notes: '' }, invoiceOptions: {} },
+});
+
+test('billEdited is an allow-list', () => {
+  const b = saved();
+  assert.ok(billEdited(b, { ...b, data: { ...b.data, details: { ...b.data.details, notes: 'changed' } } }), 'any other field');
+  assert.ok(billEdited(b, { ...b, extra: 1 }), 'a new top-level field');
+  assert.ok(billEdited(b, { ...b, payments: [] }), 'a payment removed');
+  assert.ok(billEdited(b, { ...b, payments: [{ ...b.payments[0], amount: 5 }] }), 'a payment lowered');
+  assert.ok(!billEdited(b, { ...b, payments: [...b.payments, { id: 'p2', amount: 30 }], paidAmount: 50, status: 'partial', printedCount: 1, lastPrintedAt: 'x', data: { ...b.data, stockApplied: { a: 1 } } }), 'normal work');
+  assert.ok(billEdited(b, { ...b, payments: [...b.payments, { id: 'p2', amount: 0 }] }), 'zero entry');
+  assert.ok(billEdited(b, { ...b, payments: [...b.payments, { id: 'p2', amount: -10 }] }), 'negative entry');
+  assert.ok(billEdited(b, { ...b, payments: [...b.payments, { id: 'p2', amount: 'abc' }] }), 'not a number');
+  const out = { id: 'c', amount: -10, mode: 'credit-transferred-out', creditTargetBillId: 'b2' };
+  assert.ok(billEdited(b, { ...b, payments: [...b.payments, out] }), 'credit out: refused without the server check');
+  assert.ok(!billEdited(b, { ...b, payments: [...b.payments, out] }, () => true), 'credit out the server checked');
+  assert.ok(billEdited(b, { ...b, gstCredits: [{ kind: 'tds', amount: -1 }] }), 'GST credit must be money in');
+  assert.ok(!billEdited(b, { ...b, gstCredits: [{ kind: 'tds', amount: 2 }] }));
+  assert.ok(!billEdited(b, { ...b, einvoice: { irn: 'x' } }), 'IRN added');
+  assert.ok(billEdited({ ...b, einvoice: { irn: 'x' } }, b), 'IRN removed');
+  assert.ok(!billEdited(b, { ...b, convertedTo: 'INV-2' }) && billEdited({ ...b, convertedTo: 'INV-2' }, { ...b, convertedTo: 'INV-3' }));
+  const tds = { ...b, data: { ...b.data, invoiceOptions: { showTDS: true, tdsRecorded: { amount: 10 } }, totals: { total: 100, tdsAmount: 10, netReceivable: 90 } } };
+  assert.ok(!billEdited(b, tds), 'first TDS recorded with a payment');
+  assert.ok(billEdited(tds, { ...tds, data: { ...tds.data, totals: { ...tds.data.totals, tdsAmount: 50 } } }), 'TDS changed later');
+});
+
+test('staffPaidFields: the server works out paid amount and status', () => {
+  const b = saved();
+  const more = { ...b, payments: [...b.payments, { id: 'p2', amount: 80 }], paidAmount: 1, status: 'unpaid' };
+  assert.deepEqual(staffPaidFields(b, more, paymentStatusFor), { paidAmount: 100, status: 'paid' });
+  assert.deepEqual(staffPaidFields(b, { ...b, status: 'paid' }, paymentStatusFor), { paidAmount: 20, status: 'partial' }, 'paid without money');
+  assert.deepEqual(staffPaidFields(b, { ...b, paidAmount: 100 }, paymentStatusFor), { paidAmount: 20, status: 'partial' });
+  assert.deepEqual(staffPaidFields(b, { ...b, status: 'overdue' }, paymentStatusFor), { paidAmount: 20, status: 'overdue' }, 'overdue kept');
+  assert.deepEqual(staffPaidFields(b, b, paymentStatusFor), { paidAmount: 20, status: 'partial' }, 'untouched: kept as saved');
+  const c = { ...b, status: 'cancelled' };
+  assert.equal(staffPaidFields(c, { ...c, payments: [...c.payments, { amount: 5 }] }, paymentStatusFor).status, 'cancelled');
+});
+
+test('receipts: new fine, changed needs Edit or cancel', () => {
+  const r = { id: 'r1', amount: 100, date: '2026-12-01' };
+  assert.ok(!receiptEdited(null, r));
+  assert.ok(!receiptEdited(r, { ...r, madeBy: 'Asha' }));
+  assert.ok(receiptEdited(r, { ...r, amount: 10 }));
+});
+
+test('saved PDFs, pictures, settings copy', () => {
+  assert.ok(!mayChange(billing, 'POST', '/api/saved-pdf/cancel-mark'));
+  assert.ok(mayChange(staff('editBills'), 'POST', '/api/saved-pdf/cancel-mark'));
+  assert.ok(!mayChange(billing, 'POST', '/api/trash-pdf'), 'needs Delete anything');
+  assert.ok(mayChange(staff('sell', 'delete'), 'POST', '/api/trash-pdf'));
+  assert.ok(!mayChange(staff('delete'), 'POST', '/api/trash-pdf'));
+  assert.ok(!mayChange(billing, 'POST', '/api/pictures/abc.png/slim'));
+  assert.ok(mayChange(staff('settings'), 'POST', '/api/pictures/abc.png/slim'));
+  assert.equal(changeNeeds('POST', '/api/local-prefs'), null, 'the route picks the keys');
+  assert.ok(mayWritePref(billing, 'gst_listSort_bills') && mayWritePref(billing, 'freegstbill_textSize'));
+  assert.ok(mayWritePref(billing, 'gst_customUnits') && !mayWritePref(viewer, 'gst_customUnits'));
+  assert.ok(mayWritePref(viewer, 'gst_filing_status_2026') && !mayWritePref(billing, 'gst_filing_status_2026'));
+  for (const k of ['gst_offlineMode', 'gst_printSettings', 'gst_enabledModules', 'freegstbill_dismissedUpdate', 'gst_settingsBusiness', 'gst_printSettings@@biz1', 'gst_listSort_x@@biz1'])
+    assert.ok(!mayWritePref(billing, k), k);
+  assert.ok(mayWritePref(staff('settings'), 'gst_offlineMode') && mayWritePref(null, 'gst_offlineMode'));
 });

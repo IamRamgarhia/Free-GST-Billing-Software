@@ -99,7 +99,7 @@ export default function StaffLogins() {
       <p className="save-note">Saved with its own Save button; each change asks for your PIN.</p>
       <p style={{ ...muted, marginTop: 0 }}>
         Give each staff member their own PIN and tick what they may do. They type their PIN on the lock screen; you keep everything with yours. To switch user, lock the app and type another PIN.
-        {' '}On this PC it keeps staff to their work, but it does not stop someone who opens the books folder directly. On a paired phone the app&apos;s server checks every change.
+        {' '}On this PC it keeps staff to their work, but it does not stop someone who opens the books folder directly. On a paired phone the app&apos;s server checks every change, but it can still see all the books; and a phone stays whoever last typed a PIN on it.
       </p>
       {!data.pinSet ? (
         <div className="notice notice-warn" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap', fontSize: '0.85rem' }}>

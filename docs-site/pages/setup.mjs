@@ -660,7 +660,7 @@ export default [
   <li>New invoices, receipts and purchases remember who made them: point at the client's name in the invoice list to see it.</li>
   <li>${ui('Edit')} changes a login (leave the new PIN empty to keep theirs); ${ui('Remove')} stops that PIN opening the app and unpairs their phones. Both ask for your PIN.</li>
 </ul>
-<p><b>What it does and does not stop.</b> On this PC it keeps staff to their work inside the app; it does not stop someone who opens the books folder directly. A phone or tablet paired with a staff PIN is limited by the app's server itself, so the limits hold there too (<a href="phone.html#pair">Use on phone or tablet</a>).</p>
+<p><b>What it does and does not stop.</b> On this PC it keeps staff to their work inside the app; it does not stop someone who opens the books folder directly. A phone or tablet paired with a staff PIN is limited by the app's server itself, so the limits on <b>changes</b> hold there too (<a href="phone.html#pair">Use on phone or tablet</a>). It can still <b>see</b> all the books: invoices, clients, reports. And a phone stays whoever last typed a PIN on it, until someone types another one.</p>
 <p>Turning your PIN off (or the <code>RESET-PIN</code> file) turns staff logins off too; they come back when you set a PIN again. Staff PINs are stored the same safe way as yours and are never in backups.</p>
 </section>
 

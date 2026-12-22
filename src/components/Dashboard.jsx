@@ -2233,10 +2233,10 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                             </span>
                           )}
                         </>) : <>
-                        <select className="status-select" value={isOverdue && status !== 'overdue' ? 'overdue' : status} disabled={!mayBill}
+                        <select className="status-select" value={isOverdue && status !== 'overdue' ? 'overdue' : status} disabled={!mayBill || (!mayEdit && status === 'cancelled')}
                           style={{ background: sc.bg, color: sc.color, borderColor: sc.color + '44' }}
                           onChange={e => changeStatus(bill, e.target.value)}>
-                          {Object.entries(STATUS_CONFIG).map(([key, val]) => (
+                          {Object.entries(STATUS_CONFIG).filter(([key]) => mayEdit || key !== 'cancelled' || status === 'cancelled').map(([key, val]) => (
                             <option key={key} value={key}>{val.label}</option>
                           ))}
                         </select>
@@ -2489,12 +2489,13 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                         <button className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem' }}
                           onClick={() => openReceiptFor(paymentModal, p)}
                           title="View / Print receipt for this payment"><Receipt size={12} /> Receipt</button>
-                        <button className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem' }}
+                        {/* v1.10.90 (#288, review) - changing a saved payment is editing the invoice. */}
+                        {mayEdit && <button className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem' }}
                           onClick={() => editPaymentAt(paymentModal, i)}
-                          title="Edit amount / date / mode / note"><Edit3 size={12} /></button>
-                        <button className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem', color: 'var(--danger)', borderColor: 'var(--danger)' }}
+                          title="Edit amount / date / mode / note"><Edit3 size={12} /></button>}
+                        {mayEdit && mayDelete && <button className="btn btn-secondary" style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem', color: 'var(--danger)', borderColor: 'var(--danger)' }}
                           onClick={() => deletePaymentAt(paymentModal, i)}
-                          title="Delete this payment"><Trash2 size={12} /></button>
+                          title="Delete this payment"><Trash2 size={12} /></button>}
                       </div>
                     </div>
                   ))}

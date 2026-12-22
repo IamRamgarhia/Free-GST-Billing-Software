@@ -493,7 +493,8 @@ function App() {
             await takeSettingsOf(p); // v1.10.89 (#279)
             setProfile(p);
             // v1.10.90 (ERR-122) - older pictures too big for an invoice, made smaller once.
-            slimSavedPictures().then((slim) => { if (slim && !cancelled) setProfile(slim); })
+            // (#288) Left to the owner or a login with Settings: the server refuses others.
+            if (can(currentStaff(), 'settings')) slimSavedPictures().then((slim) => { if (slim && !cancelled) setProfile(slim); })
               .catch((e) => console.warn('Could not make the older pictures smaller:', e?.message || e));
             if (!p.businessName && !localStorage.getItem('freegstbill_onboarded')) {
               setShowWelcome(true);
@@ -1349,7 +1350,7 @@ function App() {
         <ErrorBoundary key={currentView} onHome={() => setCurrentView('dashboard')}>
         {currentView === 'dashboard' && (
           <Dashboard onNew={handleNewInvoice} onEdit={handleEditInvoice} onPrint={handlePrintInvoice} onDuplicate={handleDuplicateInvoice} onConvert={handleConvertToInvoice} onOpenProducts={() => setCurrentView('inventory')} onOpenPurchases={() => setCurrentView('purchases')} onOpenSettings={() => setCurrentView('settings')} onOpenGuide={openDocs} onOpenSupport={() => setCurrentView('support')} activeProfile={profile} onOpenCashAccounts={openCashAccounts}
-            onOpenCounter={showIfModule('counter') && isCounterType(getBusinessType()) ? () => setCurrentView('counter') : undefined} />
+            onOpenCounter={showIfModule('counter') && canSee(staff, 'counter') && isCounterType(getBusinessType()) ? () => setCurrentView('counter') : undefined} />
         )}
         {currentView === 'new' && (
           <InvoiceGenerator
