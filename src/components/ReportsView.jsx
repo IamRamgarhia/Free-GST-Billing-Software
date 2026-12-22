@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, Wallet, BarChart3, Clock, Search, X, Users, Package, Boxes, Building2, Percent, LayoutDashboard, ArrowLeftRight, Scale, ListChecks } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, BarChart3, Clock, Search, X, Users, Package, Boxes, Building2, Percent, LayoutDashboard, ArrowLeftRight, Scale, ListChecks, BookOpen, History } from 'lucide-react';
 import { getAllBills, getAllExpenses, getAllProducts, getProfile, getAllPurchases } from '../store';
 import { costOfGoodsSold, costOfGoodsSoldIn } from '../utils/products';
 import { formatCurrency, getFYOptions, belongsToProfile, isCancelledBill, salesSign, parseLocalDate, amountDue } from '../utils';
@@ -21,6 +21,9 @@ import MonthItemExport from './MonthItemExport';
 import CashFlowReport from './CashFlowReport';
 import BalanceSheetReport from './BalanceSheetReport';
 import CheckBooks from './CheckBooks';
+// v1.10.91 (#275, #283) - Day book and Product history.
+import DayBook from './DayBook';
+import ProductHistory from './ProductHistory';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -49,6 +52,8 @@ const TAB_HELP = {
   cashflow: ['Cash flow', 'reports#cash-flow'],
   balance: ['Balance sheet', 'reports#balance-sheet'],
   checks: ['Check my books', 'reports#check-my-books'],
+  daybook: ['Day book', 'reports#day-book'],
+  history: ['Product history', 'reports#product-history'],
 };
 
 // v1.10.88 - onOpenView(view): opens another screen (App's setCurrentView), for
@@ -276,6 +281,14 @@ export default function ReportsView({ onOpenView } = {}) {
           onClick={() => setActiveTab('stock')} title="Show the stock report">
           <Boxes size={16} /> Stock
         </button>
+        <button className={`btn ${activeTab === 'history' ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setActiveTab('history')} title="Show every purchase, sale and stock move of one product, with running stock and average cost">
+          <History size={16} /> Product history
+        </button>
+        <button className={`btn ${activeTab === 'daybook' ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setActiveTab('daybook')} title="Show everything entered on a day: invoices, bills, expenses and money in and out">
+          <BookOpen size={16} /> Day book
+        </button>
         <button className={`btn ${activeTab === 'tds' ? 'btn-primary' : 'btn-secondary'}`}
           onClick={() => setActiveTab('tds')} title="Show TDS and TCS on your invoices and bills">
           <Percent size={16} /> TDS &amp; TCS
@@ -305,7 +318,7 @@ export default function ReportsView({ onOpenView } = {}) {
 
       {/* v1.10.74 - Period + Currency Selector, shared by P&L, Client Analytics
           and Product Performance (they all read the same period/currency). */}
-      {activeTab !== 'overview' && activeTab !== 'aging' && activeTab !== 'party' && activeTab !== 'stock' && activeTab !== 'tds' && activeTab !== 'cashflow' && activeTab !== 'balance' && activeTab !== 'checks' && (
+      {activeTab !== 'overview' && activeTab !== 'aging' && activeTab !== 'party' && activeTab !== 'stock' && activeTab !== 'history' && activeTab !== 'daybook' && activeTab !== 'tds' && activeTab !== 'cashflow' && activeTab !== 'balance' && activeTab !== 'checks' && (
           <div className="glass-panel" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
             <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-end', flexWrap: 'wrap' }}>
               <div className="form-group" style={{ margin: 0 }}>
@@ -500,6 +513,8 @@ export default function ReportsView({ onOpenView } = {}) {
       )}
 
       {activeTab === 'stock' && <StockReport businessName={businessName} />}
+      {activeTab === 'history' && <ProductHistory businessName={businessName} />}
+      {activeTab === 'daybook' && <DayBook businessName={businessName} />}
 
       {activeTab === 'tds' && <TdsTcsReport bills={bills} businessName={businessName} onBillsChanged={loadData} />}
 
