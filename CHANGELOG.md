@@ -76,6 +76,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   due; a fully paid invoice says Total, not Total Due (#318).
 
 ### Added
+- Staff logins (#288): each staff member gets their own PIN and the owner
+  ticks what they may do (Billing only / View only presets). Paired phones are
+  limited by the server. New invoices, receipts and purchases record who made
+  them. Settings -> Privacy & Security -> Staff logins.
 - Your fields: a ready-made **Petrol pump** set (vehicle no., indent / slip
   no., driver, odometer, nozzle, shift; a fleet customer's vehicles). (#281)
 - Invoice PDFs: choose Downloads folder only (the default) or also keep a
