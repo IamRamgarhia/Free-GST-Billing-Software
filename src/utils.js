@@ -2336,11 +2336,11 @@ export const FEATURE_GROUPS = [
       { id: 'cashSaleDefault', label: 'Start with "Cash Sale"', help: 'New invoices start with the customer "Cash Sale", for walk-in counter sales. Type or pick a name to bill someone else.', defaultOn: false },
       // v1.10.84 (#140) - glass, mirror, flex, tile shops; off until wanted.
       { id: 'sizeBilling', label: 'Size billing (Sq.ft)', help: 'For glass, mirror, flex and tile shops: an item line can be "Sq.ft" - type Length x Width in inches and the pieces, pick 3 or 6 inch rounding, and the square feet and amount are worked out. An "Rft" line (polish, channel) takes the square feet or the edges of the glass lines. The invoice prints Size and SQFT columns.', defaultOn: false },
-      // v1.10.85 - off until wanted; the level names are set below the switch.
       // v1.10.91 (#276, #277) - "10 + 1" schemes; off until wanted (freeQty on a line).
       { id: 'freeQty', label: 'Free quantity (schemes)', help: 'A Free box next to Qty on invoices and purchase bills, for schemes like 10 + 1. Free units have no value and no GST, but they leave or enter stock. The invoice prints a Free column only when a line has free units.', defaultOn: false },
       // v1.10.91 (#265) - off until wanted (utils/agents.js).
       { id: 'agents', label: 'Agents and commission', help: 'An agent or sales executive (name, phone and commission %) on a client and on their invoices. The invoice prints the agent when set, and Reports shows Sales by agent with the commission.', defaultOn: false },
+      // v1.10.85 - off until wanted; the level names are set below the switch.
       { id: 'priceLevels', label: 'Price levels', help: 'Up to 3 price lists (for example Retail, Wholesale, Dealer). A product can have a price for each level and a client can be given a level; their invoices then take that price.', defaultOn: false },
     ],
   },
