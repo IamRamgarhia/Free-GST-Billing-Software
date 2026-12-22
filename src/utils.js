@@ -2198,8 +2198,12 @@ export const MENU_ITEMS = [
   // switch (the Features list has one switch per module), so it shows when
   // Purchases is on.
   { id: 'suppliers', label: 'Suppliers', module: 'purchases', section: 'main', help: 'Your saved suppliers, their bills and what you owe them. Shown when Purchases is on.' },
+  // v1.10.91 (#297) - off until wanted (utils/jobWork.js).
+  { id: 'jobwork', label: 'Job work', module: 'jobWork', defaultOn: false, section: 'main', help: 'Material sent to a vendor for processing and what came back, with a ledger for each vendor; material clients give you for job work.' },
   // v1.10.88 - in Money & reports now (utils/menuGroups.js), before Cash & bank.
   { id: 'expenses', label: 'Expenses', module: 'expenses', section: 'main', help: 'Rent, salaries and other running costs.' },
+  // v1.10.91 (#298) - off until wanted (utils/staffSalary.js).
+  { id: 'staff', label: 'Staff & salary', module: 'staff', defaultOn: false, section: 'main', help: 'Your staff, their attendance each month, salary advances and the salary sheet. Salary paid goes into Expenses.' },
   { id: 'cashbook', label: 'Cash & bank', module: 'cashBook', section: 'main', help: 'Cash in hand and bank accounts: cash in and out, money moved to and from the bank, and the ledger of each account.' },
   { id: 'reports', label: 'Reports', module: 'reports', section: 'main', help: 'Sales, profit and loss, dues and stock reports.' },
   { id: 'filing', label: 'GST returns', module: 'gstReturns', section: 'main', indiaOnly: true, help: 'GSTR-1 and GSTR-3B files, with a filing guide.' },
@@ -2222,7 +2226,7 @@ export const FEATURE_GROUPS = [
     label: 'Menu',
     // One switch per module: Suppliers uses the Purchases one.
     modules: MENU_ITEMS.filter((m, i, all) => m.module && all.findIndex(x => x.module === m.module) === i).map(m => ({
-      id: m.module, label: m.label, help: m.help, core: !!m.core, indiaOnly: !!m.indiaOnly, defaultOn: true,
+      id: m.module, label: m.label, help: m.help, core: !!m.core, indiaOnly: !!m.indiaOnly, defaultOn: m.defaultOn !== false,
     })),
   },
   {

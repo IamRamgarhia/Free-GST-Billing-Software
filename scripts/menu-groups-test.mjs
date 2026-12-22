@@ -32,9 +32,10 @@ console.log('Old saved orders (v1.10.83 - v1.10.85, no groups)');
 // v1.10.86 - 'controlpanel' (moved into Settings) in an old saved order is ignored too.
 const old = ['reports', 'dashboard', 'expenses', 'inventory', 'clients', 'settings', 'controlpanel', 'support', 'ghost'];
 eq(items(old, 'sales').slice(0, 2), ['dashboard', 'clients'], 'items keep their saved order inside their default group');
-eq(items(old, 'stock'), ['inventory', 'purchases', 'suppliers'], 'saved order first, the rest after');
+eq(items(old, 'stock'), ['inventory', 'purchases', 'suppliers', 'jobwork'], 'saved order first, the rest after');
 // v1.10.88 - Expenses is in Money & reports now; there it keeps its saved place.
-eq(items(old, 'money'), ['reports', 'expenses', 'cashbook', 'filing', 'incometax'], 'Expenses joins Money & reports in its saved order');
+// v1.10.91 - Staff & salary (#298) goes after Expenses, Job work (#297) after Suppliers.
+eq(items(old, 'money'), ['reports', 'expenses', 'staff', 'cashbook', 'filing', 'incometax'], 'Expenses joins Money & reports in its saved order');
 eq(items(old, 'money')[0], 'reports', 'Reports first in Money & reports, as saved');
 eq(orderedMenu(old).filter(m => m.section === 'bottom').map(m => m.id), ['settings', 'support'], 'bottom part keeps its saved order');
 eq(orderedMenu(old).length, MENU_ITEMS.length, 'unknown ids ignored, nothing lost');
@@ -49,12 +50,13 @@ eq(shape(moveItem([], 'clients', 'sales', 'clients')), DEFAULT, 'dropped on itse
 console.log('Move across groups');
 o = moveItem([], 'cashbook', 'sales', 'clients');
 eq(items(o, 'sales'), ['dashboard', 'new', 'cashbook', 'clients', 'receipts', 'recurring'], 'Cash book dragged into Sales');
-eq(items(o, 'money'), ['expenses', 'reports', 'filing', 'incometax'], 'and gone from Money & reports');
+eq(items(o, 'money'), ['expenses', 'staff', 'reports', 'filing', 'incometax'], 'and gone from Money & reports');
 eq(groupOfItem(o, 'cashbook'), 'sales', 'groupOfItem follows');
 eq(shape(normalOrder(o)), shape(o), 'saved list reads back the same');
 o = moveItem([], 'inventory', 'money', null);
 o = moveItem(o, 'purchases', 'money', null);
 o = moveItem(o, 'suppliers', 'money', null);
+o = moveItem(o, 'jobwork', 'money', null);
 eq(items(o, 'stock'), [], 'a group can be emptied');
 eq(menuGroups(o).map(g => g.id), ['sales', 'stock', 'money'], 'the empty group stays (so items can go back)');
 eq(items(moveItem(o, 'expenses', 'stock'), 'stock'), ['expenses'], 'an item dragged into the empty group');
@@ -102,14 +104,14 @@ console.log('v1.10.88: Suppliers added, Expenses moved');
 const grouped87 = ['group:sales', 'dashboard', 'new', 'clients', 'receipts', 'recurring', 'group:stock', 'inventory', 'purchases', 'expenses', 'group:money', 'cashbook', 'reports', 'filing', 'incometax', 'settings', 'support'];
 eq(shape(grouped87), DEFAULT, 'a saved menu with the old Stock & buying group gets the new groups');
 const money87 = ['group:money', 'reports', 'cashbook', 'filing', 'incometax', 'group:sales', 'dashboard', 'group:stock', 'inventory', 'purchases', 'expenses'];
-eq(items(money87, 'money').slice(0, 3), ['reports', 'expenses', 'cashbook'], 'Expenses goes just before Cash & bank in a rearranged Money & reports');
+eq(items(money87, 'money').slice(0, 4), ['reports', 'expenses', 'staff', 'cashbook'], 'Expenses goes just before Cash & bank in a rearranged Money & reports');
 const mine87 = ['group:stock', 'expenses', 'inventory', 'purchases', 'group:sales', 'dashboard', 'group:money', 'cashbook'];
-eq(items(mine87, 'stock'), ['expenses', 'inventory', 'purchases', 'suppliers'], 'a Stock & buying group arranged by hand keeps Expenses; Suppliers after Purchases');
+eq(items(mine87, 'stock'), ['expenses', 'inventory', 'purchases', 'suppliers', 'jobwork'], 'a Stock & buying group arranged by hand keeps Expenses; Suppliers after Purchases');
 const first87 = ['group:stock', 'purchases', 'inventory', 'expenses'];
-eq(items(first87, 'stock'), ['purchases', 'suppliers', 'inventory', 'expenses'], 'Suppliers goes straight after Purchases wherever it is');
+eq(items(first87, 'stock'), ['purchases', 'suppliers', 'jobwork', 'inventory', 'expenses'], 'Suppliers goes straight after Purchases wherever it is');
 const now88 = moveItem([], 'expenses', 'stock', null);
-eq(items(now88, 'stock'), ['inventory', 'purchases', 'suppliers', 'expenses'], 'Expenses dragged back to Stock & buying stays there');
-eq(items(moveItem(now88, 'suppliers', 'sales', null), 'stock'), ['inventory', 'purchases', 'expenses'], 'and is never moved again, even when the group looks old');
+eq(items(now88, 'stock'), ['inventory', 'purchases', 'suppliers', 'jobwork', 'expenses'], 'Expenses dragged back to Stock & buying stays there');
+eq(items(moveItem(now88, 'suppliers', 'sales', null), 'stock'), ['inventory', 'purchases', 'jobwork', 'expenses'], 'and is never moved again, even when the group looks old');
 
 console.log('Reset');
 eq(shape(normalOrder([])), DEFAULT, 'Reset menu (empty saved order) = default groups and order');
