@@ -46,6 +46,7 @@ import { fieldsFor, formatValue, searchText, csvHeaders } from '../utils/customF
 import { groupOptions, groupByClientKey } from '../utils/clientGroups';
 // v1.10.86 - the client cards' "Sort by", remembered in this browser.
 import { useListSort, sortRows } from '../utils/listPrefs';
+import { withPdfText } from '../utils/pdfText';
 
 // [value, label, sort]; the first (no sort) is the usual order: most owed first.
 const CLIENT_SORTS = [
@@ -136,7 +137,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
     }
     try {
       const { jsPDF } = await import('jspdf');
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const doc = withPdfText(new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' }));
       const savedClient = savedFor(clientName) || { name: clientName };
       const stats = getClientStats(clientName);
       const pageW = 210, marginL = 15, marginR = 195, tableW = marginR - marginL; // = 180
@@ -544,7 +545,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
         return;
       }
       const profile = profileForStatement || {};
-      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+      const doc = withPdfText(new jsPDF({ unit: 'mm', format: 'a4' }));
       const marginL = 15, marginR = 195;
       let y = 20;
 

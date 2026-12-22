@@ -8,6 +8,7 @@ import { formatCurrency, splitPurchaseTax, parseLocalDate, numberToWords } from 
 import { purchaseTotals, poStatus, PO_STATUS_LABELS, purchaseLineTax } from '../utils/purchaseOrders';
 import { getPrintSettings } from '../utils/printSettings';
 import { sendPdfOnWhatsApp } from '../utils/share';
+import { withPdfText } from '../utils/pdfText';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
 
@@ -34,7 +35,7 @@ function accentRGB(ps) {
 async function buildPoPdf(po, profile) {
   const { jsPDF } = await import('jspdf');
   const ps = getPrintSettings();
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const doc = withPdfText(new jsPDF({ unit: 'mm', format: 'a4' }));
   const L = 15, R = 195;
   const t = purchaseTotals(po.items);
   let y = 18;

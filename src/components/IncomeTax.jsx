@@ -46,6 +46,7 @@ import {
 } from '../utils/itr.js';
 import { getFinancialYearLabel, belongsToProfile, isCancelledBill, salesSign, localToday, parseLocalDate } from '../utils';
 import { billInInr } from '../utils/fx';
+import { withPdfText } from '../utils/pdfText';
 
 // Business income is counted without GST (GST collected is not income, and GST
 // paid comes back as credit), in rupees only, from real sales: a quote or a
@@ -946,7 +947,7 @@ function SummaryTab({ bills, expenses, purchases, profile, comparison, inputs, p
   const generateITR4PDF = async () => {
     try {
       const { jsPDF } = await import('jspdf');
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const doc = withPdfText(new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' }));
       const tax = comparison[comparison.recommended];
       // Build the ITR-4 field map from all inputs
       const rows = buildITR4FieldMap(inputs, tax, presumptive?.presumptiveIncome ? presumptive : null, inputs.deductions, profile?.pan);

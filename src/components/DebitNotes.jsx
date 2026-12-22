@@ -12,6 +12,7 @@ import { formatCurrency, parseLocalDate, numberToWords, localToday, businessKeyO
 import { returnableLines, returnProblem, debitNoteFromBill, debitNoteTotals, debitNoteStock, unmatchedLines, freeDnNumber, isWithoutBill } from '../utils/debitNotes';
 import { purchaseLineTax } from '../utils/purchaseOrders';
 import { getPrintSettings } from '../utils/printSettings';
+import { withPdfText } from '../utils/pdfText';
 import { getAllProducts, applyStockChanges, saveDebitNote, deleteDebitNote, getNextDnNumber } from '../store';
 import ComboInput from './ComboInput';
 import { NewDebitNoteModal, AdjustDebitNoteModal } from './DebitNoteNoBill';
@@ -45,7 +46,7 @@ export async function saveDebitNoteWithStock(next, prev = null) {
 async function buildDnPdf(dn, profile) {
   const { jsPDF } = await import('jspdf');
   const ps = getPrintSettings();
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const doc = withPdfText(new jsPDF({ unit: 'mm', format: 'a4' }));
   const L = 15, R = 195;
   const t = debitNoteTotals(dn);
   let y = 18;

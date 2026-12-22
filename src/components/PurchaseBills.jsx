@@ -76,6 +76,7 @@ import { useFieldDefs } from './useFieldDefs';
 import { fieldsFor, firstProblem } from '../utils/customFields';
 import { mergeValues } from '../utils/lineFields';
 import { liveBusiness } from '../utils/bizKeys';
+import { withPdfText } from '../utils/pdfText';
 // v1.10.88 - the India quick-pick rates, the old 12% and 28% last.
 const PURCHASE_RATES = orderRates(COUNTRIES[0].taxRates);
 
@@ -736,7 +737,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
     try {
       const { jsPDF } = await import('jspdf');
       const t = calcPurchaseTotal(purchase.items, !!purchase.applyRoundOff);
-      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+      const doc = withPdfText(new jsPDF({ unit: 'mm', format: 'a4' }));
       const marginL = 15, marginR = 195;
       let y = 20;
       const fmt = (n) => (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

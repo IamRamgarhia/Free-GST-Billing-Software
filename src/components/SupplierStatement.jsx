@@ -12,6 +12,7 @@ import { toast } from './Toast';
 import { formatCurrency, getFYOptions, localToday } from '../utils';
 import { pdfAccentRGB } from '../utils/printSettings';
 import { supplierList, supplierStatement, balanceWords, supplierStatementMessage } from '../utils/supplierStatement';
+import { withPdfText } from '../utils/pdfText';
 
 const showDate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN') : '');
 // jsPDF's built-in font has no rupee sign: "Rs. 2,50,000.00".
@@ -21,7 +22,7 @@ const pdfBalance = (n) => (Math.abs(n) < 0.005 ? 'Nil' : `${pdfMoney(n)} ${n > 0
 
 async function buildPdf({ supplier, st, profile, period }) {
   const { jsPDF } = await import('jspdf');
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const doc = withPdfText(new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' }));
   const accent = pdfAccentRGB();
   const L = 15, R = 195;
   const col = { date: L + 2, part: 42, debit: 133, credit: 163, bal: R - 2 };
