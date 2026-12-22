@@ -7,7 +7,7 @@
 // and SEZ buyers in B2B, unregistered and overseas in B2C, descriptions cut to
 // 30 characters, blanks removed before the file is written.
 
-import { getStateCode, splitLineTax, hsnUqc, roundQty, baseQty } from '../utils.js';
+import { getStateCode, splitLineTax, splitRowsGst, hsnUqc, roundQty, baseQty } from '../utils.js';
 
 export const HSN_DESC_MAX = 30;
 
@@ -230,9 +230,35 @@ export function billIsInterstate(bill) {
 // v1.10.83 - an export / SEZ invoice under a LUT charged no IGST
 // (totals.lutZeroRated): its lines report their value and rate with zero tax,
 // as the invoice printed them. Tax-inclusive prices had no tax in them.
+// v1.10.90 (#302) - every line in whole paise, as the invoice shows it: its
+// taxable value rounded to the paisa (computeInvoiceTotals adds up rounded
+// lines) and its CGST / SGST as the invoice prints its rows (splitRowsGst: an
+// odd paisa goes to CGST and SGST in turn, so a bill's CGST is its printed
+// CGST). Half paise and unrounded values used to be rounded per report row,
+// so Table 7 and the HSN summary of the same sales differed by a few paise.
+// The rows are worked out once per bill (cached on its items list).
+const billRows = new WeakMap();
+const printedRow = (bill, item, taxInclusive) => {
+  const items = bill?.data?.items;
+  if (!Array.isArray(items)) return null;
+  let rows = billRows.get(items);
+  if (!rows) {
+    const split = splitRowsGst(items.map((it) => splitLineTax(it, true, taxInclusive).igst));
+    rows = new Map(items.map((it, i) => [it, split[i]]));
+    billRows.set(items, rows);
+  }
+  return rows.get(item) || null;
+};
 export const billSplit = (bill, item, isInter, taxInclusive, isIntraUT) => {
-  if (!bill?.data?.totals?.lutZeroRated) return splitLineTax(item, isInter, taxInclusive, isIntraUT);
-  return { ...splitLineTax(item, isInter, false, isIntraUT), cgst: 0, sgst: 0, utgst: 0, igst: 0, cess: 0 };
+  if (bill?.data?.totals?.lutZeroRated) {
+    const s = splitLineTax(item, isInter, false, isIntraUT);
+    return { ...s, taxable: r2(s.taxable), cgst: 0, sgst: 0, utgst: 0, igst: 0, cess: 0 };
+  }
+  const s = splitLineTax(item, isInter, taxInclusive, isIntraUT);
+  const taxable = r2(s.taxable);
+  if (isInter) return { ...s, taxable };
+  const row = printedRow(bill, item, taxInclusive) || { cgst: r2(s.cgst), sgst: r2(s.sgst + s.utgst) };
+  return { ...s, taxable, cgst: row.cgst, sgst: isIntraUT ? 0 : row.sgst, utgst: isIntraUT ? row.sgst : 0 };
 };
 
 // v1.10.66 (#61) - exports. The tax engine now charges a client outside India
