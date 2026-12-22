@@ -622,14 +622,31 @@ export default [
 
 <section id="backup-folder">
 <h3>"Cannot write to that folder" (backup copy folder)</h3>
-<p>You may see: <strong>"Give the full folder path, for example D:\\Backups"</strong>, <strong>"Choose a folder outside the app's data folder."</strong>, <strong>"Cannot write to that folder: ..."</strong>, or <strong>"Folder saved, but copying today's backup failed: ..."</strong>.</p>
+<p>You may see: <strong>"Give the full folder path, for example D:\\Backups"</strong>, <strong>"Choose a folder outside the app's data folder."</strong>, <strong>"Cannot write to that folder: ..."</strong>, <strong>"That folder is in a temporary folder, which Windows can empty without asking."</strong>, <strong>"Folder saved, but copying today's backup failed: ..."</strong> or, for a company's own folder, <strong>"Folder saved, but today's backup failed: ..."</strong> and <strong>"The last backup of this company failed (...)"</strong>.</p>
 <ol>
   <li>Type the whole path, starting with the drive letter, such as <code>D:\\FreeGSTBill</code>; on a Mac or Linux, a path starting with <code>/</code>.</li>
   <li>Choose a folder outside the app's own folder.</li>
   <li>For a USB disk, plug it in first. Settings says when a copy fails.</li>
   <li>For a permission code such as <code>EACCES</code>, choose a folder in your own Documents or another drive.</li>
+  <li>A temporary folder (Temp, a ZIP opened without extracting it, the Recycle Bin, the browser's temporary files) is refused: Windows can empty it. Pick a folder in Documents or on another drive; ${ui('Browse')} opens a folder window.</li>
 </ol>
-<p>See <a href="backup.html#backup-copy">Keeping a copy somewhere else</a>.</p>
+<p>See <a href="backup.html#backup-copy">Keeping a copy somewhere else</a> and <a href="backup.html#company-folder">A backup folder for each company</a>.</p>
+</section>
+
+<section id="temp-folder">
+<h3>"Your books are in a temporary folder, which Windows can empty"</h3>
+<p>You may see this red banner at the top of every screen, from version 1.10.90, or <strong>"A backup folder is in a folder that Windows can empty"</strong>.</p>
+<p>The app found your books in a folder Windows clears by itself: the Temp folder (<code>AppData\\Local\\Temp</code>), a ZIP that was opened without extracting it (Windows unpacks it into Temp), the Recycle Bin or the browser's temporary files. Nothing is lost yet, but the next clean-up can delete every invoice. Move the books now.</p>
+<p><b>ZIP version</b> (most often: the app was started from inside the ZIP):</p>
+<ol>
+  <li>In the app, open Settings, ${ui('Data &amp; Backups')} and click ${ui('Create Backup')} under <a href="backup.html#backup-zip">Backup file (ZIP)</a>. The ZIP goes to <code>Documents\\FreeGSTBill Backups</code>, outside Temp. (Mac and Linux: use ${ui('Export Backup…')} instead.)</li>
+  <li>Close the app. Right-click the ZIP you downloaded, choose ${ui('Extract All…')} and extract the whole ZIP to a folder such as Documents. See <a href="install.html#extract-first">Unzip (extract) it</a>.</li>
+  <li>Open the launcher in the extracted folder and install or open the app.</li>
+  <li>In the new copy, Settings, ${ui('Data &amp; Backups')}: ${ui('Choose Backup ZIP')} under <a href="backup.html#restore">Restore Backup</a>, and pick the ZIP from step 1 (or ${ui('Import Backup…')} for the exported file).</li>
+</ol>
+<p><b>Windows Setup version:</b> first make the backup ZIP as in step 1. Then run <code>Free-GST-Billing-Windows-Setup.exe</code> again; when it asks where your books are, choose to copy them to <code>Documents\\Free GST Billing</code>, or pick another folder that is not Temp. If your invoices are not there afterwards, restore the ZIP with ${ui('Choose Backup ZIP')}.</p>
+<p><b>A backup folder:</b> in Settings, ${ui('Data &amp; Backups')}, choose another folder for the backup copy (Backups card) or the company (<a href="backup.html#where-data-lives">Where your data is</a>).</p>
+<p>${ui('Remind me later')} hides the banner until the app is opened again. It comes back each time until the books are moved.</p>
 </section>
 
 <section id="google-drive">
