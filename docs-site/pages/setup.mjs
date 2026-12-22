@@ -444,6 +444,7 @@ export default [
   <tr><td>Sales orders</td><td>The Sales Order document and a ${ui('Sales orders')} tab on the Dashboard: send an order in parts with delivery challans, then invoice it. <b>Off</b> to start (on for Wholesale, Manufacturing and Everything). See <a href="invoices.html#sales-orders">Sales orders</a>.</td></tr>
   <tr><td>Online orders: returns and RTO</td><td>For Amazon, Flipkart, Meesho and courier orders: the scan card's ${ui('RTO / return')} window (RTO or customer return, quantity and condition of each item), claims for damaged or lost items, and a ${ui('Returns')} tab on the Dashboard with the loss. <b>Off</b> to start (on for Everything). See <a href="dashboard.html#returns-and-rto">Online orders: returns and RTO</a>.</td></tr>
   <tr><td>UPI QR code</td><td>The scan-to-pay QR code on invoices.</td></tr>
+  <tr><td>Agents and commission</td><td>An agent (name, phone, commission %) on clients and invoices, printed when set, and Reports, By agent. <b>Off</b> to start. See <a href="clients.html#agents">Agents and commission</a>.</td></tr>
   <tr><td>Price levels</td><td>Up to 3 price lists, such as Retail, Wholesale and Dealer. <b>Off</b> to start. See <a href="#price-levels">Price levels</a>.</td></tr>
   <tr><td rowspan="2">Purchases screen</td><td>Purchase orders</td><td>Orders to suppliers, turned into bills when goods arrive. <b>Off</b> to start. See <a href="purchases.html#purchase-orders">Purchase orders</a>.</td></tr>
   <tr><td>GSTR-2B matching</td><td>Matching your purchase bills with GSTR-2B, a tab on GST returns.</td></tr>

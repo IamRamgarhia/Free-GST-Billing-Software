@@ -7,6 +7,7 @@ import { trackedStock, clientPaperPrefs, clientPaperOptions, INVOICE_TYPES, isMo
 import { receiptForPayment, withNextReceiptNo } from '../utils/bankMatch';
 import { PAID_MODES, lastPaidMode, rememberPaidMode } from './askPaidMode';
 import { restAfter } from '../utils/splitPayment';
+import { agentFieldsOf } from '../utils/agents';
 import { getPrintSettings, savePrintSettings } from '../utils/printSettings';
 import { BUSINESS_SETTINGS_EVENT } from '../utils/businessSwitch';
 import { liveBusiness } from '../utils/bizKeys';
@@ -2525,6 +2526,12 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     setDetails((prev) => ({ ...prev, dueDate: startDueDate(prev.invoiceDate || localToday(), { dueDays: days }) }));
   };
 
+  // v1.10.91 (#265) - a new invoice takes the client's agent (none: cleared).
+  const applyAgent = (cli) => {
+    if (editingSaved || !isModuleEnabled('agents', getEnabledModules())) return;
+    setDetails((prev) => ({ ...prev, ...agentFieldsOf(cli) }));
+  };
+
   const selectSavedClient = (cli) => {
     // Spread the FULL client — earlier versions cherry-picked six fields
     // and silently dropped country/email/phone/isSEZ. Consequence: loading
@@ -2548,6 +2555,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     setSelectedClientId(cli.id);
     setShowClientSuggestions(false);
     applyCreditDays(cli);
+    applyAgent(cli);
     // v1.9.1 — auto-apply per-client print preferences (if set on the client
     // record). Overrides invoice-level defaults for this session. Only fires
     // for NEW bills (not when editing) since editing bills keep saved options.
@@ -2657,6 +2665,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // v1.10.83 - a new client abroad gets their currency on a new invoice.
     if (!editingSaved) setCurrency(currencyForClient(data, profile, { preferred: data.preferredCurrency, lastForeign: invoiceOptions.lastForeignCurrency }));
     applyCreditDays(data);
+    applyAgent(data);
     if (isEditingClient && modalClient?.id) {
       setSelectedClientId(modalClient.id);
       toast(`Client "${data.name}" updated!`, 'success');
@@ -4509,6 +4518,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const tdsTcsOn = isModuleEnabled('tdsTcs', getEnabledModules());
   const ewayOn = isModuleEnabled('ewayBill', getEnabledModules());
   const phoneFirstOn = isModuleEnabled('phoneFirst', getEnabledModules());
+  const agentsOn = isModuleEnabled('agents', getEnabledModules()); // v1.10.91 (#265)
   const orderInfo = isIssuedInvoice && invoiceType === 'sales-order' ? orderSummary(editingBill, allBillsForCredit) : null;
   // v1.10.86 (#147, #189) - the totals while typing, beside Save: the same
   // `totals` the preview prints and Save stores. Received is "Received now"
@@ -5771,6 +5781,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 const said = [
                   filled > 0 && `${filled} order / dispatch detail${filled === 1 ? '' : 's'}`,
                   ccOn && details.costCentreName && `cost centre ${details.costCentreName}`,
+                  details.agentName && `agent ${details.agentName}`,
                   details.ecoGstin && 'e-commerce operator GSTIN',
                   invoiceOptions.purposeCode && `purpose code ${invoiceOptions.purposeCode}`,
                   hasAccounts && invoiceOptions.showBankDetails === false && 'bank details not printed',
@@ -5782,6 +5793,29 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                       help={<HelpButton title="Order, dispatch and reference details" doc="invoices#order-details" size={16} />}
                       summary={said || DETAIL_CHOICES.filter((f) => detailShown.includes(f.key)).slice(0, 3).map((f) => f.label).join(', ')}>
                       <div className="grid grid-cols-2 gap-3">
+                        {/* v1.10.91 (#265) - agent / executive, from the client; printed when set. */}
+                        {(agentsOn || details.agentName) && (
+                          <>
+                            <div className="form-group">
+                              <label className="form-label" htmlFor="inv-agent">Agent <HelpButton title="Agents and commission" doc="clients#agents" size={14} /></label>
+                              <input id="inv-agent" type="text" className="form-input" maxLength={80} disabled={readOnlyDoc} value={details.agentName || ''} placeholder="None"
+                                onChange={(e) => setDetails((prev) => ({ ...prev, agentName: e.target.value }))} />
+                            </div>
+                            <div className="form-group" style={{ display: 'grid', gridTemplateColumns: '1fr 110px', gap: 8 }}>
+                              <div>
+                                <label className="form-label" htmlFor="inv-agent-phone">Agent phone</label>
+                                <input id="inv-agent-phone" type="tel" className="form-input" maxLength={20} disabled={readOnlyDoc} value={details.agentPhone || ''}
+                                  onChange={(e) => setDetails((prev) => ({ ...prev, agentPhone: e.target.value }))} />
+                              </div>
+                              <div>
+                                <label className="form-label" htmlFor="inv-agent-commission">Commission %</label>
+                                <input id="inv-agent-commission" type="number" min="0" max="100" step="any" className="form-input" disabled={readOnlyDoc} value={details.agentCommission || ''}
+                                  title="Of the sales value before GST. Not printed." placeholder="None"
+                                  onChange={(e) => setDetails((prev) => ({ ...prev, agentCommission: e.target.value }))} />
+                              </div>
+                            </div>
+                          </>
+                        )}
                         {ccOn && (
                           <div className="form-group">
                             <label className="form-label" htmlFor="cost-centre">Cost centre</label>

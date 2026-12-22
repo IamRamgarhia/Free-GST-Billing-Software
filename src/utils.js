@@ -707,6 +707,11 @@ export const filledOrderDetails = (details = {}) => [
   ...customFieldsOf(details)
     .filter((f) => f.label && f.value)
     .map((f, i) => ({ key: `custom${i}`, label: f.label, value: f.value, custom: true })),
+  // v1.10.91 (#265) - the agent / executive, when set (utils/agents.js); custom
+  // so every design prints it. The commission % is never printed.
+  ...(String(details?.agentName || '').trim()
+    ? [{ key: 'agent', label: 'Agent', value: [details.agentName, details.agentPhone].map((v) => String(v || '').trim()).filter(Boolean).join(', '), custom: true }]
+    : []),
 ];
 // v1.10.84 (#172) - the Invoices search also finds a bill by its order /
 // dispatch / reference details (marketplace order ID, AWB in Dispatch Doc No,
@@ -2250,6 +2255,8 @@ export const FEATURE_GROUPS = [
       // v1.10.84 (#140) - glass, mirror, flex, tile shops; off until wanted.
       { id: 'sizeBilling', label: 'Size billing (Sq.ft)', help: 'For glass, mirror, flex and tile shops: an item line can be "Sq.ft" - type Length x Width in inches and the pieces, pick 3 or 6 inch rounding, and the square feet and amount are worked out. An "Rft" line (polish, channel) takes the square feet or the edges of the glass lines. The invoice prints Size and SQFT columns.', defaultOn: false },
       // v1.10.85 - off until wanted; the level names are set below the switch.
+      // v1.10.91 (#265) - off until wanted (utils/agents.js).
+      { id: 'agents', label: 'Agents and commission', help: 'An agent or sales executive (name, phone and commission %) on a client and on their invoices. The invoice prints the agent when set, and Reports shows Sales by agent with the commission.', defaultOn: false },
       { id: 'priceLevels', label: 'Price levels', help: 'Up to 3 price lists (for example Retail, Wholesale, Dealer). A product can have a price for each level and a client can be given a level; their invoices then take that price.', defaultOn: false },
     ],
   },

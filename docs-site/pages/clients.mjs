@@ -139,6 +139,17 @@ export default [
 <p>A client who always pays in, say, 30 days: type <b>30</b> in <b>Credit days</b> on the client form, next to Credit limit (1 to 365; blank for none). When you pick them on <a href="invoices.html#details">New Invoice</a>, the <b>Due Date</b> becomes the invoice date plus 30 days. If you already set the due date on that invoice yourself (typed, or with the 7 / 15 / 30 days buttons), it is left as it is. A saved invoice opened again keeps its own due date. The 7 / 15 / 30 days buttons and the due date in <a href="settings.html#new-invoice">New invoice starts with</a> work as before for clients without credit days.</p>
 </section>
 
+<section id="agents">
+<h2>Agents and commission</h2>
+<p>For businesses that sell through agents or sales executives. Turn it on in <a href="settings.html#features">Settings, Features</a>: <b>Agents and commission</b> (off unless chosen).</p>
+<ul>
+  <li><strong>On a client:</strong> under <b>Advanced options</b>, fill in <b>Agent</b>, <b>Agent phone</b> and an optional <b>Commission %</b>.</li>
+  <li><strong>On an invoice:</strong> picking the client fills in their agent under <b>More invoice details</b>. Change it or clear it for this invoice only. An invoice already saved keeps its own agent.</li>
+  <li><strong>Printed:</strong> the invoice prints <b>Agent: name, phone</b> only when an agent is set. The commission % is never printed.</li>
+  <li><strong>Sales by agent:</strong> Reports, ${ui('By agent')}, for the period chosen: each agent's invoices, sales before GST, sales total and commission (sales before GST × the invoice's commission %). Credit notes with the agent are subtracted; cancelled invoices, quotations and challans are left out. Export it with the export button.</li>
+</ul>
+</section>
+
 <section id="opening-balance">
 <h3>Opening balance</h3>
 <p>Starting with this app when a client already owes you money from before? Type it in <b>Opening balance</b> under <b>Advanced options</b> on the client form, so their account is right from day one.</p>

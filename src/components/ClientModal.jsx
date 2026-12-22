@@ -5,9 +5,10 @@ import { fyStartDate, openingFields } from '../utils/clientLedger';
 import { getRegionMode, activePriceLevels, getEnabledModules } from '../store';
 import { PriceLevelSelect } from './PriceLevelFields';
 import HelpButton from './HelpButton';
+import { agentFieldsOf } from '../utils/agents';
 
 // v1.10.88 - how many of the less-used fields (under "Advanced options") are set.
-const advancedCount = (f) => [f.isSEZ, f.isDeemedExport, Number(f.creditLimit) > 0, Number(f.creditDays) > 0, f.priceLevel,
+const advancedCount = (f) => [f.isSEZ, f.isDeemedExport, Number(f.creditLimit) > 0, Number(f.creditDays) > 0, f.priceLevel, f.agentName,
   Number(f.openingBalance) > 0, f.pan, f.drugLicence, f.preferredPaperSize, f.preferredCurrency, f.autoPrint].filter(Boolean).length;
 
 // v1.10.86 (#214) - businessKey: the business an opening balance typed here is with.
@@ -35,6 +36,8 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
     openingBalanceDate: fyStartDate(localToday()),
     openingBalanceType: 'receivable',
     openingBalanceBusiness: '',
+    // v1.10.91 (#265) - optional agent / executive (Settings -> Features -> Agents and commission).
+    agentName: '', agentPhone: '', agentCommission: '',
   };
   const [form, setForm] = useState({ ...emptyForm });
   const [taxIdWarning, setTaxIdWarning] = useState('');
@@ -60,6 +63,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
         openingBalanceDate: client.openingBalanceDate || fyStartDate(localToday()),
         openingBalanceType: client.openingBalanceType === 'advance' ? 'advance' : 'receivable',
         openingBalanceBusiness: client.openingBalanceBusiness || '',
+        ...agentFieldsOf(client),
       });
       setAdvancedOpen(advancedCount(client) > 0);
     } else if (show) {
@@ -104,7 +108,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
     if (!form.name.trim()) return;
     const limit = Number(form.creditLimit);
     const days = Math.floor(Number(form.creditDays));
-    onSave({ ...form, creditLimit: Number.isFinite(limit) && limit > 0 ? Math.round(limit * 100) / 100 : '',
+    onSave({ ...form, ...agentFieldsOf(form), creditLimit: Number.isFinite(limit) && limit > 0 ? Math.round(limit * 100) / 100 : '',
       creditDays: days > 0 ? Math.min(days, 365) : '', ...openingFields(form, businessKey, localToday()) });
   };
   const levels = activePriceLevels();
@@ -230,6 +234,31 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
                 </div>
                 <PriceLevelSelect levels={levels} value={form.priceLevel} onChange={(v) => setForm(prev => ({ ...prev, priceLevel: v }))} />
               </div>
+
+              {/* v1.10.91 (#265) - agent / executive: with the feature on, or when already set. */}
+              {(form.agentName || isModuleEnabled('agents', getEnabledModules())) && (
+                <div className="form-group" style={{ gridColumn: 'span 2', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', alignItems: 'end', gap: '0.6rem', marginTop: 0 }}>
+                  <div>
+                    <label htmlFor="client-agent" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>
+                      Agent <HelpButton title="Agents and commission" doc="clients#agents" size={14} />
+                    </label>
+                    <input id="client-agent" type="text" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }} maxLength={80}
+                      value={form.agentName} placeholder="None" title="Their invoices start with this agent, printed on the invoice."
+                      onChange={e => setForm(prev => ({ ...prev, agentName: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label htmlFor="client-agent-phone" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>Agent phone</label>
+                    <input id="client-agent-phone" type="tel" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }} maxLength={20}
+                      value={form.agentPhone} onChange={e => setForm(prev => ({ ...prev, agentPhone: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label htmlFor="client-agent-commission" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>Commission %</label>
+                    <input id="client-agent-commission" type="number" min="0" max="100" step="any" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
+                      value={form.agentCommission} placeholder="None" title="Of the sales value before GST. Not printed."
+                      onChange={e => setForm(prev => ({ ...prev, agentCommission: e.target.value }))} />
+                  </div>
+                </div>
+              )}
 
               {/* v1.10.86 (#214) - opening balance, optional. v1.10.88 - the three
                   boxes on one line (alignItems end), whatever their labels wrap to. */}
