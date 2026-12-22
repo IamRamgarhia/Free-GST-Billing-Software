@@ -2866,7 +2866,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // back as Unpaid: into totals and GST returns again, and now stock too.
     const keepCancelled = isIssued && (serverCopy?.status || editingBill.status) === 'cancelled';
     // Paid once the payments cover the total less any TDS the client deducts.
-    const computedStatus = paymentStatusFor({ totalAmount: totals.total, data: { totals } }, seedPaidAmount);
+    // v1.10.91 (#303) - less the GST TDS / TCS recorded on its receipts.
+    const keptGstCredits = ownBill ? (serverCopy?.gstCredits || editingBill.gstCredits) : undefined;
+    const computedStatus = paymentStatusFor({ totalAmount: totals.total, data: { totals }, gstCredits: keptGstCredits }, seedPaidAmount);
     // Preserve 'overdue' when nothing is paid — otherwise trust the
     // freshly computed status.
     const seedStatus = keepCancelled ? 'cancelled' : (computedStatus === 'unpaid' && ownBill && editingBill.status === 'overdue')
@@ -2912,6 +2914,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       ...((serverCopy?.einvoice || einvoice) ? { einvoice: serverCopy?.einvoice || einvoice } : {}),
       // v1.10.83 - the "TDS certificate received" tick from Reports › TDS & TCS.
       ...(ownBill && (serverCopy?.tdsCertificate || editingBill.tdsCertificate) ? { tdsCertificate: true } : {}),
+      // v1.10.91 (#303) - GST TDS / TCS recorded on its receipts.
+      ...(keptGstCredits ? { gstCredits: keptGstCredits } : {}),
       data: { profile, client: billClient, details: { ...details, invoiceNumber: finalInvoiceNumber }, items: billItems, totals, invoiceType, customTerms, customNotes, internalNote, extraSections, invoiceOptions: invoiceOptionsWithSnapshot, taxInclusive,
         termsPresetId, termsTemplateId: selectedTermsId,
         // A converted quotation/proforma/challan's stock moved to its invoice:

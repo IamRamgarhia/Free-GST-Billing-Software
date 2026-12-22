@@ -414,6 +414,7 @@ ${src(a('https://www.incometaxindia.gov.in/documents/d/guest/press-release-incom
   <li><strong>GST TDS</strong>: government departments and some public bodies deduct 2% GST TDS when a contract with them is worth more than ₹2.5 lakh. It shows on the portal as a credit you can use to pay your GST.</li>
   <li><strong>GST TCS</strong>: an online marketplace keeps 0.5% of the net value of your taxable sales through it (since 10 July 2024; it was 1% before). Accept it on the portal and it is added to your cash ledger, to pay your GST with.</li>
 </ul>
+<p><strong>In the app:</strong> record either on the receipt for that payment (<a href="receipts.html#gst-tds">GST TDS or GST TCS taken off</a>), so the invoice is settled, and find them all in <a href="reports.html#gst-tds-credit">Reports, TDS &amp; TCS</a>.</p>
 ${src(a('https://taxinformation.cbic.gov.in/', 'CGST Act sections 51 and 52, on the CBIC Tax Information portal'), a('https://gstcouncil.gov.in/cgst-tax-notification', 'Notification 15/2024-Central Tax (TCS 0.5%)'))}
 </section>
 

@@ -389,6 +389,11 @@ export default [
 <p>One row per sales invoice with TCS: the same columns as above, with the <b>TCS</b> amount, and totals <b>By client</b> and <b>By quarter</b>. A buyer without a valid PAN shows <b>No PAN</b> in red: TCS on that invoice is at the higher rate (section 397(2), old 206CC). This is money you collected for the government: deposit it and report it in your TCS return (Form 27EQ for income-tax TCS; GSTR-8 for GST TCS under CGST section 52). Since 10 July 2024 the section 52 rate is 0.5% (it was 1%); new invoices start at 0.5%, older ones keep the rate they were made with. See <a href="gst-basics.html#gst-tds-tcs">GST TDS and GST TCS</a>.</p>
 </section>
 
+<section id="gst-tds-credit">
+<h3>GST TDS and TCS credit</h3>
+<p>Shown once a receipt has <a href="receipts.html#gst-tds">GST TDS or GST TCS taken off</a>. One row per receipt in the period: date, <b>GST TDS</b> or <b>GST TCS</b>, the client or operator and their GSTIN, the invoice and receipt numbers, and the amount, with totals by kind and month and by client. On the GST portal it shows under <b>Services → Returns → TDS and TCS Credit Received</b> once they file their return: accept it there and it goes to your electronic cash ledger. Check the portal's list against this one. ${ui('Excel')}, ${ui('CSV')} and ${ui('Print / PDF')} export it.</p>
+</section>
+
 <section id="tds-on-purchases">
 <h3>TDS you deducted from suppliers</h3>
 <p>One row per purchase bill on which you ticked <b>TDS deducted</b>: <b>Date</b>, <b>Bill No</b>, <b>Supplier</b>, the supplier's <b>PAN</b> (read from its GSTIN), <b>Section</b>, <b>Rate</b>, <b>Taxable</b>, <b>TDS</b> and what you actually <b>Paid to supplier</b> (bill total less TDS). Under the list, <b>By section</b> and <b>By quarter</b> add them up: these are the figures for your TDS payments and your quarterly TDS return (Form 26Q).</p>

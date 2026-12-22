@@ -2895,10 +2895,13 @@ export const parseLocalDate = (value) => {
 // What the client still has to pay to settle a bill: the total less any TDS
 // the client deducts (they pay "Net Receivable" and deposit the TDS with the
 // government). Without this an invoice with TDS could never become Paid.
+// v1.10.91 (#303) - and less the GST TDS / TCS recorded on its receipts
+// (bill.gstCredits, utils/gstTdsCredit.js), kept apart from income-tax TDS.
 export const amountDue = (bill) => {
   const total = Number(bill?.totalAmount) || 0;
   const tds = Number(bill?.data?.totals?.tdsAmount) || 0;
-  return Math.round((total - Math.min(Math.max(0, tds), total)) * 100) / 100;
+  const gstCredit = (bill?.gstCredits || []).reduce((s, c) => s + (Number(c?.amount) || 0), 0);
+  return Math.round((total - Math.min(Math.max(0, tds) + Math.max(0, gstCredit), total)) * 100) / 100;
 };
 // Status a bill's payments put it in (cancelled is never decided here).
 export const paymentStatusFor = (bill, paid) => {
