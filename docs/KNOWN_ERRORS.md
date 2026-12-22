@@ -730,6 +730,64 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-125 - Can't upload the logo, signature or stamp
+
+**Version:** up to v1.10.89 - fixed in v1.10.90
+**Reported by:** GitHub #322 (Windows 10, no message given)
+
+**Symptom.** Choosing a logo, signature or stamp does nothing useful, or the
+business details will not save ("Could not save the business details").
+
+**Cause.** Pictures over 5 MB (most phone photos) were refused. Smaller ones
+were kept as 1024 px PNGs, and logo + signature + stamp together could pass the
+server's 5 MB request limit, so the save failed with a message that did not
+say why. The Print & PDF letterhead went in whole (up to 3 MB) and a failed
+save of it was silent.
+
+**Rule.** Every picture the user picks is shrunk in the browser before it is
+saved, whatever its size, and a save that fails names the picture and the
+reason.
+
+**Fix (v1.10.90).** `src/utils/shrinkPicture.js` for the logo, signature and
+stamp (Settings, first-run guide) and the letterhead (1600 px JPEG);
+SettingsView / WelcomeGuide / PrintSettings say which picture is too big or
+why the save failed. HEIC files get a clear "not supported" message.
+
+**Guard.** None automated for the upload itself; ERR-122's picture-store test
+covers the server side.
+
+---
+
+## ERR-124 - An invoice PDF looks corrupted after sending it on WhatsApp
+
+**Version:** up to v1.10.89 - fixed in v1.10.90 (part in v1.10.89)
+**Reported by:** GitHub #313 (v1.10.88, Windows 11, sent to a client on WhatsApp)
+
+**Symptom.** The PDF the client gets is blank in places, cut short, or its
+letters look jumbled.
+
+**Cause.** Several, none confirmed without the user's file:
+- v1.10.88's PDFs had overlapping letters and heavy bold (ERR-112) and doubled
+  table lines (ERR-111), which look garbled on a phone; fixed in v1.10.89.
+- A long invoice made a capture canvas bigger than the browser allows (32,000
+  px, or 16.7 million px on an iPhone), and those pages came out blank.
+- Copying the same invoice's PDF again rewrote the clipboard file while
+  WhatsApp was still uploading it.
+- File names kept `: # %` or a trailing dot, which some phones reject.
+- PDFs from the Invoices list did not wait for the invoice font.
+
+**Rule.** Every PDF path goes through invoiceCanvas.js, whose scale must keep
+the canvas inside the browser's limit; a file handed to another app is never
+rewritten; every PDF name goes through `safePdfName`.
+
+**Fix (v1.10.90).** `fitScale` in invoiceCanvas.js; a folder per copy for
+`/api/control-panel/copy-pdf`, cleaned by `cleanShareTmp`; `safePdfName` in
+share.js used by `sendPdfOnWhatsApp`; billPdf.js waits for the font.
+
+**Guard.** scripts/invoice-fit-test.mjs and scripts/whatsapp-pdf-test.mjs.
+
+---
+
 ## ERR-123 - Stuck on "Starting... this page will open automatically" on a PC with no internet
 
 **Version:** v1.10.84 (the Windows Setup) up to v1.10.89 - fixed in v1.10.90

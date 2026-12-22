@@ -10,6 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] - planned for Saturday 26 December 2026 (v1.10.90)
 
 ### Fixed
+- On a computer with no internet the app could stay on "Starting... this page
+  will open automatically" for ever, because its older Microsoft Edge could not
+  run the start-up check (#292). When the app's engine fails to start, the
+  window now says why at once, with what to try and details to copy for a
+  report (also saved in data\startup-problem.txt).
+- A long invoice's PDF no longer has blank pages, a PDF sent again on WhatsApp
+  is never cut short, and file names suit every phone (#313).
+- The letterhead can be any size too, and when the business details can't be
+  saved the app says which picture is too big or why (#322).
 - **Back up now** shows a progress bar and the folder it is saving to, then the
   ZIP file's name, size and place with an **Open folder** button. Close the bell
   or reload the page and the same backup is still there; a second click no
@@ -100,6 +109,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of that company only, named after it; "Restore one company..." brings it back
   into that company alone, after downloading a full backup. Other companies are
   never changed.
+- IMEI / serial stock (#311): Reports -> IMEI / serial lists every serial
+  number / IMEI from your purchase bills as In stock, Sold (invoice, client,
+  date, price) or Returned, with a count per product, search, a filter and
+  CSV / Excel / PDF. While billing, the serials in stock are offered under the
+  line's Serial / IMEI box, and a serial already sold, returned damaged, typed
+  twice or never bought shows a warning.
+- Setup now says when Microsoft's WebView2 could not be downloaded, and how to
+  install it without internet (#292).
 
 ### Changed
 - Daily backups: the last 14 days are kept, plus one copy of each month for a
