@@ -97,11 +97,15 @@ export function pickCompany(all, company, prefs = {}, stamp = {}) {
   };
 }
 
-// "DiceCodes backup 2026-12-26.json" - characters Windows refuses in a name are dropped.
-export const companyFileName = (name, date) => {
+// "DiceCodes" - characters Windows refuses in a name are dropped. v1.10.90 -
+// also the company's folder inside its backup folder (server.js), so no dots
+// at the end (Windows drops them) and never "." or "..".
+export const companySafeName = (name) => {
   const clean = String(name || '').replace(/[<>:"/\\|?*]/g, ' ').split('').filter((ch) => ch.charCodeAt(0) >= 32).join('');
-  return `${clean.replace(/\s+/g, ' ').trim().slice(0, 80) || 'Company'} backup ${date}.json`;
+  return clean.replace(/\s+/g, ' ').trim().slice(0, 80).replace(/[. ]+$/, '') || 'Company';
 };
+// "DiceCodes backup 2026-12-26.json"
+export const companyFileName = (name, date) => `${companySafeName(name)} backup ${date}.json`;
 
 // The file's text -> its object, or an error that says what to use instead.
 export function readCompanyBackup(text) {
