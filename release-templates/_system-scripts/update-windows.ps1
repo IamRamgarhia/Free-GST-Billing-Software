@@ -78,7 +78,7 @@ if (Test-Path $dataDir) {
   Write-Host "  Backing up your data to $preUpdateBackup ..."
   # v1.10.90 (ERR-121) - the books only, as backup-windows.ps1: with the 30 daily
   # copies this step could take minutes.
-  $skip = @('backups', 'errors.log', 'port.txt', 'server.lock', 'phone-access')
+  $skip = @('backups', 'errors.log', 'port.txt', 'server.lock', 'phone-access', 'startup.log', 'startup-errors.log', 'startup-problem.txt')
   $books = @(Get-ChildItem -LiteralPath $dataDir -Force | Where-Object { $skip -notcontains $_.Name } | ForEach-Object { $_.FullName })
   if ($books.Count -gt 0) { Compress-Archive -LiteralPath $books -DestinationPath $preUpdateBackup -Force }
 }

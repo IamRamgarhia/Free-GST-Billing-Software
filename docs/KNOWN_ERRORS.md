@@ -730,6 +730,43 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-123 - Stuck on "Starting... this page will open automatically" on a PC with no internet
+
+**Version:** v1.10.84 (the Windows Setup) up to v1.10.89 - fixed in v1.10.90
+**Reported by:** GitHub #292 (Windows 10 laptop, no internet, Setup install; no errors.log)
+
+**Symptom.** The window shows "Free GST Billing Software Needs a Quick Start ...
+Starting... this page will open automatically." for ever. Restart, reinstall and
+fixing the date do not help. There is no errors.log.
+
+**Cause.** That page is the browser version of the start screen (inside the
+Setup's own window it says "Starting again..."), so the app ran in Edge, not
+WebView2: the Setup's WebView2 installer needs internet. Edge is opened only
+after the server answered `/api/version`, so the server was running. The page's
+server check used `AbortSignal.timeout()`, which exists only from Chrome / Edge
+103; an offline Windows 10 never updates Edge, the call threw, and every check
+counted as "server down". Separately, node.exe's own output went nowhere, so a
+server that stops before it can write errors.log left no trace and the
+launcher waited 90 s in silence.
+
+**Rule.** Code that decides whether the app is running must work in the oldest
+browser the Setup can open (an offline PC's Edge): no recent browser APIs
+without a fallback. A start that fails must say why on screen, never wait.
+
+**Fix (v1.10.90).** `timeoutSignal()` in App.jsx (AbortController fallback);
+after 30 s the start page shows the check's error and the browser's version.
+start-windows.ps1 writes node's output to data\startup.log /
+startup-errors.log, notices at once when the server it started exits (exit
+code explained: missing DLL, too old Windows or processor, antivirus), and
+prints what to try plus details for a report, also saved in
+data\startup-problem.txt; the Windows app's problem screen has a Copy button.
+These files are kept out of backups, restores and moves (node holds them
+open). Setup says at install time when WebView2 could not be downloaded, with
+Microsoft's offline installer as the way out.
+
+**Guard.** None automated (needs an offline PC with an old Edge). By hand: open
+the built app in a Chromium older than 103 and check it loads.
+
 ## ERR-122 - "Invalid string length": the app shows nothing once invoices hold big pictures
 
 **Version:** every version up to v1.10.89 - fixed in v1.10.90

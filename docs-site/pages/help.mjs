@@ -293,6 +293,7 @@ export default [
   <li>If it does not open, close the black window and click ${ui('Open App')} again. From v1.10.81 this also finishes an install that an update left half done.</li>
   <li>If the window shows a <strong>PROBLEM:</strong> above that line, the entries under <a href="#install-failed">The install stopped with an error</a> say what to do.</li>
   <li>Still nothing? The reason is written in the <code>errors.log</code> file in the data folder, on a line with <b>Failed to start server</b>. Send it with your <a href="#report-problem">report</a>.</li>
+  <li>From v1.10.90 the window says at once when the app's engine stopped while starting, with what to try and details for a report (the Windows app has a <b>Copy these details</b> button). The same details are saved in <code>startup-problem.txt</code> in the data folder, and what the engine printed in <code>startup.log</code> and <code>startup-errors.log</code>. Send those files.</li>
 </ol>
 </section>
 
@@ -306,6 +307,7 @@ export default [
   <li>Try what failed again.</li>
 </ol>
 <p>You never need to type the address yourself. If it keeps stopping, see <a href="#port-in-use">Port is busy</a> and the <a href="#problem-log">Problem log</a>.</p>
+<p><b>Stays on "Starting... this page will open automatically" on a computer with no internet (versions before v1.10.90).</b> The Windows Setup could not download Microsoft's WebView2 Runtime, so the app opened in the computer's own Microsoft Edge, which never updated and is too old for the app's start-up check. Install version 1.10.90 or later, or install WebView2 without internet: on a computer with internet open <a href="https://developer.microsoft.com/microsoft-edge/webview2/">Microsoft's WebView2 page</a>, download the <b>Evergreen Standalone Installer</b> (x64), copy it over with a USB stick, run it, then open Free GST Billing again. Your books are not touched.</p>
 </section>
 
 <section id="port-in-use">
