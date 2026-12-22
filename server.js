@@ -2671,7 +2671,9 @@ app.post('/api/control-panel/copy-pdf', express.raw({ type: 'application/pdf', l
     if (!fs.existsSync(SHARE_TMP)) makeDir(SHARE_TMP);
     cleanShareTmp(SHARE_TMP);
     const fileName = sanitizePdfName(req.query.name);
-    const file = path.join(SHARE_TMP, fileName);
+    // v1.10.90 (#313) - each copy in a folder of its own: the same invoice sent
+    // again used to be written over the file WhatsApp was still sending.
+    const file = path.join(fs.mkdtempSync(path.join(SHARE_TMP, 's-')), fileName);
     fs.writeFileSync(file, req.body);
     const error = await runClipboard(clipboardCommand(process.platform, file));
     res.json(error ? { ok: false, error } : { ok: true, fileName });
