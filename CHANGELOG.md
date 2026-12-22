@@ -65,9 +65,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   paid and unpaid, and material clients give you (in / out). Payments are saved
   in Expenses. Off until switched on. Based on PR #270 by @00Abid.
 
+- Free quantity for "10 + 1" schemes on invoices and purchase bills (Settings ->
+  Features): no value or GST, but stock moves; a Free column prints when used
+  (#276, #277).
+- Serial no. / IMEI on invoice lines, printed under the item and found by the
+  serial search (#319).
+- Round off: nearest, always up or always down, or type the amount on an invoice
+  (#317).
+- Tally / Boxed grid: an option to print 0% charges below the taxes (idea from
+  PR #314 by @00Abid).
+- Client groups: a client can belong to a group (Dealer / Retail, or a brand),
+  under Advanced options. The Clients list, Client Analytics and Product
+  Performance filter by group; the clients import reads a Group column (#300,
+  thanks @kaileyventures). Category and Brand are in the products sample file.
+- Export invoices: Export details on New Invoice (shipping bill, port code,
+  ports, country of origin, final destination, Incoterms, packages, net/gross
+  weight) and your IEC in Settings, all printed on the invoice; the shipping
+  bill goes into GSTR-1 Table 6A and the Exports CSV (#321).
+- GST TDS and GST TCS: record them on a receipt so the invoice is settled;
+  Reports -> TDS & TCS lists them to claim on the GST portal (#303).
+
 ### Changed
 - Daily backups: the last 14 days are kept, plus one copy of each month for a
   year (was the last 30 days).
+- Downloaded and shared PDFs no longer get a doubled prefix such as INV_INV_
+  (PR #295 by @00Abid).
 - Download PDF and Print save the PDF only to your Downloads folder; the app no
   longer keeps a copy in "Saved Invoices". PDFs already there stay.
 
