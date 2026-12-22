@@ -306,7 +306,7 @@ function TallyLayout({ ctx }) {
           <tr {...blockProps}>
             <td style={cell} rowSpan={3 + (extraRef.length ? 1 : 0)}>
               {shipTo && <><PartyBlock ctx={ctx} heading="Consignee (Ship to)" party={shipTo} /><div style={{ height: 6 }} /></>}
-              <PartyBlock ctx={ctx} heading="Buyer (Bill to)" party={client} withContact />
+              <PartyBlock ctx={ctx} heading={ctx.partyLabel || 'Buyer (Bill to)'} party={client} withContact />
             </td>
             {refCell(refBoxes[4][0], refBoxes[4][1])}{refCell(refBoxes[4][2], refBoxes[4][3])}
           </tr>
@@ -497,7 +497,7 @@ function BoxedLayout({ ctx }) {
               </td>
             </tr>
             <tr {...blockProps}>
-              <td style={{ ...cell, borderLeft: 'none' }}><PartyBlock ctx={ctx} heading="Billing To:" party={client} withContact /></td>
+              <td style={{ ...cell, borderLeft: 'none' }}><PartyBlock ctx={ctx} heading={ctx.partyLabel ? `${ctx.partyLabel}:` : 'Billing To:'} party={client} withContact /></td>
               <td style={{ ...cell, borderRight: 'none' }}>
                 <div style={label}>Shipping To:</div>
                 {shipTo ? (

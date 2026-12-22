@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import SignatureImages from './SignatureImages';
 import DOMPurify from 'dompurify';
 import '../styles/compactGstInvoice.css';
-import { sectionPrint, numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount, splitRowsGst, htmlHasText, splitNumberedTerms, invoiceOptionOn, signatureBlockOn, DEFAULT_DECLARATION, filledOrderDetails, formatShortDate, isModuleEnabled, getStateCode, COUNTRIES } from '../utils';
+import { sectionPrint, numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount, splitRowsGst, htmlHasText, splitNumberedTerms, invoiceOptionOn, signatureBlockOn, DEFAULT_DECLARATION, filledOrderDetails, formatShortDate, isModuleEnabled, getStateCode, COUNTRIES, printsCopies, partyLabelFor } from '../utils';
 import { getEnabledModules } from '../store';
 import { getPrintSettings, getLabel, formatCurrencyEx, formatDate, formatDateTime } from '../utils/printSettings';
 import InvoiceGridLayout, { HsnSummaryTable } from './InvoiceGridLayout';
@@ -185,7 +185,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   const showSignature = signatureBlockOn(options, !!(signImages.sigImg || signImages.stampImg));
   // Room (px; 794 px = 210 mm) to leave above the e-invoice block so the
   // PDF's copy label (drawn 4-10 mm from the top) does not cover its QR code.
-  const copyLabelGap = _ps.multiCopyEnabled && Number(_ps.multiCopyCount) > 1
+  const copyLabelGap = _ps.multiCopyEnabled && Number(_ps.multiCopyCount) > 1 && printsCopies(invoiceType) // v1.10.90 (#308)
     ? Math.max(0, Math.round((12 - (Number(_ps.marginTop) || 0)) * 3.78 / Math.max(0.5, Number(_ps.pdfFontScale) || 1)))
     : 0;
 
@@ -212,6 +212,10 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   // v1.10.74 - "Total Due" follows the label language; English keeps "Total Due" (preset says "Total").
   const _totalLabel = getLabel(_ps_labels, 'total');
   const totalDueLabel = _totalLabel === 'Total' ? 'Total Due' : _totalLabel;
+  // v1.10.90 (#308) - a quotation, proforma, order or challan is not a bill:
+  // "QUOTATION FOR", "PREPARED FOR"... A label typed in Print & PDF still wins.
+  const partyLabel = partyLabelFor(invoiceType);
+  const billToLabel = !_ps_labels.labelBillTo && partyLabel ? partyLabel.toUpperCase() : getLabel(_ps_labels, 'billTo');
   const dualCurrencyOn = _ps_dc.dualCurrencyEnabled && currencySymbol === 'INR' && _ps_dc.dualCurrencyCode && Number(_ps_dc.dualCurrencyRate) > 0;
   const fmtDualSecondary = (amount) => {
     if (!dualCurrencyOn || _ps_dc.dualCurrencyPosition !== 'below') return '';
@@ -568,7 +572,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
       return (
         <div className="inv-parties inv-compact-parties" data-pdf-page-boundary="">
           <div className="inv-party">
-            <h4 className="inv-section-label">{getLabel(_ps_labels, 'billTo')}</h4>
+            <h4 className="inv-section-label">{billToLabel}</h4>
             <div className="inv-compact-party-body">
               <p className="inv-party-name">{client?.name || 'Client Name'}</p>
               <div className="inv-party-details">
@@ -611,7 +615,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     return (
       <div className="inv-parties" style={padStyle}>
         <div className="inv-party">
-          <h4 className="inv-section-label">{getLabel(_ps_labels, 'billTo')}</h4>
+          <h4 className="inv-section-label">{billToLabel}</h4>
           <p className="inv-party-name">{client?.name || 'Client Name'}</p>
           <div className="inv-party-details">
             {showClientAddress && client?.address && <p>{client.address}</p>}
@@ -867,7 +871,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
           {madeAtText && <div><strong style={{ fontWeight: strongWeight }}>{cap('Date & time')}: </strong>{cap(madeAtText)}</div>}
           {client?.name && (
             <div style={{ marginTop: 3 }}>
-              <strong style={{ fontWeight: strongWeight }}>{cap('Bill to')}: </strong>{cap(client.name)}
+              <strong style={{ fontWeight: strongWeight }}>{cap(partyLabel || 'Bill to')}: </strong>{cap(client.name)}
             </div>
           )}
           {client?.gstin && <div>{cap(`${clientTaxIdLabel}: ${client.gstin}`)}</div>}
@@ -1300,6 +1304,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     lineInclGst, // v1.10.88 (#253) - its value per line (t.inclGst)
     rowDensity: _ps.rowDensity, // v1.10.88 (#246) - Print & PDF -> Row spacing
     isServices: (options.invoiceMode || 'goods') === 'services',
+    partyLabel, // v1.10.90 (#308) - '' on bills
     docLabel: ({ quotation: 'Quotation', proforma: 'Proforma', 'credit-note': 'Credit Note', 'delivery-challan': 'Challan', 'sales-order': 'Sales Order' })[invoiceType] || 'Invoice',
     placeOfSupply: placeOfSupplyText, clientAbroad, clientCountry, clientTaxIdLabel, paymentLink, purposeCode,
     shipTo: shipToParty,

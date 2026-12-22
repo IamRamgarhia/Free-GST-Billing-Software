@@ -597,6 +597,7 @@ export const INVOICE_TYPES = {
     title: 'QUOTATION',
     showGST: true,
     description: 'Priced offer for work or supply — not a tax document. Convert it to a tax invoice when accepted',
+    partyLabel: 'Quotation for', noCopies: true, // v1.10.90 (#308)
   },
   // v1.10.85 (#135, #112, #115) - the customer's confirmed order. Not a sale:
   // never in totals, reports or GST returns, never moves stock. It is sent in
@@ -608,6 +609,7 @@ export const INVOICE_TYPES = {
     title: 'SALES ORDER',
     showGST: true,
     description: "The customer's confirmed order - not a tax document. Send it in parts with delivery challans, and invoice it when the goods go",
+    partyLabel: 'Customer', noCopies: true, // v1.10.90 (#308)
   },
   'proforma': {
     label: 'Proforma / Estimate',
@@ -615,6 +617,7 @@ export const INVOICE_TYPES = {
     title: 'PROFORMA INVOICE',
     showGST: true,
     description: 'Quotation or estimate — not a legal tax document',
+    partyLabel: 'Prepared for', noCopies: true, // v1.10.90 (#308)
   },
   'bill-of-supply': {
     label: 'Bill of Supply (No GST)',
@@ -643,8 +646,18 @@ export const INVOICE_TYPES = {
     title: 'DELIVERY CHALLAN',
     showGST: false,
     description: 'For goods transport, job work, or supply on approval — not a tax document',
+    // v1.10.90 (#308) - not a bill, so not "Bill to". It keeps its copies:
+    // Rule 55 wants a challan in triplicate (consignee, transporter, consigner).
+    partyLabel: 'To',
   },
 };
+
+// v1.10.90 (#308) - a quotation, proforma or sales order is not a bill: it
+// prints no Original / Duplicate / Triplicate copies or copy label, and calls
+// its client "Quotation for", "Prepared for"... instead of "Bill to" ('' for
+// bills, which keep their own label).
+export const printsCopies = (invoiceType) => !INVOICE_TYPES[invoiceType]?.noCopies;
+export const partyLabelFor = (invoiceType) => INVOICE_TYPES[invoiceType]?.partyLabel || '';
 
 // v1.10.73 - optional order / dispatch / reference details on an invoice,
 // the boxes a Tally-style invoice carries. One list drives the editor and

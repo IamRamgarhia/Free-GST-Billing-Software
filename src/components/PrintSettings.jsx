@@ -621,7 +621,7 @@ export default function PrintSettings() {
           <SettingGroup title="Multi-copy (GST rule 48)" doc="print-settings#copies">
             <ToggleRow label="Print multiple copies with labels" value={settings.multiCopyEnabled} onChange={v => set({ multiCopyEnabled: v })}
               tag={isRecommendedForActive(['wholesale', 'manufacturer']) ? 'Recommended for your business' : null}
-              hint="Prints your invoice N times with corner labels (ORIGINAL FOR RECIPIENT / DUPLICATE FOR TRANSPORTER / etc.). GST rule 48 requires 3 copies for goods, 2 for services." />
+              hint="Prints your invoice N times with corner labels (ORIGINAL FOR RECIPIENT / DUPLICATE FOR TRANSPORTER / etc.). GST rule 48 requires 3 copies for goods, 2 for services. Quotations, proformas and sales orders print one copy with no label." />
             {settings.multiCopyEnabled && (
               <SelectRow label="Number of copies" value={String(settings.multiCopyCount)} onChange={v => set({ multiCopyCount: parseInt(v, 10) })}
                 options={[['2', '2 (Original + Duplicate — services)'], ['3', '3 (Original + Duplicate + Triplicate — goods)']]} />

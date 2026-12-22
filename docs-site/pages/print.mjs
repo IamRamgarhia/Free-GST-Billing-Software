@@ -197,6 +197,7 @@ export default [
   <li>DUPLICATE FOR TRANSPORTER</li>
   <li>TRIPLICATE FOR SUPPLIER</li>
 </ul>
+<p>Quotations, proformas and sales orders are not bills: they always print one copy with no label, and say "Quotation for", "Prepared for" or "Customer" where an invoice says "Bill to". A delivery challan says "To" and keeps its copies.</p>
 <p>Shown for the Wholesale and Manufacturing business types, or with none chosen.</p>
 </section>
 
