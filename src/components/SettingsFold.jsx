@@ -11,13 +11,13 @@ const foldOpen = (id, defaultOpen, store) => {
 };
 
 // store: localStorage (default) or sessionStorage (open for this session only).
-export default function SettingsFold({ id, title = 'More options', hint, defaultOpen = false, store, tone, children }) {
+export default function SettingsFold({ id, title = 'More options', hint, defaultOpen = false, store, children }) {
   const [open] = useState(() => foldOpen(id, defaultOpen, store));
   const remember = (e) => {
     try { (store || localStorage).setItem(KEY + id, e.currentTarget.open ? '1' : '0'); } catch { /* storage blocked */ }
   };
   return (
-    <details className={`settings-fold${tone === 'danger' ? ' settings-fold-danger' : ''}`} open={open} onToggle={remember} data-fold={id}>
+    <details className="settings-fold" open={open} onToggle={remember} data-fold={id}>
       <summary>
         <ChevronRight size={16} className="settings-fold-arrow" aria-hidden="true" />
         <span className="settings-fold-title">{title}</span>

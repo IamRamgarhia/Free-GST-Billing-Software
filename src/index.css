@@ -4507,8 +4507,6 @@ html[data-compact] .client-card-header .client-avatar { width: 32px; height: 32p
 .settings-fold[open] > summary .settings-fold-arrow { transform: rotate(90deg); }
 .settings-fold-hint { font-weight: 400; font-size: 0.78rem; color: var(--text-muted); flex: 1 1 200px; }
 .settings-fold-body { padding: 0.25rem 0.9rem 0.9rem; min-width: 0; }
-.settings-fold-danger { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
-.settings-fold-danger > summary .settings-fold-title { color: var(--danger); }
 /* A group of switches on the Features tab. */
 .feature-group-lead { font-size: 0.75rem; color: var(--text-muted); margin: -0.25rem 0 0.6rem; line-height: 1.4; }
 .feature-on-list { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
@@ -4526,7 +4524,6 @@ html[data-compact] .client-card-header .client-avatar { width: 32px; height: 32p
   .settings-container .grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
   .settings-container .grid-cols-2 > * { grid-column: 1 / -1 !important; }
   .settings-container .glass-panel.p-6 { padding: 1rem; }
-  .settings-card-head { flex-wrap: wrap; }
 }
 /* v1.10.90 - Settings -> Where your data is (DataFolders.jsx). */
 .folder-path { display: block; font-size: 0.8rem; word-break: break-all; color: var(--text-secondary); }
