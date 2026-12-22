@@ -22,6 +22,7 @@ export default [
   <tr><td>${ui('Product Performance')}</td><td>What sells most, by money and by quantity?</td><td>The period you choose</td></tr>
   <tr><td>${ui('Stock')}</td><td>How much of each product did I have at the end of a month, and what was it worth?</td><td>The month you choose</td></tr>
   <tr><td>${ui('Product history')}</td><td>Every purchase, sale and stock move of one product, with the stock after each. See <a href="#product-history">Product history</a>.</td><td>The dates you choose</td></tr>
+  <tr><td>${ui('IMEI / serial')}</td><td>Which phones (or any item with a serial number) are in stock, which are sold, to whom and for how much? See <a href="#imei-serial-stock">IMEI / serial stock</a>.</td><td>Everything up to today</td></tr>
   <tr><td>${ui('Day book')}</td><td>What was entered on a day: invoices, bills, expenses, money in and out. See <a href="#day-book">Day book</a>.</td><td>Today, or the dates you choose</td></tr>
   <tr><td>${ui('TDS & TCS')}</td><td>Which clients deducted TDS from my sales, have their certificates come, what TCS did I collect, and what TDS did I deduct from suppliers?</td><td>A financial year, a quarter or your own dates</td></tr>
   <tr><td>${ui('Cash flow')}</td><td>Where did my money come from and go, in cash and in each bank account?</td><td>The dates you choose on the tab</td></tr>
@@ -370,6 +371,19 @@ export default [
   <tr><td><b>Average cost</b></td><td>Each purchase mixes its price into the average; sales and other moves keep it. It starts at the product's purchase price.</td></tr>
 </table></div>
 <p>The first row is the opening stock, the last row the totals and closing stock (the same as the <a href="#stock">Stock</a> report on that day). Stock typed in by hand on Products has no date, so it is part of the opening stock. ${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')} export it.</p>
+</section>
+
+<section id="imei-serial-stock">
+<h2>IMEI / serial stock</h2>
+<p>For mobile shops and anyone who sells items with a serial number. Open ${ui('Reports')} and click ${ui('IMEI / serial')}. It lists every serial number or IMEI typed in the ${ui('Serial No. / IMEI')} box of a <a href="purchases.html#purchase-items">purchase bill</a> line, with the product, supplier, bill, date and cost, and whether it is:</p>
+<ul>
+  <li><b>In stock</b>: bought and not sold yet, or returned by the client on a credit note marked Good.</li>
+  <li><b>Sold</b>: on an invoice. You see the invoice, client, date and sale price (before GST, after discount).</li>
+  <li><b>Returned</b>: returned by the client in any other condition (Damaged, Wrong item and so on).</li>
+</ul>
+<p>The search box finds a serial, product, supplier, client or bill number. Choose In stock, Sold, Returned or All. The small table on top counts each product. ${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')} export the list. Serials are matched without spaces at the ends and in any capitals; one box can hold several, separated by commas or new lines.</p>
+<p><b>While billing</b>: when a product has serials in stock, the invoice line shows ${ui('+ Serial / IMEI (3 in stock)')}. Click it and the serials in stock appear under the box: click one to add it, or type a few digits to narrow them. A warning (it never stops you saving) shows when a serial was already sold, came back damaged, is typed twice, or is not on any purchase bill of that product.</p>
+<div class="note tip"><strong>Something wrong?</strong><p>A phone shows In stock after you sold it: the serial was not typed on the invoice line. Open the invoice and add it. "Not on any purchase bill": the serial was typed differently on the purchase bill, or the bill is missing. Returns to a supplier (debit notes) do not carry serials yet.</p></div>
 </section>
 
 <section id="day-book">

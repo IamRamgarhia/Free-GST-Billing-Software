@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, Wallet, BarChart3, Clock, Search, X, Users, Package, Boxes, Building2, Percent, LayoutDashboard, ArrowLeftRight, Scale, ListChecks, BookOpen, History, UserCheck } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, BarChart3, Clock, Search, X, Users, Package, Boxes, Building2, Percent, LayoutDashboard, ArrowLeftRight, Scale, ListChecks, BookOpen, History, UserCheck, Smartphone } from 'lucide-react';
 import { getAllBills, getAllExpenses, getAllProducts, getProfile, getAllPurchases, getAllClients, getEnabledModules } from '../store';
 import { costOfGoodsSold, costOfGoodsSoldIn } from '../utils/products';
 import { formatCurrency, getFYOptions, belongsToProfile, isCancelledBill, salesSign, parseLocalDate, amountDue, clientKey, isModuleEnabled } from '../utils';
@@ -26,6 +26,8 @@ import CheckBooks from './CheckBooks';
 // v1.10.91 (#275, #283) - Day book and Product history.
 import DayBook from './DayBook';
 import ProductHistory from './ProductHistory';
+// v1.10.90 (#311) - IMEI / serial stock.
+import SerialStockReport from './SerialStockReport';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -57,6 +59,7 @@ const TAB_HELP = {
   checks: ['Check my books', 'reports#check-my-books'],
   daybook: ['Day book', 'reports#day-book'],
   history: ['Product history', 'reports#product-history'],
+  serials: ['IMEI / serial stock', 'reports#imei-serial-stock'],
 };
 
 // v1.10.88 - onOpenView(view): opens another screen (App's setCurrentView), for
@@ -304,6 +307,11 @@ export default function ReportsView({ onOpenView } = {}) {
           onClick={() => setActiveTab('history')} title="Show every purchase, sale and stock move of one product, with running stock and average cost">
           <History size={16} /> Product history
         </button>
+        {/* v1.10.90 (#311) - each serial no. / IMEI bought: in stock, sold or returned. */}
+        <button className={`btn ${activeTab === 'serials' ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setActiveTab('serials')} title="Show each serial number or IMEI you bought: in stock, sold or returned">
+          <Smartphone size={16} /> IMEI / serial
+        </button>
         <button className={`btn ${activeTab === 'daybook' ? 'btn-primary' : 'btn-secondary'}`}
           onClick={() => setActiveTab('daybook')} title="Show everything entered on a day: invoices, bills, expenses and money in and out">
           <BookOpen size={16} /> Day book
@@ -343,7 +351,7 @@ export default function ReportsView({ onOpenView } = {}) {
 
       {/* v1.10.74 - Period + Currency Selector, shared by P&L, Client Analytics
           and Product Performance (they all read the same period/currency). */}
-      {activeTab !== 'overview' && activeTab !== 'aging' && activeTab !== 'party' && activeTab !== 'stock' && activeTab !== 'history' && activeTab !== 'daybook' && activeTab !== 'tds' && activeTab !== 'cashflow' && activeTab !== 'balance' && activeTab !== 'checks' && (
+      {activeTab !== 'overview' && activeTab !== 'aging' && activeTab !== 'party' && activeTab !== 'stock' && activeTab !== 'history' && activeTab !== 'serials' && activeTab !== 'daybook' && activeTab !== 'tds' && activeTab !== 'cashflow' && activeTab !== 'balance' && activeTab !== 'checks' && (
           <div className="glass-panel" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
             <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-end', flexWrap: 'wrap' }}>
               <div className="form-group" style={{ margin: 0 }}>
@@ -544,6 +552,7 @@ export default function ReportsView({ onOpenView } = {}) {
 
       {activeTab === 'stock' && <StockReport businessName={businessName} />}
       {activeTab === 'history' && <ProductHistory businessName={businessName} />}
+      {activeTab === 'serials' && <SerialStockReport businessName={businessName} />}
       {activeTab === 'daybook' && <DayBook businessName={businessName} />}
 
       {activeTab === 'tds' && <TdsTcsReport bills={bills} businessName={businessName} onBillsChanged={loadData} />}
