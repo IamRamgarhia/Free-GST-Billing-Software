@@ -188,7 +188,7 @@ const InvoiceNumberSettings = forwardRef(function InvoiceNumberSettings(
   const brand = String(draft.brandPrefix || '').trim();
   return (
     <>
-      <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}><Hash size={18} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />Invoice Number Format <HelpButton title="Invoice Number Format" doc="settings#invoice-numbers" size={16} style={{ marginLeft: 6 }} /></h3>
+      <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}><Hash size={18} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />Invoice number format <HelpButton title="Invoice number format" doc="settings#invoice-numbers" size={16} style={{ marginLeft: 6 }} /></h3>
       <p className="save-note">Click Save number format, or Save all changes at the bottom.</p>
       {(showScope || savedScope === 'own') && (
         <div className="form-group" style={{ marginBottom: '0.75rem' }}>

@@ -113,7 +113,7 @@ export function BusinessTypePanel({ features }) {
   const choose = (type) => setDraft({ ...draft, type: type.id, modules: applyBusinessType(type.id, draft.modules) });
   const chosen = businessTypeById(saved.type);
   return (
-    <div id="section-biztype" className="glass-panel p-6 mb-6" style={{ order: 0 }}>
+    <div id="section-biztype" className="glass-panel p-6 mb-6" style={{ order: 1 }}>
       <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>Business type <HelpButton title="Business type" doc="settings#business-type" size={16} style={{ marginLeft: 6 }} /></h3>
       <p className="save-note">Click Save all changes at the bottom.</p>
       <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 }}>

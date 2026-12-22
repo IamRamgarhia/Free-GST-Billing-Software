@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { HOW_TO, VIEW_LABELS, SECTION_LABELS, matchHowTo, matchHelp, whereLabel } from '../src/utils/howTo.js';
+import { searchSettings, SETTINGS_ITEMS, ALL_SECTIONS } from '../src/utils/settingsIndex.js';
 import { helpIndex } from '../docs-site/sections.mjs';
 import { HELP_INDEX_FILE, helpIndexJson } from './build-help-index.mjs';
 
@@ -22,7 +23,7 @@ const components = readdirSync(join(ROOT, 'src', 'components')).filter((f) => f.
   .map((f) => read(`src/components/${f}`)).join('\n').toLowerCase();
 const docs = new Set(helpIndex().map(([d]) => d));
 
-ok(HOW_TO.length >= 60 && HOW_TO.length <= 90, `60-90 questions (${HOW_TO.length})`);
+ok(HOW_TO.length >= 60 && HOW_TO.length <= 95, `60-95 questions (${HOW_TO.length})`);
 ok(new Set(HOW_TO.map((h) => h.q)).size === HOW_TO.length, 'No question twice');
 for (const h of HOW_TO) {
   const { view, section, find, click, action } = h.go || {};
@@ -67,6 +68,16 @@ const help = matchHelp('thermal', helpIndex());
 ok(help.length > 0 && help.every((x) => docs.has(x.doc)), 'Help pages: "thermal" finds real sections');
 ok(matchHelp('wrong pin', helpIndex())[0]?.doc === 'troubleshooting#pin-forgotten', `Help pages: "wrong pin" -> troubleshooting#pin-forgotten (got ${matchHelp('wrong pin', helpIndex())[0]?.doc})`);
 ok(matchHelp('', helpIndex()).length === 0, 'Help pages: nothing for an empty search');
+
+// v1.10.90 (easy settings) - the Settings search finds things by everyday words.
+const firstSetting = (q) => searchSettings(q)[0]?.label;
+for (const [q, want] of [
+  ['logo', 'Branding: logo, signature and stamp'], ['backup', 'Backup file (ZIP)'], ['bank', 'Bank and UPI accounts'],
+  ['signature', 'Branding: logo, signature and stamp'], ['invoice number', 'Invoice number format'], ['GSTIN', 'GSTIN'], ['dark', 'Dark mode'],
+  ['phone', 'Phone or tablet'], ['payment accounts', 'Bank and UPI accounts'], ['thermal', 'Thermal printer'],
+]) ok(firstSetting(q) === want, `Settings search "${q}" -> ${want} (got ${firstSetting(q)})`);
+for (const item of SETTINGS_ITEMS) ok(ALL_SECTIONS.includes(item.id), `Settings search item ${item.label}: section ${item.id} is on a tab`);
+for (const item of SETTINGS_ITEMS.filter((i) => i.find)) ok(components.replace(/&apos;/g, "'").includes(item.find.toLowerCase()), `Settings search item ${item.label}: "${item.find}" is on a screen`);
 
 console.log(`howto-test: ${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
