@@ -465,6 +465,22 @@ export const deleteBackup = async (date) => apiFetch(`${API}/backups/${encodeURI
 // (e.g. on drive D:). setBackupFolder('') turns it off.
 export const getBackupFolder = async () => apiFetch(`${API}/backup-folder`);
 export const setBackupFolder = async (folder) => apiFetch(`${API}/backup-folder`, { method: 'POST', body: JSON.stringify({ path: folder }) });
+// v1.10.90 - the data folders: temporary folders, Browse, a backup folder per
+// company and Settings -> Where your data is (server.js, "the data folders").
+export const FOLDERS_CHANGED = 'fgsb:folders-changed';
+export const getFolderSafety = async () => apiFetch(`${API}/folder-safety`);
+export const getDataFolders = async () => apiFetch(`${API}/control-panel/data-folders`);
+export const setCompanyBackupFolder = async (key, folder) => apiFetch(`${API}/control-panel/company-backup-folder`, { method: 'POST', body: JSON.stringify({ key, path: folder }) });
+export const openKnownFolder = async (which, key = '') => apiFetch(`${API}/control-panel/open-folder`, { method: 'POST', body: JSON.stringify({ which, key }) });
+// Not apiFetch: "no folder window on this computer" (501) is an answer, not a
+// problem for the Problem log. -> { path } | { cancelled } | { unavailable, error }
+export const pickFolder = async (start = '') => {
+  const res = await fetch(`${API}/control-panel/pick-folder`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ start }) });
+  const body = await res.json().catch(() => ({}));
+  if (res.status === 501) return { unavailable: true, error: body.error || 'No folder window is available here.' };
+  if (!res.ok) throw Object.assign(new Error(body.error || `API error: ${res.status}`), { code: body.code });
+  return body;
+};
 export const getTrashedBills = async () => apiFetch(`${API}/trash`);
 export const restoreTrashedBill = async (id) => apiFetch(`${API}/trash/${encodeURIComponent(id)}/restore`, { method: 'POST', body: JSON.stringify({}) });
 export const purgeTrashedBill = async (id) => apiFetch(`${API}/trash/${encodeURIComponent(id)}`, { method: 'DELETE' });

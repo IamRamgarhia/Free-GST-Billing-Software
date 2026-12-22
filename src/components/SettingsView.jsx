@@ -40,6 +40,7 @@ import SignatureImages, { SIGN_LAYOUTS } from './SignatureImages';
 import { PURPOSE_CODE_OPTIONS } from '../utils/purposeCodes';
 import DailyBackups from './DailyBackups';
 import CompanyBackup from './CompanyBackup';
+import DataFolders, { CompanyFolderAsk } from './DataFolders';
 import { AppAndUpdates, BackupFiles, useAppStatus } from './AppSettings';
 import { QUICK_TERMS } from '../utils/termsDefaults';
 import { batchesOn } from './useBatchStock'; // v1.10.88 (#229)
@@ -65,6 +66,7 @@ const SETTINGS_TAB_DOCS = {
   'section-backups': 'backup#automatic-backups', 'section-books': 'backup#close-books', 'section-cloud': 'settings#google-drive', 'section-data': 'backup#export-import',
   'section-updates': 'settings#updates', 'section-app': 'settings#restart', 'section-backupzip': 'backup#backup-zip', 'section-appearance': 'settings#appearance',
   'section-reminders': 'settings#reminders', 'section-yourfields': 'settings#your-fields',
+  'section-datafolders': 'backup#where-data-lives',
 };
 
 export default function SettingsView({ onSaved, onOpenTrash }) {
@@ -193,6 +195,8 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
   const [driveConnected, setDriveConnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [businessProfiles, setBusinessProfiles] = useState([]);
+  // v1.10.90 - a business just added: back it up to a folder of its own? (optional)
+  const [askFolderFor, setAskFolderFor] = useState(null);
   // v1.10.79 - Invoice Number Format is its own component (InvoiceNumberSettings);
   // the page's "Save all" bar talks to it through this ref and two flags.
   const invNumRef = useRef(null);
@@ -519,6 +523,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
       // unsaved-changes bar disappears.
       markProfileSaved(profile);
       toast('Business details saved!', 'success');
+      if (!oldKey && newKey) setAskFolderFor(profile);
       return true;
     } catch (err) {
       // v1.10.90 (#322) - too big for the server: the pictures, so say which.
@@ -894,6 +899,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
 
   return (
     <div className="settings-container">
+      {askFolderFor && <CompanyFolderAsk company={askFolderFor} onClose={() => setAskFolderFor(null)} />}
       {/* v1.10.36 — Header lifted with a soft primary-accent gradient
            card, gear glyph in a rounded badge for visual identity, and
            a subtle count chip showing how many sections there are so
@@ -1178,6 +1184,9 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
         {/* v1.10.90 (#294) - a backup of one company; shown with more than one. */}
         <CompanyBackup companies={businessProfiles} active={activeBusiness} onRestored={loadBusinessProfiles} />
       </div>
+
+      {/* v1.10.90 - the books folder, the backup folders, a backup folder per company. */}
+      <DataFolders />
 
       {/* v1.10.85 - close the books up to a date; the edit history. */}
       <div id="section-books" className="glass-panel p-6 mb-6" style={{ order: 8 }}><BooksLockSettings /></div>
