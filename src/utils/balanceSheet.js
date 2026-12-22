@@ -93,12 +93,20 @@ function supplierSide(purchases, debitNotes, upTo) {
   const out = { owed: 0, refunds: 0, tds: 0, itc: 0, rcm: 0, returnsItc: 0 };
   const notes = debitNotes.filter((dn) => isActiveDebitNote(dn) && upTo(dn.date));
   const owedTo = new Map(); // supplier -> what their bills still owe
+  // v1.10.90 (speed) - each bill's notes looked up, not every note read for every bill.
+  const notesOf = (field) => {
+    const m = new Map();
+    for (const dn of notes) { if (m.has(dn[field])) m.get(dn[field]).push(dn); else m.set(dn[field], [dn]); }
+    return m;
+  };
+  const against = notesOf('purchaseId');
+  const adjusted = notesOf('adjustedOn');
   for (const p of purchases) {
     const pays = Array.isArray(p.payments) ? p.payments : [];
     const owed = purchaseOwed(p);
     const paid = pays.filter((x) => upTo(x.date || p.date)).reduce((s, x) => s + (Number(x.amount) || 0), 0);
     // v1.10.90 (#274, #304) - with the debit notes on no bill adjusted on it.
-    const returned = notes.filter((dn) => dn.purchaseId === p.id).reduce((s, dn) => s + dnValueOnBill(p, dn), 0) + adjustedOnBill(p, notes);
+    const returned = (against.get(p.id) || []).reduce((s, dn) => s + dnValueOnBill(p, dn), 0) + adjustedOnBill(p, adjusted.get(p.id) || []);
     const settled = !pays.length && p.paymentStatus === 'Paid';
     const bal = settled ? 0 : owed - paid - returned;
     if (bal > 0) { out.owed += bal; owedTo.set(partyKey(p.supplierName), (owedTo.get(partyKey(p.supplierName)) || 0) + bal); } else out.refunds -= bal;

@@ -160,12 +160,12 @@ export const costOfGoodsSoldIn = (bills, products, base, rateOf) => {
   let cost = 0;
   let noRate = 0;
   const missing = new Set();
+  const lookup = productLookup(products); // v1.10.90 (speed) - once, not once per bill (15 s with 10,000 bills)
   for (const bill of bills || []) {
-    const c = costOfGoodsSold([bill], products);
-    c.missing.forEach((m) => missing.add(m));
-    if (!c.cost) continue;
+    const c = Math.round(billCost(bill, lookup, missing) * 100) / 100;
+    if (!c) continue;
     const rate = rateOf(bill, base);
-    if (rate > 0) cost += c.cost / rate;
+    if (rate > 0) cost += c / rate;
     else noRate += 1;
   }
   return { cost: Math.round(cost * 100) / 100, missing: [...missing], noRate };

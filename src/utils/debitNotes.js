@@ -232,13 +232,25 @@ export const billsToAdjust = (dn, purchases) => (purchases || []).filter((p) => 
 // The bills with `_returned` set (in memory only; savePurchase drops it), so
 // purchaseBalance / purchaseStatus take returns off what is owed.
 // v1.10.90 (#274, #304) - and the debit notes on no bill adjusted on it.
-export const withReturns = (purchases, debitNotes) => (purchases || []).map((p) => {
-  const returned = r2(returnedOnBill(p, debitNotes) + adjustedOnBill(p, debitNotes));
+// v1.10.90 (speed) - each bill is handed only the notes that name it (every
+// note was read for every bill).
+const notesBy = (debitNotes, key) => {
+  const m = new Map();
+  for (const dn of debitNotes || []) { const k = dn?.[key]; if (m.has(k)) m.get(k).push(dn); else m.set(k, [dn]); }
+  return m;
+};
+export const withReturns = (purchases, debitNotes) => {
+  const against = notesBy(debitNotes, 'purchaseId');
+  const adjusted = notesBy(debitNotes, 'adjustedOn');
+  return (purchases || []).map((p) => withReturnsOne(p, against.get(p?.id) || [], adjusted.get(p?.id) || []));
+};
+const withReturnsOne = (p, notesOn, notesAdjusted) => {
+  const returned = r2(returnedOnBill(p, notesOn) + adjustedOnBill(p, notesAdjusted));
   if (returned) return { ...p, _returned: returned };
   if (p?._returned === undefined) return p;
   const { _returned, ...rest } = p;
   return rest;
-});
+};
 
 // The ITC taken back by the debit notes `inPeriod` accepts (by date).
 export function purchaseReturnsTax(debitNotes, inPeriod = () => true) {
