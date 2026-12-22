@@ -9,7 +9,7 @@ import os from 'os';
 import path from 'path';
 import { sanitizePdfName, isPdfBytes, cleanShareTmp, clipboardCommand, PDF_CLIP_MAX } from '../src/utils/pdfClipboard.js';
 import { isPcOnly } from '../src/utils/phoneAccess.js';
-import { sendPdfOnWhatsApp } from '../src/utils/share.js';
+import { sendPdfOnWhatsApp, safePdfName } from '../src/utils/share.js';
 
 let passed = 0, failed = 0;
 function ok(cond, label, got) {
@@ -28,6 +28,9 @@ ok(n('CON') === 'File CON.pdf', 'Windows reserved names are not used', n('CON'))
 ok(n('x'.repeat(300)).length <= 104, 'long names cut', n('x'.repeat(300)).length);
 ok(/^[A-Za-z0-9 _.-]+\.pdf$/.test(n('Bill \u20B9 \u0928\u092E\u0938\u094D\u0924\u0947 #5')), 'only letters, digits, space - _ .', n('Bill \u20B9 \u0928\u092E\u0938\u094D\u0924\u0947 #5'));
 
+// v1.10.90 (#313) - the name the page gives the phone's Share sheet and the server
+ok(safePdfName('INV_INV:2026/27#5. ') === 'INV_INV-2026-27-5.pdf' && safePdfName('') === 'Invoice.pdf', 'page side: no : / # or trailing dot, always .pdf', safePdfName('INV_INV:2026/27#5. '));
+
 // --- %PDF- check and size cap
 ok(isPdfBytes(Buffer.from('%PDF-1.7\n...')), 'a PDF is a PDF');
 ok(!isPdfBytes(Buffer.from('MZ\x90\x00 not a pdf')) && !isPdfBytes(Buffer.from('%PDF')) && !isPdfBytes({}) && !isPdfBytes(null), 'anything else is refused');
@@ -41,6 +44,9 @@ const twoDaysAgo = new Date(Date.now() - 2 * 24 * 3600 * 1000);
 fs.utimesSync(oldF, twoDaysAgo, twoDaysAgo);
 ok(cleanShareTmp(dir) === 1 && !fs.existsSync(oldF) && fs.existsSync(newF), 'files older than a day removed, new ones kept');
 ok(cleanShareTmp(path.join(dir, 'missing')) === 0, 'a missing folder is fine');
+const oldDir = path.join(dir, 's-old');
+fs.mkdirSync(oldDir); fs.writeFileSync(path.join(oldDir, 'a.pdf'), '%PDF-x'); fs.utimesSync(oldDir, twoDaysAgo, twoDaysAgo);
+ok(cleanShareTmp(dir) === 1 && !fs.existsSync(oldDir) && fs.existsSync(newF), 'v1.10.90: the folder of a copy older than a day removed');
 fs.rmSync(dir, { recursive: true, force: true });
 
 // --- clipboard commands: the path only in the environment

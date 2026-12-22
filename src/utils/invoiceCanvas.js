@@ -79,6 +79,18 @@ function fillTextEvenly(text, x, y, ...rest) {
   return original.call(this, text, x, y);
 }
 
+// v1.10.90 (#313) - a canvas past the browser's limit comes back blank, and so
+// did the PDF pages drawn from it: a long invoice at a high scale (about 10 A4
+// pages at 3x, 5 in HD on a sharp screen; 2 on an iPhone). The scale is lowered
+// just enough to fit. Phones and tablets allow far less (iOS: 16.7 million px).
+const MAX_SIDE = 32000;
+export function fitScale(scale, width, height, maxArea) {
+  const w = Math.max(1, width || 1);
+  const h = Math.max(1, height || 1);
+  return Math.min(scale, MAX_SIDE / w, MAX_SIDE / h, Math.sqrt(maxArea / (w * h)));
+}
+const maxArea = () => (globalThis.matchMedia?.('(pointer: coarse)').matches ? 16e6 : 100e6);
+
 export default async function invoiceCanvas(element, options = {}) {
   const widths = new Map();
   captures.add(widths);
@@ -91,6 +103,7 @@ export default async function invoiceCanvas(element, options = {}) {
       : new Promise((done) => { img.addEventListener('load', done, { once: true }); img.addEventListener('error', done, { once: true }); setTimeout(done, 5000); }))));
     return await html2canvas(element, {
       ...options,
+      scale: fitScale(options.scale || window.devicePixelRatio || 1, options.width || element.scrollWidth, options.height || element.scrollHeight, maxArea()),
       onclone: async (doc, node) => {
         noteWidths(doc, widths);
         await options.onclone?.(doc, node);
