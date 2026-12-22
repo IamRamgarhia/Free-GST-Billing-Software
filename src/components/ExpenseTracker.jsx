@@ -79,6 +79,9 @@ const categoryNames = (expenses) => {
 };
 
 const PAYMENT_MODES = ['Bank Transfer', 'UPI', 'Cash', 'Cheque', 'Card', 'Other'];
+// v1.10.91 (#298, #297) - what ties an expense to Staff & salary or Job work.
+const LINK_FIELDS = ['staffId', 'staffPay', 'salaryMonth', 'jobWorkId'];
+const linkFields = (exp) => Object.fromEntries(LINK_FIELDS.filter(k => exp?.[k]).map(k => [k, exp[k]]));
 
 // v1.10.74 - today's LOCAL date (toISOString is UTC, so before 05:30 IST it
 // gave yesterday). Called when the form opens, not once at load.
@@ -289,6 +292,8 @@ export default function ExpenseTracker() {
         ownerGstin: ownerProfile?.gstin || '',
         ownerName: ownerProfile?.businessName || '',
         ...centreFields(form.costCentre, form.costCentreName),
+        // v1.10.91 (#298, #297) - an edited salary, advance or job payment stays linked to its staff or job.
+        ...(editingId ? linkFields(expenses.find(e => e.id === editingId)) : {}),
       };
       await saveExpense(expense);
       // v1.10.88 - the way it was paid is offered first next time (as on invoices and receipts).

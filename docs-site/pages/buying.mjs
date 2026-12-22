@@ -730,4 +730,62 @@ export default [
 </section>
 `,
 },
+// =============================================================================
+// v1.10.91 (#298) - Staff & salary.
+{
+  slug: 'staff-salary',
+  title: 'Staff & salary',
+  lead: 'Your staff, their attendance each month, salary advances and the salary sheet. Salary you pay is saved in Expenses, so profit and loss and Cash & bank include it.',
+  body: `
+<div class="note info"><strong>Switch it on first</strong>
+<p>Staff &amp; salary is off until you need it. Turn it on in <b>Settings</b> &rarr; <b>Features</b> &rarr; <b>Staff &amp; salary</b>, then open it from <b>Money &amp; reports</b> in the menu.</p></div>
+
+<section id="staff">
+<h2>Adding staff</h2>
+<p>On the ${ui('Staff')} tab type the name, role, phone, <b>Monthly salary</b> and the joining date, then ${ui('Add')}. When someone leaves, edit them and untick <b>Working here</b>: their past salary stays. A person who already has salary or advances cannot be deleted.</p>
+</section>
+
+<section id="attendance">
+<h2>Attendance</h2>
+<p>The ${ui('Attendance')} tab shows everyone working here for the month, one box per day. Click a box to change it: <b>P</b> present, <b>H</b> half day, <b>L</b> leave, <b>O</b> holiday, then back to not marked. ${ui('Mark today present')} at the top marks everyone present today. ${ui('Mark whole month present')} on a row marks every day not marked yet, from the joining date, as present.</p>
+</section>
+
+<section id="salary-sheet">
+<h2>Salary sheet</h2>
+<p>For the month chosen: <b>Earned</b> = monthly salary &times; paid days &divide; days in the month. Paid days = present days + holidays + half days &divide; 2; leave and days not marked are not paid. <b>Net</b> = earned &minus; the advances taken off this month. ${ui('Mark paid')} asks the amount, date and how it was paid (cash, UPI, bank), and saves it in <b>Expenses</b> as <b>Salary &amp; Wages</b>. Print / PDF, Excel and CSV download the sheet.</p>
+</section>
+
+<section id="advances">
+<h2>Salary advances</h2>
+<p>${ui('Give advance')} on the ${ui('Advances')} tab: who, how much, the date, how it was paid and the month whose salary it is taken off (empty: the month of the date). It is saved in Expenses straight away, so your cash is right; the salary sheet takes it off that month. If the books are closed for the date, it cannot be saved.</p>
+</section>
+`,
+},
+
+// =============================================================================
+// v1.10.91 (#297) - Job work.
+{
+  slug: 'job-work',
+  title: 'Job work',
+  lead: 'Material you send to a vendor for processing (powder coating, buffing, stitching) and what comes back, a ledger for each vendor, and material clients give you to work on.',
+  body: `
+<div class="note info"><strong>Switch it on first</strong>
+<p>Job work is off until you need it. Turn it on in <b>Settings</b> &rarr; <b>Features</b> &rarr; <b>Job work</b>, then open it from <b>Stock &amp; buying</b> in the menu.</p></div>
+
+<section id="jobs">
+<h2>Sending material to a vendor</h2>
+<p>On the ${ui('Jobs')} tab enter the date sent, challan no., vendor (your suppliers are offered), material, quantity, unit and job cost, then ${ui('Add')}. When it comes back click ${ui('Mark returned')} (the box icon), or edit the job to give the return date and the quantity returned. ${ui('Mark paid')} (the tick) saves the payment in <b>Expenses</b> as <b>Job work</b>, so profit and loss and Cash &amp; bank include it. Stock is not changed.</p>
+</section>
+
+<section id="vendor-ledger">
+<h2>Vendor ledger</h2>
+<p>One row per vendor and material: quantity sent, returned and still at the vendor, and the job cost, paid and unpaid. Print / PDF, Excel and CSV download it.</p>
+</section>
+
+<section id="client-material">
+<h2>Material from clients</h2>
+<p>If clients give you their material to work on, record it on the ${ui('Client material')} tab: <b>In</b> when you receive it, <b>Out</b> when you give it back. The balance shows what is still with you for each client and material. Invoices do not change it.</p>
+</section>
+`,
+},
 ];

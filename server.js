@@ -17,6 +17,8 @@ import { fileURLToPath } from 'url';
 import { redact } from './src/utils/errorReport.js';
 import { validateCashEntry, cleanCashEntry } from './src/utils/cashBook.js';
 import { validateTransfer, cleanTransfer } from './src/utils/transfers.js';
+import { validateStaff, cleanStaff, validateAttendance, cleanAttendance } from './src/utils/staffSalary.js';
+import { validateJob, cleanJob, validateMaterial, cleanMaterial } from './src/utils/jobWork.js';
 import { validatePurchasePayments, validateSupplierOpening } from './src/utils/purchasePayments.js';
 import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, copyOfBusiness, getFinancialYearLabel, INVOICE_TYPES, withNewActSections } from './src/utils.js';
 import { resolveAppHome } from './src/utils/appHome.js';
@@ -192,7 +194,7 @@ app.use((req, res, next) => {
 });
 
 // Ensure data directory and sub-directories exist
-const DIRS = ['bills', 'clients', 'templates', 'products', 'expenses', 'recurring', 'receipts', 'profiles', 'purchases', 'productions', 'purchase-orders', 'cash-book', 'debit-notes', 'bank-statements', 'stock-adjustments', 'suppliers', 'transfers'];
+const DIRS = ['bills', 'clients', 'templates', 'products', 'expenses', 'recurring', 'receipts', 'profiles', 'purchases', 'productions', 'purchase-orders', 'cash-book', 'debit-notes', 'bank-statements', 'stock-adjustments', 'suppliers', 'transfers', 'staff', 'attendance', 'job-work', 'client-material'];
 // v1.10.83 - a data folder the app may not write to (inside Program Files, a
 // read-only drive, antivirus "controlled folder access") or a full disk used
 // to crash here with a raw stack trace the launcher never showed. Say it in
@@ -419,7 +421,8 @@ try {
 // number, its date and total before and after.
 const PERIOD_LOCK_KEY = 'periodLock';
 const HISTORY_DIR = path.join(DATA_DIR, 'edit-history');
-const DATED_ROUTE = /^\/api\/(bills|expenses|receipts|purchases|debit-notes|cash-book|stock-adjustments|transfers)(?:\/([^/]+))?$/i;
+// v1.10.91 (#297) - job work and client material: in the edit history (they move no accounts, so the lock lets them be).
+const DATED_ROUTE = /^\/api\/(bills|expenses|receipts|purchases|debit-notes|cash-book|stock-adjustments|transfers|job-work|client-material)(?:\/([^/]+))?$/i;
 const TRASH_RESTORE_ROUTE = /^\/api\/trash\/([^/]+)\/restore$/i;
 // The path as Express matches it: any case, %-decoded, no doubled or trailing slash.
 const routePath = (req) => {
@@ -435,7 +438,7 @@ const recordTotal = (kind, r) => {
   if (kind === 'purchases' || kind === 'debit-notes') return Number(r.total ?? r.totalAmount) || null;
   return Number(r.amount) || 0;
 };
-const recordNumber = (kind, r) => (r ? String(r.invoiceNumber || r.dnNumber || r.receiptNo || r.description || r.name || r.productName || r.id || '').slice(0, 80) : '');
+const recordNumber = (kind, r) => (r ? String(r.invoiceNumber || r.dnNumber || r.receiptNo || r.description || r.name || r.productName || r.challanNo || r.material || r.id || '').slice(0, 80) : '');
 // The last 8 MB of a month's history at most (one entry is a few hundred bytes).
 const HISTORY_TAIL = 8 * 1024 * 1024;
 const readHistoryTail = (file) => {
@@ -1177,6 +1180,49 @@ app.delete('/api/transfers/:id', (req, res) => {
   }
 });
 
+// v1.10.91 (#298, #297) - Staff & salary and Job work (src/utils/staffSalary.js,
+// jobWork.js): one file per record, checked with the screens' own rules; only
+// known fields are stored. `key` is the record list's name in a backup.
+// Money paid to staff or for a job is an expense (/api/expenses), not here.
+const WORK_FOLDERS = {
+  staff: { key: 'staff', prefix: 'stf_', check: validateStaff, clean: cleanStaff },
+  attendance: { key: 'attendance', check: validateAttendance, clean: cleanAttendance }, // id: <staffId>_<YYYY-MM>
+  'job-work': { key: 'jobWork', prefix: 'job_', check: validateJob, clean: cleanJob },
+  'client-material': { key: 'clientMaterial', prefix: 'mat_', check: validateMaterial, clean: cleanMaterial },
+};
+for (const [dir, { prefix, check, clean }] of Object.entries(WORK_FOLDERS)) {
+  const folder = path.join(DATA_DIR, dir);
+  app.get(`/api/${dir}`, (req, res) => {
+    const list = readAllFromDir(dir);
+    list.sort((a, b) => String(b.date || b.month || '').localeCompare(String(a.date || a.month || '')) || String(a.name || '').localeCompare(String(b.name || '')));
+    res.json(list);
+  });
+  app.post(`/api/${dir}`, (req, res) => {
+    const problem = check(req.body);
+    if (problem) return res.status(400).json({ error: problem, code: 'bad-request' });
+    const record = clean(req.body);
+    if (!record.id) record.id = prefix + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
+    const filePath = path.join(folder, safeFileName(record.id) + '.json');
+    if (!isPathInside(filePath, folder)) return errRes(res, 400, 'invalid-path');
+    try {
+      writeJSON(filePath, record);
+      res.json({ success: true, id: record.id, record });
+    } catch (err) {
+      errRes(res, 500, 'server-error', err);
+    }
+  });
+  app.delete(`/api/${dir}/:id`, (req, res) => {
+    const filePath = path.join(folder, safeFileName(req.params.id) + '.json');
+    if (!isPathInside(filePath, folder)) return errRes(res, 400, 'invalid-path');
+    try {
+      deleteFile(filePath);
+      res.json({ success: true });
+    } catch (err) {
+      errRes(res, 500, 'server-error', err);
+    }
+  });
+}
+
 // v1.10.85 (#175) - Bank matching: each imported bank statement, with what
 // each of its lines was matched to, ignored or added as. One file per
 // statement, kept per business (ownerGstin / ownerName, as expenses are).
@@ -1838,6 +1884,8 @@ app.get('/api/export', (req, res) => {
     cashBook: readAllFromDir('cash-book'),
     bankStatements: readAllFromDir('bank-statements'), // v1.10.85 (#175)
     transfers: readAllFromDir('transfers'), // v1.10.88 (#245)
+    // v1.10.91 (#298, #297) - staff, attendance, job work, client material
+    ...Object.fromEntries(Object.entries(WORK_FOLDERS).map(([dir, f]) => [f.key, readAllFromDir(dir)])),
     pictures: pictures.all(), // v1.10.90 (ERR-122) - the records hold only their addresses
     // v1.10.77 - never the PIN hash: a backup file can travel (email, Drive).
     meta: withoutLock(readJSON(META_PATH, {})),
@@ -1925,6 +1973,11 @@ app.post('/api/import', (req, res) => {
   (data.bankStatements || []).forEach(b => { if (badBankStatement(b) || !b.id) counts.bankStatementSkipped++; else upsertOne('bank-statements', b, 'bankStatementCount', 'bankStatementSkipped'); });
   // v1.10.88 (#245) - transfers and opening balances; one that fails the checks is skipped.
   (data.transfers || []).forEach(t => { if (validateTransfer(t) || !t.id) counts.transferSkipped++; else upsertOne('transfers', cleanTransfer(t), 'transferCount', 'transferSkipped'); });
+  // v1.10.91 (#298, #297) - staff, attendance, job work, client material; one that fails the checks is skipped.
+  for (const [dir, { key, check, clean }] of Object.entries(WORK_FOLDERS)) {
+    counts[`${key}Count`] = 0; counts[`${key}Skipped`] = 0;
+    (Array.isArray(data[key]) ? data[key] : []).forEach(r => { if (check(r) || !r.id) counts[`${key}Skipped`]++; else upsertOne(dir, clean(r), `${key}Count`, `${key}Skipped`); });
+  }
 
   // meta.json — same gating. Previously always overwrote → counters could
   // regress below existing bill numbers → collision loop on next save.
