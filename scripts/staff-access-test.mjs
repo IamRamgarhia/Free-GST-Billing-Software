@@ -157,6 +157,9 @@ test('billEdited is an allow-list', () => {
   assert.ok(!billEdited(b, { ...b, payments: [...b.payments, out] }, () => true), 'credit out the server checked');
   assert.ok(billEdited(b, { ...b, gstCredits: [{ kind: 'tds', amount: -1 }] }), 'GST credit must be money in');
   assert.ok(!billEdited(b, { ...b, gstCredits: [{ kind: 'tds', amount: 2 }] }));
+  assert.ok(billEdited(b, { ...b, gstCredits: [{ kind: 'tds', amount: 50 }] }), 'GST credit over 2%');
+  assert.ok(billEdited(b, { ...b, gstCredits: [{ kind: 'other', amount: 1 }] }), 'GST credit of another kind');
+  assert.ok(billEdited(b, { ...b, payments: [...b.payments, { id: 'p9', amount: 30, mode: 'credit-applied' }] }), 'credit taken onto a saved invoice');
   assert.ok(!billEdited(b, { ...b, einvoice: { irn: 'x' } }), 'IRN added');
   assert.ok(billEdited({ ...b, einvoice: { irn: 'x' } }, b), 'IRN removed');
   assert.ok(!billEdited(b, { ...b, convertedTo: 'INV-2' }) && billEdited({ ...b, convertedTo: 'INV-2' }, { ...b, convertedTo: 'INV-3' }));

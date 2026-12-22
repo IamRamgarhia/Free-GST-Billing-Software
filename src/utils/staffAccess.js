@@ -179,8 +179,18 @@ export function billEdited(before, after, creditOk = () => false) {
   if (!after || typeof after !== 'object') return true;
   if (isCancelled(before) !== isCancelled(after)) return true;
   if (!grewFrom(before.payments, after.payments) || !grewFrom(before.gstCredits, after.gstCredits)) return true;
-  if (!added(before.payments, after.payments).every((p) => moneyIn(p) || (p?.mode === 'credit-transferred-out' && Number(p.amount) < 0 && creditOk(p)))) return true;
-  if (!added(before.gstCredits, after.gstCredits).every(moneyIn)) return true;
+  // Credit moves are checked first: an overpayment moved out only as the server
+  // checked it; credit taken from elsewhere (credit-applied...) onto a saved
+  // invoice needs Edit or cancel. Everything else added must be money in.
+  if (!added(before.payments, after.payments).every((p) => (String(p?.mode || '').startsWith('credit-')
+    ? p.mode === 'credit-transferred-out' && Number(p.amount) < 0 && creditOk(p)
+    : moneyIn(p)))) return true;
+  // GST TDS / TCS the client's GST return shows: only those kinds, and all of
+  // them together at most 2% of the invoice (the GST TDS rate), plus a rupee.
+  const newCredits = added(before.gstCredits, after.gstCredits);
+  if (!newCredits.every((c) => moneyIn(c) && ['tds', 'tcs'].includes(c?.kind))) return true;
+  const allCredits = (Array.isArray(after.gstCredits) ? after.gstCredits : []).reduce((t, c) => t + (Number(c?.amount) || 0), 0);
+  if (newCredits.length && allCredits > 0.02 * (Number(before.totalAmount) || 0) + 1) return true;
   if (before.einvoice && stable(before.einvoice) !== stable(after.einvoice)) return true;
   if (before.convertedTo && before.convertedTo !== after.convertedTo) return true;
   if (after.releasedFrom && after.releasedFrom !== before.releasedFrom) return true;

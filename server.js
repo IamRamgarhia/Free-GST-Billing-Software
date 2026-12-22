@@ -1657,7 +1657,7 @@ function creditMovedTo(entry, before, after) {
   const sum = (list) => list.reduce((s, p) => s + (Number(p?.amount) || 0), 0);
   const saved = Array.isArray(before.payments) ? before.payments : [];
   const all = Array.isArray(after.payments) ? after.payments : [];
-  const isOut = (p) => p?.mode === 'credit-transferred-out';
+  const isOut = (p) => p?.mode === 'credit-transferred-out' && Number(p.amount) < 0;
   // All new transfers together: no more than the saved overpayment.
   const overpaid = Math.max(0, sum(saved) - amountDue(before));
   if (-sum(all.slice(saved.length).filter(isOut)) > overpaid + 0.01) return false;
