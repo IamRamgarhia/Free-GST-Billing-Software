@@ -201,6 +201,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Your fields never change GST, totals or stock.
 
 ### Changed
+- Settings are easier to use: the settings few people need are under "More
+  options" (remembered when opened), Settings search finds things by everyday
+  words (logo, bank, GSTIN, backup, dark, phone), plainer names (Payment
+  accounts (bank and UPI), Google Drive backup...), and risky Restore and
+  Delete are set apart.
+- Features: switches grouped as Billing, Stock, Money, Staff and work, GST and
+  tax, Extras, with what is on shown at the top.
+- Daily backups listed by year, month and day (2026 > December > Tue 22 Dec),
+  with Delete set apart from Restore.
+- Your fields shows up to 6 sets for your business type; the rest are under
+  More sets.
+- On a phone, Settings forms show one column; Print & PDF stacks its preview
+  on small screens.
 - Faster with large books: the Clients list, Cash & bank, day book, balance
   sheet, P&L in another currency, batch stock, Overview, list sorting and the
   invoice search no longer slow down with thousands of invoices (tested with
