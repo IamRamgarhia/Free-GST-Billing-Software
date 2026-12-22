@@ -5,11 +5,12 @@
 // screen (since v1.10.84), and this row says so with a button to open it.
 import { useEffect, useState } from 'react';
 import { Save as SaveIcon, Trash2 } from 'lucide-react';
-import { getBackupsList, restoreBackup, triggerBackup, deleteBackup, getBackupFolder, setBackupFolder } from '../store';
+import { getBackupsList, restoreBackup, triggerBackup, deleteBackup, getBackupFolder, setBackupFolder, FOLDERS_CHANGED } from '../store';
 import { toast } from './Toast';
 import { record as recordHappyMoment } from '../utils/happyMoments';
 import { confirmAction } from './ConfirmModal';
 import HelpButton from './HelpButton';
+import BrowseButton from './FolderBrowse';
 
 export default function DailyBackups({ onOpenTrash }) {
   const [backups, setBackups] = useState([]);
@@ -39,6 +40,7 @@ export default function DailyBackups({ onOpenTrash }) {
       if (!value) toast('Backups are kept in the app folder only.', 'info');
       else if (res?.error) toast(`Folder saved, but copying today's backup failed: ${res.error}`, 'warning', 9000);
       else toast(`Daily backups are now also copied to ${res.copiesIn}`, 'success', 8000);
+      window.dispatchEvent(new Event(FOLDERS_CHANGED)); // v1.10.90 - the temp folder banner
       loadAll();
     } catch (err) {
       toast(err.body?.error || err.message || 'Could not use that folder', 'error', 9000);
@@ -90,7 +92,7 @@ export default function DailyBackups({ onOpenTrash }) {
         <div>
           <h4 className="settings-row-title">Daily automatic backups <HelpButton title="Daily automatic backups" doc="backup#automatic-backups" size={16} style={{ marginLeft: 6 }} /></h4>
           <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: 0 }}>
-            A copy of all your data every day, kept for 30 days. Make one now, or restore a day.
+            A copy of all your data every day: the last 14 days are kept, and one a month for a year. Make one now, or restore a day.
           </p>
         </div>
         <button title="Make a backup of all your data right now" className="btn btn-secondary" style={{ fontSize: '0.82rem' }}
@@ -115,6 +117,8 @@ export default function DailyBackups({ onOpenTrash }) {
           <input id="backup-folder" type="text" className="form-input" style={{ flex: 1, minWidth: 220 }}
             placeholder={'e.g. D:\\FreeGSTBill or E:\\ (a second drive or USB disk)'}
             value={folderInput} onChange={(e) => setFolderInput(e.target.value)} />
+          {/* v1.10.90 - the system's folder window, on the PC. */}
+          <BrowseButton start={folderInput.trim()} onPicked={setFolderInput} disabled={folderBusy} />
           <button title="Copy every daily backup to this folder too" type="button" className="btn btn-primary" disabled={folderBusy || folderInput.trim() === (backupFolder.path || '')}
             onClick={() => saveBackupFolder(folderInput.trim())}>Save folder</button>
           {backupFolder.path && (
@@ -123,7 +127,7 @@ export default function DailyBackups({ onOpenTrash }) {
         </div>
         <p className="field-hint" style={{ marginBottom: 0 }}>
           {backupFolder.path
-            ? <>Copies go to <strong>{backupFolder.copiesIn}</strong> (30 days kept). If this PC fails, install the app again, set the same folder here, and its backups appear in the list below to restore.</>
+            ? <>Copies go to <strong>{backupFolder.copiesIn}</strong> (the last 14 days and one a month for a year are kept). If this PC fails, install the app again, set the same folder here, and its backups appear in the list below to restore.</>
             : 'Backups are kept in the app folder on this drive. Choose a folder on another drive (D:, a USB disk) so they survive if this drive fails.'}
         </p>
         {backupFolder.error && <p role="alert" style={{ color: 'var(--danger)', fontSize: '0.8rem', margin: '0.35rem 0 0' }}>{backupFolder.error}</p>}

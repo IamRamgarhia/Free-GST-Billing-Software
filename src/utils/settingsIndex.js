@@ -23,7 +23,8 @@ export const SETTINGS_TABS = [
   ['tab-features', 'Features',           ['section-modules', 'section-costcentres', 'section-stock', 'section-reminders']],
   ['tab-privacy',  'Privacy & Security', ['section-lock', 'section-phone', 'section-privacy']],
   // v1.10.88 - one Backups card; section-backupzip and section-data are its rows.
-  ['tab-data',     'Data & Backups',     ['section-backups', 'section-backupzip', 'section-data', 'section-books', 'section-cloud']],
+  // v1.10.90 - Where your data is (DataFolders.jsx), under the Backups card.
+  ['tab-data',     'Data & Backups',     ['section-backups', 'section-backupzip', 'section-data', 'section-datafolders', 'section-books', 'section-cloud']],
   ['tab-look',     'Appearance',         ['section-appearance']],
   ['tab-updates',  'App & updates',      ['section-updates', 'section-app']],
 ];
@@ -70,6 +71,8 @@ export const SETTINGS_ITEMS = [
   { label: 'Daily backups', id: 'section-backups', k: 'backup now restore daily automatic snapshot folder' },
   { label: 'Backup file (ZIP)', id: 'section-backupzip', k: 'zip backup restore move another pc new computer pen drive' },
   { label: 'Choose what to export or import', id: 'section-data', k: 'export import json backup parts restore one company separate business' },
+  { label: 'Where your data is', id: 'section-datafolders', k: 'data folder books location path size open folder temp temporary backup folder each company browse' },
+  { label: 'A backup folder for each company', id: 'section-datafolders', find: "Each company's own backup folder", k: 'company backup folder daily one company separate business browse' },
   { label: 'Close the books', id: 'section-books', k: 'close books lock period edit history' },
   { label: 'Google Drive backup', id: 'section-cloud', k: 'google drive cloud' },
   { label: 'Appearance: App colour', id: 'section-appearance', k: 'colour color theme' },

@@ -816,13 +816,22 @@ export default [
   body: `
 <section id="where-data-lives">
 <h2>Where your data is</h2>
-<p>Everything is in the <code>_system\\data</code> folder inside the app's folder. The installer hides <code>_system</code> to keep things tidy; in File Explorer, turn on <b>View, Show, Hidden items</b> to see it. ${ui('Open Data Folder')} in the <a href="#backup-zip">Backup file (ZIP)</a> row of the Backups card (Settings, Data &amp; Backups tab) opens it for you.</p>
+<p>With the ZIP, everything is in the <code>_system\\data</code> folder inside the app's folder. The installer hides <code>_system</code> to keep things tidy; in File Explorer, turn on <b>View, Show, Hidden items</b> to see it. With the Windows Setup, it is in the folder you chose during setup, normally <code>Documents\\Free GST Billing\\data</code>.</p>
+<p>Since version 1.10.90, Settings, ${ui('Data &amp; Backups')} tab, has a card <b>Where your data is</b>, under the Backups card. Each line has an ${ui('Open folder')} button:</p>
+<div class="table-wrap"><table>
+  <tr><th>Line</th><th>What it shows</th></tr>
+  <tr><td><b>Your books</b></td><td>The folder with your invoices, clients, products and settings, and how big it is.</td></tr>
+  <tr><td><b>Daily backups</b></td><td>The folder with the <a href="#automatic-backups">daily backups</a> (<code>data\\backups</code>) and how many days are kept.</td></tr>
+  <tr><td><b>Backup copy folder</b></td><td>The folder on another drive that gets a copy of every daily backup, if you set one (<a href="#backup-copy">Keeping a copy somewhere else</a>), and an error in red if the last copy failed.</td></tr>
+  <tr><td><b>Each company's own backup folder</b></td><td>One line per business: its backup folder, the date of its last backup and any error. See <a href="#company-folder">A backup folder for each company</a>.</td></tr>
+</table></div>
+<p>A folder that Windows can empty by itself, such as the Temp folder or a ZIP opened without extracting it, has a red <b>Temporary folder</b> badge. If your books are in one, every screen shows a red banner with the steps to move them: see <a href="troubleshooting.html#temp-folder">Your books are in a temporary folder</a>.</p>
 <p>Invoice PDFs you download go to your Downloads folder. PDFs older versions kept in the app's <code>Saved Invoices</code> folder, one folder per client, stay there.</p>
 </section>
 
 <section id="automatic-backups">
 <h2>The Backups card and the daily backups</h2>
-<p>Every day the app copies all your data, invoices, clients, products, purchases, expenses, settings and the trash, into a dated backup, and keeps the last 30 days. The first backup of the day is made a few seconds after the app starts, and a computer left on overnight makes the next one soon after midnight. You do not have to do anything.</p>
+<p>Every day the app copies all your data, invoices, clients, products, purchases, expenses, settings and the trash, into a dated backup. It keeps the last 14 days, and the last backup of each month for a year. The first backup of the day is made a few seconds after the app starts, and a computer left on overnight makes the next one soon after midnight. You do not have to do anything.</p>
 <p>In Settings, on the ${ui('Data &amp; Backups')} tab, the <b>Backups</b> card has everything for backups in three rows (since version 1.10.88; before, they were three cards): <b>Daily automatic backups</b>, <a href="#backup-zip">Backup file (ZIP)</a> and <a href="#export-import">Choose what to export or import</a>. The first row:</p>
 <div class="table-wrap"><table>
   <tr><th>Part of the row</th><th>What it does</th></tr>
@@ -913,10 +922,10 @@ export default [
 <h2>Keeping a copy somewhere else</h2>
 <p><strong>Every day, automatically, on another drive.</strong> In the Backups card of Settings (Data &amp; Backups tab), under <b>Also keep a copy of every daily backup in this folder</b>:</p>
 <ol class="steps">
-  <li><strong>Type a folder</strong>On another drive, a USB disk or a synced folder, such as <code>D:\\FreeGSTBill</code> or <code>E:\\</code>.</li>
+  <li><strong>Choose a folder</strong>Type it, or click ${ui('Browse')} to pick it in a folder window (since version 1.10.90). Choose one on another drive, a USB disk or a synced folder, such as <code>D:\\FreeGSTBill</code> or <code>E:\\</code>. A temporary folder (Temp, a ZIP opened without extracting it, the Recycle Bin) is refused, because Windows can empty it.</li>
   <li><strong>Save it</strong>Click ${ui('Save folder')}. The app checks it can write there and copies today's backup at once. The message says where the copies go.</li>
 </ol>
-<p>Each daily backup is then also copied into <code>FreeGSTBill Backups\\<i>date</i></code> inside that folder, keeping 30 days. The line under the box shows where. If a copy fails (a USB disk not plugged in), the card says so in red. ${ui('Stop copying')} turns it off; copies already made stay.</p>
+<p>Each daily backup is then also copied into <code>FreeGSTBill Backups\\<i>date</i></code> inside that folder, keeping the last 14 days and one a month for a year. The line under the box shows where. If a copy fails (a USB disk not plugged in), the card says so in red. ${ui('Stop copying')} turns it off; copies already made stay.</p>
 <p><b>If the computer fails</b>: install the app again, set the same folder here, and its backups appear in the list with ${ui('Restore')}.</p>
 <p>Or by hand:</p>
 <ul>
@@ -998,6 +1007,17 @@ export default [
   <tr><td>The clients and products its records use (shared by all companies), and their pictures</td><td>Added when missing; ones already in the app are not changed.</td></tr>
 </table></div>
 <p>Records made after the backup stay. Old records saved before businesses were kept apart (they show under every company) are not in a one-company file: they are in the full backup. Restore a one-company file with ${ui('Restore one company…')}, not ${ui('Import Backup…')}.</p>
+</section>
+
+<section id="company-folder">
+<h3>A backup folder for each company</h3>
+<p>Since version 1.10.90, each business can have a backup folder of its own. Every day, with the daily backup, the app saves a backup file of that company alone there, the same file ${ui('Back up this company')} makes, so ${ui('Restore one company…')} can bring it back.</p>
+<ol class="steps">
+  <li><strong>When you add a business</strong>The last step of the first setup has a tick box, <b>Also back up … to a folder every day (optional)</b>. After you save a new business in Settings, the app asks <b>Back up … to a folder?</b>. Both start with <code>Documents\\Free GST Billing Backups</code> filled in: change it, or click ${ui('Browse')} to pick one, then ${ui('Back up here')}. ${ui('Not now')} skips it.</li>
+  <li><strong>Later</strong>In Settings, ${ui('Data &amp; Backups')}, <b>Where your data is</b>, find the company and click ${ui('Back up to a folder')} (or ${ui('Change folder')}). Choose the folder and click ${ui('Save folder')}. The first file is made at once.</li>
+</ol>
+<p>The files go in a folder named after the company inside the one you chose, for example <code>D:\\Backups\\DiceCodes\\DiceCodes backup 2026-12-26.json</code>, so several companies can share one folder. The last 14 days and the last file of each month for a year are kept. ${ui('Stop')} ends the daily file; the files already there stay.</p>
+<p>The line shows the date of the last file. If one company's backup fails (a USB disk not plugged in), its line says so in red; the other companies and the daily backup still run. The folder is checked like the <a href="#backup-copy">backup copy folder</a>: a full path, one the app can write to, outside the app's data folder, and not a temporary folder. It is set on the PC only, and a restore or import keeps the folders as they are on this PC.</p>
 </section>
 
 <section id="trash">

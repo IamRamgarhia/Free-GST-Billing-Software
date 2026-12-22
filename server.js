@@ -21,7 +21,7 @@ import { validateStaff, cleanStaff, validateAttendance, cleanAttendance } from '
 import { validateJob, cleanJob, validateMaterial, cleanMaterial } from './src/utils/jobWork.js';
 import { validatePurchasePayments, validateSupplierOpening } from './src/utils/purchasePayments.js';
 import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, copyOfBusiness, getFinancialYearLabel, INVOICE_TYPES, withNewActSections } from './src/utils.js';
-import { resolveAppHome } from './src/utils/appHome.js';
+import { resolveAppHome, HOME_ENV } from './src/utils/appHome.js';
 import { makeDir, makeDirAsync } from './src/utils/makeDir.js';
 import { lockProblem, bookedOn, isLockDate } from './src/utils/periodLock.js';
 import { LOCK_NAME, acquireLock, writeLock, releaseLock, portIdentity } from './src/utils/serverLock.js';
@@ -41,6 +41,10 @@ import { makeSelfSignedCert, certStillGood } from './src/utils/selfSignedCert.js
 import { backupsToDelete } from './src/utils/backupKeep.js';
 import { PICTURE_DIRS, PICTURE_NAME, PICTURE_TYPE, pullPictures, pictureShelf, movePicturesOut } from './src/utils/pictureStore.js';
 import { pairPageHtml, pairPageCsp, guidePageHtml, guidePageCsp } from './src/utils/pairPage.js';
+// v1.10.90 - the data folders: temporary folders, Browse, a backup folder per company.
+import { unsafeReason, UNSAFE_TEXT } from './src/utils/safeFolder.js';
+import { folderPickerCommands, pickedFolder } from './src/utils/pickFolder.js';
+import { pickCompany, companyFileName, companySafeName } from './src/utils/companyBackup.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // v1.10.84 - data/, Saved Invoices/ and Trash/ live in APP_HOME: the folder
@@ -1420,7 +1424,9 @@ app.post('/api/meta/:key', (req, res) => {
   // v1.10.85 (review) - the backup folder is set only through /api/backup-folder,
   // which checks it and is PC-only: through here a paired phone could point the
   // daily copy of every book at a share of its own.
+  // v1.10.90 - nor each company's backup folder (/api/control-panel/company-backup-folder).
   if (req.params.key === LOCK_KEY || req.params.key.toLowerCase() === BACKUP_FOLDER_KEY.toLowerCase()
+    || req.params.key.toLowerCase() === COMPANY_FOLDERS_KEY.toLowerCase()
     || req.params.key.toLowerCase() === PERIOD_LOCK_KEY.toLowerCase()) return errRes(res, 403, 'forbidden'); // v1.10.85: /api/period-lock only
   if (!req.body || !('value' in req.body)) return errRes(res, 400, 'bad-request');
   const meta = readJSON(META_PATH, {});
@@ -1883,35 +1889,34 @@ app.post('/api/pair', (req, res) => {
 // ========================
 // EXPORT / IMPORT
 // ========================
-app.get('/api/export', (req, res) => {
-  const data = {
-    bills: readAllFromDir('bills'),
-    profile: readJSON(PROFILE_PATH, DEFAULT_PROFILE),
-    clients: readAllFromDir('clients'),
-    termsTemplates: readAllFromDir('templates'),
-    products: readAllFromDir('products'),
-    expenses: readAllFromDir('expenses'),
-    recurring: readAllFromDir('recurring'),
-    receipts: readAllFromDir('receipts'),
-    profiles: readAllFromDir('profiles'),
-    purchases: readAllFromDir('purchases'),
-    productions: readAllFromDir('productions'), // v1.10.83 (#115)
-    purchaseOrders: readAllFromDir('purchase-orders'),
-    debitNotes: readAllFromDir('debit-notes'), // v1.10.85 (#168)
-    suppliers: readAllFromDir('suppliers'), // v1.10.87 (#194)
-    stockAdjustments: readAllFromDir('stock-adjustments'), // v1.10.85
-    cashBook: readAllFromDir('cash-book'),
-    bankStatements: readAllFromDir('bank-statements'), // v1.10.85 (#175)
-    transfers: readAllFromDir('transfers'), // v1.10.88 (#245)
-    // v1.10.90 (#298, #297) - staff, attendance, job work, client material
-    ...Object.fromEntries(Object.entries(WORK_FOLDERS).map(([dir, f]) => [f.key, readAllFromDir(dir)])),
-    pictures: pictures.all(), // v1.10.90 (ERR-122) - the records hold only their addresses
-    // v1.10.77 - never the PIN hash: a backup file can travel (email, Drive).
-    meta: withoutLock(readJSON(META_PATH, {})),
-    exportedAt: new Date().toISOString(),
-  };
-  res.json(data);
+// v1.10.90 - also what the daily one-company backups are made from.
+const exportAll = () => ({
+  bills: readAllFromDir('bills'),
+  profile: readJSON(PROFILE_PATH, DEFAULT_PROFILE),
+  clients: readAllFromDir('clients'),
+  termsTemplates: readAllFromDir('templates'),
+  products: readAllFromDir('products'),
+  expenses: readAllFromDir('expenses'),
+  recurring: readAllFromDir('recurring'),
+  receipts: readAllFromDir('receipts'),
+  profiles: readAllFromDir('profiles'),
+  purchases: readAllFromDir('purchases'),
+  productions: readAllFromDir('productions'), // v1.10.83 (#115)
+  purchaseOrders: readAllFromDir('purchase-orders'),
+  debitNotes: readAllFromDir('debit-notes'), // v1.10.85 (#168)
+  suppliers: readAllFromDir('suppliers'), // v1.10.87 (#194)
+  stockAdjustments: readAllFromDir('stock-adjustments'), // v1.10.85
+  cashBook: readAllFromDir('cash-book'),
+  bankStatements: readAllFromDir('bank-statements'), // v1.10.85 (#175)
+  transfers: readAllFromDir('transfers'), // v1.10.88 (#245)
+  // v1.10.90 (#298, #297) - staff, attendance, job work, client material
+  ...Object.fromEntries(Object.entries(WORK_FOLDERS).map(([dir, f]) => [f.key, readAllFromDir(dir)])),
+  pictures: pictures.all(), // v1.10.90 (ERR-122) - the records hold only their addresses
+  // v1.10.77 - never the PIN hash: a backup file can travel (email, Drive).
+  meta: withoutLock(readJSON(META_PATH, {})),
+  exportedAt: new Date().toISOString(),
 });
+app.get('/api/export', (req, res) => res.json(exportAll()));
 
 app.post('/api/import', (req, res) => {
   // v1.10.0 — Match POST /api/bills' overwrite semantics for bills.
@@ -2006,8 +2011,10 @@ app.post('/api/import', (req, res) => {
       // brings back an old PIN.
       // v1.10.85 - nor this PC's backup folder (as a restore keeps it).
       const here = readJSON(META_PATH, {});
-      const { [BACKUP_FOLDER_KEY]: _folder, ...fromBackup } = withLock(withoutLock(data.meta), here[LOCK_KEY]);
-      const kept = here[BACKUP_FOLDER_KEY] ? { ...fromBackup, [BACKUP_FOLDER_KEY]: here[BACKUP_FOLDER_KEY] } : fromBackup;
+      // v1.10.90 - nor its backup folder for each company.
+      const { [BACKUP_FOLDER_KEY]: _folder, [COMPANY_FOLDERS_KEY]: _companyFolders, ...fromBackup } = withLock(withoutLock(data.meta), here[LOCK_KEY]);
+      const keptFolder = here[BACKUP_FOLDER_KEY] ? { ...fromBackup, [BACKUP_FOLDER_KEY]: here[BACKUP_FOLDER_KEY] } : fromBackup;
+      const kept = here[COMPANY_FOLDERS_KEY] ? { ...keptFolder, [COMPANY_FOLDERS_KEY]: here[COMPANY_FOLDERS_KEY] } : keptFolder;
       // v1.10.85 - and the books stay closed (or open) as they are on this PC.
       const { [PERIOD_LOCK_KEY]: _theirLock, ...noPeriod } = kept;
       writeJSON(META_PATH, here[PERIOD_LOCK_KEY] ? { ...noPeriod, [PERIOD_LOCK_KEY]: here[PERIOD_LOCK_KEY] } : noPeriod);
@@ -2945,6 +2952,10 @@ function todayLocalIso() {
 // copies go in "<folder>/FreeGSTBill Backups/<date>", 30 days kept, and are
 // listed and restorable like the ones in data/backups.
 const BACKUP_FOLDER_KEY = 'backupFolder';
+// v1.10.90 - and a backup folder for each company: { [business key]: folder }.
+// Set only through /api/control-panel/company-backup-folder (PC-only), kept
+// out of imports and restores as backupFolder is.
+const COMPANY_FOLDERS_KEY = 'companyBackupFolders';
 const EXTRA_BACKUP_SUBDIR = 'FreeGSTBill Backups';
 const DATE_DIR = /^\d{4}-\d{2}-\d{2}$/;
 const extraBackupsDir = () => {
@@ -3045,7 +3056,8 @@ function runDailyBackup() {
       const today = todayLocalIso();
       const target = path.join(BACKUPS_DIR, today);
       // Returns the copy's promise, so POST /api/backup-folder can report it.
-      if (fs.existsSync(target)) return copyBackupToExtraFolder(today);
+      // v1.10.90 - each company with a backup folder gets its file too (once a day).
+      if (fs.existsSync(target)) { backUpCompanies(today); return copyBackupToExtraFolder(today); }
       const tmp = `${target}.partial`;
       await fs.promises.rm(tmp, { recursive: true, force: true });
       await makeDirAsync(tmp);
@@ -3067,6 +3079,7 @@ function runDailyBackup() {
       await fs.promises.rename(tmp, target);
       console.log(`[backup] Daily snapshot saved: ${target}`);
       const copied = copyBackupToExtraFolder(today);
+      backUpCompanies(today);
       const all = fs.readdirSync(BACKUPS_DIR).filter(n => /^\d{4}-\d{2}-\d{2}$/.test(n));
       for (const oldest of backupsToDelete(all)) {
         const oldestPath = path.join(BACKUPS_DIR, oldest);
@@ -3165,6 +3178,7 @@ app.post('/api/backups/:date/restore', (req, res) => {
     // backup folder setting (the backup may be older than it).
     const lockBefore = readJSON(META_PATH, {})[LOCK_KEY];
     const backupFolderBefore = readJSON(META_PATH, {})[BACKUP_FOLDER_KEY];
+    const companyFoldersBefore = readJSON(META_PATH, {})[COMPANY_FOLDERS_KEY]; // v1.10.90
     const periodLockBefore = readJSON(META_PATH, {})[PERIOD_LOCK_KEY]; // v1.10.85
 
     // Make a snapshot of live data before touching anything.
@@ -3204,6 +3218,8 @@ app.post('/api/backups/:date/restore', (req, res) => {
       const restoredMeta = withLock(readJSON(META_PATH, {}), lockBefore);
       if (backupFolderBefore) restoredMeta[BACKUP_FOLDER_KEY] = backupFolderBefore;
       else delete restoredMeta[BACKUP_FOLDER_KEY];
+      if (companyFoldersBefore) restoredMeta[COMPANY_FOLDERS_KEY] = companyFoldersBefore;
+      else delete restoredMeta[COMPANY_FOLDERS_KEY];
       if (periodLockBefore) restoredMeta[PERIOD_LOCK_KEY] = periodLockBefore;
       else delete restoredMeta[PERIOD_LOCK_KEY];
       writeJSON(META_PATH, restoredMeta);
@@ -3265,21 +3281,282 @@ app.post('/api/backup-folder', async (req, res) => {
     lastExtraBackupError = '';
     return res.json({ ok: true, path: '' });
   }
-  if (!path.isAbsolute(raw)) return res.status(400).json({ ok: false, error: 'Give the full folder path, for example D:\\Backups' });
   const dir = path.join(raw, EXTRA_BACKUP_SUBDIR);
-  if (isPathInside(dir, DATA_DIR)) return res.status(400).json({ ok: false, error: 'Choose a folder outside the app\'s data folder.' });
+  const problem = backupFolderProblem(raw, dir);
+  if (problem) return res.status(400).json({ ok: false, error: problem });
+  meta[BACKUP_FOLDER_KEY] = raw;
+  writeJSON(META_PATH, meta);
+  await runDailyBackup(); // copies today's backup there now
+  return res.json({ ok: !lastExtraBackupError, path: raw, copiesIn: dir, error: lastExtraBackupError });
+});
+
+// ============================================================
+// v1.10.90 - the data folders (asked: "an option to choose which folder to use
+// as backup, so data is not saved in a temp folder"):
+//   - a folder that Windows can empty (Temp, a ZIP opened without extracting,
+//     the Recycle Bin) is refused for backups, and the books in one get a red
+//     banner on every screen (GET /api/folder-safety, utils/safeFolder.js);
+//   - Browse: the system's folder window, opened on the PC;
+//   - a backup folder per company: each day a one-company backup file, the
+//     same as Settings -> One company -> Back up this company;
+//   - Settings -> Where your data is (GET /api/control-panel/data-folders).
+// Everything that sets or opens a folder is under /api/control-panel/, so
+// PC-only (phoneAccess.js isPcOnly).
+// ============================================================
+
+// Why a folder cannot take backups, or '' (it is made and test-written).
+// dir: the folder the backups go in, inside the chosen one.
+function backupFolderProblem(raw, dir) {
+  if (!path.isAbsolute(raw)) return 'Give the full folder path, for example D:\\Backups';
+  if (isPathInside(dir, DATA_DIR)) return 'Choose a folder outside the app\'s data folder.';
+  const unsafe = unsafeReason(raw);
+  if (unsafe) return `That folder is ${UNSAFE_TEXT[unsafe]}, which Windows can empty without asking. Choose a folder in Documents or on another drive.`;
   try {
     ensureDir(dir);
     const probe = path.join(dir, `.write-test-${Date.now()}`);
     fs.writeFileSync(probe, 'ok');
     fs.unlinkSync(probe);
   } catch (err) {
-    return res.status(400).json({ ok: false, error: `Cannot write to that folder: ${err.code || err.message}` });
+    return `Cannot write to that folder: ${err.code || err.message}`;
   }
-  meta[BACKUP_FOLDER_KEY] = raw;
-  writeJSON(META_PATH, meta);
-  await runDailyBackup(); // copies today's backup there now
-  return res.json({ ok: !lastExtraBackupError, path: raw, copiesIn: dir, error: lastExtraBackupError });
+  return '';
+}
+
+// The books folder. Not checked when FGSB_HOME names it: the Linux packages,
+// the NAS image and the tests choose it on purpose.
+const booksReason = () => (process.env[HOME_ENV] ? '' : unsafeReason(APP_HOME));
+{
+  const r = booksReason();
+  if (r) console.warn(`\n  [folders] Your books are ${UNSAFE_TEXT[r]}: ${APP_HOME}\n  Windows can empty it. The app shows how to move them.\n`);
+}
+
+const companyFolders = () => {
+  const v = readJSON(META_PATH, {})[COMPANY_FOLDERS_KEY];
+  return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+};
+// Your businesses, and the business on screen (after the first-run setup it
+// is only in profile.json).
+const allCompanies = () => {
+  const list = readAllFromDir('profiles').filter((p) => businessKeyOf(p));
+  const current = readJSON(PROFILE_PATH, null);
+  return current && businessKeyOf(current) && !list.some((p) => businessKeyOf(p) === businessKeyOf(current)) ? [...list, current] : list;
+};
+const companyName = (c) => c?.businessName || c?.gstin || 'Company';
+// "<folder>\<Company name>": the company's own folder inside the one chosen.
+const companyDirOf = (folder, company) => path.join(folder, companySafeName(companyName(company)));
+// The dates of the company's backup files in its folder.
+const companyBackupDates = async (dir, company) => {
+  const head = `${companySafeName(companyName(company))} backup `;
+  return (await fs.promises.readdir(dir).catch(() => []))
+    .map((n) => (n.startsWith(head) && n.endsWith('.json') ? n.slice(head.length, -5) : ''))
+    .filter((d) => DATE_DIR.test(d));
+};
+
+// The last run for each company: { at, error } (shown in Where your data is).
+const companyResults = new Map();
+const companyError = (err) => (err.plain ? err.message
+  : `The last backup of this company failed (${err.code || err.message}). Is the drive connected and not full?`);
+async function backUpOneCompany(key, folder, company, today, made) {
+  if (!company) throw Object.assign(new Error('This company is no longer in Your businesses, so it is not backed up.'), { plain: true });
+  if (typeof folder !== 'string' || !path.isAbsolute(folder)) throw Object.assign(new Error('The folder is not a full path. Choose it again.'), { plain: true });
+  const dir = companyDirOf(folder, company);
+  const file = path.join(dir, companyFileName(companyName(company), today));
+  if (await exists(file)) return;
+  // Read once for all companies, and only when one needs a new file.
+  made.all ||= exportAll();
+  made.prefs ||= readJSON(LOCAL_PREFS_PATH, {});
+  const body = JSON.stringify(pickCompany(made.all, company, made.prefs, { exportedAt: new Date().toISOString(), version: pkg.version }), null, 2);
+  await makeDirAsync(dir);
+  // Written under a temporary name and renamed: a half-written file (disk
+  // removed) never looks like a backup.
+  const tmp = `${file}.partial`;
+  await fs.promises.writeFile(tmp, body);
+  await fs.promises.rename(tmp, file);
+  for (const old of backupsToDelete(await companyBackupDates(dir, company))) {
+    await fs.promises.rm(path.join(dir, companyFileName(companyName(company), old)), { force: true });
+  }
+  console.log(`[backup] Company backup saved: ${file}`);
+}
+// Async (the folder can be a USB or network drive); one run at a time. A
+// company that fails is recorded and the others still run; the daily backup
+// never waits on this.
+let companyRun = null;
+function backUpCompanies(today) {
+  companyRun ||= (async () => {
+    const folders = companyFolders();
+    if (!Object.keys(folders).length) return;
+    const companies = allCompanies();
+    const made = {};
+    for (const [key, folder] of Object.entries(folders)) {
+      try {
+        await backUpOneCompany(key, folder, companies.find((c) => businessKeyOf(c) === key), today, made);
+        companyResults.set(key, { at: new Date().toISOString(), error: '' });
+      } catch (err) {
+        companyResults.set(key, { at: new Date().toISOString(), error: companyError(err) });
+        console.warn(`[backup] Company backup failed (${key}):`, err.message || err);
+      }
+    }
+  })().catch((err) => console.warn('[backup] Company backups failed:', err.message || err))
+    .finally(() => { companyRun = null; });
+  return companyRun;
+}
+
+// POST { key, path }: the company's backup folder ('' turns it off). Checked
+// as the backup copy folder is; today's file is made at once.
+app.post('/api/control-panel/company-backup-folder', async (req, res) => {
+  const key = String(req.body?.key ?? '');
+  const raw = String(req.body?.path ?? '').trim();
+  const company = key ? allCompanies().find((c) => businessKeyOf(c) === key) : null;
+  if (!company) return res.status(400).json({ ok: false, error: 'That company is not in Your businesses. Save its business details first.' });
+  const meta = readJSON(META_PATH, {});
+  const { [key]: _old, ...others } = companyFolders();
+  companyResults.delete(key);
+  if (!raw) {
+    writeJSON(META_PATH, { ...meta, [COMPANY_FOLDERS_KEY]: others });
+    return res.json({ ok: true, path: '' });
+  }
+  const dir = companyDirOf(raw, company);
+  const problem = backupFolderProblem(raw, dir);
+  if (problem) return res.status(400).json({ ok: false, error: problem });
+  writeJSON(META_PATH, { ...meta, [COMPANY_FOLDERS_KEY]: { ...others, [key]: raw } });
+  const today = todayLocalIso();
+  await backUpCompanies(today);
+  if (!companyResults.has(key)) await backUpCompanies(today); // a run had started before
+  const error = companyResults.get(key)?.error || '';
+  return res.json({ ok: !error, path: raw, copiesIn: dir, error });
+});
+
+// Every folder on the card, by name: a path from the page is never opened.
+const knownFolder = async (which, key) => {
+  if (which === 'books') return DATA_DIR;
+  if (which === 'daily') return BACKUPS_DIR;
+  if (which === 'extra') {
+    const dir = extraBackupsDir();
+    return dir && (await exists(dir)) ? dir : readJSON(META_PATH, {})[BACKUP_FOLDER_KEY] || '';
+  }
+  if (which === 'company') {
+    const folder = companyFolders()[key];
+    const company = allCompanies().find((c) => businessKeyOf(c) === key);
+    if (typeof folder !== 'string' || !folder) return '';
+    const dir = company ? companyDirOf(folder, company) : folder;
+    return (await exists(dir)) ? dir : folder;
+  }
+  return '';
+};
+app.post('/api/control-panel/open-folder', async (req, res) => {
+  const folder = await knownFolder(String(req.body?.which || ''), String(req.body?.key || ''));
+  if (!folder || !path.isAbsolute(folder)) return res.status(400).json({ ok: false, error: 'There is no such folder.' });
+  // A folder only: explorer.exe would open (run) a file.
+  const isDir = await fs.promises.stat(folder).then((st) => st.isDirectory(), () => false);
+  if (!isDir) return res.json({ ok: false, error: `The folder is not there now: ${folder}. If it is on a USB or network drive, connect it.` });
+  try {
+    spawn(isWindows ? 'explorer.exe' : isMac ? 'open' : 'xdg-open', [folder], { detached: true, stdio: 'ignore' }).unref();
+    res.json({ ok: true, path: folder });
+  } catch (e) { res.json({ ok: false, error: e.message }); }
+});
+
+// The size of a folder (minus one subfolder), without blocking the server.
+async function folderBytes(dir, skip = '') {
+  let total = 0;
+  for (const e of await fs.promises.readdir(dir, { withFileTypes: true }).catch(() => [])) {
+    if (e.name === skip) continue;
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) total += await folderBytes(p);
+    else if (e.isFile()) total += (await fs.promises.stat(p).catch(() => ({ size: 0 }))).size;
+  }
+  return total;
+}
+// Kept 10 minutes: big books take a while to add up.
+let sizes = { at: 0, value: null, run: null };
+function folderSizes() {
+  if (sizes.value && Date.now() - sizes.at < 10 * 60 * 1000) return Promise.resolve(sizes.value);
+  sizes.run ||= Promise.all([folderBytes(DATA_DIR, 'backups'), folderBytes(BACKUPS_DIR)])
+    .then(([books, daily]) => { sizes = { at: Date.now(), value: { books, daily }, run: null }; return sizes.value; },
+      () => { sizes = { ...sizes, run: null }; return { books: null, daily: null }; });
+  return sizes.run;
+}
+const problemOf = (folder) => { const r = folder ? unsafeReason(folder) : ''; return r ? UNSAFE_TEXT[r] : ''; };
+
+app.get('/api/control-panel/data-folders', async (req, res) => {
+  try {
+    const meta = readJSON(META_PATH, {});
+    const extra = typeof meta[BACKUP_FOLDER_KEY] === 'string' ? meta[BACKUP_FOLDER_KEY] : '';
+    const folders = companyFolders();
+    const { books, daily } = await folderSizes();
+    const dailyCount = (await fs.promises.readdir(BACKUPS_DIR).catch(() => [])).filter((n) => DATE_DIR.test(n)).length;
+    const companies = await Promise.all(allCompanies().map(async (c) => {
+      const key = businessKeyOf(c);
+      const folder = typeof folders[key] === 'string' ? folders[key] : '';
+      const dir = folder ? companyDirOf(folder, c) : '';
+      const dates = dir ? await companyBackupDates(dir, c) : [];
+      return { key, name: companyName(c), hidden: !!c.hidden, path: folder, copiesIn: dir, lastDate: dates.sort().pop() || '', error: companyResults.get(key)?.error || '', problem: problemOf(folder) };
+    }));
+    res.json({
+      books: { path: DATA_DIR, sizeBytes: books, problem: booksReason() ? UNSAFE_TEXT[booksReason()] : '' },
+      daily: { path: BACKUPS_DIR, sizeBytes: daily, count: dailyCount },
+      extra: extra ? { path: extra, copiesIn: extraBackupsDir(), error: lastExtraBackupError, problem: problemOf(extra) } : null,
+      companies,
+      suggested: path.join(os.homedir(), 'Documents', 'Free GST Billing Backups'),
+      installed: INSTALLED,
+    });
+  } catch (err) { errRes(res, 500, 'server-error', err); }
+});
+
+// For the red banner on every screen. A paired phone gets no paths.
+app.get('/api/folder-safety', (req, res) => {
+  const pc = !req.socket.encrypted;
+  const r = booksReason();
+  const extra = readJSON(META_PATH, {})[BACKUP_FOLDER_KEY];
+  const folders = companyFolders();
+  const companies = allCompanies();
+  const backups = [
+    ...(typeof extra === 'string' && problemOf(extra) ? [{ name: 'The backup copy folder', problem: problemOf(extra), ...(pc ? { path: extra } : {}) }] : []),
+    ...Object.entries(folders).filter(([, f]) => typeof f === 'string' && problemOf(f)).map(([key, f]) => ({
+      name: `The backup folder of ${companyName(companies.find((c) => businessKeyOf(c) === key))}`, problem: problemOf(f), ...(pc ? { path: f } : {}),
+    })),
+  ];
+  res.json({
+    books: r ? { reason: r, problem: UNSAFE_TEXT[r], ...(pc ? { path: APP_HOME } : {}) } : null,
+    backups, installed: INSTALLED, platform: process.platform,
+  });
+});
+
+// Browse: the system's folder window on the PC -> { path } or { cancelled: true };
+// 501 where there is none (the page keeps the typed box). One window at a time.
+const PICK_TIMEOUT_MS = 5 * 60 * 1000;
+let picking = false;
+function runPicker(cmd, args, start) {
+  // -> what it printed, '' (cancelled or closed), or null (not installed here).
+  return new Promise((resolve) => {
+    let out = '';
+    let child;
+    try {
+      child = spawn(cmd, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, FGSB_PICK_START: start } });
+    } catch { resolve(null); return; }
+    const timer = setTimeout(() => { try { child.kill(); } catch { /* gone */ } }, PICK_TIMEOUT_MS);
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (d) => { out += d; });
+    child.on('error', (e) => { clearTimeout(timer); resolve(e.code === 'ENOENT' ? null : ''); });
+    child.on('close', (code) => { clearTimeout(timer); resolve(code === 0 ? out : ''); });
+  });
+}
+app.post('/api/control-panel/pick-folder', async (req, res) => {
+  const none = 'No folder window is available on this computer. Type the folder path in the box.';
+  if (picking) return res.status(409).json({ error: 'A folder window is already open. Look for it on the taskbar.' });
+  if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) return res.status(501).json({ error: none });
+  const start = String(req.body?.start || '').trim();
+  picking = true;
+  try {
+    for (const { cmd, args } of folderPickerCommands(process.platform, os.homedir())) {
+      const printed = await runPicker(cmd, args, path.isAbsolute(start) ? start : '');
+      if (printed === null) continue;
+      const folder = pickedFolder(printed);
+      return res.json(folder ? { path: folder } : { cancelled: true });
+    }
+    return res.status(501).json({ error: none });
+  } finally {
+    picking = false;
+  }
 });
 
 let __lastBackupNowMs = 0;

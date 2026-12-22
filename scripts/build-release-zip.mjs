@@ -165,7 +165,10 @@ copyFileSync(join(REPO_ROOT, 'src', 'utils', 'expensePayment.js'), join(SYSTEM, 
 // (seeded terms), pdfClipboard.js (WhatsApp: copy the PDF on the PC).
 // v1.10.88 - transfers.js: Cash & bank transfers, checked on save (#245).
 // v1.10.90 - staffSalary.js (#298), jobWork.js (#297): staff and job work, checked on save.
-for (const f of ['purchasePayments.js', 'purchaseOrders.js', 'appHome.js', 'serverLock.js', 'setupDownload.js', 'makeDir.js', 'phoneAccess.js', 'selfSignedCert.js', 'pairPage.js', 'periodLock.js', 'transfers.js', 'staffSalary.js', 'jobWork.js', 'installKind.js', 'productUpdates.js', 'termsDefaults.js', 'pdfClipboard.js']) {
+// v1.10.90 - backupKeep.js (which daily copies to keep), pictureStore.js
+// (ERR-122), and the data folders: safeFolder.js, pickFolder.js, and
+// companyBackup.js (+ bizKeys.js) for the daily one-company backups.
+for (const f of ['purchasePayments.js', 'purchaseOrders.js', 'appHome.js', 'serverLock.js', 'setupDownload.js', 'makeDir.js', 'phoneAccess.js', 'selfSignedCert.js', 'pairPage.js', 'periodLock.js', 'transfers.js', 'staffSalary.js', 'jobWork.js', 'installKind.js', 'productUpdates.js', 'termsDefaults.js', 'pdfClipboard.js', 'backupKeep.js', 'pictureStore.js', 'safeFolder.js', 'pickFolder.js', 'companyBackup.js', 'bizKeys.js']) {
   copyFileSync(join(REPO_ROOT, 'src', 'utils', f), join(SYSTEM, 'src', 'utils', f));
 }
 
