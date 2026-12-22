@@ -2745,13 +2745,17 @@ export const CURRENCY_NAMES = {
 
 // v1.10.79 (#94) - where the editor keeps an invoice's PDF in Saved Invoices:
 // <client>/<month>/<TYPE>_<number>.pdf (see saveToInvoicesFolder).
+// v1.10.91 (PR #295 by @00Abid) - a PDF's name: <TYPE>_<number>.pdf, slashes as
+// dashes, without the type a second time when the number already starts with
+// it (INV/26-27/001 -> INV-26-27-001.pdf, not INV_INV-26-27-001.pdf).
+export const pdfFileName = (prefix, number) => {
+  const no = String(number ?? '').replace(/\//g, '-');
+  const p = String(prefix || 'INV');
+  const has = ['-', '_'].some((sep) => no.toUpperCase().startsWith(`${p.toUpperCase()}${sep}`));
+  return `${has ? '' : `${p}_`}${no}.pdf`;
+};
 export const savedPdfNameFor = (bill) => ({
-  fileName: (() => {
-    const prefix = INVOICE_TYPES[bill?.invoiceType || bill?.data?.invoiceType || 'tax-invoice']?.prefix || 'INV';
-    const rawNo = String(bill?.invoiceNumber || bill?.id || '').replace(/\//g, '-');
-    const hasPrefix = new RegExp(`^${prefix}[_\\-/]`, 'i').test(rawNo);
-    return `${hasPrefix ? '' : `${prefix}_`}${rawNo}.pdf`;
-  })(),
+  fileName: pdfFileName(INVOICE_TYPES[bill?.invoiceType || bill?.data?.invoiceType || 'tax-invoice']?.prefix || 'INV', bill?.invoiceNumber || bill?.id || ''),
   clientName: bill?.data?.client?.name || 'General',
 });
 
