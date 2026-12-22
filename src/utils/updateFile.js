@@ -87,6 +87,16 @@ export function zipVersion(bytes) {
   }
 }
 
+// The file's SHA-256 as 64 hex characters, to compare with the one GitHub
+// shows next to each file on the Releases page. Web Crypto: the page (a
+// secure context on localhost) and Node 20+ both have it; null without it.
+export async function sha256Hex(bytes) {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) return null;
+  const digest = new Uint8Array(await subtle.digest('SHA-256', bytes));
+  return [...digest].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 // { ok: true, version, same } or { ok: false, problem } (a sentence for the page).
 // `bytes` may be only the file's start for the Setup (EXE_HEAD_BYTES); `size`
 // is the whole file's. allowSame: the same version again repairs the copy

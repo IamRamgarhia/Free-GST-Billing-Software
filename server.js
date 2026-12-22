@@ -31,6 +31,7 @@ import { STANDARD_TERMS } from './src/utils/termsDefaults.js';
 import { PDF_CLIP_MAX, sanitizePdfName, isPdfBytes, cleanShareTmp, clipboardCommand } from './src/utils/pdfClipboard.js';
 import { checkUpdateFile, updateFileKind, EXE_HEAD_BYTES, UPDATE_FILE_MAX } from './src/utils/updateFile.js';
 import { makeScrubber, windowsName } from './src/utils/reportScrub.js';
+import { confirmText, confirmCommands, saidYes } from './src/utils/confirmDialog.js';
 // v1.10.85 - phone / tablet access on the same Wi-Fi (off by default).
 import https from 'https';
 import http from 'http';
@@ -2874,6 +2875,33 @@ app.get('/api/report-details', (req, res) => {
 // own way: the Setup through updateWithSetup, the ZIP through the update
 // script with FGSB_UPDATE_ZIP (the script skips its download then). The page
 // then waits and reloads exactly as for the online update (store.js).
+// Security review: the checks prove the right KIND of file, not that it is
+// genuine (the Setup is not signed yet), and any local program can post here.
+// So nothing runs until the user says Yes in a window this server opens on
+// the PC's desktop (confirmDialog.js), and the file is written to a fresh
+// temp folder only after that. The client never names a path.
+const CONFIRM_TIMEOUT_MS = 2 * 60 * 1000;
+// -> true (Yes), false (No, closed, timed out) or null (no window possible here).
+async function confirmOnDesktop(text) {
+  if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) return null;
+  for (const { cmd, args } of confirmCommands(process.platform, text)) {
+    const answer = await new Promise((resolve) => {
+      let out = '';
+      let child;
+      try {
+        child = spawn(cmd, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, FGSB_CONFIRM_TEXT: text } });
+      } catch { resolve(null); return; }
+      const timer = setTimeout(() => { try { child.kill(); } catch { /* gone */ } }, CONFIRM_TIMEOUT_MS);
+      child.stdout.setEncoding('utf8');
+      child.stdout.on('data', (d) => { out += d; });
+      child.on('error', (e) => { clearTimeout(timer); resolve(e.code === 'ENOENT' ? null : false); });
+      child.on('close', (code) => { clearTimeout(timer); resolve(saidYes(process.platform, code, out)); });
+    });
+    if (answer !== null) return answer;
+  }
+  return null;
+}
+const sentName = (req) => { try { return decodeURIComponent(String(req.headers['x-file-name'] || '')); } catch { return ''; } };
 let fileUpdateRunning = false;
 app.post('/api/control-panel/update-from-file', express.raw({ type: 'application/octet-stream', limit: UPDATE_FILE_MAX }), async (req, res) => {
   const kind = updateFileKind({ installed: INSTALLED, installKind: INSTALL_KIND });
@@ -2886,8 +2914,17 @@ app.post('/api/control-panel/update-from-file', express.raw({ type: 'application
   if (fileUpdateRunning) return res.json({ ok: false, error: 'An update is already running.' });
   fileUpdateRunning = true;
   updateProgress = {};
-  setUpdateStep(`Checked the file: version ${check.version}.`, 5);
+  setUpdateStep(`Version ${check.version}: say Yes in the window that opened on this PC to install it.`, 5);
   try {
+    const sha256 = crypto.createHash('sha256').update(req.body).digest('hex');
+    const yes = await confirmOnDesktop(confirmText({ version: check.version, name: sentName(req), sha256 }));
+    if (yes === null) {
+      return res.json({ ok: false, error: kind === 'exe'
+        ? 'No confirmation window could be shown on this PC. Run the Setup file yourself to update. Nothing was changed.'
+        : 'No confirmation window could be shown on this PC. Update with the ZIP by hand (see the guide). Nothing was changed.' });
+    }
+    if (!yes) return res.json({ ok: false, error: 'Update cancelled. Nothing was changed.' });
+    setUpdateStep(`Installing version ${check.version}...`, 8);
     if (kind === 'exe') {
       const { log, checked } = await updateWithSetup(req.body);
       return res.json({ ok: true, installer: true, version: pkg.version, log, checked, stdout: 'The new version is installing. The app restarts by itself in about a minute.' });

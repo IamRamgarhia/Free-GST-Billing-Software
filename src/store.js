@@ -967,9 +967,10 @@ export const runUpdateNow = async (start = startOnlineUpdate) => {
 // v1.10.90 (#292) - Update from a file: the Setup or ZIP the user picked goes
 // to the server, which checks it again and installs it the online update's
 // way; from there the same steps (progress, restart, reload).
+// The name is only shown in the server's Yes window on the PC.
 export const runUpdateFromFile = (file) => runUpdateNow(() => fetch('/api/control-panel/update-from-file', {
   method: 'POST',
-  headers: { 'Content-Type': 'application/octet-stream' },
+  headers: { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name || '') },
   body: file,
 }));
 

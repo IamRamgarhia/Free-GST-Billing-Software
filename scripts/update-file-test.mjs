@@ -124,3 +124,70 @@ test('compareVersions compares numbers, not text', () => {
   assert.equal(compareVersions('1.9.0', '1.10.0'), -1);
   assert.equal(compareVersions('1.10.90', '1.10.90'), 0);
 });
+
+// v1.10.90 (security review) - the Yes window the server opens on the PC.
+import { confirmText, confirmCommands, saidYes, CONFIRM_TITLE } from '../src/utils/confirmDialog.js';
+import { sha256Hex } from '../src/utils/updateFile.js';
+
+const SHA = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+
+test('sha256Hex gives the standard SHA-256 in hex', async () => {
+  assert.equal(await sha256Hex(new TextEncoder().encode('abc')), SHA);
+  assert.equal(await sha256Hex(Buffer.from('abc')), SHA);
+  assert.equal((await sha256Hex(new Uint8Array(0))).length, 64);
+});
+
+test('the Yes window says what, asks for a fresh choice, and shows the name and 16 hex', () => {
+  const t = confirmText({ version: '1.10.91', name: 'Free-GST-Billing-Windows-Setup.exe', sha256: SHA });
+  assert.match(t, /^Install Free GST Billing version 1\.10\.91 from the file you picked\?/);
+  assert.match(t, /Only say Yes if you just chose this file in the app\./);
+  assert.match(t, /File: Free-GST-Billing-Windows-Setup\.exe/);
+  assert.match(t, /SHA-256: ba7816bf8f01cfea\.\.\./);
+  assert.ok(!t.includes(SHA.slice(16, 20)), 'only the first 16 hex');
+});
+
+test('the sender\'s file name is cleaned: no control characters, at most 80, never empty', () => {
+  assert.match(confirmText({ version: '1', name: 'a\r\nYes\u0007b', sha256: SHA }), /File: aYesb\n/);
+  assert.match(confirmText({ version: '1', name: 'x'.repeat(500), sha256: SHA }), new RegExp(`File: x{80}\\n`));
+  assert.match(confirmText({ version: '1', name: '', sha256: SHA }), /File: \(no name\)/);
+});
+
+test('Windows and macOS read the text from the environment, never from the script', () => {
+  const text = "evil'; Remove-Item C:\\ -Recurse; '\" & do shell script \"x";
+  for (const p of ['win32', 'darwin']) {
+    const all = JSON.stringify(confirmCommands(p, text));
+    assert.ok(!all.includes('evil'), `${p} put the text in the command`);
+    assert.ok(all.includes('FGSB_CONFIRM_TEXT'), `${p} reads FGSB_CONFIRM_TEXT`);
+  }
+  const [win] = confirmCommands('win32', text);
+  assert.equal(win.cmd, 'powershell.exe');
+  assert.ok(win.args.includes('-STA'));
+  assert.ok(/^[\x20-\x7e]*$/.test(win.args.join(' ')), 'the Windows script is ASCII-only');
+  assert.match(win.args.at(-1), /MessageBox\]::Show\(\$owner, \$env:FGSB_CONFIRM_TEXT, .*'YesNo', 'Warning', 'Button2'\)/);
+  assert.match(win.args.at(-1), /\$owner\.TopMost = \$true/);
+  assert.match(confirmCommands('darwin', text)[0].args[1], /default button "No"/);
+});
+
+test('Linux tries zenity then kdialog, with the text as one argument and no markup', () => {
+  const [z, k] = confirmCommands('linux', 'Install <b>x</b>?');
+  assert.equal(z.cmd, 'zenity');
+  assert.ok(z.args.includes('--question') && z.args.includes('--no-markup'));
+  assert.ok(z.args.includes('--text=Install <b>x</b>?'));
+  assert.equal(k.cmd, 'kdialog');
+  assert.deepEqual(k.args, ['--title', CONFIRM_TITLE, '--yesno', 'Install <b>x</b>?']);
+});
+
+test('only an exact Yes installs', () => {
+  assert.equal(saidYes('win32', 0, 'Yes'), true);
+  assert.equal(saidYes('win32', 0, '\uFEFFYes\r\n'), true);
+  assert.equal(saidYes('win32', 0, ''), false);
+  assert.equal(saidYes('win32', 0, 'No'), false);
+  assert.equal(saidYes('win32', 1, 'Yes'), false);
+  assert.equal(saidYes('win32', null, 'Yes'), false); // killed by the timeout
+  assert.equal(saidYes('darwin', 0, 'button returned:Yes\n'), true);
+  assert.equal(saidYes('darwin', 0, 'button returned:No'), false);
+  assert.equal(saidYes('darwin', 1, ''), false);
+  assert.equal(saidYes('linux', 0, ''), true);
+  assert.equal(saidYes('linux', 1, ''), false);
+  assert.equal(saidYes('linux', 5, ''), false); // zenity timeout
+});
