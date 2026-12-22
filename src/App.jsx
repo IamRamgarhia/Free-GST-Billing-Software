@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
-import { PanelLeftOpen, PanelLeftClose, Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Menu, Heart, Banknote, Truck, Contact, Wrench, Bug } from 'lucide-react';
-import { getAllProfilesWithHidden, getProfile, switchBusiness, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, isOpenedHidden, DATA_SAVED_EVENT } from './store';
+import { PanelLeftOpen, PanelLeftClose, Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Menu, Heart, Banknote, Truck, Contact, Wrench, Bug, Store } from 'lucide-react';
+import { getAllProfilesWithHidden, getProfile, switchBusiness, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, isOpenedHidden, DATA_SAVED_EVENT, getBusinessType, setEnabledModules } from './store';
+import { counterSwitchPatch, isCounterType } from './utils/counter'; // v1.10.90 (#288 counter)
 import { slimSavedPictures } from './utils/slimPictures'; // v1.10.90 (ERR-122)
 import { isModuleEnabled, localToday, DOCS_URL, trackedStock } from './utils';
 import { orderedMenu } from './utils/businessTypes';
@@ -59,6 +60,7 @@ const PurchaseBills = lazy(() => import('./components/PurchaseBills'));
 // v1.10.90 - Staff & salary (#298) and Job work (#297), off until switched on in Settings -> Features.
 const StaffSalary = lazy(() => import('./components/StaffSalary'));
 const JobWork = lazy(() => import('./components/JobWork'));
+const CounterBilling = lazy(() => import('./components/CounterBilling')); // v1.10.90 (#288 counter)
 const SupportView = lazy(() => import('./components/SupportView'));
 import WeeklyAsk from './components/WeeklyAsk';
 import ScreenNews from './components/ScreenNews';
@@ -80,7 +82,7 @@ import GearMenu from './components/GearMenu';
 import LockButton from './components/LockButton';
 import { lockNow } from './utils/appLock';
 import { StartingNote } from './components/AppLock';
-import { takeSettingsOf, onSwitchElsewhere } from './utils/businessSwitch';
+import { takeSettingsOf, onSwitchElsewhere, BUSINESS_SETTINGS_EVENT } from './utils/businessSwitch';
 import { PageBarSlots, fitPageBar } from './components/pageBarSlots';
 import { REPO_URL } from './utils/supporters';
 
@@ -143,7 +145,7 @@ function App() {
       const params = new URLSearchParams(window.location.search);
       const v = params.get('view');
       // v1.10.74 - 'controlpanel' added so ?view=controlpanel deep links work too.
-      const valid = ['dashboard', 'new', 'clients', 'inventory', 'expenses', 'purchases', 'suppliers', 'recurring', 'receipts', 'cashbook', 'reports', 'filing', 'incometax', 'settings', 'controlpanel', 'support', 'staff', 'jobwork'];
+      const valid = ['dashboard', 'new', 'clients', 'inventory', 'expenses', 'purchases', 'suppliers', 'recurring', 'receipts', 'cashbook', 'reports', 'filing', 'incometax', 'settings', 'controlpanel', 'support', 'staff', 'jobwork', 'counter'];
       if (v && valid.includes(v)) {
         // Strip the query string so a refresh doesn't keep snapping back to
         // the shortcut target — only the *first* navigation honours it.
@@ -734,10 +736,23 @@ function App() {
   // items (Settings, Support & About, Lock app) are always shown.
   const menu = orderedMenu(getMenuOrder()).filter(m => !m.module || showIfModule(m.module));
 
+  // v1.10.90 (#288 counter) - a retail shop or restaurant from before the
+  // counter gets it switched on once (a switch set by hand is left alone);
+  // again when another business opens with its own settings.
+  useEffect(() => {
+    const check = () => {
+      const next = counterSwitchPatch(getEnabledModules(), getBusinessType());
+      if (next) setEnabledModules(next);
+    };
+    check();
+    window.addEventListener(BUSINESS_SETTINGS_EVENT, check);
+    return () => window.removeEventListener(BUSINESS_SETTINGS_EVENT, check);
+  }, []);
+
   // If the user just disabled the module backing the current view, kick them to dashboard
   // so they don't land on an empty page after toggling.
   useEffect(() => {
-    const map = { new: 'invoicing', clients: 'clients', inventory: 'inventory', expenses: 'expenses', purchases: 'purchases', suppliers: 'purchases', recurring: 'recurring', receipts: 'receipts', cashbook: 'cashBook', reports: 'reports', filing: 'gstReturns', incometax: 'incomeTax', staff: 'staff', jobwork: 'jobWork' };
+    const map = { new: 'invoicing', clients: 'clients', inventory: 'inventory', expenses: 'expenses', purchases: 'purchases', suppliers: 'purchases', recurring: 'recurring', receipts: 'receipts', cashbook: 'cashBook', reports: 'reports', filing: 'gstReturns', incometax: 'incomeTax', staff: 'staff', jobwork: 'jobWork', counter: 'counter' };
     const moduleForView = map[currentView];
     if (moduleForView && !isModuleEnabled(moduleForView, enabledModules)) {
       setCurrentView('dashboard');
@@ -752,6 +767,7 @@ function App() {
     // title keep "Dashboard" (`title`), as the page header does.
     dashboard: { icon: Home, label: 'Dashboard', title: 'Dashboard' },
     new: { icon: Plus, label: 'New Invoice', onClick: handleNewInvoice },
+    counter: { icon: Store, label: 'Counter' }, // v1.10.90 (#288 counter)
     clients: { icon: Users, label: 'Clients' },
     inventory: { icon: Package, label: 'Products' },
     expenses: { icon: Wallet, label: 'Expenses' },
@@ -1294,7 +1310,8 @@ function App() {
         <TempFolderBanner onOpenSettings={openSettingsSection} />
         <ErrorBoundary key={currentView} onHome={() => setCurrentView('dashboard')}>
         {currentView === 'dashboard' && (
-          <Dashboard onNew={handleNewInvoice} onEdit={handleEditInvoice} onPrint={handlePrintInvoice} onDuplicate={handleDuplicateInvoice} onConvert={handleConvertToInvoice} onOpenProducts={() => setCurrentView('inventory')} onOpenPurchases={() => setCurrentView('purchases')} onOpenSettings={() => setCurrentView('settings')} onOpenGuide={openDocs} onOpenSupport={() => setCurrentView('support')} activeProfile={profile} onOpenCashAccounts={openCashAccounts} />
+          <Dashboard onNew={handleNewInvoice} onEdit={handleEditInvoice} onPrint={handlePrintInvoice} onDuplicate={handleDuplicateInvoice} onConvert={handleConvertToInvoice} onOpenProducts={() => setCurrentView('inventory')} onOpenPurchases={() => setCurrentView('purchases')} onOpenSettings={() => setCurrentView('settings')} onOpenGuide={openDocs} onOpenSupport={() => setCurrentView('support')} activeProfile={profile} onOpenCashAccounts={openCashAccounts}
+            onOpenCounter={showIfModule('counter') && isCounterType(getBusinessType()) ? () => setCurrentView('counter') : undefined} />
         )}
         {currentView === 'new' && (
           <InvoiceGenerator
@@ -1306,6 +1323,10 @@ function App() {
         {/* v1.10.4 — All lazy views under one Suspense boundary. Only the
              matched view's chunk actually loads; others stay unfetched. */}
         <Suspense fallback={<ViewLoading />}>
+        {/* v1.10.90 (#288 counter) - full screen over the app; Back / Esc returns to the Dashboard. */}
+        {currentView === 'counter' && (
+          <CounterBilling key={businessKey} profile={profile} onExit={() => setCurrentView('dashboard')} />
+        )}
         {currentView === 'clients' && (
           <ClientsView key={businessKey} onNew={handleNewInvoice} onNewFor={handleNewInvoiceFor} onRecordPayment={handleRecordPaymentFor} onEdit={handleEditInvoice} onDuplicate={handleDuplicateInvoice} onPrint={handlePrintInvoice} />
         )}

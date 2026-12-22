@@ -791,6 +791,25 @@ export default [
 <p>An invoice number, once issued, has to stay in your records, so a saved invoice is cancelled rather than deleted. Cancel it from the <a href="dashboard.html#cancel">Dashboard</a>: it keeps its number, prints with CANCELLED across it, drops out of your totals and GST returns, and its stock goes back.</p>
 <p>To correct an invoice already sent to a client, the GST way is a <a href="#credit-note">credit note</a> rather than a cancellation.</p>
 </section>
+
+<section id="counter">
+<h2>Counter billing</h2>
+<p>For walk-in sales at a shop or cafe counter: a full screen with one box to scan or type in, a big list of the items, the total, and how the customer pays. Each sale is saved as a normal paid invoice to <b>Cash Sale</b>, the same as one made on New Invoice: it is numbered in the same series, takes the stock out, and counts in your reports and GST returns.</p>
+<p>Open it with ${ui('Counter')} in the sidebar (under Sales), or the ${ui('Counter')} button at the top of the Dashboard. It is on to start for the <b>Retail shop / kirana</b> and <b>Restaurant / cafe</b> <a href="settings.html#business-type">business types</a>. For any other business, tick <b>Counter</b> under <b>Billing</b> in <a href="settings.html#features">Settings, Features</a>.</p>
+<ol class="steps">
+  <li><strong>Add the items</strong>Scan the barcode, or type part of the name, HSN or code and press <kbd>Enter</kbd> (the arrow keys pick another match). The same item again adds 1 to its line. Change a quantity with the big ${ui('+')} and ${ui('−')} buttons or by typing it. ${ui('−')} at 1, or the bin, takes the line out.</li>
+  <li><strong>Take the payment</strong>Pick ${ui('Cash')}, ${ui('UPI')} or ${ui('Card')}. For cash, type what the customer hands over (or click <b>Exact</b> or a note) and the screen shows <b>Return ₹…</b>, the change to give back. For UPI, the customer scans the QR code, made for the exact total from the UPI ID of your <a href="settings.html#payment-accounts">payment account</a>.</li>
+  <li><strong>Save and print</strong>${ui('Save and print')}, <kbd>F9</kbd>, or <kbd>Enter</kbd> in the empty scan box saves the bill as paid, records its receipt, prints the receipt and empties the screen for the next customer. ${ui('Save without printing')} does the same without the receipt.</li>
+</ol>
+<div class="table-wrap"><table>
+  <tr><th>Key</th><th>Does</th></tr>
+  <tr><td><kbd>Enter</kbd></td><td>Adds the item typed or scanned. In the empty box, saves and prints.</td></tr>
+  <tr><td><kbd>F9</kbd></td><td>Saves and prints.</td></tr>
+  <tr><td><kbd>Esc</kbd></td><td>Clears the box. When it is empty, leaves the counter (it asks first if items are in the bill).</td></tr>
+</table></div>
+<p>The receipt prints on the roll set in your invoice defaults, or on 80 mm when they are set to a sheet size: see <a href="thermal-printing.html#setup">Thermal receipts</a>. To print it again, or as a PDF, use the Dashboard. The bill starts the way New Invoice starts: GST, round-off, terms, and the document type from <b>New invoice starts with</b>.</p>
+<p>Size billing (Sq.ft), serial numbers, a named customer, a part or split payment and a discount on the whole bill need New Invoice.</p>
+</section>
 `,
 },
 
