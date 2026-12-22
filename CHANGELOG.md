@@ -31,9 +31,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When something cannot be loaded or saved, the screen now says what went wrong,
   with **Copy details** and **Report this problem**, instead of staying empty.
 
+- The GST summary and the HSN summary now show the same taxable value, CGST and
+  SGST, equal to your invoices; they could differ by a paisa or two (#302).
+- Quotations, proformas and sales orders no longer print "Original for
+  recipient" or Duplicate/Triplicate copies, and say "Quotation for", "Prepared
+  for" or "Customer" instead of "Bill to". A delivery challan says "To" (#308).
+
 ### Changed
 - Daily backups: the last 14 days are kept, plus one copy of each month for a
   year (was the last 30 days).
+- Download PDF and Print save the PDF only to your Downloads folder; the app no
+  longer keeps a copy in "Saved Invoices". PDFs already there stay.
 
 ---
 
