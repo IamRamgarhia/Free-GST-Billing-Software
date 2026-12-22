@@ -742,11 +742,14 @@ export const signatureBlockOn = (options, hasImage) => invoiceOptionOn(options, 
 export const DEFAULT_DECLARATION = 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.';
 
 // dd-Mon-yy for printing (31-Aug-26), the way Tally prints dates.
+// v1.10.90 (speed) - one formatter: toLocaleDateString with options makes a
+// new one on every call (the invoice search formats every order date it reads).
+const SHORT_DATE = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: '2-digit' });
 export const formatShortDate = (iso) => {
   if (!iso) return '';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return String(iso);
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }).replace(/ /g, '-');
+  return SHORT_DATE.format(d).replace(/ /g, '-');
 };
 // The filled-in order details, ready to print as label / value pairs.
 // v1.10.84 (#126) - plus the fields the user named (details.customFields:
@@ -754,8 +757,10 @@ export const formatShortDate = (iso) => {
 // v1.10.90 - now Your fields' snapshot first (ownPrintedFields below).
 // v1.10.90 (#321) - then the export details (exportField: true) and the
 // business's IEC when `iec` is given (the caller passes it on an export only).
+// v1.10.90 (speed) - the list made once, not for every invoice the search reads.
+const ALL_DETAIL_FIELDS = [...ORDER_DETAIL_FIELDS, ...EXPORT_DETAIL_FIELDS.map((f) => ({ ...f, exportField: true }))];
 export const filledOrderDetails = (details = {}, { iec = '' } = {}) => [
-  ...[...ORDER_DETAIL_FIELDS, ...EXPORT_DETAIL_FIELDS.map((f) => ({ ...f, exportField: true }))]
+  ...ALL_DETAIL_FIELDS
     .filter((f) => String(details[f.key] || '').trim())
     .map((f) => ({ ...f, value: f.type === 'date' ? formatShortDate(details[f.key]) : String(details[f.key]).trim() })),
   ...(String(iec || '').trim() ? [{ key: 'iec', label: 'IEC', value: String(iec).trim(), exportField: true }] : []),
@@ -774,12 +779,13 @@ export const billMatchesSearch = (bill, query) => {
   const q = String(query || '').trim().toLowerCase();
   if (!q) return true;
   const c = bill?.data?.client || {};
-  return [bill?.clientName, bill?.invoiceNumber, c.phone, c.gstin,
-    ...filledOrderDetails(bill?.data?.details || {}).map((f) => f.value), // v1.10.90 - with Your fields (details.printFields)
-    ...printFieldsOf(c).map((f) => f.value), // v1.10.90 - the client's Your fields printed on it
-    ...(bill?.data?.items || []).map((it) => it?.serialNo), // v1.10.90 (#319) - a serial no. / IMEI sold on it
-    ...(bill?.data?.items || []).flatMap((it) => (Array.isArray(it?.printFields) ? it.printFields.map((p) => p?.value) : []))] // v1.10.90 - Your fields on its lines
-    .some((v) => String(v || '').toLowerCase().includes(q));
+  const has = (v) => String(v || '').toLowerCase().includes(q);
+  // v1.10.90 (speed) - the plain fields first: the order details are worked out only when they miss.
+  return [bill?.clientName, bill?.invoiceNumber, c.phone, c.gstin].some(has)
+    || (bill?.data?.items || []).some((it) => has(it?.serialNo) // v1.10.90 (#319) - a serial no. / IMEI sold on it
+      || (Array.isArray(it?.printFields) && it.printFields.some((p) => has(p?.value)))) // v1.10.90 - Your fields on its lines
+    || printFieldsOf(c).some((f) => has(f.value)) // v1.10.90 - the client's Your fields printed on it
+    || filledOrderDetails(bill?.data?.details || {}).some((f) => has(f.value)); // v1.10.90 - with Your fields (details.printFields)
 };
 export const customFieldsOf = (details = {}) => (Array.isArray(details?.customFields) ? details.customFields : [])
   .map((f) => ({ label: String(f?.label || '').trim(), value: String(f?.value || '').trim() }));

@@ -272,11 +272,17 @@ export const salesByMonth = (prep, months) => months.map((ym) => ({
 // ---- Who and what --------------------------------------------------------------
 const topOf = (map, n) => Object.entries(map).map(([name, v]) => ({ name, ...v, amount: r2(v.amount) }))
   .filter((x) => x.amount > 0.005).sort((a, b) => b.amount - a.amount).slice(0, n);
-const groupBy = (list, keyOf, amountOf) => list.reduce((acc, x) => {
-  const k = keyOf(x);
-  const prev = acc[k] || { amount: 0, count: 0 };
-  return { ...acc, [k]: { amount: prev.amount + amountOf(x), count: prev.count + (amountOf(x) > 0 ? 1 : 0) } };
-}, {});
+// v1.10.90 (speed) - added up in place: copying the whole object for each
+// record made 800 clients x 6,000 invoices a long wait.
+const groupBy = (list, keyOf, amountOf) => {
+  const acc = new Map();
+  for (const x of list) {
+    const k = String(keyOf(x));
+    const prev = acc.get(k) || { amount: 0, count: 0 };
+    acc.set(k, { amount: prev.amount + amountOf(x), count: prev.count + (amountOf(x) > 0 ? 1 : 0) });
+  }
+  return Object.fromEntries(acc);
+};
 
 export const topClients = (prep, range, n = 10) => topOf(groupBy(prep.sales.filter((b) => inRange(b.invoiceDate, range)), clientOf, netSale), n);
 

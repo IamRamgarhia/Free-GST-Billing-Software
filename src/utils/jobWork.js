@@ -18,6 +18,8 @@ export const JOB_STATUS = [['at-vendor', 'At vendor'], ['returned', 'Returned']]
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
+// v1.10.90 (speed) - one collator, as localeCompare(a, b, undefined, { sensitivity: 'base' }) without making one per call.
+const byName = new Intl.Collator(undefined, { sensitivity: 'base' }).compare;
 const ID = /^[A-Za-z0-9_-]{1,80}$/;
 const MAX = 1e9;
 const isIsoDate = (d) => {
@@ -106,7 +108,7 @@ export function vendorLedger(jobs, expenses) {
   }
   return [...vendors.values()]
     .map((v) => ({ ...v, materials: [...v.materials.values()] }))
-    .sort((a, b) => b.unpaid - a.unpaid || a.vendor.localeCompare(b.vendor, undefined, { sensitivity: 'base' }));
+    .sort((a, b) => b.unpaid - a.unpaid || byName(a.vendor, b.vendor));
 }
 
 // The expense recorded when a job is paid.
@@ -160,5 +162,5 @@ export function materialBalances(entries) {
     else row.out = r3(row.out + (Number(e.qty) || 0));
     row.balance = r3(row.in - row.out);
   }
-  return [...rows.values()].sort((a, b) => a.clientName.localeCompare(b.clientName, undefined, { sensitivity: 'base' }) || a.material.localeCompare(b.material));
+  return [...rows.values()].sort((a, b) => byName(a.clientName, b.clientName) || a.material.localeCompare(b.material));
 }
