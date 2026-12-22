@@ -78,6 +78,7 @@ import SaveLineProduct from './SaveLineProduct';
 import { lastBilledRate, lineStock, hsnSuggestions, salePriceHistory, recentPrices } from '../utils/lineHints';
 import { useInvoiceCards, InvoiceCard, useLineDrag } from './InvoiceCards';
 import { placeAt } from '../utils/invoiceCards';
+import { withPdfText } from '../utils/pdfText';
 
 // Load draft from sessionStorage
 function loadDraft() {
@@ -3462,12 +3463,12 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // receipts were previously always 297mm tall regardless of actual
     // content, wasting 15-20cm of blank paper per receipt when the PDF
     // was reprinted.
-    let pdf = new jsPDF({
+    let pdf = withPdfText(new jsPDF({
       orientation: paperCfg.jsPdfOrientation || 'portrait',
       unit: 'mm',
       format: paperCfg.jsPdfFormat,
       compress: true,
-    });
+    }));
     const pdfWidth = pdf.internal.pageSize.getWidth();
     const pdfPageHeight = pdf.internal.pageSize.getHeight();
     const extraPages = printRef.current.querySelectorAll('[data-pdf-page]');
@@ -3797,12 +3798,12 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       // reasonable page-break unit.
       if (paperCfg.kind === 'thermal') {
         const thermalHeightMm = Math.max(30, Math.ceil(finalH + mTop + mBottom + 2));
-        pdf = new jsPDF({
+        pdf = withPdfText(new jsPDF({
           orientation: 'portrait',
           unit: 'mm',
           format: [paperCfg.widthMm, thermalHeightMm],
           compress: true,
-        });
+        }));
       }
       pdf.addImage(mainImg, imgFormat, finalX, contentYOffset, finalW, finalH, undefined, 'MEDIUM');
       pageRecipes.push({ img: mainImg, y: contentYOffset, h: finalH, x: finalX, w: finalW });
