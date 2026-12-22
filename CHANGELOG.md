@@ -132,6 +132,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   what they printed. Required fields, list columns, search and the client /
   product CSV import and export carry them. The "Your own fields" typed on
   invoices before are moved into the list.
+- Your fields is easy to start with: 25 ready-made sets (pharma, optician,
+  mobile shop, garments, repair, e-commerce, clearing agent, transport, hotel,
+  construction, jewellery, restaurant, freelancer, clinic, school, automobile,
+  hardware, furniture, printing, events, travel, gym, salon, rental,
+  agriculture), your business type's first and a search for the rest. Each set
+  shows on a small sample invoice before you add it, and you tick only the
+  fields you want. Making a field shows a live preview of the box and where it
+  prints; "Preview all my fields" shows everything on one sample invoice.
 - Your fields on invoice lines: make fields such as Size, Colour or Pack once,
   and each item line gets a box for them. They print under the item name in
   every design and the Invoices search finds them. A line field marked From the
