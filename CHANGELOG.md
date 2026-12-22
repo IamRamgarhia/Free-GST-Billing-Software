@@ -76,6 +76,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   due; a fully paid invoice says Total, not Total Due (#318).
 
 ### Added
+- Invoice PDFs: choose Downloads folder only (the default) or also keep a
+  copy in Saved Invoices, by company, year and month
+  (Saved Invoices\DiceCodes\2026\12 December\). Asked once, at the first
+  download; change it in Settings -> Print & PDF.
+- One-company backup files go in year and month folders; older files are
+  still found and cleared.
 - Use a credit note on a new or unpaid invoice: New Invoice offers the
   client's unused credit notes, and a credit note's menu has Use on an invoice
   and Remove from invoice. Prints "Credit note CN-12 applied"; no GST changes.
