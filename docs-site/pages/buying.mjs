@@ -605,6 +605,20 @@ export default [
 <p><strong>Cancel or delete:</strong> on the Returns tab, ${ui('⋯')}, ${ui('Cancel debit note')} keeps its number but undoes all of the above (stock back, ITC and balance back); ${ui('Undo cancel')} applies it again. ${ui('Delete')} removes it for good and also puts the stock back. A purchase bill that has debit notes cannot be deleted until they are deleted.</p>
 </section>
 
+<section id="debit-note-no-bill">
+<h2>Debit note without a bill</h2>
+<p>Damaged or expired goods are often collected from shops over weeks and sent back together, and finding the bill each item came on is not possible. For these, make a debit note on no bill.</p>
+<ol class="steps">
+  <li><strong>Open it</strong>On Purchases, open the ${ui('Returns')} tab and click ${ui('New debit note')}.</li>
+  <li><strong>Pick the supplier</strong>Type or pick the supplier. A saved supplier, or one from your bills, fills in the GSTIN, and <b>Supplier is in another state (IGST)</b> is ticked from it. You can change both.</li>
+  <li><strong>Add the items</strong>Type or pick a product: its HSN, purchase price and GST fill in. Type the quantity going back. ${ui('Add item')} adds a line.</li>
+  <li><strong>Save debit note</strong>Set the date, a reason and an optional note, and save. It gets the next <code>DN/26-27/0001</code> number, like a return against a bill.</li>
+</ol>
+<p><strong>What it changes:</strong> the goods go out of stock, and the GST comes off your input tax credit in GSTR-3B Table 4 in the month of the note, exactly as for a return against a bill. Its PDF has no bill number. The supplier now owes you its total: their <a href="#supplier-statement">supplier statement</a>, Reports, Party Outstanding (Suppliers), the Overview and the balance sheet take it off what you owe them.</p>
+<p><strong>Adjust on a bill:</strong> when the supplier takes the amount off their next bill, open the debit note's ${ui('⋯')} menu on the Returns tab and pick ${ui('Adjust on a bill')}. Choose one of that supplier's bills with at least the debit note's total still to pay. The bill's <b>Balance due</b> is then less the debit note. The Returns tab shows <b>No bill · adjusted on</b> the bill's number, or <b>No bill · not adjusted yet</b>. ${ui('Remove adjustment')} takes it back off the bill. If that bill is deleted, the debit note is not adjusted any more.</p>
+<p>Cancel, Undo cancel and Delete work as for any debit note.</p>
+</section>
+
 <section id="unassigned">
 <h2>"Not assigned to a business"</h2>
 <p>This only matters if you keep <a href="settings.html#multiple-businesses">more than one business</a> in the app. Records saved before you began keeping businesses separate have no business recorded, so they show under <b>every</b> business. Nothing is hidden, so nothing goes missing.</p>

@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { Wallet } from 'lucide-react';
 import { getFinancialYearStart, belongsToProfile } from '../utils';
 import { getAllPurchases, getProfile, getAllDebitNotes, getAllSuppliers } from '../store';
-import { withReturns } from '../utils/debitNotes';
+import { withReturns, pendingCredits } from '../utils/debitNotes';
 import { periodMonths, partyOutstanding, supplierOutstanding, billCurrency } from '../utils/partyOutstanding';
 import TableExport from './TableExport';
 import HelpButton from './HelpButton';
@@ -23,13 +23,17 @@ export default function PartyOutstandingReport({ bills, businessName }) {
   const [side, setSide] = useState('clients');
   const [purchases, setPurchases] = useState(null);
   const [savedSuppliers, setSavedSuppliers] = useState([]); // v1.10.88 (#238) - their opening balances
+  const [credits, setCredits] = useState([]);
   useEffect(() => {
     if (side !== 'suppliers' || purchases) return;
     // v1.10.85 (#168) - goods returned on debit notes are not owed.
     Promise.all([getAllPurchases(), getProfile().catch(() => null), getAllDebitNotes().catch(() => []), getAllSuppliers().catch(() => [])])
       .then(([rows, prof, dns, sups]) => {
         setSavedSuppliers((sups || []).filter((r) => belongsToProfile(r, prof)));
-        setPurchases(withReturns((rows || []).filter((r) => belongsToProfile(r, prof)), (dns || []).filter((r) => belongsToProfile(r, prof))));
+        const mine = (rows || []).filter((r) => belongsToProfile(r, prof));
+        const myNotes = (dns || []).filter((r) => belongsToProfile(r, prof));
+        setCredits(pendingCredits(myNotes, mine)); // v1.10.91 (#274, #304) - debit notes on no bill
+        setPurchases(withReturns(mine, myNotes));
       })
       .catch(() => setPurchases([]));
   }, [side, purchases]);
@@ -37,7 +41,7 @@ export default function PartyOutstandingReport({ bills, businessName }) {
   const cur = suppliers ? 'INR' : (currencies.includes(currency) ? currency : (currencies[0] || 'INR'));
 
   const months = periodMonths(mode, year);
-  const rows = suppliers ? supplierOutstanding(purchases || [], months, savedSuppliers) : partyOutstanding(bills, months, cur);
+  const rows = suppliers ? supplierOutstanding(purchases || [], months, savedSuppliers, credits) : partyOutstanding(bills, months, cur);
   const hasEarlier = rows.some((r) => r.earlier > 0);
   const colTotal = (key) => rows.reduce((s, r) => s + (r.months[key] || 0), 0);
   const earlierTotal = rows.reduce((s, r) => s + r.earlier, 0);

@@ -2063,7 +2063,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
         <SupplierStatement purchases={purchases} debitNotes={debitNotes} saved={suppliers} profile={ownerProfile}
           initialSupplier={statementFor} onClose={() => setStatementFor(null)} />
       )}
-      {tab === 'returns' && <DebitNotesList notes={debitNotes} purchases={purchases} ownerProfile={ownerProfile} onChanged={() => { loadPurchases(); loadProducts(); }} />}
+      {tab === 'returns' && <DebitNotesList notes={debitNotes} purchases={purchases} ownerProfile={ownerProfile} suppliers={supplierChoices} products={products} onChanged={() => { loadPurchases(); loadProducts(); }} />}
       {returnBill && (
         <ReturnToSupplierModal bill={returnBill} debitNotes={debitNotes} ownerProfile={ownerProfile}
           onClose={() => setReturnBill(null)}
