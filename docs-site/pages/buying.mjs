@@ -146,9 +146,33 @@ export default [
 </ol>
 <p><b>From a bill:</b> when you save a purchase bill with a new supplier name, that supplier is saved too, with the GSTIN and address on the bill. For suppliers on older or imported bills, ${ui('Add … from your bills')} at the top of this list adds them all at once.</p>
 <p>To save one before the bill, type the name on a purchase bill, and ${ui('Save … as a supplier')} shows under the Supplier Name box. Click it to save that supplier with the GSTIN and address typed on the bill (the state comes from the GSTIN).</p>
+<p><b>Search:</b> type in the box above the list to show only the suppliers whose name, GSTIN, phone, email, address (a city, say), state, drug licence no. or <a href="settings.html#your-fields">your supplier fields</a> hold what you typed.</p>
 <p>The pencil on a row edits a supplier; the red bin deletes one, after asking. Bills already saved keep the supplier's name, GSTIN and address as they were: editing or deleting a saved supplier changes no bill. Saved suppliers are in your backups with your purchase bills.</p>
 <div class="note tip"><strong>Something wrong?</strong>
 <p><b>"This GSTIN does not look right"</b>: a character is mistyped or missing. Copy it again from the supplier's bill. <b>"… is already saved"</b>: a supplier with that name is in the list already; edit that one.</p></div>
+</section>
+
+<section id="suppliers-csv">
+<h3>Importing and exporting suppliers as CSV</h3>
+<p>Moving your supplier list from Excel, Vyapar or another program? ${ui('Import CSV')} at the top of the Suppliers list adds many at once, one per row.</p>
+<ol class="steps">
+  <li><strong>Get the sample file</strong>Click ${ui('Import CSV')}, then ${ui('Download sample file')}. <code>Suppliers-sample.csv</code> has the right column headings, two demo suppliers and a column for each of your supplier fields.</li>
+  <li><strong>Fill it in</strong>Replace the demo rows with your suppliers and save as CSV (or keep it as an Excel <code>.xlsx</code>).</li>
+  <li><strong>Choose the file</strong>Click ${ui('Choose file')}. Nothing is saved yet: the window shows how many are new, how many already saved get empty details filled in, how many are skipped, and each row with a problem.</li>
+  <li><strong>Import</strong>Click ${ui('Import')} (such as <b>Import 12</b>).</li>
+</ol>
+<div class="table-wrap"><table>
+  <tr><th>Column heading</th><th>Holds</th></tr>
+  <tr><td><code>Name</code> (or <code>Supplier</code>, <code>Supplier Name</code>, <code>Vendor</code>)</td><td>Required. Rows without a name are skipped.</td></tr>
+  <tr><td><code>GSTIN</code></td><td>Optional. Checked as on the form; the state comes from it.</td></tr>
+  <tr><td><code>Phone</code>, <code>Email</code>, <code>Address</code>, <code>State</code>, <code>Drug Licence No.</code></td><td>Optional. The state can be a name or a 2-digit GST code.</td></tr>
+  <tr><td><code>Opening Balance</code>, <code>Opening Balance Date</code></td><td>Optional. What you owed them when you started (a minus amount: they owed you), and its date; without a date, 1 April of this financial year. See <a href="#supplier-opening-balance">Supplier opening balance</a>.</td></tr>
+  <tr><td>A column named like each of your supplier fields</td><td>Optional, unless the field is <b>Required</b>. A list field must hold one of its choices.</td></tr>
+</table></div>
+<p><b>No duplicates:</b> a supplier is found by its GSTIN first, then by its name (any capitals). One already saved is never added again and never renamed: details empty on it (phone, address, an opening balance, a field) are filled in from the file, and nothing already filled is changed. Repeats inside the file are skipped, so importing the same file twice is safe. New suppliers belong to the business selected in the sidebar.</p>
+<p><b>Export:</b> the ${ui('CSV')}, ${ui('Excel')} and ${ui('Print / PDF')} buttons next to the search box save the suppliers shown in the import's own columns, with a column for each of your supplier fields.</p>
+<div class="note tip"><strong>Something wrong?</strong>
+<p>Each problem names the row: "Row 5 (Demo Mills): GSTIN … does not look right", "Opening Balance must be a number", "Terms: pick one from the list" or "Fill in CIN". Fix those rows and choose the file again; the rows already imported are then skipped. Purchase bills have their own import: <a href="#csv-purchases">Importing purchase bills</a>.</p></div>
 </section>
 
 <section id="supplier-opening-balance">

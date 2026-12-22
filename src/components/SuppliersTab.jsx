@@ -10,8 +10,11 @@
 // opening balance: the supplier statement's closing balance; it showed the
 // opening balance only, so a purchase seemed not to change it), a Statement
 // button, and "Pay on account" on every supplier: a payment on no bill.
+// v1.10.90 (CSV) - a search box (name, GSTIN, phone, address, Your fields),
+// Import CSV (CsvListImport: found by GSTIN, then name, never added twice)
+// and export (CSV, Excel, print) in the import's own columns.
 import { useMemo, useState } from 'react';
-import { Users, Plus, Edit3, Trash2, Save, IndianRupee, X, FileText } from 'lucide-react';
+import { Users, Plus, Edit3, Trash2, Save, IndianRupee, X, FileText, Search, Upload } from 'lucide-react';
 import HelpButton from './HelpButton';
 import AccountPicker from './AccountPicker';
 import { toast } from './Toast';
@@ -23,7 +26,10 @@ import { supplierStatement, balanceWords } from '../utils/supplierStatement';
 // v1.10.90 - Your fields for suppliers: on the form, and "Show in list" ones as columns.
 import CustomFieldInputs from './CustomFieldInputs';
 import { useFieldDefs } from './useFieldDefs';
-import { fieldsFor, firstProblem, formatValue } from '../utils/customFields';
+import { fieldsFor, firstProblem, formatValue, searchText, csvHeaders } from '../utils/customFields';
+import CsvListImport from './CsvListImport';
+import TableExport from './TableExport';
+import { suppliersCsvToList, supplierCsvRow, SUPPLIER_COLUMNS, SUPPLIERS_SAMPLE, sampleWithFields } from '../utils/listCsv';
 import { mergeValues } from '../utils/lineFields';
 import { liveBusiness } from '../utils/bizKeys';
 
@@ -44,6 +50,11 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
   const [pay, setPay] = useState(null); // null: closed; else { supplier, amount, date, mode, reference }
   const fieldDefs = fieldsFor(useFieldDefs(), 'supplier', { businessKey: businessKeyOf(ownerProfile) || liveBusiness() });
   const listFields = fieldDefs.filter((f) => f.inList);
+  const [search, setSearch] = useState('');
+  const [showImport, setShowImport] = useState(false);
+  const needle = search.trim().toLowerCase();
+  const shown = needle ? suppliers.filter((s) => [s.name, s.gstin, s.phone, s.email, s.address, s.state, s.drugLicence, searchText(fieldDefs, s.custom)]
+    .some((v) => String(v || '').toLowerCase().includes(needle))) : suppliers;
   const set = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
   const setGstin = (value) => setForm(prev => {
     const gstin = value.toUpperCase();
@@ -154,8 +165,34 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
           <button type="button" className="btn btn-secondary" style={{ marginLeft: 'auto' }} onClick={onAddFromBills}
             title="Add every supplier named on your purchase bills that is not in this list, with the GSTIN and address from the latest bill">Add {fromBills} from your bills</button>
         )}
-        <button className="btn btn-primary" style={fromBills > 0 ? undefined : { marginLeft: 'auto' }} onClick={() => setForm(blankForm())} title="Save a new supplier's name, GSTIN and contact details"><Plus size={16} /> Add supplier</button>
+        <button type="button" className="btn btn-secondary" style={fromBills > 0 ? undefined : { marginLeft: 'auto' }} onClick={() => setShowImport(true)}
+          title="Import suppliers from a CSV or Excel file (.xlsx). Download the sample file there."><Upload size={15} /> Import CSV</button>
+        <button className="btn btn-primary" onClick={() => setForm(blankForm())} title="Save a new supplier's name, GSTIN and contact details"><Plus size={16} /> Add supplier</button>
       </div>
+      {suppliers.length > 0 && (
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', margin: '0 0 0.75rem' }}>
+          <div className="search-box" style={{ maxWidth: '400px', flex: '1 1 260px' }}>
+            <Search size={16} className="search-icon" />
+            <input type="text" placeholder="Search name, GSTIN, phone, city..." value={search} aria-label="Search suppliers"
+              onChange={(e) => setSearch(e.target.value)} className="search-input" />
+            {search && <button type="button" title="Clear the search" aria-label="Clear the search" className="icon-btn" onClick={() => setSearch('')}><X size={14} /></button>}
+          </div>
+          <span style={{ marginLeft: 'auto' }}>
+            <TableExport title="Suppliers" filename="Suppliers" headers={[...SUPPLIER_COLUMNS, ...csvHeaders(fieldDefs)]} rows={shown.map((s) => supplierCsvRow(s, fieldDefs))} />
+          </span>
+        </div>
+      )}
+      {showImport && (
+        <CsvListImport what="suppliers" sample={sampleWithFields(SUPPLIERS_SAMPLE, fieldDefs)} sampleName="Suppliers-sample.csv" doc="purchases#suppliers-csv"
+          intro={`One supplier per row: Name (required), GSTIN, Phone, Email, Address, State, Drug Licence No., Opening Balance (what you owed them; a minus amount: they owed you) and Opening Balance Date (optional)${fieldDefs.length ? `, and your fields: ${csvHeaders(fieldDefs).join(', ')}` : ''}. A supplier is found by GSTIN, then by name: for one already saved, empty details are filled in and nothing filled is changed.`}
+          parse={(rows) => {
+            const r = suppliersCsvToList(rows, suppliers, localToday(), fieldDefs);
+            // A new supplier belongs to this business, as when added by hand.
+            const owner = { ownerGstin: ownerProfile?.gstin || '', ownerName: ownerProfile?.businessName || '' };
+            return { list: r.suppliers.map((x) => ({ ...x, ...owner })), updates: r.updates, skipped: r.skipped, errors: r.errors };
+          }}
+          save={saveSupplier} onClose={() => setShowImport(false)} onDone={() => { setShowImport(false); onChanged(); }} />
+      )}
       {suppliers.length === 0 ? (
         <div className="empty-state">
           <Users size={48} />
@@ -168,7 +205,10 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
               <tr><th>Name</th><th>GSTIN</th><th>State</th><th>Phone</th><th>Email</th>{listFields.map(f => <th key={f.id}>{f.label}</th>)}{hasOpening && <th title="What is left of the opening balance">Opening balance</th>}<th title="What you owe them now: the opening balance and bills, less payments and goods returned">Balance</th><th className="col-center">Actions</th></tr>
             </thead>
             <tbody>
-              {suppliers.map(s => (
+              {shown.length === 0 && (
+                <tr><td colSpan={7 + listFields.length + (hasOpening ? 1 : 0)} className="text-muted" style={{ textAlign: 'center' }}>No supplier matches your search.</td></tr>
+              )}
+              {shown.map(s => (
                 <tr key={s.id}>
                   <td className="font-medium" style={{ whiteSpace: 'normal', minWidth: 170, overflowWrap: 'anywhere' }}>{s.name}
                     {s.address && <div className="text-muted" style={{ fontSize: '0.75rem', fontWeight: 400 }}>{s.address}</div>}</td>

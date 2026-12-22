@@ -18,7 +18,7 @@ const download = (text, name) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-// what: 'products' | 'clients'. parse(rows) -> { list, updates?, skipped, errors }
+// what: 'products' | 'clients' | 'suppliers' (v1.10.90: CSV or Excel only). parse(rows) -> { list, updates?, skipped, errors }
 // (updates: saved items with empty details filled in, #134).
 // save(item) saves one. intro: what the columns are.
 export default function CsvListImport({ what, sample, sampleName, doc, intro, parse, save, onClose, onDone }) {
@@ -64,10 +64,12 @@ export default function CsvListImport({ what, sample, sampleName, doc, intro, pa
           <button type="button" className="icon-btn" onClick={close} title="Close" aria-label="Close"><X size={16} /></button>
         </div>
         <p className="text-muted" style={{ fontSize: '0.85rem' }}>{intro} A name already in your list is never added twice, so importing the same file again is safe.</p>
-        <p className="text-muted" style={{ fontSize: '0.85rem' }}>
+        {what === 'suppliers' ? (
+          <p className="text-muted" style={{ fontSize: '0.85rem' }}>Choose a CSV or an Excel file (.xlsx). The Export button on the Suppliers list gives a file in these columns.</p>
+        ) : <p className="text-muted" style={{ fontSize: '0.85rem' }}>
           Choose a CSV, an Excel file (.xlsx, such as Vyapar's {what === 'clients' ? 'party' : 'item'} export) or a Tally file
           (in Tally: <b>Gateway of Tally &gt; Export &gt; Masters</b>, format <b>XML</b>; {what === 'clients' ? 'ledgers under Sundry Debtors and Sundry Creditors come in' : 'stock items come in with HSN, GST rate and unit'}).
-        </p>
+        </p>}
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
           <button type="button" className="btn btn-secondary" onClick={() => download(sample, sampleName)}
             title="A CSV with the right column headings and two example rows. Open it in Excel or Google Sheets, replace the examples and save as CSV.">
@@ -75,7 +77,7 @@ export default function CsvListImport({ what, sample, sampleName, doc, intro, pa
           </button>
           <label className="btn btn-primary" style={{ cursor: 'pointer' }} title="Choose a CSV, Excel or XML file to check before importing">
             <Upload size={15} /> Choose file
-            <input type="file" accept=".csv,text/csv,.xlsx,.xml" onChange={pickFile} style={{ display: 'none' }} />
+            <input type="file" accept={what === 'suppliers' ? '.csv,text/csv,.xlsx' : '.csv,text/csv,.xlsx,.xml'} onChange={pickFile} style={{ display: 'none' }} />
           </label>
         </div>
         {plan && (
@@ -100,10 +102,17 @@ export default function CsvListImport({ what, sample, sampleName, doc, intro, pa
             )}
           </div>
         )}
-        <p className="text-muted" style={{ fontSize: '0.8rem', margin: '0.75rem 0 0' }}>
-          Old invoices? Import them on the Dashboard with <b>Import / export CSV</b>, which has its own template.
-          <HelpButton title="Importing old invoices" doc="dashboard#csv" size={14} />
-        </p>
+        {what === 'suppliers' ? (
+          <p className="text-muted" style={{ fontSize: '0.8rem', margin: '0.75rem 0 0' }}>
+            Purchase bills? Import them on Purchase bills with <b>Import / export CSV</b>, which has its own template.
+            <HelpButton title="Importing purchase bills" doc="purchases#csv-purchases" size={14} />
+          </p>
+        ) : (
+          <p className="text-muted" style={{ fontSize: '0.8rem', margin: '0.75rem 0 0' }}>
+            Old invoices? Import them on the Dashboard with <b>Import / export CSV</b>, which has its own template.
+            <HelpButton title="Importing old invoices" doc="dashboard#csv" size={14} />
+          </p>
+        )}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1rem' }}>
           <button type="button" className="btn btn-secondary" onClick={close} disabled={busy} title="Close without importing">Close</button>
           <button type="button" className="btn btn-primary" onClick={runImport} disabled={busy || !n}

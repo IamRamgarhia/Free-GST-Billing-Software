@@ -3,19 +3,18 @@
 // Pure functions (no fetch / React), so scripts/csv-test.mjs can import each
 // sample back through the same code the screens use. Headings are matched
 // loosely (case, spaces, %, / ignored), so the Products export imports back.
-import { toCsvLine, localToday, clientKey } from '../utils.js';
-import { openingFields } from './clientLedger.js';
-import { rowsToRecords, toNum, percentPart, norm } from './bulkCsv.js';
+import { toCsvLine, localToday, clientKey, decodeGstin } from '../utils.js';
+import { openingFields, openingOf } from './clientLedger.js';
+import { supplierOpeningOf, supplierOpeningFields, validateSupplierOpening } from './purchasePayments.js';
+import { rowsToRecords, toNum, percentPart, norm, fieldCellsByLine, csvFieldValues, toIsoDate, stateName } from './bulkCsv.js';
 import { barcodeProblem, normaliseBarcode } from './barcode.js';
 import { normaliseCategory, CATEGORY_LEVELS } from './stock.js';
 import { levelCsvFields, levelCsvHeaders, levelPricesFromRecord, parseDiscountCell } from './priceLevels.js';
-import { csvHeaders, valuesFromCsv } from './customFields.js';
+import { csvHeaders, csvCells } from './customFields.js';
 
-// v1.10.90 - Your fields (customFields.js) as columns: each is read by its
-// name. A name the app already uses for a column (Phone, Brand) stays the
-// app's own column.
-const fieldColumns = (defs) => Object.fromEntries((defs || []).map((f) => [`cf:${f.id}`, [f.label]]));
-const fieldValues = (defs, r) => valuesFromCsv(defs, Object.fromEntries((defs || []).map((f) => [f.label, r[`cf:${f.id}`]])));
+// v1.10.90 - Your fields (customFields.js) as columns: each is read from the
+// column named like it (fieldCellsByLine), also when the app reads that
+// column too. Required fields and list choices are checked per row.
 const withCustom = (values) => (Object.keys(values).length ? { custom: values } : {});
 // A sample file with the fields' columns added (empty in the example rows).
 export function sampleWithFields(sample, defs) {
@@ -112,12 +111,14 @@ export function fillBlanks(saved, fresh) {
 // v1.10.85 - with Barcodes off (barcodes: false) the Barcode column is ignored.
 // v1.10.90 - defs: the product fields of Your fields, read into `custom`.
 export function productsCsvToList(text, existing = [], levels = [], { barcodes = true, defs = [] } = {}) {
-  const fields = { ...PRODUCT_FIELDS, ...levelCsvFields(levels), ...fieldColumns(defs) };
+  const fields = { ...PRODUCT_FIELDS, ...levelCsvFields(levels) };
   let { records, unknown } = rowsToRecords(text, fields);
+  const cells = fieldCellsByLine(text, defs);
   // With price levels on, a "... price" column that is not one of them (a
   // level renamed since the export, a typo) is named on each row that fills
-  // it, instead of its prices being dropped without a word.
-  const stray = levels.length ? (unknown || []).filter((h) => /price$/i.test(String(h).trim())) : [];
+  // it, instead of its prices being dropped without a word. One of Your fields is not.
+  const ownCols = new Set((defs || []).map((f) => norm(f.label)));
+  const stray = levels.length ? (unknown || []).filter((h) => /price$/i.test(String(h).trim()) && !ownCols.has(norm(h))) : [];
   if (stray.length) ({ records } = rowsToRecords(text, { ...fields, ...Object.fromEntries(stray.map((h, i) => [`stray${i}`, [h]])) }));
   const key = (n) => String(n || '').trim().toLowerCase();
   const saved = new Map((existing || []).map((p) => [key(p.name), p]));
@@ -145,6 +146,9 @@ export function productsCsvToList(text, existing = [], levels = [], { barcodes =
     // A barcode is used only for a new product, or a saved one without one;
     // one that another product has (saved, or higher up in the file) is refused.
     const old = saved.get(key(name));
+    // v1.10.90 - a saved product's own values count (a required one it has may be left empty).
+    const own = csvFieldValues(defs, cells.get(r._line), old?.custom);
+    if (own.problem) { out.errors.push(`Row ${r._line} (${name}): ${own.problem}`); continue; }
     const code = barcodes ? normaliseBarcode(r.barcode) : '';
     // Excel shows a long number code as 8.90123E+12 and saves it so: the digits are lost.
     if (/^\d+(\.\d+)?e\+\d+$/i.test(code)) {
@@ -183,7 +187,7 @@ export function productsCsvToList(text, existing = [], levels = [], { barcodes =
       ...(r.category ? { category: normaliseCategory(r.category).split(' > ').slice(0, CATEGORY_LEVELS).join(' > ') } : {}),
       ...(String(r.brand || '').trim() ? { brand: String(r.brand).trim() } : {}),
       ...(Object.keys(levelPrices).length ? { levelPrices } : {}),
-      ...withCustom(fieldValues(defs, r)),
+      ...withCustom(own.values),
     };
     if (!old) { out.products.push(product); continue; }
     const filled = fillBlanks(old, product);
@@ -213,7 +217,8 @@ export function levelNameProblem(names) {
 
 // v1.10.90 - defs: the client fields of Your fields, read into `custom`.
 export function clientsCsvToList(text, existing = [], today = '', defs = []) {
-  const { records } = rowsToRecords(text, { ...CLIENT_FIELDS, ...fieldColumns(defs) });
+  const { records } = rowsToRecords(text, CLIENT_FIELDS);
+  const cells = fieldCellsByLine(text, defs);
   const seen = dedupe(existing);
   const out = { clients: [], skipped: 0, errors: [] };
   for (const r of records) {
@@ -222,12 +227,106 @@ export function clientsCsvToList(text, existing = [], today = '', defs = []) {
     const opening = toNum(r.openingBalance);
     if (!Number.isFinite(opening)) { out.errors.push(`Row ${r._line} (${name}): Opening Balance must be a number`); continue; }
     if (seen(name)) { out.skipped++; continue; }
+    const own = csvFieldValues(defs, cells.get(r._line));
+    if (own.problem) { out.errors.push(`Row ${r._line} (${name}): ${own.problem}`); continue; }
     out.clients.push({
       name, address: r.address || '', state: r.state || '', gstin: (r.gstin || '').toUpperCase(), email: r.email || '', phone: r.phone || '',
       ...(String(r.group || '').trim() ? { group: String(r.group).trim().replace(/\s+/g, ' ') } : {}),
       ...(Math.abs(opening) > 0.005 ? openingFields({ openingBalance: Math.abs(opening), openingBalanceType: opening < 0 ? 'advance' : 'receivable' }, '', today || localToday()) : {}),
-      ...withCustom(fieldValues(defs, r)),
+      ...withCustom(own.values),
     });
+  }
+  return out;
+}
+
+// v1.10.90 (#300) - the Clients list as a CSV in the import's own columns,
+// so it imports back. Opening Balance: with this business (minus: their advance).
+export const CLIENT_COLUMNS = ['Name', 'GSTIN', 'Phone', 'Email', 'Address', 'State', 'Group', 'Opening Balance'];
+export const clientCsvRow = (c, defs, profile) => [c.name || '', c.gstin || '', c.phone || '', c.email || '', c.address || '', c.state || '',
+  c.group || '', openingOf(c, profile) || '', ...csvCells(defs, c.custom)];
+
+// v1.10.90 - Purchases -> Suppliers: import and export, as for clients.
+const SUPPLIER_FIELDS = {
+  name: ['name', 'supplier', 'supplier name', 'vendor', 'vendor name', 'party name', 'party'],
+  gstin: ['gstin', 'supplier gstin', 'gst number', 'gst no'],
+  phone: CLIENT_FIELDS.phone,
+  email: CLIENT_FIELDS.email,
+  address: CLIENT_FIELDS.address,
+  state: CLIENT_FIELDS.state,
+  drugLicence: ['drug licence no', 'drug licence', 'drug license no', 'drug license', 'dl no'],
+  // What you owed them when you started (a minus amount: they owed you), and its date.
+  openingBalance: CLIENT_FIELDS.openingBalance,
+  openingDate: ['opening balance date', 'opening date', 'as on'],
+};
+export const SUPPLIER_COLUMNS = ['Name', 'GSTIN', 'Phone', 'Email', 'Address', 'State', 'Drug Licence No.', 'Opening Balance', 'Opening Balance Date'];
+export const supplierCsvRow = (s, defs) => [s.name || '', s.gstin || '', s.phone || '', s.email || '', s.address || '', s.state || '',
+  s.drugLicence || '', supplierOpeningOf(s) || '', supplierOpeningOf(s) ? s.openingBalanceDate || '' : '', ...csvCells(defs, s.custom)];
+export const SUPPLIERS_SAMPLE = [
+  toCsvLine(SUPPLIER_COLUMNS),
+  toCsvLine(['Demo Paper Mills', '27AAAAA0000A1Z2', '9800000011', 'sales@demo-paper.example', 'Plot 7, Demo MIDC, Pune', 'Maharashtra', '', 12000, '2026-04-01']),
+  toCsvLine(['Sample Packaging', '', '9800000012', '', '3 Sample Lane, Surat', 'Gujarat', '', '', '']),
+].join('\n');
+
+// A saved supplier with empty details gets them from the file; nothing
+// already filled is changed (as for products, #134). null: nothing to fill.
+const SUPPLIER_FILL = ['gstin', 'address', 'phone', 'email', 'drugLicence'];
+function fillSupplier(saved, fresh) {
+  const add = Object.fromEntries(SUPPLIER_FILL.filter((k) => blank(saved[k]) && !blank(fresh[k])).map((k) => [k, fresh[k]]));
+  // A GSTIN brings its state; else the state only when none is saved.
+  const state = (add.gstin && fresh.state) || (blank(saved.state) && fresh.state) ? { state: fresh.state } : {};
+  const opening = supplierOpeningOf(saved) === 0 && fresh.openingBalance
+    ? { openingBalance: fresh.openingBalance, openingBalanceDate: fresh.openingBalanceDate, openingBalanceType: fresh.openingBalanceType } : {};
+  const customAdd = Object.fromEntries(Object.entries(fresh.custom || {}).filter(([id]) => blank(saved.custom?.[id])));
+  const custom = Object.keys(customAdd).length ? { custom: { ...(saved.custom || {}), ...customAdd } } : {};
+  const patch = { ...add, ...state, ...opening, ...custom };
+  return Object.keys(patch).length ? { ...saved, ...patch } : null;
+}
+
+// Rows -> { suppliers, updates, skipped, errors }. A supplier is found by
+// GSTIN, then by name, so none is added twice (also a repeat inside the
+// file): a saved one gets its empty details filled in (updates), or is skipped.
+export function suppliersCsvToList(text, existing = [], today = '', defs = []) {
+  const { records } = rowsToRecords(text, SUPPLIER_FIELDS);
+  const cells = fieldCellsByLine(text, defs);
+  const nameKey = (n) => String(n || '').trim().toLowerCase();
+  const gstinKey = (g) => String(g || '').replace(/\s+/g, '').toUpperCase();
+  const byGstin = new Map((existing || []).filter((x) => gstinKey(x.gstin)).map((x) => [gstinKey(x.gstin), x]));
+  const byName = new Map((existing || []).map((x) => [nameKey(x.name), x]));
+  const seen = new Set();
+  const out = { suppliers: [], updates: [], skipped: 0, errors: [] };
+  for (const r of records) {
+    const name = String(r.name || '').replace(/\s+/g, ' ').trim();
+    if (!name) continue;
+    const fail = (msg) => out.errors.push(`Row ${r._line} (${name}): ${msg}`);
+    const gstin = gstinKey(r.gstin);
+    const decoded = gstin ? decodeGstin(gstin) : null;
+    if (gstin && !decoded?.checksumOk) { fail(`GSTIN ${gstin} does not look right (15 characters, the last one a check character)`); continue; }
+    const email = String(r.email || '').trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { fail('the email address does not look right'); continue; }
+    const opening = toNum(r.openingBalance);
+    if (!Number.isFinite(opening)) { fail('Opening Balance must be a number'); continue; }
+    const asOn = r.openingDate ? toIsoDate(r.openingDate) : '';
+    if (r.openingDate && !asOn) { fail('Opening Balance Date is not a date (use YYYY-MM-DD or DD-MM-YYYY)'); continue; }
+    if (seen.has(nameKey(name)) || (gstin && seen.has(gstin))) { out.skipped++; continue; }
+    seen.add(nameKey(name));
+    if (gstin) seen.add(gstin);
+    const old = (gstin && byGstin.get(gstin)) || byName.get(nameKey(name));
+    const own = csvFieldValues(defs, cells.get(r._line), old?.custom);
+    if (own.problem) { fail(own.problem); continue; }
+    const supplier = {
+      name, gstin, email,
+      address: String(r.address || '').trim(),
+      phone: String(r.phone || '').trim(),
+      state: (decoded?.checksumOk && decoded.state) || stateName(r.state),
+      drugLicence: String(r.drugLicence || '').trim().slice(0, 80),
+      ...(Math.abs(opening) > 0.005 ? supplierOpeningFields({ openingBalance: Math.abs(opening), openingBalanceType: opening < 0 ? 'receivable' : 'payable', openingBalanceDate: asOn }, today || localToday()) : {}),
+      ...withCustom(own.values),
+    };
+    const problem = validateSupplierOpening(supplier);
+    if (problem) { fail(problem); continue; }
+    if (!old) { out.suppliers.push(supplier); continue; }
+    const filled = fillSupplier(old, supplier);
+    if (filled) out.updates.push(filled); else out.skipped++;
   }
   return out;
 }
