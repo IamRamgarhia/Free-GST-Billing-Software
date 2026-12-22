@@ -50,6 +50,7 @@ export default function BooksLockSettings() {
       title: `Close the books up to ${typed}?`,
       message: 'Invoices, purchases, expenses, receipts, debit notes and cash book entries dated on or before that day can no longer be added, changed or deleted. Payments against them can still be recorded. You can open the books again here.',
       confirmLabel: 'Close the books',
+      tone: 'warning',
     })) return;
     try {
       const pin = await appPinIfOn();

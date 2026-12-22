@@ -2355,8 +2355,10 @@ th[aria-sort="descending"] .th-sort::after { content: "\25BC"; opacity: 1; font-
 
 /* v1.9.8 — Print Settings split layout. Sticky preview on the right;
    collapses to stacked on narrow screens so mobile users don't get a
-   tiny preview crushed to 100px wide. */
-@media (max-width: 900px) {
+   tiny preview crushed to 100px wide.
+   v1.10.90 (easy settings) - 1100px: with the sidebar, a 1000px screen left
+   the settings column under 200px next to the preview. */
+@media (max-width: 1100px) {
   .print-settings-layout {
     grid-template-columns: 1fr !important;
   }
@@ -4492,6 +4494,37 @@ html[data-compact] .client-card-header .client-avatar { width: 32px; height: 32p
 /* The rows of one card (the Backups card), each with its own small title. */
 .settings-row { padding: 1.1rem 0 0; margin-top: 1.1rem; border-top: 1px solid var(--border-color); }
 .settings-row-title { margin: 0 0 0.3rem; font-size: 0.98rem; font-weight: 700; display: flex; align-items: center; }
+/* v1.10.90 (easy settings) - one line under a card's title saying what it is for. */
+.settings-lead { font-size: 0.85rem; color: var(--text-muted); margin: 0 0 0.9rem; line-height: 1.5; }
+/* The "More options" fold of a card (SettingsFold.jsx): rare or risky settings. */
+.settings-fold { margin-top: 1.1rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-secondary); }
+.settings-fold > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem 0.5rem; padding: 0.7rem 0.9rem; cursor: pointer;
+  list-style: none; font-weight: 600; font-size: 0.9rem; color: var(--text); border-radius: 10px; }
+.settings-fold > summary::-webkit-details-marker { display: none; }
+.settings-fold > summary:hover { background: color-mix(in srgb, var(--primary) 7%, transparent); }
+.settings-fold > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.settings-fold-arrow { flex-shrink: 0; transition: transform 0.15s; color: var(--text-muted); }
+.settings-fold[open] > summary .settings-fold-arrow { transform: rotate(90deg); }
+.settings-fold-hint { font-weight: 400; font-size: 0.78rem; color: var(--text-muted); flex: 1 1 200px; }
+.settings-fold-body { padding: 0.25rem 0.9rem 0.9rem; min-width: 0; }
+/* A group of switches on the Features tab. */
+.feature-group-lead { font-size: 0.75rem; color: var(--text-muted); margin: -0.25rem 0 0.6rem; line-height: 1.4; }
+.feature-on-list { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
+.feature-on-chip { font-size: 0.72rem; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--success, #16a34a) 10%, var(--card-bg)); color: var(--text); }
+/* Daily backups grouped by year and month (DailyBackups.jsx). */
+.backup-fold { border: 1px solid var(--border); border-radius: 8px; margin-top: 0.4rem; background: var(--card-bg); }
+.backup-fold > summary { cursor: pointer; padding: 0.45rem 0.7rem; font-weight: 600; font-size: 0.85rem; list-style-position: inside; }
+.backup-fold .backup-fold { margin: 0.35rem 0.6rem 0.6rem; }
+.backup-day { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+  padding: 0.4rem 0.7rem; border-top: 1px solid var(--border-color); font-size: 0.82rem; }
+.backup-day-tools { display: flex; gap: 0.35rem; align-items: center; }
+/* Narrow screens (a phone on the same Wi-Fi): two-column Settings forms stack. */
+@media (max-width: 640px) {
+  .settings-container .grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
+  .settings-container .grid-cols-2 > * { grid-column: 1 / -1 !important; }
+  .settings-container .glass-panel.p-6 { padding: 1rem; }
+}
 /* v1.10.90 - Settings -> Where your data is (DataFolders.jsx). */
 .folder-path { display: block; font-size: 0.8rem; word-break: break-all; color: var(--text-secondary); }
 .folder-problem { color: var(--danger); font-size: 0.8rem; margin: 0.35rem 0 0; }

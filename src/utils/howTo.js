@@ -141,7 +141,7 @@ export const HOW_TO = [
   { q: 'How do I back up my data?', k: 'backup back up save copy data safe', go: S('section-backups'), doc: 'backup#automatic-backups', pop: true },
   { q: 'How do I back up to Google Drive?', k: 'google drive cloud backup online', go: S('section-cloud'), doc: 'settings#google-drive' },
   { q: 'How do I restore a backup?', k: 'restore backup import data bring back', go: S('section-data'), doc: 'backup#restore-from-backup' },
-  { q: 'Where is my data kept?', k: 'where data folder books location path size temp backup folder each company', go: S('section-datafolders'), doc: 'backup#where-data-lives' },
+  { q: 'How do I find where my data is kept?', k: 'where data folder books location path size temp backup folder each company', go: S('section-datafolders'), doc: 'backup#where-data-lives' },
   { q: 'How do I move to a new computer?', k: 'new pc computer laptop move transfer shift', go: S('section-backupzip'), doc: 'backup#move-pc' },
   { q: 'How do I set a PIN lock?', k: 'pin password lock security', go: S('section-lock'), doc: 'settings#lock' },
   { q: 'How do I reset my PIN?', k: 'forgot pin reset password remove lock bhool gaya', go: S('section-lock'), doc: 'troubleshooting#pin-forgotten' },

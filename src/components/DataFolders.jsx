@@ -153,6 +153,7 @@ export default function DataFolders() {
   return (
     <div id="section-datafolders" className="glass-panel p-6 mb-6" style={{ order: 8 }}>
       <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>Where your data is <HelpButton title="Where your data is" doc="backup#where-data-lives" size={16} style={{ marginLeft: 6 }} /></h3>
+      <p className="settings-lead" style={{ marginBottom: '0.35rem' }}>Where your books and backups are on this computer, and how big they are. Open any folder from here.</p>
       <p className="save-note">Nothing to save here: each button works when you click it.</p>
       {failed === 'pc-only' && <p className="page-subtitle" style={{ margin: 0 }}>Open this on the computer the app runs on: the folders are not shown on a phone or tablet.</p>}
       {failed && failed !== 'pc-only' && <p role="alert" className="folder-problem">{failed}</p>}
