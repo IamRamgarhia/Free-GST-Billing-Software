@@ -19,8 +19,8 @@ import { confirmAction, promptAction } from './ConfirmModal';
 // v1.10.88 (#229) - Batch and expiry (Settings -> Features); nothing shows while it is off.
 import { useBatchDocs, batchesOn } from './useBatchStock';
 import { BatchSelect } from './BatchFields';
-import { batchMoves, productBatches, pickBatch, lineWithBatch, tracksBatches, isExpired, expiryText, batchShortfalls, splitByBatch } from '../utils/batches';
-import { kitLineFields, isKit, kitAvailable } from '../utils/manufacturing';
+import { batchMoves, productBatches, lineWithBatch, tracksBatches, isExpired, expiryText, batchShortfalls, splitByBatch } from '../utils/batches';
+import { isKit, kitAvailable } from '../utils/manufacturing';
 import { tcsRateFor, tcsNoPanApplies, noPanTcsRate } from '../utils/tdsRules';
 import { useCostCentres } from './useCostCentres';
 import { CostCentreSelect } from './CostCentrePicker';
@@ -38,7 +38,7 @@ import { serialChoicesFor, serialWarning, serialCountsOn, withSerialPicked, seri
 import { LineFieldInputs } from './LineFields';
 import { useFieldDefs } from './useFieldDefs';
 import { fieldsFor } from '../utils/customFields';
-import { withLineFields, fillFromProduct, linesProblem } from '../utils/lineFields';
+import { withLineFields, linesProblem } from '../utils/lineFields';
 import { costOfGoodsSold } from '../utils/products';
 import InvoiceCurrency from './InvoiceCurrency';
 import PrintPreviewModal from './PrintPreviewModal';
@@ -64,7 +64,9 @@ import { phoneDigits, findClientByPhone, newPhoneClient } from '../utils/phoneCl
 import { changeSize, itemWithUnit, sizeSqft, sizeHasDims, SIZE_STEPS, withRftLines, rftSources, perimeterRft } from '../utils/glass';
 import { orderSummary, salesOrderOf, SO_STATUS_LABELS } from '../utils/salesOrders';
 // v1.10.85 - price levels and the credit-limit warning.
-import { priceForLevel, lineDiscountFromProduct } from '../utils/priceLevels';
+import { lineDiscountFromProduct } from '../utils/priceLevels';
+import { buildProductLine } from '../utils/productLine'; // v1.10.90 (#288 counter)
+import { printReceiptHtml } from '../utils/thermalPrint'; // v1.10.90 (#288 counter)
 import { findSavedClient, paidTowards, clientKey, clientTotalDue, openingDue } from '../utils/clientLedger';
 // v1.10.90 - Your fields (Settings -> Your fields): the invoice details' own boxes.
 import { InvoiceFields } from './CustomFieldInputs';
@@ -2318,31 +2320,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
 
   // The line a product makes. v1.10.85 (#137) - shared by picking it from the
   // suggestions and by scanning its barcode, so both fill the same fields.
-  const productLine = (item, product) => ({
-    // #148 - lineInUnit with no product drops a box factor left from before.
-    ...itemWithUnit(lineInUnit(item, null, item.unit), product.unit || item.unit || 'Nos', { sizeOn: sizeBillingOn(), step: lastSizeStep() }),
-    name: product.name,
-    hsn: product.hsn || '',
-    // v1.10.29 — Prefer sellingPrice for sales invoices (falls back to
-    // legacy `rate` for pre-v1.10.29 products).
-    rate: priceForLevel(product, clientLevel), // v1.10.85 - or the client's level price
-    taxPercent: product.taxPercent ?? defaultTaxRate,
-    // v1.10.84 - nil-rated / exempt / non-GST, for GSTR-1 Table 8.
-    gstTreatment: product.gstTreatment || '',
-    productId: product.id,
-    ...kitLineFields(product), // v1.10.88 (#244) - a kit's items leave stock, not the kit
-    isCharge: false, // a product picked on the delivery line makes it a product line
-    // v1.10.86 - (#189, #192) the product's MRP comes along (editable on the line).
-    mrp: Number(product.mrp) > 0 ? Number(product.mrp) : '',
-    // v1.10.87 (#219) - the product's default discount, if the line has none typed yet.
-    ...lineDiscountFromProduct(item, product),
-    // v1.10.88 (#229) - the batch that expires first (FEFO); its MRP if it has one.
-    ...(batchRows ? (tracksBatches(product) ? lineWithBatch({}, pickBatch(batchRows.get(product.id))) : { batch: undefined, expiry: undefined }) : {}),
-    // v1.10.90 - the product's values fill the line's empty Your fields (a new snapshot prints).
-    ...(lineDefs.some((f) => f.fromProduct) ? {
-      custom: fillFromProduct(lineDefs, item.custom, product, item.productId ? products.find((p) => p.id === item.productId) : null),
-      printFields: undefined,
-    } : {}),
+  // v1.10.90 (#288 counter) - the fields are filled in utils/productLine.js (the counter uses it too).
+  const productLine = (item, product) => buildProductLine(item, product, {
+    level: clientLevel, defaultTaxRate, batchRows, lineDefs, products, sizeOn: sizeBillingOn(), step: lastSizeStep(),
   });
   // v1.10.87 (#219) - a default discount must be seen: the Discount column comes on.
   const showDiscountFor = (product) => {
@@ -4269,80 +4249,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // iframe print (rare — chrome/edge/safari all allow it from a user-
   // gesture click, which is our only caller). The false case lets the
   // caller fall back to the PDF path without a toast on the user.
-  const printThermalViaHtml = async () => {
-    if (!printRef.current) return false;
-    const receipt = printRef.current.querySelector('#invoice-preview') || printRef.current;
-    if (!receipt) return false;
-
-    const paperCfg = getPaperSize(invoiceOptions.paperSize, invoiceOptions);
-    const widthMm = paperCfg.widthMm || 80;
-
-    // Collect the document's CSS text so the iframe renders identically.
-    // Cross-origin stylesheets (Google Fonts, etc.) throw on cssRules
-    // access — skip those; thermal renders fine with system fonts.
-    const collectStyles = () => {
-      const parts = [];
-      for (const sheet of Array.from(document.styleSheets)) {
-        try {
-          const rules = sheet.cssRules;
-          if (!rules) continue;
-          for (const rule of Array.from(rules)) parts.push(rule.cssText);
-        } catch { /* cross-origin, skip */ }
-      }
-      return parts.join('\n');
-    };
-
-    const doc = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Print Receipt</title>
-  <style>
-    @page { size: ${widthMm}mm auto; margin: 0; }
-    html, body { margin: 0; padding: 0; background: #fff; color: #000; }
-    #invoice-preview {
-      margin: 0 !important;
-      padding: 0 !important;
-      border: none !important;
-      box-shadow: none !important;
-      background: #fff !important;
-      color: #000 !important;
-      min-height: 0 !important;
-    }
-    ${collectStyles()}
-  </style>
-</head>
-<body>${receipt.outerHTML}</body>
-</html>`;
-
-    const iframe = document.createElement('iframe');
-    iframe.style.cssText = 'position:fixed;left:-99999px;top:0;width:0;height:0;border:0;';
-    iframe.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(iframe);
-
-    try {
-      await new Promise((resolve) => {
-        iframe.onload = resolve;
-        iframe.srcdoc = doc;
-      });
-      // Wait for images (logo, QR) inside the iframe. 3s safety per image.
-      const imgs = iframe.contentDocument?.querySelectorAll('img') || [];
-      await Promise.all(Array.from(imgs).map(img => (
-        img.complete
-          ? Promise.resolve()
-          : new Promise(r => { img.onload = r; img.onerror = r; setTimeout(r, 3000); })
-      )));
-      iframe.contentWindow.focus();
-      iframe.contentWindow.print();
-      // Give the driver ~8s to grab the buffer before we tear down.
-      setTimeout(() => { try { iframe.remove(); } catch { /* ignore */ } }, 8000);
-      return true;
-    } catch (err) {
-      console.warn('Direct thermal print failed, will fall back to PDF:', err);
-      try { iframe.remove(); } catch { /* ignore */ }
-      return false;
-    }
-  };
+  // v1.10.90 (#288 counter) - the iframe printing is in utils/thermalPrint.js (the counter prints with it too).
+  const printThermalViaHtml = () => printReceiptHtml(printRef.current, getPaperSize(invoiceOptions.paperSize, invoiceOptions).widthMm || 80);
 
   // v1.10.3 — Thermal receipts (58mm / 80mm rolls) no longer go through
   // html2canvas → JPEG → jsPDF. That path was 100× the CPU/memory of

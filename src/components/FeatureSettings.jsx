@@ -147,7 +147,7 @@ export function BusinessTypePanel({ features }) {
 // v1.10.90 (easy settings) - the Features tab's groups, by what a switch is
 // for. A module not listed here (a new one) goes in the last group, Extras.
 const PURPOSES = [
-  { id: 'billing', label: 'Billing', lead: 'Documents and extra boxes on your invoices.', mods: ['receipts', 'recurring', 'phoneFirst', 'cashSaleDefault', 'upiQr', 'pastPrices', 'salesOrders', 'priceLevels', 'freeQty', 'sizeBilling'] },
+  { id: 'billing', label: 'Billing', lead: 'Documents and extra boxes on your invoices.', mods: ['counter', 'receipts', 'recurring', 'phoneFirst', 'cashSaleDefault', 'upiQr', 'pastPrices', 'salesOrders', 'priceLevels', 'freeQty', 'sizeBilling'] },
   { id: 'stock', label: 'Stock', lead: 'Products, buying from suppliers and what is in stock.', mods: ['inventory', 'purchases', 'purchaseOrders', 'barcodes', 'batches', 'manufacturing', 'returnsRto'] },
   { id: 'money', label: 'Money', lead: 'Expenses, cash and bank, and reports.', mods: ['expenses', 'cashBook', 'reports', 'costCentres'] },
   { id: 'staff', label: 'Staff and work', lead: 'People who work for you, agents, and work done by others.', mods: ['staff', 'agents', 'jobWork'] },

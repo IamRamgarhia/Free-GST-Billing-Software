@@ -46,6 +46,7 @@ export const canAny = (staff, ticks) => !staff || ticks.some((t) => can(staff, t
 // A screen not listed (Dashboard, Support & About) is open to every login.
 const SCREENS = {
   new: ['sell', 'editBills'],
+  counter: ['sell'], // v1.10.90 (#288 counter): walk-in sales
   receipts: ['sell'],
   recurring: ['sell'],
   clients: ['balances'],

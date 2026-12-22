@@ -47,17 +47,18 @@ const GOODS = ['inventory', 'purchases', 'expenses'];
 const TRADING = [...GOODS, 'purchaseOrders', 'salesOrders', 'gstr2b', 'ewayBill', 'tdsTcs'];
 // v1.10.86 - 'cashSaleDefault' (Start with Cash Sale) for counter sales: retail and restaurant.
 // v1.10.85 (#137) - 'barcodes' is on for retail, wholesale and manufacturing (and Everything).
+// v1.10.90 (#288 counter) - 'counter' (the Counter screen) for retail and restaurant.
 
 // `on` lists what the type turns on; every other switchable module goes off.
 // Ids match BUSINESS_PRESETS in printSettings.js, so the wizard can apply
 // the invoice style and the features from one choice.
 export const BUSINESS_TYPES = [
   { id: 'retail_shop', label: 'Retail shop / kirana', hint: 'Sell from a counter, keep stock, buy from suppliers.',
-    on: [...GOODS, 'gstr2b', 'phoneFirst', 'barcodes', 'cashSaleDefault', ...SELLING] },
+    on: [...GOODS, 'gstr2b', 'phoneFirst', 'barcodes', 'cashSaleDefault', 'counter', ...SELLING] },
   { id: 'freelancer', label: 'Freelancer / consultant', hint: 'Bill for your time or services; no stock.',
     on: ['expenses', 'recurring', 'tdsTcs', ...SELLING] },
   { id: 'restaurant', label: 'Restaurant / cafe', hint: 'Quick bills, UPI payments, buy supplies.',
-    on: [...GOODS, 'phoneFirst', 'cashSaleDefault', ...SELLING] },
+    on: [...GOODS, 'phoneFirst', 'cashSaleDefault', 'counter', ...SELLING] },
   { id: 'wholesale', label: 'Wholesale / trading', hint: 'Buy and sell goods in bulk, send them with e-way bills.',
     on: [...TRADING, 'barcodes', ...SELLING] },
   { id: 'manufacturer', label: 'Manufacturing', hint: 'Make products from raw material, maybe in more than one unit.',

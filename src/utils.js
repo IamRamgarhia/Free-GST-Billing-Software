@@ -2293,6 +2293,8 @@ export const MENU_ITEMS = [
   // the page itself and the window title still say Dashboard).
   { id: 'dashboard', label: 'Dashboard', module: 'dashboard', core: true, section: 'main', help: 'Your invoices, sales, dues and shortcuts at a glance.' },
   { id: 'new', label: 'New invoice', module: 'invoicing', core: true, section: 'main', help: 'Tax invoices, quotations, credit notes and challans.' },
+  // v1.10.90 (#288 counter) - on for the retail shop and restaurant business types (utils/counter.js).
+  { id: 'counter', label: 'Counter', module: 'counter', defaultOn: false, section: 'main', help: 'A full-screen counter for walk-in sales: scan or type items, take cash, UPI or card, print the receipt and start the next bill.' },
   { id: 'clients', label: 'Clients', module: 'clients', core: true, section: 'main', help: 'The people and businesses you bill.' },
   // v1.10.86 - listed in the order of the default menu groups
   // (utils/menuGroups.js): Sales, Stock & buying, Money & reports.
