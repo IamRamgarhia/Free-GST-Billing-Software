@@ -116,10 +116,10 @@ export function BusinessTypePanel({ features }) {
   return (
     <div id="section-biztype" className="glass-panel p-6 mb-6" style={{ order: 1 }}>
       <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>Business type <HelpButton title="Business type" doc="settings#business-type" size={16} style={{ marginLeft: 6 }} /></h3>
-      <p className="save-note">Click Save all changes at the bottom.</p>
-      <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 }}>
-        Pick what kind of business this is. Each business keeps its own type, features, print style and starting terms. The tick boxes in Features are filled in for that business, and the print style and the starting terms follow it; nothing changes until you save.
+      <p className="settings-lead" style={{ marginBottom: '0.35rem' }}>
+        Pick what kind of business this is: the app then shows the screens, print style and terms that kind of business needs. Nothing changes until you save.
       </p>
+      <p className="save-note">Click Save all changes at the bottom. Each business keeps its own type.</p>
       <p style={{ fontSize: '0.85rem', margin: '0.85rem 0' }}>
         Your business type: <strong>{chosen ? chosen.label : 'Not chosen yet'}</strong>
       </p>

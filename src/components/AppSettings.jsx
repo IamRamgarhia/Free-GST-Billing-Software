@@ -118,10 +118,6 @@ export function BackupFiles({ status }) {
               body="Makes one ZIP file of your data in Documents/FreeGSTBill Backups, with the date and time, and shows you where it is. New computer? Copy that ZIP to it, install the app there, then Restore Backup."
               buttonLabel={run?.running ? 'Backing up…' : label('backup', 'Create Backup')}
               disabled={!!busy || !can('backup')} onClick={startBackup} />
-            <ActionCard icon={<Upload size={22} />} title="Restore Backup" doc="backup#restore" tip="Pick a backup ZIP to bring your data back from"
-              body="Pick a backup ZIP. Your data as it is now is saved first, as a safety net."
-              buttonLabel={label('restore', 'Choose Backup ZIP', 'Restoring…')}
-              disabled={!!busy || !can('restore')} onClick={() => launchScript('restore')} />
             {/* v1.10.86 (maintainer, 19 Nov) - "Move to Another PC" folded into
                  Create Backup: the same ZIP moves the books (Backup, then Restore
                  on the new PC). The launcher keeps its own Move option. */}
@@ -131,6 +127,11 @@ export function BackupFiles({ status }) {
             <ActionCard icon={<FolderOpen size={22} />} title="Open Backups Folder" doc="backup#backup-zip" tip="Open the folder where your backup ZIPs are kept"
               body="The folder where your backup ZIPs are kept, usually Documents/FreeGSTBill Backups."
               buttonLabel="Open" disabled={!!busy} onClick={() => runAction('open-backups-folder')} />
+            {/* v1.10.90 (easy settings) - last: it replaces your data, so it says so. */}
+            <ActionCard icon={<Upload size={22} />} title="Restore Backup" doc="backup#restore" tip="Pick a backup ZIP to bring your data back from"
+              body="Replaces all your data with the data in a backup ZIP. Your data as it is now is saved first, as a safety net."
+              buttonLabel={label('restore', 'Choose Backup ZIP', 'Restoring…')}
+              disabled={!!busy || !can('restore')} onClick={() => launchScript('restore')} />
           </div>
           <BackupStatus run={run} last={status?.lastBackupZip} style={{ marginTop: '1rem' }} />
           {/* v1.10.87 (user report) - the restore waits for the file picker; say so. */}

@@ -189,6 +189,7 @@ const InvoiceNumberSettings = forwardRef(function InvoiceNumberSettings(
   return (
     <>
       <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}><Hash size={18} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />Invoice number format <HelpButton title="Invoice number format" doc="settings#invoice-numbers" size={16} style={{ marginLeft: 6 }} /></h3>
+      <p className="settings-lead" style={{ marginBottom: '0.35rem' }}>How your invoice numbers look (for example INV-2026-27-001) and where they start. Numbers already given never change.</p>
       <p className="save-note">Click Save number format, or Save all changes at the bottom.</p>
       {(showScope || savedScope === 'own') && (
         <div className="form-group" style={{ marginBottom: '0.75rem' }}>
