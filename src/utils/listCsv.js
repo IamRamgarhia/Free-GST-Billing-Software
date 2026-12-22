@@ -40,6 +40,8 @@ const CLIENT_FIELDS = {
   email: ['email', 'email id'],
   address: ['address', 'billing address'],
   state: ['state'],
+  // (#300) - optional: the client's group, as on the client form.
+  group: ['group', 'client group', 'tag', 'client tag'],
   // v1.10.86 (#214) - optional: what they owed you when you started (a
   // minus amount: their advance), as on 1 April of this financial year.
   openingBalance: ['opening balance', 'opening bal', 'opening balance amount'],
@@ -201,6 +203,7 @@ export function clientsCsvToList(text, existing = [], today = '') {
     if (seen(name)) { out.skipped++; continue; }
     out.clients.push({
       name, address: r.address || '', state: r.state || '', gstin: (r.gstin || '').toUpperCase(), email: r.email || '', phone: r.phone || '',
+      ...(String(r.group || '').trim() ? { group: String(r.group).trim().replace(/\s+/g, ' ') } : {}),
       ...(Math.abs(opening) > 0.005 ? openingFields({ openingBalance: Math.abs(opening), openingBalanceType: opening < 0 ? 'advance' : 'receivable' }, '', today || localToday()) : {}),
     });
   }
@@ -208,14 +211,16 @@ export function clientsCsvToList(text, existing = [], today = '') {
 }
 
 // Sample files (demo data, not real businesses) for "Download sample file".
+// (#300) - the Category and Brand columns too: the import read them, but the
+// sample never showed them, so they looked unsupported.
 export const PRODUCTS_SAMPLE = [
-  toCsvLine(['Name', 'Type', 'HSN/SAC', 'Unit', 'Purchase Price', 'Selling Price', 'MRP', 'Default Discount', 'GST %', 'Stock', 'Description', 'Barcode']),
-  toCsvLine(['Demo A4 Paper Ream 75 GSM', 'Goods', '4802', 'Nos', 220, 280, 340, '5%', 18, 50, 'Sample goods row - replace with your own', '']),
-  toCsvLine(['Demo Printing service', 'Service', '998912', 'Page', '', 5, '', '', 18, '', 'Sample service row - a service has no stock', '']),
+  toCsvLine(['Name', 'Type', 'HSN/SAC', 'Unit', 'Purchase Price', 'Selling Price', 'MRP', 'Default Discount', 'GST %', 'Stock', 'Description', 'Category', 'Brand', 'Barcode']),
+  toCsvLine(['Demo A4 Paper Ream 75 GSM', 'Goods', '4802', 'Nos', 220, 280, 340, '5%', 18, 50, 'Sample goods row - replace with your own', 'Stationery > Paper', 'Demo Brand', '']),
+  toCsvLine(['Demo Printing service', 'Service', '998912', 'Page', '', 5, '', '', 18, '', 'Sample service row - a service has no stock', 'Services', '', '']),
 ].join('\n');
 
 export const CLIENTS_SAMPLE = [
-  toCsvLine(['Name', 'GSTIN', 'Phone', 'Email', 'Address', 'State']),
-  toCsvLine(['Demo Traders', '27AAAAA0000A1Z5', '9800000001', 'accounts@demo-traders.example', 'Shop 4, Demo Market, Pune', 'Maharashtra']),
-  toCsvLine(['Sample Studio', '', '9800000002', 'hello@sample-studio.example', '12 Sample Street, Kolkata', 'West Bengal']),
+  toCsvLine(['Name', 'GSTIN', 'Phone', 'Email', 'Address', 'State', 'Group']),
+  toCsvLine(['Demo Traders', '27AAAAA0000A1Z5', '9800000001', 'accounts@demo-traders.example', 'Shop 4, Demo Market, Pune', 'Maharashtra', 'Dealer']),
+  toCsvLine(['Sample Studio', '', '9800000002', 'hello@sample-studio.example', '12 Sample Street, Kolkata', 'West Bengal', 'Retail']),
 ].join('\n');

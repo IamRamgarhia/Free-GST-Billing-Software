@@ -5,17 +5,24 @@ import { fyStartDate, openingFields } from '../utils/clientLedger';
 import { getRegionMode, activePriceLevels, getEnabledModules } from '../store';
 import { PriceLevelSelect } from './PriceLevelFields';
 import HelpButton from './HelpButton';
+import ComboInput from './ComboInput';
+import { groupOptions } from '../utils/clientGroups';
 
 // v1.10.88 - how many of the less-used fields (under "Advanced options") are set.
 const advancedCount = (f) => [f.isSEZ, f.isDeemedExport, Number(f.creditLimit) > 0, Number(f.creditDays) > 0, f.priceLevel,
   Number(f.openingBalance) > 0, f.pan, f.drugLicence, f.preferredPaperSize, f.preferredCurrency, f.autoPrint].filter(Boolean).length;
 
 // v1.10.86 (#214) - businessKey: the business an opening balance typed here is with.
-export default function ClientModal({ show, onClose, onSave, client, isEditing, defaultCountry, businessKey = '' }) {
+// (#300) - clients: the saved clients, so the Group box can offer the groups
+// already used (as the product form offers brands).
+export default function ClientModal({ show, onClose, onSave, client, isEditing, defaultCountry, businessKey = '', clients = [] }) {
   // Country defaults: explicit prop (active business profile) → browser locale → 'India'.
   const fallbackCountry = defaultCountry || detectCountryFromBrowser();
   const emptyForm = {
     name: '', address: '', city: '', pin: '', state: '', gstin: '', email: '', phone: '', pan: '', drugLicence: '',
+    // (#300) - optional: the group this client belongs to (a brand
+    // dealership, Dealer / Retail...), for filtering lists and reports.
+    group: '',
     country: fallbackCountry, isSEZ: false, isDeemedExport: false,
     // v1.9.1 — per-client print preferences. When set, they auto-populate
     // invoiceOptions when the user creates a new invoice for this client.
@@ -47,6 +54,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
         name: client.name || '', address: client.address || '', city: client.city || '',
         pin: client.pin || '', state: client.state || '', gstin: client.gstin || '',
         email: client.email || '', phone: client.phone || '', country: client.country || fallbackCountry,
+        group: client.group || '',
         pan: client.pan || '', drugLicence: client.drugLicence || '',
         isSEZ: !!client.isSEZ,
         isDeemedExport: !!client.isDeemedExport,
@@ -104,7 +112,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
     if (!form.name.trim()) return;
     const limit = Number(form.creditLimit);
     const days = Math.floor(Number(form.creditDays));
-    onSave({ ...form, creditLimit: Number.isFinite(limit) && limit > 0 ? Math.round(limit * 100) / 100 : '',
+    onSave({ ...form, group: form.group.trim().replace(/\s+/g, ' '), creditLimit: Number.isFinite(limit) && limit > 0 ? Math.round(limit * 100) / 100 : '',
       creditDays: days > 0 ? Math.min(days, 365) : '', ...openingFields(form, businessKey, localToday()) });
   };
   const levels = activePriceLevels();
@@ -174,6 +182,13 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
           <div className="form-group">
             <label className="form-label">Phone</label>
             <input type="tel" className="form-input" value={form.phone} onChange={e => setForm(prev => ({ ...prev, phone: e.target.value }))} placeholder={abroad ? 'With country code, e.g. +1 415 555 0100' : '+91 98765 43210'} />
+          </div>
+          {/* (#300) - the client's group, typed freely with the ones already used. */}
+          <div className="form-group">
+            <label className="form-label" htmlFor="client-group">Group (optional)</label>
+            <ComboInput id="client-group" type="text" className="form-input" options={groupOptions(clients)} listLabel="Groups used before"
+              value={form.group} onChange={e => setForm(prev => ({ ...prev, group: e.target.value }))} placeholder="e.g. Dealer, Retail, or a brand name"
+              title="Clients in the same group can be filtered together in the Clients list and in Reports - for example Dealer / Retail, or the brand they are a dealer for." />
           </div>
           {abroad && (defaultCountry || 'India') === 'India' && (
             <div className="form-group notice notice-info" style={{ gridColumn: 'span 2', display: 'block', fontSize: '0.78rem', lineHeight: 1.5, padding: '0.5rem 0.75rem', borderRadius: 6 }}>

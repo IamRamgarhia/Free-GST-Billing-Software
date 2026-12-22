@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased] - planned for Saturday 19 December 2026 (v1.10.90)
 
+### Added
+- **Client groups**: a client can belong to a group, for example Dealer /
+  Retail, or the brand they are a dealer for. The Clients list filters by
+  group, the clients import reads a Group column, and Client Analytics and
+  Product Performance in Reports can show one group's sales (#300).
+- **Category and Brand in the products sample file**: the import already
+  read those columns; the sample file now shows them (#300).
+
 ### Fixed
 - **Back up now** shows a progress bar and the folder it is saving to, then the
   ZIP file's name, size and place with an **Open folder** button. Close the bell
