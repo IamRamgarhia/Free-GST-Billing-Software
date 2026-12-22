@@ -49,6 +49,8 @@ import { pairPageHtml, pairPageCsp, guidePageHtml, guidePageCsp } from './src/ut
 import { unsafeReason, UNSAFE_TEXT } from './src/utils/safeFolder.js';
 import { folderPickerCommands, pickedFolder } from './src/utils/pickFolder.js';
 import { pickCompany, companyFileName, companySafeName } from './src/utils/companyBackup.js';
+// v1.10.90 (#288) - Staff logins: what each staff member's ticks allow.
+import { can, canAny, changeNeeds, mayChange, billEdited, productEdited, sameDetails, cleanTicks, cleanStaffName, NO_ACCESS } from './src/utils/staffAccess.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // v1.10.84 - data/, Saved Invoices/ and Trash/ live in APP_HOME: the folder
@@ -199,6 +201,22 @@ const importBody = express.json({ limit: '500mb' });
 app.use((req, res, next) => {
   if (req.path === LOCAL_PREFS_ROUTE) return next();
   return (req.path === IMPORT_ROUTE ? importBody : jsonBody)(req, res, next);
+});
+
+// v1.10.90 (#288) - a phone paired or signed in with a staff member's PIN may
+// change only what their ticks allow (src/utils/staffAccess.js, the same list
+// the app uses). The PC's own requests are not looked at here: on the PC the
+// app keeps staff to their work (the docs say it cannot stop someone at the PC
+// who opens the books folder). req.staff is set for the routes that also look
+// at what is sent (bills, products, business details).
+const staffRefuse = (res, error = NO_ACCESS) => res.status(403).json({ error, code: 'staff-no-access' });
+app.use((req, res, next) => {
+  const staff = staffOf(req);
+  if (!staff) return next();
+  req.staff = staff;
+  const needs = changeNeeds(req.method, req.path);
+  if (!needs || needs.check) return next();
+  return mayChange(staff, req.method, req.path) ? next() : staffRefuse(res);
 });
 
 // Ensure data directory and sub-directories exist
@@ -610,9 +628,16 @@ app.post('/api/bills', (req, res) => {
   // having none (its time is not known).
   const existed = fs.existsSync(filePath);
   const before = existed ? readJSON(filePath, null) : null;
+  // v1.10.90 (#288) - a staff phone without Edit or cancel saved invoices may
+  // record payments and print, but not change what a saved invoice says.
+  if (req.staff && existed && !can(req.staff, 'editBills') && billEdited(before, bill)) {
+    return staffRefuse(res, "Your login can't edit or cancel saved invoices.");
+  }
   const sent = typeof bill.createdAt === 'string' && !isNaN(Date.parse(bill.createdAt)) ? bill.createdAt : undefined;
   const createdAt = before?.createdAt || (existed ? sent : sent || new Date().toISOString());
-  writeJSON(filePath, { ...bill, createdAt });
+  const { madeBy: _sentBy, ...rest } = bill;
+  const madeBy = madeByFor(req, before, bill);
+  writeJSON(filePath, { ...rest, createdAt, ...(madeBy ? { madeBy } : {}) });
   res.json({ success: true });
 });
 
@@ -703,6 +728,10 @@ app.get('/api/profile', (req, res) => {
 });
 
 app.post('/api/profile', (req, res) => {
+  // v1.10.90 (#288) - without the Settings tick a staff phone may only open
+  // another saved business (its details come back unchanged).
+  if (req.staff && !can(req.staff, 'settings') && !sameDetails(req.body, readJSON(PROFILE_PATH, null))
+    && !readAllFromDir('profiles').some((p) => sameDetails(p, req.body))) return staffRefuse(res, "Your login can't change the business details.");
   writeJSON(PROFILE_PATH, req.body);
   // v1.10.89 (#151) - its copy in Your businesses too, so a switch away and
   // back, and a saved invoice opened again, have the bank accounts, logo and
@@ -810,6 +839,11 @@ app.post('/api/products', (req, res) => {
   // bill adds quantities to every product on it).
   if (product.kind === 'service') delete product.stock;
   const filePath = path.join(DATA_DIR, 'products', safeFileName(product.id) + '.json');
+  // v1.10.90 (#288) - selling moves stock; adding or changing a product is
+  // Products and stock (or Purchases, whose bills update their products).
+  if (req.staff && !canAny(req.staff, ['stock', 'purchases']) && productEdited(readJSON(filePath, null), product)) {
+    return staffRefuse(res, "Your login can't add or change products, only sell them.");
+  }
   writeJSON(filePath, product);
   res.json({ success: true, id: product.id });
 });
@@ -964,7 +998,9 @@ app.post('/api/receipts', (req, res) => {
   const receipt = req.body;
   if (!receipt.id) receipt.id = 'rcp_' + Date.now() + crypto.randomBytes(3).toString('hex');
   const filePath = path.join(DATA_DIR, 'receipts', safeFileName(receipt.id) + '.json');
-  writeJSON(filePath, receipt);
+  const { madeBy: _sentBy, ...rest } = receipt;
+  const madeBy = madeByFor(req, readJSON(filePath, null), receipt);
+  writeJSON(filePath, { ...rest, ...(madeBy ? { madeBy } : {}) });
   res.json({ success: true, id: receipt.id });
 });
 
@@ -992,7 +1028,9 @@ app.post('/api/purchases', (req, res) => {
   if (problem) return res.status(400).json({ error: problem, code: 'bad-request' });
   if (!purchase.id) purchase.id = 'pur_' + Date.now() + crypto.randomBytes(3).toString('hex');
   const filePath = path.join(DATA_DIR, 'purchases', safeFileName(purchase.id) + '.json');
-  writeJSON(filePath, purchase);
+  const { madeBy: _sentBy, ...rest } = purchase;
+  const madeBy = madeByFor(req, readJSON(filePath, null), purchase);
+  writeJSON(filePath, { ...rest, ...(madeBy ? { madeBy } : {}) });
   res.json({ success: true, id: purchase.id });
 });
 
@@ -1354,6 +1392,10 @@ app.post('/api/profiles', (req, res) => {
   // The hide PIN is set only through /api/profiles/:id/hide-pin; a save from
   // the screen (which never has it) keeps the one on file.
   const { hideLock: _lock, hidden: _hidden, isActive: _active, ...prof } = req.body || {};
+  // v1.10.90 (#288) - opening another business keeps the open one in Your
+  // businesses, unchanged; anything else here needs the Settings tick.
+  if (req.staff && !can(req.staff, 'settings') && !sameDetails(prof, readJSON(PROFILE_PATH, null))
+    && !(prof.id && sameDetails(prof, readJSON(profilePath(prof.id), null)))) return staffRefuse(res, "Your login can't change the business details.");
   if (!prof.id) prof.id = 'biz_' + Date.now() + crypto.randomBytes(3).toString('hex');
   if (hiddenLocked(req, prof.id)) return res.status(403).json({ error: 'This company is hidden: open it with its PIN first', code: 'hidden-locked' });
   const filePath = profilePath(prof.id);
@@ -1418,12 +1460,18 @@ const META_PATH = path.join(DATA_DIR, 'meta.json');
 
 // v1.10.77 (#84) - the PIN lock lives in meta.json too, but only the
 // /api/lock routes below may read or change it.
+// v1.10.90 (#288) - so do the staff logins (their PINs' hashes): never in a
+// backup file, never changed by restoring one, never read through /api/meta.
 const LOCK_KEY = 'appLock';
-const withoutLock = (meta) => { const { [LOCK_KEY]: _lock, ...rest } = meta || {}; return rest; };
-const withLock = (meta, lock) => (lock ? { ...withoutLock(meta), [LOCK_KEY]: lock } : withoutLock(meta));
+const STAFF_KEY = 'staffLogins';
+const LOCK_KEYS = [LOCK_KEY.toLowerCase(), STAFF_KEY.toLowerCase()];
+const withoutLock = (meta) => { const { [LOCK_KEY]: _lock, [STAFF_KEY]: _staff, ...rest } = meta || {}; return rest; };
+const withLock = (meta, lock, staff) => ({
+  ...withoutLock(meta), ...(lock ? { [LOCK_KEY]: lock } : {}), ...(Array.isArray(staff) && staff.length ? { [STAFF_KEY]: staff } : {}),
+});
 
 app.get('/api/meta/:key', (req, res) => {
-  if (req.params.key === LOCK_KEY) return errRes(res, 403, 'forbidden');
+  if (LOCK_KEYS.includes(req.params.key.toLowerCase())) return errRes(res, 403, 'forbidden');
   const meta = readJSON(META_PATH, {});
   res.json({ value: meta[req.params.key] ?? null });
 });
@@ -1433,7 +1481,7 @@ app.post('/api/meta/:key', (req, res) => {
   // which checks it and is PC-only: through here a paired phone could point the
   // daily copy of every book at a share of its own.
   // v1.10.90 - nor each company's backup folder (/api/control-panel/company-backup-folder).
-  if (req.params.key === LOCK_KEY || req.params.key.toLowerCase() === BACKUP_FOLDER_KEY.toLowerCase()
+  if (LOCK_KEYS.includes(req.params.key.toLowerCase()) || req.params.key.toLowerCase() === BACKUP_FOLDER_KEY.toLowerCase()
     || req.params.key.toLowerCase() === COMPANY_FOLDERS_KEY.toLowerCase()
     || req.params.key.toLowerCase() === PERIOD_LOCK_KEY.toLowerCase()) return errRes(res, 403, 'forbidden'); // v1.10.85: /api/period-lock only
   if (!req.body || !('value' in req.body)) return errRes(res, 400, 'bad-request');
@@ -1537,14 +1585,55 @@ const currentLock = () => {
 };
 // Checks a PIN; answers the response itself (and returns false) when it is
 // wrong or the user must wait.
-const checkPin = (res, lock, pin) => {
+// v1.10.90 (#288) - match() says whose it is; one wrong PIN is one wrong try,
+// however many staff PINs it was compared with.
+const checkPinWith = (res, match) => {
   const tries = res.req?.socket.encrypted ? networkPinTries : pinTries;
   const wait = tries.wait();
-  if (wait > 0) { res.status(429).json({ ok: false, error: 'Too many wrong tries', code: 'wait', wait }); return false; }
-  if (pinMatches(lock, pin)) { tries.reset(); return true; }
+  if (wait > 0) { res.status(429).json({ ok: false, error: 'Too many wrong tries', code: 'wait', wait }); return null; }
+  const who = match();
+  if (who) { tries.reset(); return who; }
   const triesLeft = tries.fail();
   res.status(401).json({ ok: false, error: 'wrong-pin', code: 'wrong-pin', triesLeft });
-  return false;
+  return null;
+};
+const checkPin = (res, lock, pin) => !!checkPinWith(res, () => pinMatches(lock, pin));
+
+// ---- staff logins (v1.10.90, #288) ----
+// meta.json staffLogins: [{ id, name, salt, hash, length, can: [ticks] }]. Each
+// PIN is stored as the owner's is (a salted scrypt hash), never in plain text,
+// and never sent to the browser (staffPublic). They work only while the owner
+// has a PIN: without one there is no lock screen to type them on.
+const staffList = () => {
+  const v = readJSON(META_PATH, {})[STAFF_KEY];
+  return Array.isArray(v) ? v.filter((x) => x && typeof x.id === 'string' && x.salt && x.hash) : [];
+};
+const staffPublic = (x) => (x ? { id: x.id, name: x.name, length: x.length, can: cleanTicks(x.can) } : null);
+// { owner: true } for the owner's PIN, the staff entry for a staff PIN, else null.
+const whosePin = (lock, pin) => (pinMatches(lock, pin) ? { owner: true } : staffList().find((x) => pinMatches(x, pin)) || null);
+const checkAnyPin = (res, lock, pin) => checkPinWith(res, () => whosePin(lock, pin));
+// The staff member a request comes from: a paired device opened with a staff
+// PIN (the PC's own requests: null, see the staff check near the top). One
+// whose login was removed may do nothing until the owner's PIN is typed.
+function staffOf(req) {
+  const id = req.device?.staffId;
+  if (!id) return null;
+  return staffPublic(staffList().find((x) => x.id === id)) || { id, name: '', length: 0, can: [] };
+}
+// Who made a saved invoice, receipt or purchase: kept from its first save. A
+// staff phone's name comes from the server; the PC's app sends its own.
+function madeByFor(req, before, sent) {
+  if (before) return before.madeBy || '';
+  return req.staff ? req.staff.name : cleanStaffName(sent?.madeBy);
+}
+const setDeviceStaff = (deviceId, staffId) => {
+  if (!deviceId) return;
+  const devices = phoneState.devices.map((d) => {
+    if (d.id !== deviceId) return d;
+    const { staffId: _was, ...rest } = d;
+    return staffId ? { ...rest, staffId } : rest;
+  });
+  savePhoneState({ ...phoneState, devices });
 };
 
 app.get('/api/lock', (req, res) => {
@@ -1553,7 +1642,15 @@ app.get('/api/lock', (req, res) => {
   // this PC only (a paired phone is told to do it on the PC; its requests come
   // over the encrypted phone connection).
   const onPc = lock && !req.socket.encrypted;
-  res.json({ enabled: !!lock, length: lock?.length || 0, ...(onPc ? { resetFolder: RESET_PIN_FOLDER, os: process.platform } : {}) });
+  // v1.10.90 (#288) - every PIN length in use, and on a paired phone whose
+  // PIN it was opened with (`me`: null = the owner).
+  const staff = lock ? staffList() : [];
+  res.json({
+    enabled: !!lock, length: lock?.length || 0,
+    lengths: [...new Set([lock?.length, ...staff.map((x) => x.length)].filter(Boolean))], staffOn: staff.length > 0,
+    ...(req.device ? { me: staffOf(req) } : {}),
+    ...(onPc ? { resetFolder: RESET_PIN_FOLDER, os: process.platform } : {}),
+  });
 });
 // The folder named on the lock screen: the books folder, except on a ZIP copy,
 // where that is the hidden _system folder - there the visible folder above it
@@ -1573,10 +1670,70 @@ app.post('/api/control-panel/open-reset-folder', (req, res) => {
   } catch (e) { res.json({ ok: false, error: e.message }); }
 });
 
+// v1.10.90 (#288) - answers whose PIN it is (staff: null = the owner). On a
+// paired phone the device is that person from now on, checked by the server.
 app.post('/api/lock/verify', (req, res) => {
   const lock = currentLock();
-  if (!lock) return res.json({ ok: true });
-  if (checkPin(res, lock, req.body?.pin)) res.json({ ok: true });
+  if (!lock) return res.json({ ok: true, staff: null });
+  const who = checkAnyPin(res, lock, req.body?.pin);
+  if (!who) return undefined;
+  const staff = who.owner ? null : staffPublic(who);
+  if (req.device && (req.device.staffId || null) !== (staff?.id || null)) setDeviceStaff(req.device.id, staff?.id);
+  return res.json({ ok: true, staff });
+});
+
+// The staff list for Settings (no hashes). The owner's only: a staff phone is refused.
+app.get('/api/lock/staff', (req, res) => {
+  if (req.staff) return staffRefuse(res);
+  return res.json({ pinSet: !!currentLock(), staff: staffList().map(staffPublic) });
+});
+
+// Add ({ staff: { name, pin, can } }) or change ({ staff: { id, name, pin?, can } })
+// a staff login. The owner's PIN must come with it (ownerPin), on the lock
+// screen's wrong-try counter. A staff PIN must differ from the owner's and from
+// every other staff PIN: the PIN says who is opening the app.
+app.post('/api/lock/staff', (req, res) => {
+  const lock = currentLock();
+  if (!lock) return res.status(409).json({ error: 'Set your own PIN first', code: 'pin-needed' });
+  const sent = req.body?.staff;
+  if (!sent || typeof sent !== 'object') return errRes(res, 400, 'bad-request');
+  const name = cleanStaffName(sent.name);
+  const pin = sent.pin === undefined || sent.pin === null || sent.pin === '' ? null : String(sent.pin);
+  const list = staffList();
+  const old = sent.id ? list.find((x) => x.id === sent.id) : null;
+  if (sent.id && !old) return errRes(res, 404, 'not-found');
+  if (!name) return res.status(400).json({ error: 'Type a name', code: 'name-needed' });
+  if ((!old && !pin) || (pin !== null && !PIN_RE.test(pin))) return res.status(400).json({ error: 'The PIN must be 6 or 8 digits', code: 'bad-pin' });
+  if (!checkPin(res, lock, req.body?.ownerPin)) return undefined;
+  if (list.some((x) => x.id !== old?.id && x.name.toLowerCase() === name.toLowerCase())) return res.status(409).json({ error: 'Another staff login has this name', code: 'name-taken' });
+  if (pin !== null && (pinMatches(lock, pin) || list.some((x) => x.id !== old?.id && pinMatches(x, pin)))) {
+    return res.status(409).json({ error: 'This PIN is already used. Pick another one.', code: 'pin-taken' });
+  }
+  const salt = pin !== null ? crypto.randomBytes(16).toString('hex') : old.salt;
+  const entry = {
+    id: old?.id || `stl_${Date.now().toString(36)}${crypto.randomBytes(3).toString('hex')}`,
+    name, can: cleanTicks(sent.can),
+    salt, hash: pin !== null ? pinHash(pin, salt) : old.hash, length: pin !== null ? pin.length : old.length,
+  };
+  const meta = readJSON(META_PATH, {});
+  meta[STAFF_KEY] = old ? list.map((x) => (x.id === old.id ? entry : x)) : [...list, entry];
+  writeJSON(META_PATH, meta);
+  return res.json({ ok: true, staff: staffPublic(entry) });
+});
+
+// Remove a staff login ({ ownerPin }); the phones it opened are unpaired.
+app.post('/api/lock/staff/:id/remove', (req, res) => {
+  const lock = currentLock();
+  const list = staffList();
+  if (!list.some((x) => x.id === req.params.id)) return errRes(res, 404, 'not-found');
+  if (lock && !checkPin(res, lock, req.body?.ownerPin)) return undefined;
+  const meta = readJSON(META_PATH, {});
+  const rest = list.filter((x) => x.id !== req.params.id);
+  if (rest.length) meta[STAFF_KEY] = rest; else delete meta[STAFF_KEY];
+  writeJSON(META_PATH, meta);
+  const devices = phoneState.devices.filter((d) => d.staffId !== req.params.id);
+  if (devices.length !== phoneState.devices.length) savePhoneState({ ...phoneState, devices });
+  return res.json({ ok: true });
 });
 
 // Turn on, change ({ pin }) or turn off ({ pin: null }). When a PIN is
@@ -1820,7 +1977,11 @@ const phoneStatus = (req) => ({
   fingerprint: phone.fingerprint,
   shortFingerprint: shortFingerprint(phone.fingerprint),
   pinSet: !!currentLock(),
-  devices: phoneState.devices.map(({ id, name, pairedAt, lastSeen }) => ({ id, name, pairedAt, lastSeen, thisDevice: req.device?.id === id })),
+  // v1.10.90 (#288) - login: the staff member it was last opened as ('' = the owner).
+  devices: phoneState.devices.map(({ id, name, pairedAt, lastSeen, staffId }) => ({
+    id, name, pairedAt, lastSeen, thisDevice: req.device?.id === id,
+    login: staffId ? (staffList().find((x) => x.id === staffId)?.name || 'a removed staff login') : '',
+  })),
 });
 
 app.get('/api/phone-access', (req, res) => res.json(phoneStatus(req)));
@@ -1884,10 +2045,12 @@ app.post('/api/pair', (req, res) => {
       ? 'This pairing code has run out (10 minutes). On the PC, show a new QR code and scan it again.'
       : 'This pairing link is not valid any more. On the PC, show a new QR code and scan it again.' });
   }
-  if (!checkPin(res, lock, req.body?.pin)) { if (res.statusCode === 401) pairing.wrongPin(); return undefined; }
+  // v1.10.90 (#288) - a staff member's PIN pairs the device as that person.
+  const who = checkAnyPin(res, lock, req.body?.pin);
+  if (!who) { if (res.statusCode === 401) pairing.wrongPin(); return undefined; }
   pairing.consume();
   const token = newToken();
-  const device = { id: crypto.randomUUID(), name: cleanDeviceName(req.body?.name, req.headers['user-agent']), hash: hashToken(token), pairedAt: Date.now(), lastSeen: Date.now() };
+  const device = { id: crypto.randomUUID(), name: cleanDeviceName(req.body?.name, req.headers['user-agent']), hash: hashToken(token), pairedAt: Date.now(), lastSeen: Date.now(), ...(who.owner ? {} : { staffId: who.id }) };
   savePhoneState({ ...phoneState, devices: [...phoneState.devices, device] });
   console.log(`[phone] Paired: ${device.name}`);
   res.setHeader('Set-Cookie', deviceCookie(token));
@@ -2020,7 +2183,7 @@ app.post('/api/import', (req, res) => {
       // v1.10.85 - nor this PC's backup folder (as a restore keeps it).
       const here = readJSON(META_PATH, {});
       // v1.10.90 - nor its backup folder for each company.
-      const { [BACKUP_FOLDER_KEY]: _folder, [COMPANY_FOLDERS_KEY]: _companyFolders, ...fromBackup } = withLock(withoutLock(data.meta), here[LOCK_KEY]);
+      const { [BACKUP_FOLDER_KEY]: _folder, [COMPANY_FOLDERS_KEY]: _companyFolders, ...fromBackup } = withLock(data.meta, here[LOCK_KEY], here[STAFF_KEY]);
       const keptFolder = here[BACKUP_FOLDER_KEY] ? { ...fromBackup, [BACKUP_FOLDER_KEY]: here[BACKUP_FOLDER_KEY] } : fromBackup;
       const kept = here[COMPANY_FOLDERS_KEY] ? { ...keptFolder, [COMPANY_FOLDERS_KEY]: here[COMPANY_FOLDERS_KEY] } : keptFolder;
       // v1.10.85 - and the books stay closed (or open) as they are on this PC.
@@ -3344,6 +3507,7 @@ app.post('/api/backups/:date/restore', (req, res) => {
     // The PIN on this PC survives the restore (see withLock), and so does the
     // backup folder setting (the backup may be older than it).
     const lockBefore = readJSON(META_PATH, {})[LOCK_KEY];
+    const staffBefore = readJSON(META_PATH, {})[STAFF_KEY]; // v1.10.90 (#288)
     const backupFolderBefore = readJSON(META_PATH, {})[BACKUP_FOLDER_KEY];
     const companyFoldersBefore = readJSON(META_PATH, {})[COMPANY_FOLDERS_KEY]; // v1.10.90
     const periodLockBefore = readJSON(META_PATH, {})[PERIOD_LOCK_KEY]; // v1.10.85
@@ -3382,7 +3546,7 @@ app.post('/api/backups/:date/restore', (req, res) => {
       restoredDirs.push(entry.name);
     }
     {
-      const restoredMeta = withLock(readJSON(META_PATH, {}), lockBefore);
+      const restoredMeta = withLock(readJSON(META_PATH, {}), lockBefore, staffBefore);
       if (backupFolderBefore) restoredMeta[BACKUP_FOLDER_KEY] = backupFolderBefore;
       else delete restoredMeta[BACKUP_FOLDER_KEY];
       if (companyFoldersBefore) restoredMeta[COMPANY_FOLDERS_KEY] = companyFoldersBefore;

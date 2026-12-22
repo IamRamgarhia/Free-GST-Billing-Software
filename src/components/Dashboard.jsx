@@ -16,6 +16,8 @@ import { addCanvasAsA4Pages, safeBreaks, billPdfBlob, billPdfName } from '../uti
 import { keepPdfCopy, keepPdfCopies } from './PdfCopies';
 import PageHeader, { BarButton } from './PageHeader';
 import ActionsMenu from './ActionsMenu';
+import { currentStaff } from '../utils/appLock';
+import { can, canAny } from '../utils/staffAccess';
 import BulkCsvImport from './BulkCsvImport';
 import PrintPreviewModal from './PrintPreviewModal';
 import { singleTableLines } from '../utils/invoiceFit';
@@ -259,6 +261,12 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // Anything that cannot be attributed to a business is SHOWN, never hidden.
   // See belongsToProfile() in utils.js for why that matters here.
   const [allBills, setBills] = useState([]);
+  // v1.10.90 (#288) - a staff login sees only the buttons its ticks allow.
+  const staff = currentStaff();
+  const maySell = can(staff, 'sell');
+  const mayEdit = can(staff, 'editBills');
+  const mayDelete = can(staff, 'delete') && canAny(staff, ['sell', 'editBills']);
+  const mayBill = canAny(staff, ['sell', 'editBills']); // payments and status
   // v1.10.86 (maintainer: "that thank you banner comes and goes on refresh") -
   // the thank-you and support cards wait for the real invoice count; with 0
   // while loading they flashed up and vanished.
@@ -558,11 +566,12 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           bill.paidAmount = totalPaid;
           bill.status = nextStatus;
           reconciled += missing.length;
-          reconcileWrites.push(saveBill(bill, { overwrite: true }).catch(() => null));
+          // v1.10.90 (#288) - a login that cannot change invoices only shows it.
+          if (mayBill) reconcileWrites.push(saveBill(bill, { overwrite: true }).catch(() => null));
         }
         if (reconcileWrites.length) await Promise.allSettled(reconcileWrites);
       } catch { /* non-fatal — worst case, user still sees orphaned state */ }
-      if (reconciled > 0) {
+      if (reconciled > 0 && mayBill) {
         toast(`Reconciled ${reconciled} orphaned payment${reconciled === 1 ? '' : 's'} against ${reconciled === 1 ? 'its' : 'their'} invoice${reconciled === 1 ? '' : 's'}`, 'success', 6000);
       }
 
@@ -578,7 +587,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         return dueDate && dueDate < today && bill.status !== 'paid' && bill.status !== 'overdue' && bill.status !== 'cancelled'
           && SALES_INVOICE_TYPES.includes(bill.invoiceType || 'tax-invoice');
       });
-      if (dirty.length > 0) {
+      if (dirty.length > 0 && mayBill) {
         const updates = dirty.map(bill => { bill.status = 'overdue'; return saveBill(bill, { overwrite: true }); });
         await Promise.allSettled(updates);
       }
@@ -2085,15 +2094,19 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--warn-text)', borderColor: 'var(--warn-border)' }}
                 title="Stop the bulk export after the current invoice — partial results still get saved."><X size={13} /> Cancel</button>
             )}
-            <button title="Cancel the ticked invoices" type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkCancel}
-              style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--danger)', borderColor: 'var(--danger)' }}>
-              <Ban size={13} /> {selectedIds.size === 1 ? 'Cancel invoice' : 'Cancel invoices'}
-            </button>
-            <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkDelete}
-              title="Move the ticked invoices to the Trash tab for 30 days (Restore there puts them back)"
-              style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--danger)', borderColor: 'var(--danger)' }}>
-              <Trash2 size={13} /> {selectedIds.size === 1 ? 'Delete invoice' : 'Delete invoices'}
-            </button>
+            {mayEdit && (
+              <button title="Cancel the ticked invoices" type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkCancel}
+                style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--danger)', borderColor: 'var(--danger)' }}>
+                <Ban size={13} /> {selectedIds.size === 1 ? 'Cancel invoice' : 'Cancel invoices'}
+              </button>
+            )}
+            {mayDelete && (
+              <button type="button" className="btn btn-secondary" disabled={bulkBusy} onClick={bulkDelete}
+                title="Move the ticked invoices to the Trash tab for 30 days (Restore there puts them back)"
+                style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--danger)', borderColor: 'var(--danger)' }}>
+                <Trash2 size={13} /> {selectedIds.size === 1 ? 'Delete invoice' : 'Delete invoices'}
+              </button>
+            )}
             <button type="button" className="icon-btn" onClick={clearSelection} title="Clear selection" style={{ marginLeft: 'auto' }}>
               <X size={14} />
             </button>
@@ -2164,7 +2177,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                       {visibleColumns.invoice && <td><span className="invoice-badge">{bill.invoiceNumber}</span>
                         {bill.einvoice?.irn && <span title={`IRN ${bill.einvoice.irn}`} style={{ marginLeft: 6, fontSize: '0.65rem', fontWeight: 700, color: '#059669' }}>IRN</span>}</td>}
                       {visibleColumns.type && <td><span className="type-badge">{(INVOICE_TYPES[bill.invoiceType || 'tax-invoice'])?.label}</span></td>}
-                      {visibleColumns.client && <td className="font-medium td-client" title={bill.clientName}>
+                      {visibleColumns.client && <td className="font-medium td-client" title={bill.madeBy ? `${bill.clientName} (made by ${bill.madeBy})` : bill.clientName}>
                         {bill.clientName}
                         {bill.data?.internalNote && (
                           <span title={bill.data.internalNote} style={{ marginLeft: 4, cursor: 'help', verticalAlign: 'middle' }}>
@@ -2213,7 +2226,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                             </span>
                           )}
                         </>) : <>
-                        <select className="status-select" value={isOverdue && status !== 'overdue' ? 'overdue' : status}
+                        <select className="status-select" value={isOverdue && status !== 'overdue' ? 'overdue' : status} disabled={!mayBill}
                           style={{ background: sc.bg, color: sc.color, borderColor: sc.color + '44' }}
                           onChange={e => changeStatus(bill, e.target.value)}>
                           {Object.entries(STATUS_CONFIG).map(([key, val]) => (
@@ -2232,34 +2245,34 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                             <button className="icon-btn icon-btn-blue" onClick={() => setViewBill(bill)} title="View"
                               aria-label={`View ${bill.invoiceNumber}`}><Eye size={15} /></button>
                           )}
-                          {!readOnly && (
+                          {!readOnly && mayEdit && (
                             <button className="icon-btn icon-btn-blue" onClick={() => handleView(bill)} title="Edit" aria-label={`Edit ${bill.invoiceNumber}`}><Edit3 size={15} /></button>
                           )}
                           {/* Payments on sales; on anything else (cancelled, converted, an
                               advance on a proforma) only to see the history it has.
                               v1.10.86 - View · Edit · Payment · More on every list; the
                               buttons that only some rows have go after Payment. */}
-                          {((tracksPayment && !readOnly) || (bill.payments || []).length > 0) && (
+                          {((tracksPayment && !readOnly && mayBill) || (bill.payments || []).length > 0) && (
                             <button className="icon-btn icon-btn-green" onClick={() => openPaymentModal(bill)}
                               title={tracksPayment && !readOnly ? 'Payment' : 'Payment history'} aria-label={`Payment for ${bill.invoiceNumber}`}><CurrencyIcon currency={bill.currency || bill.data?.invoiceOptions?.currency} /></button>
                           )}
-                          {status === 'cancelled' && (
+                          {status === 'cancelled' && mayEdit && (
                             <button className="icon-btn icon-btn-blue" onClick={() => undoCancel(bill)} title="Undo cancel" aria-label={`Undo cancel of ${bill.invoiceNumber}`}>
                               <Undo2 size={15} />
                             </button>
                           )}
                           {/* v1.10.76 (#83) - gone once it has been converted (bill.convertedTo) */}
-                          {!readOnly && ['quotation', 'proforma', 'delivery-challan'].includes(bill.invoiceType) && !bill.convertedTo && (
+                          {!readOnly && maySell && ['quotation', 'proforma', 'delivery-challan'].includes(bill.invoiceType) && !bill.convertedTo && (
                             <button className="icon-btn icon-btn-green" onClick={() => onConvert(bill)} title="Convert to Tax Invoice"><FileText size={15} /></button>
                           )}
                           {/* v1.10.85 (#135) - dispatch a sales order: a challan for some or
                               all of what is left to send, or one invoice for everything not
                               yet invoiced (its challans included). */}
-                          {orderOpen && order.leftToSend && (
+                          {orderOpen && maySell && order.leftToSend && (
                             <button className="icon-btn icon-btn-blue" onClick={() => onConvert(dispatchDraft(bill, bills, 'delivery-challan'))}
                               title="Make delivery challan (send some or all of what is left)" aria-label={`Make delivery challan from ${bill.invoiceNumber}`}><Truck size={15} /></button>
                           )}
-                          {orderOpen && order.leftToInvoice && (
+                          {orderOpen && maySell && order.leftToInvoice && (
                             <button className="icon-btn icon-btn-green" onClick={() => onConvert(dispatchDraft(bill, bills, 'tax-invoice'))}
                               title="Invoice the rest (everything not yet invoiced, with its challans)" aria-label={`Invoice the rest of ${bill.invoiceNumber}`}><FileText size={15} /></button>
                           )}
@@ -2267,11 +2280,11 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                               View and Duplicate only (Undo is in the Status column). */}
                           <ActionsMenu label={`More actions for ${bill.invoiceNumber}`} items={[
                             { label: 'Download PDF', icon: Download, onClick: () => downloadBill(bill) },
-                            { label: 'Duplicate', icon: Copy, onClick: () => onDuplicate(bill) },
+                            { label: 'Duplicate', icon: Copy, onClick: () => onDuplicate(bill), hidden: !maySell },
                             // v1.10.85 (#135) - the customer accepted the quotation: their order.
                             { label: 'Make sales order', icon: ClipboardList, onClick: () => onConvert(bill, 'sales-order'),
-                              hidden: !soOn || readOnly || bill.invoiceType !== 'quotation' },
-                            { label: 'Print', icon: Printer, onClick: () => onPrint(bill), hidden: readOnly },
+                              hidden: !soOn || readOnly || !maySell || bill.invoiceType !== 'quotation' },
+                            { label: 'Print', icon: Printer, onClick: () => onPrint(bill), hidden: readOnly || !mayBill },
                             { label: 'WhatsApp', icon: MessageCircle, tone: 'green', onClick: () => shareWhatsApp(bill), hidden: readOnly,
                               title: 'Share via WhatsApp — PDF attaches on mobile Chrome/Safari. On desktop it sends the invoice as text only (browser can\'t attach files to WhatsApp Web — security limitation, not our app).' },
                             // v1.10.12 — reminder for unpaid, partial and overdue bills.
@@ -2280,15 +2293,15 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                             { label: 'Email', icon: Mail, onClick: () => shareEmail(bill), hidden: readOnly },
                             // v1.10.90 (#304) - a credit note on a client's unpaid invoice, and back off it.
                             { label: 'Use on an invoice', icon: Link2, onClick: () => setApplyCn(bill),
-                              hidden: readOnly || bill.invoiceType !== 'credit-note' || creditNoteLeft(bill, bills) <= 0.005,
+                              hidden: readOnly || !mayBill || bill.invoiceType !== 'credit-note' || creditNoteLeft(bill, bills) <= 0.005,
                               title: "Take this credit note off one of the client's unpaid invoices" },
                             { label: 'Remove from invoice', icon: Unlink, onClick: () => removeCreditNoteUses(bill),
-                              hidden: bill.invoiceType !== 'credit-note' || !creditNoteUses(bill, bills).length,
+                              hidden: !mayBill || bill.invoiceType !== 'credit-note' || !creditNoteUses(bill, bills).length,
                               title: 'Put the amount used back on the invoice, and free the credit note' },
-                            { label: order ? 'Cancel order' : 'Cancel invoice', icon: Ban, tone: 'danger', onClick: () => handleCancelInvoice(bill), hidden: readOnly,
+                            { label: order ? 'Cancel order' : 'Cancel invoice', icon: Ban, tone: 'danger', onClick: () => handleCancelInvoice(bill), hidden: readOnly || !mayEdit,
                               title: 'Cancel invoice — keeps the number; undo it with the Undo cancel arrow on the row' },
                             // Also on a cancelled invoice: cancel it, then delete it if it should go.
-                            { label: 'Delete', icon: Trash2, tone: 'danger', onClick: () => handleDeleteInvoice(bill),
+                            { label: 'Delete', icon: Trash2, tone: 'danger', onClick: () => handleDeleteInvoice(bill), hidden: !mayDelete,
                               title: 'Move to the Trash tab for 30 days (Restore there puts it back)' },
                           ]} />
                         </div>

@@ -186,6 +186,8 @@ export function isPcOnly(req, { headless = false } = {}) {
   // Changing or removing the PIN locks the PC's owner out / turns phone access
   // off: on the PC (on a server with no screen, the only way is a paired device).
   if (p === '/api/lock/set') return !headless;
+  // v1.10.90 (#288) - adding, changing or removing staff logins too.
+  if (p.startsWith('/api/lock/staff') && req.method !== 'GET') return !headless;
   // v1.10.85 (review) - whole-books actions stay on the PC: a backup out or in,
   // restoring or deleting a daily backup, closing / opening the books, and
   // hiding a company (on a NAS with no screen a paired device is the only way).

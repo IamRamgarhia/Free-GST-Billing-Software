@@ -24,6 +24,9 @@ import HelpButton from './HelpButton';
 import PageHeader from './PageHeader';
 import BooksLockSettings from './BooksLockSettings';
 import AppLockSettings from './AppLockSettings';
+import StaffLogins from './StaffLogins';
+import { currentStaff } from '../utils/appLock';
+import { hiddenSettings } from '../utils/staffAccess';
 import PrivacyInternet from './PrivacyInternet';
 import AppearanceSettings from './AppearanceSettings';
 import ReminderSettings from './ReminderSettings';
@@ -63,7 +66,7 @@ const SETTINGS_TAB_DOCS = {
   'section-company': 'settings#company-details', 'section-profiles': 'settings#business-profiles',
   'section-invnumber': 'settings#invoice-numbers', 'section-taxrates': 'settings#tax-rates', 'section-roundoff': 'settings#round-off',
   'section-terms': 'settings#terms', 'section-newinvoice': 'settings#new-invoice', 'section-print': 'print-settings', 'section-modules': 'settings#features',
-  'section-stock': 'settings#stock', 'section-region': 'settings#region', 'section-lock': 'settings#lock', 'section-phone': 'phone', 'section-privacy': 'security#offline-mode',
+  'section-stock': 'settings#stock', 'section-region': 'settings#region', 'section-lock': 'settings#lock', 'section-staff': 'settings#staff-logins', 'section-phone': 'phone', 'section-privacy': 'security#offline-mode',
   'section-backups': 'backup#automatic-backups', 'section-books': 'backup#close-books', 'section-cloud': 'settings#google-drive', 'section-data': 'backup#export-import',
   'section-updates': 'settings#updates', 'section-app': 'settings#restart', 'section-backupzip': 'backup#backup-zip', 'section-appearance': 'settings#appearance',
   'section-reminders': 'settings#reminders', 'section-yourfields': 'settings#your-fields',
@@ -935,8 +938,10 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
           background: 'var(--bg-secondary)', // solid: content must not show through
           boxShadow: '0 4px 20px rgba(15, 23, 42, 0.08)',
         }}>
+        {/* v1.10.90 (#288) - and the cards a staff login may not use (the owner's
+            PIN, staff logins, phones, closing the books; backups without that tick). */}
         <style>{ALL_SECTIONS
-          .filter((id) => !sectionsOf(activeSection).includes(id))
+          .filter((id) => !sectionsOf(activeSection).includes(id) || hiddenSettings(currentStaff()).includes(id))
           .map((id) => `#${id}`).join(', ') + ' { display: none !important; }'}</style>
         <div className="settings-search">
           <Search size={15} aria-hidden="true" className="settings-search-icon" />
@@ -1213,6 +1218,10 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
       {/* v1.10.77 (#84) - optional PIN lock. */}
       <div id="section-lock" className="glass-panel p-6 mb-6" style={{ order: 7 }}>
         <AppLockSettings />
+      </div>
+      {/* v1.10.90 (#288) - each staff member's own PIN and what they may do. */}
+      <div id="section-staff" className="glass-panel p-6 mb-6" style={{ order: 7 }}>
+        <StaffLogins />
       </div>
       {/* v1.10.85 - use on a phone or tablet on the same Wi-Fi (needs the PIN above). */}
       <div id="section-phone" className="glass-panel p-6 mb-6" style={{ order: 7 }}>

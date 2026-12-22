@@ -78,7 +78,9 @@ import ReminderNotices from './components/ReminderNotices';
 import HelpButton from './components/HelpButton';
 import GearMenu from './components/GearMenu';
 import LockButton from './components/LockButton';
-import { lockNow } from './utils/appLock';
+import { lockNow, currentStaff } from './utils/appLock';
+import { can, canSee, canOpenMenuItem, NO_ACCESS } from './utils/staffAccess';
+import { NO_ACCESS_EVENT } from './store';
 import { StartingNote } from './components/AppLock';
 import { takeSettingsOf, onSwitchElsewhere } from './utils/businessSwitch';
 import { PageBarSlots, fitPageBar } from './components/pageBarSlots';
@@ -132,31 +134,57 @@ const fromControlPanel = (view) => {
   return 'settings';
 };
 
+// The screen a tab opens on (v1.10.90: a function, so App can check it is
+// one this login may use).
+function firstView() {
+  // PWA manifest "shortcuts" deep-link in via ?view=X (e.g. right-clicking
+  // the pinned taskbar icon → "New Invoice" opens /?view=new). Honour that
+  // before falling back to whatever the user was last looking at.
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const v = params.get('view');
+    // v1.10.74 - 'controlpanel' added so ?view=controlpanel deep links work too.
+    const valid = ['dashboard', 'new', 'clients', 'inventory', 'expenses', 'purchases', 'suppliers', 'recurring', 'receipts', 'cashbook', 'reports', 'filing', 'incometax', 'settings', 'controlpanel', 'support', 'staff', 'jobwork'];
+    if (v && valid.includes(v)) {
+      // Strip the query string so a refresh doesn't keep snapping back to
+      // the shortcut target — only the *first* navigation honours it.
+      window.history.replaceState({}, '', window.location.pathname);
+      return fromControlPanel(v);
+    }
+  } catch { /* sandboxed history API — fall through */ }
+  // 'guide' was the built-in User Guide (removed in v1.10.75).
+  const last = sessionStorage.getItem('gst_currentView');
+  // v1.10.86 - a new tab or window opens on the screen chosen in Customise
+  // Dashboard ("Open the app on"); a reload keeps the screen it was on.
+  return last && last !== 'guide' ? fromControlPanel(last) : startView();
+}
+
 function App() {
+  // v1.10.90 (#288) - the staff member using this tab (null = the owner). Fixed
+  // while the app is on screen: another PIN reloads it (AppLock.jsx).
+  const staff = currentStaff();
   // v1.10.86 - the second first-run window (SetupWizard: business type, paper,
   // language) is gone; the welcome asks the business type itself.
-  const [currentView, setCurrentView] = useState(() => {
-    // PWA manifest "shortcuts" deep-link in via ?view=X (e.g. right-clicking
-    // the pinned taskbar icon → "New Invoice" opens /?view=new). Honour that
-    // before falling back to whatever the user was last looking at.
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const v = params.get('view');
-      // v1.10.74 - 'controlpanel' added so ?view=controlpanel deep links work too.
-      const valid = ['dashboard', 'new', 'clients', 'inventory', 'expenses', 'purchases', 'suppliers', 'recurring', 'receipts', 'cashbook', 'reports', 'filing', 'incometax', 'settings', 'controlpanel', 'support', 'staff', 'jobwork'];
-      if (v && valid.includes(v)) {
-        // Strip the query string so a refresh doesn't keep snapping back to
-        // the shortcut target — only the *first* navigation honours it.
-        window.history.replaceState({}, '', window.location.pathname);
-        return fromControlPanel(v);
-      }
-    } catch { /* sandboxed history API — fall through */ }
-    // 'guide' was the built-in User Guide (removed in v1.10.75).
-    const last = sessionStorage.getItem('gst_currentView');
-    // v1.10.86 - a new tab or window opens on the screen chosen in Customise
-    // Dashboard ("Open the app on"); a reload keeps the screen it was on.
-    return last && last !== 'guide' ? fromControlPanel(last) : startView();
+  const [currentView, setViewState] = useState(() => {
+    const v = firstView();
+    return canSee(staff, v) ? v : 'dashboard';
   });
+  // v1.10.90 (#288) - every way to a screen goes through here: a screen this
+  // login may not use stays shut, with the reason.
+  const setCurrentView = (v) => {
+    if (canSee(staff, v)) setViewState(v);
+    else toast(NO_ACCESS, 'warning');
+  };
+  useEffect(() => {
+    let last = 0;
+    const say = (e) => {
+      if (Date.now() - last < 3000) return; // a screen that tried several changes: said once
+      last = Date.now();
+      toast(e.detail || NO_ACCESS, 'warning');
+    };
+    window.addEventListener(NO_ACCESS_EVENT, say);
+    return () => window.removeEventListener(NO_ACCESS_EVENT, say);
+  }, []);
   const [profile, setProfile] = useState(null);
   // v1.10.83 - the menu's own name and logo, as last shown (see `brand` below).
   const [menuBrandCache] = useState(() => {
@@ -641,6 +669,7 @@ function App() {
     try { localStorage.setItem('freegstbill_sidebarAutoHide', on ? '1' : '0'); } catch { /* private mode */ }
   };
   const handleNewInvoice = () => {
+    if (!can(staff, 'sell')) { toast(NO_ACCESS, 'warning'); return; } // v1.10.90 (#288)
     setEditorKey((k) => k + 1);
     sessionStorage.removeItem('gst_invoiceDraft');
     setEditingBill(null);
@@ -732,7 +761,8 @@ function App() {
   const menuHidden = hiddenItems(getMenuHidden());
   // Sidebar items in the saved order; hidden ones dropped. `module: null`
   // items (Settings, Support & About, Lock app) are always shown.
-  const menu = orderedMenu(getMenuOrder()).filter(m => !m.module || showIfModule(m.module));
+  // v1.10.90 (#288) - and only what this login may use (utils/staffAccess.js).
+  const menu = orderedMenu(getMenuOrder()).filter(m => (!m.module || showIfModule(m.module)) && canOpenMenuItem(staff, m.id));
 
   // If the user just disabled the module backing the current view, kick them to dashboard
   // so they don't land on an empty page after toggling.
@@ -866,8 +896,9 @@ function App() {
         <Bug size={18} aria-hidden="true" /><span className="pb-label">Report a problem</span>
       </button>,
     ],
-    /* v1.10.86 - the pairing QR code, or why it cannot be shown yet. */
-    phone: <PhonePairButton key={id} className={`${row} topbar-phone`} onOpenSettings={() => {
+    /* v1.10.86 - the pairing QR code, or why it cannot be shown yet.
+       v1.10.90 (#288) - the owner's only. */
+    phone: staff ? null : <PhonePairButton key={id} className={`${row} topbar-phone`} onOpenSettings={() => {
       try { sessionStorage.setItem('gst_settingsTab', 'section-phone'); } catch { /* storage blocked */ }
       setCurrentView('settings');
       setTimeout(() => window.dispatchEvent(new CustomEvent('fgsb:settings-open', { detail: 'section-phone' })), 80);
@@ -896,9 +927,11 @@ function App() {
   const gear = (
     <GearMenu slotRef={setBarMenuEl}>
       {gearRows}
-      <button type="button" className={row} onClick={() => setCurrentView('settings')} title="Open all the settings">
-        <Settings size={18} aria-hidden="true" /><span className="pb-label">All settings</span>
-      </button>
+      {canSee(staff, 'settings') && (
+        <button type="button" className={row} onClick={() => setCurrentView('settings')} title="Open all the settings">
+          <Settings size={18} aria-hidden="true" /><span className="pb-label">All settings</span>
+        </button>
+      )}
     </GearMenu>
   );
 
@@ -1176,7 +1209,9 @@ function App() {
                 </button>
               ))}
               {/* v1.10.88 - Settings -> Business opens on an empty form for the
-                  new business (SettingsView takes ADD_BUSINESS_KEY). */}
+                  new business (SettingsView takes ADD_BUSINESS_KEY).
+                  v1.10.90 (#288) - these three need the Settings tick. */}
+              {can(staff, 'settings') && (<>
               <button title="Set up another business with its own invoices, numbering and GST details"
                 className="profile-switcher-item profile-switcher-details profile-switcher-add"
                 onClick={() => {
@@ -1195,17 +1230,20 @@ function App() {
               >
                 <Pencil size={13} /> Edit business details
               </button>
+              </>)}
               {anyHidden && (
                 <button title="Type a PIN to open a business you have hidden" className="profile-switcher-item profile-switcher-manage" onClick={openHidden}>
                   Open a hidden business...
                 </button>
               )}
-              <button title="Add, switch or remove businesses in Settings"
-                className="profile-switcher-item profile-switcher-manage"
-                onClick={() => { setShowProfileMenu(false); openSettingsSection('section-profiles'); }}
-              >
-                Manage businesses...
-              </button>
+              {can(staff, 'settings') && (
+                <button title="Add, switch or remove businesses in Settings"
+                  className="profile-switcher-item profile-switcher-manage"
+                  onClick={() => { setShowProfileMenu(false); openSettingsSection('section-profiles'); }}
+                >
+                  Manage businesses...
+                </button>
+              )}
             </div>
           )}
         </div>
