@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 import HelpButton from './HelpButton';
 import { getLockStatus, verifyPin, openResetFolder } from '../store';
-import { UNLOCKED_KEY, LOCK_EVENT } from '../utils/appLock';
+import { UNLOCKED_KEY, LOCK_EVENT, currentStaff, setCurrentStaff } from '../utils/appLock';
 import { TROUBLESHOOTING_URL } from '../utils/errorReport';
 
 // v1.10.86 (maintainer: "give proper a to z steps, folder name etc") - the
@@ -81,7 +81,12 @@ function ForgotPin({ folder, os, onUnlock }) {
   );
 }
 
-function LockScreen({ length, onUnlock, resetFolder, os }) {
+// v1.10.90 (#288) - staff open the app with their own PIN. Their PINs may be 6
+// or 8 digits like the owner's: with both lengths in use the PIN is sent with
+// Enter or Open (sent by itself at 6 digits, an 8 digit one would fail).
+function LockScreen({ lengths, staffOn, onUnlock, resetFolder, os }) {
+  const length = Math.max(...lengths);
+  const mixed = lengths.length > 1;
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -92,8 +97,8 @@ function LockScreen({ length, onUnlock, resetFolder, os }) {
     if (busy) return;
     setBusy(true);
     try {
-      await verifyPin(value);
-      onUnlock();
+      const r = await verifyPin(value);
+      onUnlock(r?.staff || null);
     } catch (err) {
       setPin('');
       if (err.status === 429) setError(`Too many wrong tries. Wait ${err.body?.wait || 30} seconds and try again.`);
@@ -114,12 +119,13 @@ function LockScreen({ length, onUnlock, resetFolder, os }) {
 
   return (
     <div className="app-lock-screen">
-      <form className="glass-panel app-lock-card" onSubmit={(e) => { e.preventDefault(); if (pin.length === length) submit(pin); }}>
+      <form className="glass-panel app-lock-card" onSubmit={(e) => { e.preventDefault(); if (lengths.includes(pin.length)) submit(pin); }}>
         <Lock size={32} aria-hidden="true" />
         <h1>Enter your PIN <HelpButton title="PIN lock and a forgotten PIN" doc="troubleshooting#pin-forgotten" size={16} /></h1>
-        <p className="text-muted">Free GST Billing is locked.</p>
+        <p className="text-muted">Free GST Billing is locked.{staffOn ? ' Staff: type your own PIN.' : ''}</p>
         <input ref={input} className="form-input app-lock-input" type="password" inputMode="numeric" autoComplete="off" autoFocus
-          aria-label={`${length} digit PIN`} placeholder={'•'.repeat(length)} value={pin} onChange={onChange} disabled={busy} maxLength={length} />
+          aria-label={mixed ? 'PIN, 6 or 8 digits' : `${length} digit PIN`} placeholder={mixed ? '6 or 8 digits' : '•'.repeat(length)} value={pin} onChange={onChange} disabled={busy} maxLength={length} />
+        {mixed && <button type="submit" className="btn btn-primary btn-sm" disabled={busy || !lengths.includes(pin.length)} title="Open the app with this PIN">Open</button>}
         <p className="app-lock-error" role="alert">{error}</p>
         <button type="button" className="app-lock-link" onClick={() => setShowHelp((v) => !v)} title={showHelp ? 'Hide the forgotten PIN steps' : 'Show how to remove a forgotten PIN'}>Forgot PIN?</button>
         {showHelp && <ForgotPin folder={resetFolder} os={os} onUnlock={onUnlock} />}
@@ -141,10 +147,18 @@ export function StartingNote() {
   );
 }
 
+// The lock status as the screen uses it. v1.10.90 (#288) - lengths: every PIN
+// length in use (the owner's and the staff's); staffOn: staff logins exist.
+const lockFrom = (s) => {
+  const own = s.length === 8 ? 8 : 6;
+  const lengths = [...new Set([own, ...(Array.isArray(s.lengths) ? s.lengths : [])])].filter((n) => n === 6 || n === 8).sort();
+  return { checked: true, enabled: !!s.enabled, length: own, lengths, staffOn: !!s.staffOn, resetFolder: s.resetFolder || null, os: s.os || '' };
+};
+
 // Shows the app only after the PIN, when a PIN is set. Asked once per
 // browser tab: a reload in the same tab does not ask again.
 export default function AppLockGate({ children }) {
-  const [lock, setLock] = useState({ checked: false, enabled: false, length: 6, resetFolder: null, os: '' });
+  const [lock, setLock] = useState({ checked: false, enabled: false, length: 6, lengths: [6], staffOn: false, resetFolder: null, os: '' });
   const [unlocked, setUnlocked] = useState(() => {
     try { return sessionStorage.getItem(UNLOCKED_KEY) === '1'; } catch { return false; }
   });
@@ -155,11 +169,18 @@ export default function AppLockGate({ children }) {
     // If the server cannot be reached the app shows its own error screens; the
     // lock does not block that.
     getLockStatus()
-      .then((s) => { setLock({ checked: true, enabled: !!s.enabled, length: s.length === 8 ? 8 : 6, resetFolder: s.resetFolder || null, os: s.os || '' }); if (!s.enabled) setShown(true); })
+      .then((s) => {
+        // v1.10.90 (#288) - no PIN: everyone is the owner. On a paired phone the
+        // server says whose PIN this device was opened with (`me`).
+        if (!s.enabled) setCurrentStaff(null);
+        else if ('me' in s) setCurrentStaff(s.me);
+        setLock(lockFrom(s));
+        if (!s.enabled) setShown(true);
+      })
       .catch(() => { setLock((l) => ({ ...l, checked: true })); setShown(true); });
     const relock = () => {
       setUnlocked(false);
-      getLockStatus().then((s) => setLock({ checked: true, enabled: !!s.enabled, length: s.length === 8 ? 8 : 6, resetFolder: s.resetFolder || null, os: s.os || '' })).catch(() => {});
+      getLockStatus().then((s) => setLock(lockFrom(s))).catch(() => {});
     };
     window.addEventListener(LOCK_EVENT, relock);
     return () => window.removeEventListener(LOCK_EVENT, relock);
@@ -170,20 +191,26 @@ export default function AppLockGate({ children }) {
   // is never skipped.
   if (!lock.checked) return <StartingNote />;
   const locked = lock.enabled && !unlocked;
-  const onUnlock = () => {
+  // v1.10.90 (#288) - staff: who the PIN belongs to (null = the owner). Switching
+  // user is locking and typing another PIN: the app then starts again as that
+  // person, so nothing of the last one's (menus, a half-typed invoice) stays.
+  const onUnlock = (staff = null) => {
+    const before = currentStaff();
+    setCurrentStaff(staff);
     try { sessionStorage.setItem(UNLOCKED_KEY, '1'); } catch { /* storage blocked */ }
+    if (shown && (before?.id || null) !== (staff?.id || null)) { window.location.reload(); return; }
     setUnlocked(true);
     setShown(true);
   };
   // Locked before the app was ever shown: the app is not rendered at all.
-  if (locked && !shown) return <LockScreen length={lock.length} onUnlock={onUnlock} resetFolder={lock.resetFolder} os={lock.os} />;
+  if (locked && !shown) return <LockScreen lengths={lock.lengths} staffOn={lock.staffOn} onUnlock={onUnlock} resetFolder={lock.resetFolder} os={lock.os} />;
   // Locked again (Lock now): the app stays mounted but hidden, so anything
   // typed and not yet saved is still there after the PIN. display: contents
   // keeps the wrapper out of the layout.
   return (
     <>
       <div style={{ display: locked ? 'none' : 'contents' }} aria-hidden={locked || undefined}>{children}</div>
-      {locked && <LockScreen length={lock.length} onUnlock={onUnlock} resetFolder={lock.resetFolder} os={lock.os} />}
+      {locked && <LockScreen lengths={lock.lengths} staffOn={lock.staffOn} onUnlock={onUnlock} resetFolder={lock.resetFolder} os={lock.os} />}
     </>
   );
 }

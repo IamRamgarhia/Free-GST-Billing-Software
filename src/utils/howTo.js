@@ -29,7 +29,7 @@ export const SECTION_LABELS = {
   'section-invnumber': 'Invoice number format', 'section-newinvoice': 'New invoice starts with',
   'section-taxrates': 'Your own tax rates', 'section-roundoff': 'Round off',
   'section-modules': 'Features', 'section-costcentres': 'Cost centres', 'section-stock': 'Low-stock alerts', 'section-reminders': 'Reminders',
-  'section-lock': 'App lock (PIN)', 'section-phone': 'Phone access', 'section-privacy': 'Privacy & internet',
+  'section-lock': 'App lock (PIN)', 'section-staff': 'Staff logins', 'section-phone': 'Phone access', 'section-privacy': 'Privacy & internet',
   'section-backups': 'Backups', 'section-books': 'Close the books', 'section-cloud': 'Google Drive backup',
   'section-data': 'Choose what to export or import', 'section-appearance': 'Appearance', 'section-updates': 'App & updates',
   // v1.10.86 - the Control Panel's cards, now in Settings.

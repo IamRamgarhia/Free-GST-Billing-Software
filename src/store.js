@@ -15,6 +15,8 @@ import { flushPrefs, readPrefs, writePrefs } from './utils/prefsMirror';
 import { BIZ_MARK, copyKey, isBizCopy, liveBusiness } from './utils/bizKeys';
 import { pickCompany, planCompanyRestore } from './utils/companyBackup';
 import { pdfCopyWhere } from './utils/pdfCopies';
+import { currentStaff } from './utils/appLock';
+import { mayChange, changeNeeds, NO_ACCESS } from './utils/staffAccess';
 
 const API = '/api';
 
@@ -32,7 +34,24 @@ const logApiProblem = (options, url, status, message) => {
   if (status >= 500 && entry && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('fgsb:api-problem', { detail: entry }));
 };
 
+// v1.10.90 (#288) - a staff login's change that its ticks do not allow is not
+// sent (on the PC the app keeps staff to their work; on a paired phone the
+// server refuses it too, with the same list: utils/staffAccess.js). One event:
+// App.jsx says "Your login can't do this" once, whatever screen asked.
+export const NO_ACCESS_EVENT = 'fgsb:no-access';
+const refuseForLogin = (message = NO_ACCESS) => {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(NO_ACCESS_EVENT, { detail: message }));
+  return Object.assign(new Error(message), { status: 403, body: { error: message, code: 'staff-no-access' }, noAccess: true });
+};
+const SWITCH_HEADER = 'X-Business-Switch';
+
 async function apiFetch(url, options = {}) {
+  const staff = currentStaff();
+  if (staff) {
+    // Opening another business writes its details back unchanged: let through (the server checks).
+    const switching = changeNeeds(options.method, url)?.check === 'profile' && options.headers?.[SWITCH_HEADER];
+    if (!switching && !mayChange(staff, options.method, url)) throw refuseForLogin();
+  }
   let res;
   try {
     res = await fetch(url, {
@@ -52,6 +71,8 @@ async function apiFetch(url, options = {}) {
     // v1.10.85 - a phone removed on the PC (or whose pairing ran out): back to
     // the pairing page instead of every screen failing.
     if (res.status === 401 && body?.code === 'not-paired' && typeof location !== 'undefined') location.assign('/pair');
+    // v1.10.90 (#288) - the server refused a staff phone's change.
+    if (res.status === 403 && body?.code === 'staff-no-access') throw refuseForLogin(body.error);
     const err = new Error(`${body?.error || `API error: ${res.status}`}${body?.detail ? ` (${body.detail})` : ''}`);
     err.status = res.status;
     err.body = body;
@@ -88,6 +109,17 @@ export const openResetFolder = () => apiFetch(`${API}/control-panel/open-reset-f
 export const verifyPin = (pin) => apiFetch(`${API}/lock/verify`, { method: 'POST', body: JSON.stringify({ pin }) });
 // pin null turns the lock off. currentPin is needed when a PIN is already set.
 export const setLockPin = (pin, currentPin) => apiFetch(`${API}/lock/set`, { method: 'POST', body: JSON.stringify({ pin, currentPin }) });
+// v1.10.90 (#288) - staff logins (Settings -> Privacy & Security). Each change
+// needs the owner's PIN; the list never has the PINs.
+export const getStaffLogins = () => apiFetch(`${API}/lock/staff`);
+export const saveStaffLogin = (staff, ownerPin) => apiFetch(`${API}/lock/staff`, { method: 'POST', body: JSON.stringify({ staff, ownerPin }) });
+export const removeStaffLogin = (id, ownerPin) => apiFetch(`${API}/lock/staff/${encodeURIComponent(id)}/remove`, { method: 'POST', body: JSON.stringify({ ownerPin }) });
+// Who made it (v1.10.90, #288): the staff member's name on a new invoice,
+// receipt or purchase. The server keeps the first one; nothing for the owner.
+const withMadeBy = (record) => {
+  const who = currentStaff();
+  return who?.name && record && typeof record === 'object' ? { ...record, madeBy: who.name } : record;
+};
 
 // ---- Phone / tablet access (v1.10.85; server.js PHONE / TABLET ACCESS) ----
 export const getPhoneAccess = () => apiFetch(`${API}/phone-access`);
@@ -445,7 +477,7 @@ export const getNextInvoiceNumber = async (prefix = 'INV', { peek = false, expli
 // message that the UI can show as "Invoice number already exists".
 export const saveBill = async (bill, { overwrite = false } = {}) => {
   const qs = overwrite ? '?overwrite=1' : '';
-  return apiFetch(`${API}/bills${qs}`, { method: 'POST', body: JSON.stringify(bill) });
+  return apiFetch(`${API}/bills${qs}`, { method: 'POST', body: JSON.stringify(withMadeBy(bill)) });
 };
 
 export const getAllBills = async () => {
@@ -488,11 +520,14 @@ export const restoreTrashedBill = async (id) => apiFetch(`${API}/trash/${encodeU
 export const purgeTrashedBill = async (id) => apiFetch(`${API}/trash/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
 // ---- Profile ----
-export const saveProfile = async (profile) => {
+// v1.10.90 (#288) - `switching`: opening another business (switchBusiness), which a
+// staff login without Settings may do (the details go back unchanged).
+const switchHeader = (switching) => (switching ? { [SWITCH_HEADER]: '1' } : {});
+export const saveProfile = async (profile, { switching = false } = {}) => {
   // v1.10.89 - an opened hidden business: its key, so its copy is saved too.
   const key = businessKeyOf(profile);
   const hiddenId = key && [...openedHidden].find(([, o]) => businessKeyOf(o.profile) === key)?.[0];
-  return apiFetch(`${API}/profile`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...hiddenKeyHeader(hiddenId) }, body: JSON.stringify(profile) });
+  return apiFetch(`${API}/profile`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...hiddenKeyHeader(hiddenId), ...switchHeader(switching) }, body: JSON.stringify(profile) });
 };
 
 export const getProfile = async () => {
@@ -601,7 +636,7 @@ export const savePurchase = async (purchase) => {
   // v1.10.85 (#168) - _returned (what debit notes take off, see
   // utils/debitNotes.js withReturns) is worked out when shown, never saved.
   const { _returned, ...stored } = purchase || {};
-  const res = await apiFetch(`${API}/purchases`, { method: 'POST', body: JSON.stringify(stored) });
+  const res = await apiFetch(`${API}/purchases`, { method: 'POST', body: JSON.stringify(withMadeBy(stored)) });
   if (res.id) purchase.id = res.id;
   return purchase;
 };
@@ -734,7 +769,7 @@ export const getAllReceipts = async () => {
 export const reserveReceiptNo = (owner) => getNextInvoiceNumber('RCP', { businessKey: businessKeyOf(owner) });
 
 export const saveReceipt = async (receipt) => {
-  const res = await apiFetch(`${API}/receipts`, { method: 'POST', body: JSON.stringify(receipt) });
+  const res = await apiFetch(`${API}/receipts`, { method: 'POST', body: JSON.stringify(withMadeBy(receipt)) });
   if (res.id) receipt.id = res.id;
   return receipt;
 };
@@ -821,8 +856,8 @@ export const deleteReceipt = async (id) => {
 export const getAllProfilesWithHidden = () => apiFetch(`${API}/profiles`);
 export const getAllProfiles = async () => visibleProfiles(await getAllProfilesWithHidden());
 
-export const saveBusinessProfile = async (profile) => {
-  const res = await apiFetch(`${API}/profiles`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...hiddenKeyHeader(profile.id) }, body: JSON.stringify(profile) });
+export const saveBusinessProfile = async (profile, { switching = false } = {}) => {
+  const res = await apiFetch(`${API}/profiles`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...hiddenKeyHeader(profile.id), ...switchHeader(switching) }, body: JSON.stringify(profile) });
   if (res.id) profile.id = res.id;
   if (openedHidden.has(profile.id)) openedHidden.set(profile.id, { ...openedHidden.get(profile.id), profile: { ...profile, hidden: true } });
   return profile;
@@ -839,11 +874,11 @@ export const switchBusiness = async (bp, current = null) => {
   let next = open.find((p) => p.id === bp.id) || bp;
   if (now?.businessName?.trim() && !closedHidden) {
     const kept = findSameBusiness(open, now);
-    const saved = await saveBusinessProfile({ ...now, id: current?.id || kept?.id });
+    const saved = await saveBusinessProfile({ ...now, id: current?.id || kept?.id }, { switching: !current });
     if (saved.id === bp.id) next = saved; // already open: its latest details, not the older copy
   }
   const { id: _id, hidden: _hidden, isActive: _active, ...loaded } = next;
-  await saveProfile(loaded);
+  await saveProfile(loaded, { switching: true });
   hideCompaniesAgain(bp.id);
   window.dispatchEvent(new Event('fgsb:profiles-changed'));
   return loaded;

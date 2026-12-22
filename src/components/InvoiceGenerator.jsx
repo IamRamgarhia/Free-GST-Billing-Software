@@ -27,6 +27,8 @@ import { CostCentreSelect } from './CostCentrePicker';
 import { centreFields } from '../utils/costCentres';
 import { isExportOrSez, lutCoversDate, normaliseLutArn, fyOf } from '../utils/lut';
 import { PURPOSE_CODE_OPTIONS } from '../utils/purposeCodes';
+import { currentStaff } from '../utils/appLock';
+import { can, NO_EDIT } from '../utils/staffAccess';
 import { baseCurrencyOf, currencyForClient, isForeignClient, currencyCountryMismatch } from '../utils/fx';
 import ExportDetailsFields from './ExportDetailsFields'; // v1.10.90 (#321)
 // v1.10.90 (#311) - IMEI / serial stock: suggestions and warnings on a line's Serial / IMEI box.
@@ -1223,8 +1225,12 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // v1.10.77 (#86) - a cancelled document, or one already converted into an
   // invoice, opens read-only: nothing is saved (no auto-save, Save explains
   // why); Download and Print still work. Duplicate it to make a new one.
-  const [readOnlyDoc] = useState(() => !!editingBill && !editingBill._isDuplicate && !editingBill._convertToType
-    && (editingBill.status === 'cancelled' || !!editingBill.convertedTo));
+  // v1.10.90 (#288) - a saved invoice opened by a staff login without "Edit or
+  // cancel saved invoices" opens read-only the same way.
+  const [readOnlyByLogin] = useState(() => !!editingBill && !editingBill._isDuplicate && !editingBill._convertToType
+    && !can(currentStaff(), 'editBills'));
+  const [readOnlyDoc] = useState(() => readOnlyByLogin || (!!editingBill && !editingBill._isDuplicate && !editingBill._convertToType
+    && (editingBill.status === 'cancelled' || !!editingBill.convertedTo)));
   // v1.10.90 - Your fields on invoice lines that apply to this company and
   // document type (none on a services invoice).
   const fieldDefs = useFieldDefs();
@@ -2815,7 +2821,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   };
   const saveInvoiceToDBNow = async (skipStockDeduction = false, extraPatch = {}) => {
     if (readOnlyDoc) {
-      toast(editingBill.convertedTo
+      toast(readOnlyByLogin ? NO_EDIT : editingBill.convertedTo
         ? `Already converted to ${editingBill.convertedTo}, so it is not changed. Use Duplicate to make a new one.`
         : 'A cancelled invoice is not changed. Undo the cancel on the Dashboard, or use Duplicate.', 'warning');
       return null;
@@ -4982,7 +4988,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     <div className="generator-container">
       {readOnlyDoc && (
         <div className="notice notice-info" role="status" style={{ marginBottom: '0.75rem' }}>
-          {editingBill.convertedTo
+          {readOnlyByLogin ? NO_EDIT : editingBill.convertedTo
             ? `Converted to ${editingBill.convertedTo}. This copy is read-only; you can still download or print it.`
             : 'This invoice is cancelled and read-only; you can still download or print it. Undo the cancel on the Dashboard to change it.'}
           <HelpButton title="When an invoice cannot be changed" doc="invoices#read-only" size={16} />

@@ -26,7 +26,8 @@ export const SETTINGS_TABS = [
   // v1.10.90 - Where your data is (DataFolders.jsx), under the Backups card.
   ['tab-data',     'Data & Backups',     ['section-backups', 'section-backupzip', 'section-data', 'section-datafolders', 'section-books', 'section-cloud']],
   ['tab-features', 'Features',           ['section-modules', 'section-costcentres', 'section-stock', 'section-reminders']],
-  ['tab-privacy',  'Privacy & Security', ['section-lock', 'section-phone', 'section-privacy']],
+  // v1.10.90 (#288) - Staff logins, under the PIN lock.
+  ['tab-privacy',  'Privacy & Security', ['section-lock', 'section-staff', 'section-phone', 'section-privacy']],
   ['tab-look',     'Appearance',         ['section-appearance']],
   ['tab-updates',  'App & updates',      ['section-updates', 'section-app']],
 ];
@@ -75,6 +76,7 @@ export const SETTINGS_ITEMS = [
   { label: 'Low-stock alerts', id: 'section-stock', k: 'low stock alert threshold reorder' },
   { label: 'Reminders', id: 'section-reminders', k: 'reminders notifications bell alerts red dots switch off quotation challan credit limit bank tds advance tax backup' },
   { label: 'App lock / PIN', id: 'section-lock', k: 'pin password lock security' },
+  { label: 'Staff logins', id: 'section-staff', k: 'staff employee user users roles login logins accountant cashier billing only view only permissions access worker' },
   { label: 'Phone or tablet', id: 'section-phone', k: 'phone mobile tablet pair qr wifi android iphone' },
   { label: 'Privacy & internet', id: 'section-privacy', k: 'offline mode internet privacy' },
   { label: 'Daily backups', id: 'section-backups', k: 'backup back up now restore daily automatic snapshot folder' },

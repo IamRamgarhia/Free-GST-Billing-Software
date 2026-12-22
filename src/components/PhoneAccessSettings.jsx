@@ -189,7 +189,7 @@ export default function PhoneAccessSettings() {
           <ul className="phone-devices" style={{ listStyle: 'none', padding: 0, margin: '0.4rem 0 0', display: 'grid', gap: '0.4rem' }}>
             {status.devices.map((d) => (
               <li key={d.id} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap', padding: '0.5rem 0.7rem', borderRadius: 8, background: 'var(--bg-secondary)', fontSize: '0.85rem' }}>
-                <span style={{ flex: '1 1 200px' }}><b>{d.name}</b>{d.thisDevice ? ' (this device)' : ''}<br /><span style={muted}>Paired {when(d.pairedAt)} · last used {when(d.lastSeen)}</span></span>
+                <span style={{ flex: '1 1 200px' }}><b>{d.name}</b>{d.thisDevice ? ' (this device)' : ''}<br /><span style={muted}>Paired {when(d.pairedAt)} · last used {when(d.lastSeen)}{d.login ? ` · opened as ${d.login}` : ''}</span></span>
                 <button title={`Cut off ${d.name} from the app`} type="button" className="btn btn-secondary btn-sm" onClick={() => remove(d)} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Trash2 size={14} /> Remove</button>
               </li>
             ))}

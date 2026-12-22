@@ -18,7 +18,7 @@ export default [
   <tr><td>${ui('Your fields')}</td><td><a href="#your-fields">Your fields</a>: boxes of your own on clients, suppliers, products, invoices and purchase bills</td></tr>
   <tr><td>${ui('Data &amp; Backups')}</td><td>One <a href="#backups">Backups</a> card (daily backups by year and month, a backup ZIP, and under ${ui('More ways to back up and restore')} export or import of the parts you choose and one company), Where your data is, <a href="backup.html#close-books">Close the books</a> and the edit history, Google Drive backup</td></tr>
   <tr><td>${ui('Features')}</td><td>Features (switches grouped by what they are for), Cost centres (when turned on), Stock alerts, <a href="#reminders">Reminders</a></td></tr>
-  <tr><td>${ui('Privacy &amp; Security')}</td><td>App lock (PIN), <a href="phone.html">Use on phone or tablet</a>, Privacy &amp; internet</td></tr>
+  <tr><td>${ui('Privacy &amp; Security')}</td><td>App lock (PIN), Staff logins, <a href="phone.html">Use on phone or tablet</a>, Privacy &amp; internet</td></tr>
   <tr><td>${ui('Appearance')}</td><td><a href="#appearance">App colour, Text size, Compact lists, the menu's red dots, What's new on each screen, Dark mode and Accessibility</a></td></tr>
   <tr><td>${ui('App &amp; updates')}</td><td><a href="#updates">This copy of the app and its updates</a>, <a href="#app-buttons">Restart, stop or remove the app</a> (the Control Panel's buttons, moved here in version 1.10.86)</td></tr>
 </table></div>
@@ -629,6 +629,39 @@ export default [
   <li><b>"Current PIN is wrong"</b>: check Caps Lock is not the problem (PINs are digits only) and try again; after five tries, wait 30 seconds.</li>
   <li><b>Forgot the PIN?</b> Open the Free-GST-Billing folder (where you start the app), make a new empty file there named <code>RESET-PIN</code>, and reload the app. The PIN is removed and the file deleted. Your invoices are not touched.</li>
 </ul>
+</section>
+
+<section id="staff-logins">
+<h2>Staff logins</h2>
+<p>On the ${ui('Privacy &amp; Security')} tab, under App lock. For a shop where staff use the app too: each staff member gets their own PIN, and you tick what they may do. You keep everything with your own PIN. It is off to start, and it needs your PIN first: until the app lock is on, the card shows ${ui('Set your PIN')}.</p>
+<h3>Adding a staff member</h3>
+<ol class="steps">
+  <li><strong>Start</strong>Click ${ui('Add staff')}.</li>
+  <li><strong>Name and PIN</strong>Type their <b>Name</b>, pick 6 or 8 <b>Digits</b>, and type their PIN in <b>Their PIN</b> and <b>Their PIN again</b>. Each person needs a different PIN.</li>
+  <li><strong>Tick what they may do</strong>Under <b>What they may do</b>, ${ui('Billing only')} ticks Make invoices; ${ui('View only')} ticks Reports and Clients' balances. Change the ticks as you like: the ticks are what count.</li>
+  <li><strong>Save</strong>Type <b>Your own PIN</b> and click ${ui('Add staff')}.</li>
+</ol>
+<div class="table-wrap"><table>
+  <tr><th>Tick</th><th>What it lets them do</th></tr>
+  <tr><td>Make invoices, receipts and quotations</td><td>New invoices, quotations, receipts and payments, printing, sharing. Saved invoices open read-only unless they also have the next tick.</td></tr>
+  <tr><td>Edit or cancel saved invoices</td><td>Change, cancel or bring back an invoice that is already saved.</td></tr>
+  <tr><td>Delete anything</td><td>Delete, only in the parts their other ticks open.</td></tr>
+  <tr><td>Purchases and expenses</td><td>Purchases, suppliers, expenses, cash book, staff salaries.</td></tr>
+  <tr><td>Products and stock</td><td>Add and change products, prices and stock.</td></tr>
+  <tr><td>Reports and GST returns</td><td>The Reports, GST filing and Income tax screens.</td></tr>
+  <tr><td>Clients' balances and statements</td><td>The Clients screen: balances, statements, follow-ups.</td></tr>
+  <tr><td>Settings</td><td>Settings, except the PIN, staff logins, phone access and closing the books (those stay yours).</td></tr>
+  <tr><td>Backups and restore</td><td>Backups, export, import and restore.</td></tr>
+</table></div>
+<h3>Day to day</h3>
+<ul>
+  <li>Staff type their own PIN on the lock screen and the app opens as them; the ${ui('Lock')} button shows their name. To switch person, lock the app and type the other PIN.</li>
+  <li>Things their login can't do are hidden, or say <i>Your login can't do this.</i></li>
+  <li>New invoices, receipts and purchases remember who made them: point at the client's name in the invoice list to see it.</li>
+  <li>${ui('Edit')} changes a login (leave the new PIN empty to keep theirs); ${ui('Remove')} stops that PIN opening the app and unpairs their phones. Both ask for your PIN.</li>
+</ul>
+<p><b>What it does and does not stop.</b> On this PC it keeps staff to their work inside the app; it does not stop someone who opens the books folder directly. A phone or tablet paired with a staff PIN is limited by the app's server itself, so the limits hold there too (<a href="phone.html#pair">Use on phone or tablet</a>).</p>
+<p>Turning your PIN off (or the <code>RESET-PIN</code> file) turns staff logins off too; they come back when you set a PIN again. Staff PINs are stored the same safe way as yours and are never in backups.</p>
 </section>
 
 <section id="privacy-internet">
