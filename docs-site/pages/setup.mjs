@@ -549,6 +549,7 @@ export default [
   <tr><td><a href="backup.html#automatic-backups">Daily automatic backups</a></td><td>${ui('Backup now')}, the list of daily backups with ${ui('Restore')} and ${ui('Delete')}, and <a href="backup.html#backup-copy">a folder on another drive</a> for a second copy of each.</td></tr>
   <tr><td><a href="backup.html#backup-zip">Backup file (ZIP)</a></td><td>${ui('Create Backup')} and ${ui('Choose Backup ZIP')}: your whole data folder as one ZIP, and back.</td></tr>
   <tr><td><a href="backup.html#export-import">Choose what to export or import</a></td><td>${ui('Export Backup…')} and ${ui('Import Backup…')}: a file with just the parts you tick.</td></tr>
+  <tr><td><a href="backup.html#one-company">One company</a></td><td>With more than one business: ${ui('Back up this company')} and ${ui('Restore one company…')}, a file for one company only.</td></tr>
 </table></div>
 <p>Deleted invoices are in the <a href="backup.html#trash">Trash</a> tab of the invoice list; ${ui('Open the Trash on the Invoices screen')}, under the daily backups, takes you there.</p>
 </section>
@@ -893,6 +894,24 @@ export default [
   <li><b>"This file doesn't look like a Free GST Billing backup"</b>: you picked a different file. Backups are named <code>freegstbill-backup-<i>date</i>.json</code>. A backup ZIP is restored with ${ui('Choose Backup ZIP')} under <a href="#backup-zip">Backup file (ZIP)</a>.</li>
   <li><b>Restored, but I do not see it</b>: reload the page, and check the business selected at the top of the sidebar.</li>
 </ul>
+</section>
+
+<section id="one-company">
+<h3>Back up or restore one company</h3>
+<p>Since version 1.10.90, with more than one business in <a href="settings.html#business-profiles">Your businesses</a>, the Backups card has a row <b>One company</b>. It keeps a backup of each company in its own file, and brings one company back without touching the others.</p>
+<ol class="steps">
+  <li><strong>Back up</strong>Pick the company in the list and click ${ui('Back up this company')}. The file, such as <code>DiceCodes backup 2026-12-26.json</code>, goes to your Downloads folder. Keep it in a folder of its own for that company.</li>
+  <li><strong>Restore</strong>Click ${ui('Restore one company…')} and pick such a file. The app says which company and how many records it holds; click ${ui('Restore')}.</li>
+  <li><strong>Replace or keep</strong>${ui('Replace them')}: a record in the file replaces the same record in the app. ${ui('Keep mine')}: only records missing in the app are added.</li>
+</ol>
+<p>Before restoring, the app downloads a full backup of all your data, <code>Full backup before restore <i>date</i>.json</code>, so you can go back with ${ui('Import Backup…')}.</p>
+<div class="table-wrap"><table>
+  <tr><th>In the file</th><th>On restore</th></tr>
+  <tr><td>The company's invoices, receipts, expenses, purchase bills and orders, purchase returns, suppliers, recurring invoices, production entries, cash book, bank statements and transfers</td><td>Brought back for that company only. Other companies' records are never changed.</td></tr>
+  <tr><td>The company's business details, its invoice number series and its own settings</td><td>Added when missing. Number counters only go up, so no invoice number is used twice.</td></tr>
+  <tr><td>The clients and products its records use (shared by all companies), and their pictures</td><td>Added when missing; ones already in the app are not changed.</td></tr>
+</table></div>
+<p>Records made after the backup stay. Old records saved before businesses were kept apart (they show under every company) are not in a one-company file: they are in the full backup. Restore a one-company file with ${ui('Restore one company…')}, not ${ui('Import Backup…')}.</p>
 </section>
 
 <section id="trash">

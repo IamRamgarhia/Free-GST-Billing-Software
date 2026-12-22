@@ -66,7 +66,7 @@ export const SETTINGS_ITEMS = [
   { label: 'Privacy & internet', id: 'section-privacy', k: 'offline mode internet privacy' },
   { label: 'Daily backups', id: 'section-backups', k: 'backup now restore daily automatic snapshot folder' },
   { label: 'Backup file (ZIP)', id: 'section-backupzip', k: 'zip backup restore move another pc new computer pen drive' },
-  { label: 'Choose what to export or import', id: 'section-data', k: 'export import json backup parts restore' },
+  { label: 'Choose what to export or import', id: 'section-data', k: 'export import json backup parts restore one company separate business' },
   { label: 'Close the books', id: 'section-books', k: 'close books lock period edit history' },
   { label: 'Google Drive backup', id: 'section-cloud', k: 'google drive cloud' },
   { label: 'Appearance: App colour', id: 'section-appearance', k: 'colour color theme' },
