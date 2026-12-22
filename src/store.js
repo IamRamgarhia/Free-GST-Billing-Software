@@ -14,6 +14,7 @@ import { defaultTermsFor, termsForType, isStockTerms } from './utils/termsDefaul
 import { flushPrefs, readPrefs, writePrefs } from './utils/prefsMirror';
 import { BIZ_MARK, copyKey, isBizCopy, liveBusiness } from './utils/bizKeys';
 import { pickCompany, planCompanyRestore } from './utils/companyBackup';
+import { pdfCopyWhere } from './utils/pdfCopies';
 
 const API = '/api';
 
@@ -741,13 +742,13 @@ export const saveReceipt = async (receipt) => {
 // v1.10.79 (#94) - stamp CANCELLED on the invoice's saved PDF, or put the
 // original back (Undo). Nothing happens when no PDF was ever saved.
 export const markSavedPdfCancelled = (bill, cancelled) => apiFetch(`${API}/saved-pdf/cancel-mark`, {
-  method: 'POST', body: JSON.stringify({ ...savedPdfNameFor(bill), cancelled }),
+  method: 'POST', body: JSON.stringify({ ...savedPdfNameFor(bill), ...pdfCopyWhere(bill), cancelled }),
 });
 
 // A deleted invoice's PDF in Saved Invoices moves to the app's Trash folder
 // with it (the server route existed, but nothing called it).
 export const trashSavedPdf = (bill) => apiFetch(`${API}/trash-pdf`, {
-  method: 'POST', body: JSON.stringify(savedPdfNameFor(bill)),
+  method: 'POST', body: JSON.stringify({ ...savedPdfNameFor(bill), ...pdfCopyWhere(bill) }),
 });
 
 // v1.10.84 - an invoice to Trash (kept 30 days; Settings -> Data & Backups ->

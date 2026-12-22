@@ -845,10 +845,11 @@ export default [
   <tr><td><b>Your books</b></td><td>The folder with your invoices, clients, products and settings, and how big it is.</td></tr>
   <tr><td><b>Daily backups</b></td><td>The folder with the <a href="#automatic-backups">daily backups</a> (<code>data\\backups</code>) and how many days are kept.</td></tr>
   <tr><td><b>Backup copy folder</b></td><td>The folder on another drive that gets a copy of every daily backup, if you set one (<a href="#backup-copy">Keeping a copy somewhere else</a>), and an error in red if the last copy failed.</td></tr>
+  <tr><td><b>Saved Invoices</b></td><td>Only when you <a href="invoices.html#pdf-copies">keep a copy of every PDF</a>: the folder with the copies, by company, year and month, and how to download a month's PDFs as one ZIP. The daily backups leave it out.</td></tr>
   <tr><td><b>Each company's own backup folder</b></td><td>One line per business: its backup folder, the date of its last backup and any error. See <a href="#company-folder">A backup folder for each company</a>.</td></tr>
 </table></div>
 <p>A folder that Windows can empty by itself, such as the Temp folder or a ZIP opened without extracting it, has a red <b>Temporary folder</b> badge. If your books are in one, every screen shows a red banner with the steps to move them: see <a href="troubleshooting.html#temp-folder">Your books are in a temporary folder</a>.</p>
-<p>Invoice PDFs you download go to your Downloads folder. PDFs older versions kept in the app's <code>Saved Invoices</code> folder, one folder per client, stay there.</p>
+<p>Invoice PDFs you download go to your Downloads folder. To keep a copy of each in the app's <code>Saved Invoices</code> folder too, see <a href="invoices.html#pdf-copies">Keeping a copy of every PDF</a>. PDFs older versions kept there, one folder per client, stay there.</p>
 </section>
 
 <section id="automatic-backups">
@@ -1038,7 +1039,7 @@ export default [
   <li><strong>When you add a business</strong>The last step of the first setup has a tick box, <b>Also back up … to a folder every day (optional)</b>. After you save a new business in Settings, the app asks <b>Back up … to a folder?</b>. Both start with <code>Documents\\Free GST Billing Backups</code> filled in: change it, or click ${ui('Browse')} to pick one, then ${ui('Back up here')}. ${ui('Not now')} skips it.</li>
   <li><strong>Later</strong>In Settings, ${ui('Data &amp; Backups')}, <b>Where your data is</b>, find the company and click ${ui('Back up to a folder')} (or ${ui('Change folder')}). Choose the folder and click ${ui('Save folder')}. The first file is made at once.</li>
 </ol>
-<p>The files go in a folder named after the company inside the one you chose, for example <code>D:\\Backups\\DiceCodes\\DiceCodes backup 2026-12-26.json</code>, so several companies can share one folder. The last 14 days and the last file of each month for a year are kept. ${ui('Stop')} ends the daily file; the files already there stay.</p>
+<p>The files go in a folder named after the company inside the one you chose, then in a folder for the year and the month, for example <code>D:\\Backups\\DiceCodes\\2026\\12 December\\DiceCodes backup 2026-12-26.json</code>, so several companies can share one folder. Files made before, loose in the company's folder, are still counted and cleared the same way. The last 14 days and the last file of each month for a year are kept. ${ui('Stop')} ends the daily file; the files already there stay.</p>
 <p>The line shows the date of the last file. If one company's backup fails (a USB disk not plugged in), its line says so in red; the other companies and the daily backup still run. The folder is checked like the <a href="#backup-copy">backup copy folder</a>: a full path, one the app can write to, outside the app's data folder, and not a temporary folder. It is set on the PC only, and a restore or import keeps the folders as they are on this PC.</p>
 </section>
 

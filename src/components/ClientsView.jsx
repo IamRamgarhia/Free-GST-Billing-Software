@@ -7,6 +7,7 @@ import { formatCurrency, INVOICE_TYPES, markPaidPatch, markUnpaidPatch, salesSig
 import { getPrintSettings } from '../utils/printSettings';
 import { sendPdfOnWhatsApp, invoiceShareMessage, openWhatsAppShare } from '../utils/share';
 import { billPdfBlob, billPdfName } from '../utils/billPdf';
+import { keepPdfCopy } from './PdfCopies';
 import { confirmAction } from './ConfirmModal';
 import { askPaidMode } from './askPaidMode';
 import { billInInr, baseCurrencyOf } from '../utils/fx';
@@ -768,7 +769,11 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
     // the number on the invoice or, failing that, the client's saved number.
     const phone = bill.clientPhone || bill.data?.client?.phone || savedFor(bill.clientName)?.phone;
     // v1.10.86 - with the invoice PDF (copied for Ctrl+V on the PC, the Share sheet on a phone).
-    sendPdfOnWhatsApp({ phone, toast, prepare: async () => ({ blob: await billPdfBlob(bill), fileName: billPdfName(bill), message: invoiceShareMessage(bill, profileForStatement, earlierDue(bill)) }) });
+    sendPdfOnWhatsApp({ phone, toast, prepare: async () => {
+      const blob = await billPdfBlob(bill);
+      keepPdfCopy(blob, bill); // v1.10.90 - a copy in Saved Invoices, if Invoice PDFs says so
+      return { blob, fileName: billPdfName(bill), message: invoiceShareMessage(bill, profileForStatement, earlierDue(bill)) };
+    } });
   };
 
   // v1.10.86 - "Send reminder" on a client's account: one WhatsApp message

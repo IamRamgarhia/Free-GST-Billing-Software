@@ -14,6 +14,7 @@ import { liveBusiness } from '../utils/bizKeys';
 import { ITEM_TEXT_KEYS } from '../utils/itemText';
 import { fitItemTable, pdfScalePlan, singleTableLines } from '../utils/invoiceFit';
 import { sendPdfOnWhatsApp, invoiceShareMessage } from '../utils/share';
+import { keepPdfCopy, savePdfCopy, pdfCopiesChoice } from './PdfCopies';
 import { confirmAction, promptAction } from './ConfirmModal';
 // v1.10.88 (#229) - Batch and expiry (Settings -> Features); nothing shows while it is off.
 import { useBatchDocs, batchesOn } from './useBatchStock';
@@ -1266,6 +1267,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // bill is on the server, every save works from the server's record instead.
   const stockStart = useRef(editingBill && (!editingBill._isDuplicate || editingBill._convertToType) ? appliedStock(editingBill) : {});
   const conversionMarked = useRef(false);
+  // v1.10.76 (#83) - has this invoice been downloaded or printed? Then a plain
+  // Save refreshes its PDF in Saved Invoices too (v1.10.90: when Invoice PDFs
+  // keeps copies, components/PdfCopies.jsx).
+  const hasOutput = useRef(!!editingBill && !editingBill._isDuplicate && !editingBill._convertToType && (Number(editingBill.printedCount) || 0) > 0);
   const hasInitialized = useRef(false); // prevent auto-save during initial load
   // Whether we've already atomically reserved a counter number for this form.
   // Peek-on-mount + reserve-on-save (P0 #9) avoids burning counter values on
@@ -3431,13 +3436,13 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // if html2canvas or jsPDF throws mid-render. Prior code only restored
   // on the success path — an exception left the on-screen preview
   // stuck at scale 1.0 until the user navigated away.
-  const buildPDF = async ({ forPrint = false } = {}) => {
+  const buildPDF = async ({ archive = false, forPrint = false } = {}) => {
     const printSettings = getPrintSettings();
     const scalerEl = printRef.current.closest('.preview-scaler');
     const spacerFit = {};
     if (scalerEl) scalerEl.style.transform = 'none';
     try {
-      return await __buildPDFInner(printSettings, spacerFit, forPrint);
+      return await __buildPDFInner(printSettings, archive, spacerFit, forPrint);
     } finally {
       spacerFit.restore?.();
       spacerFit.restoreWidth?.();
@@ -3445,7 +3450,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     }
   };
 
-  const __buildPDFInner = async (printSettings, spacerFit = {}, forPrint = false) => {
+  // archive: the copy kept in Saved Invoices, which carries no REPRINT stamp.
+  const __buildPDFInner = async (printSettings, archive = false, spacerFit = {}, forPrint = false) => {
 
     // v1.10.46 — Hoisted from line ~2133 to fix the v1.10.45 regression
     // where `isHeaderOn` / `isFooterOn` (introduced in v1.10.45 for the
@@ -4054,7 +4060,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     //      Only retail/restaurant users who genuinely need POS reprint
     //      tracking will turn it on — the Print Settings toggle is
     //      already gated to those business types.
-    if (!isThermalPdf && ps.reprintLabelEnabled && Number(editingBill?.printedCount) > 0) {
+    if (!archive && !isThermalPdf && ps.reprintLabelEnabled && Number(editingBill?.printedCount) > 0) {
       const label = `REPRINT · Copy #${(Number(editingBill.printedCount) || 0) + 1}`;
       const finalPages = pdf.getNumberOfPages();
       const pageWidthMm = pdf.internal.pageSize.getWidth();
@@ -4164,7 +4170,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       if (e.key === 's' || e.key === 'S') {
         if (!isMeaningfulInvoice()) return; // nothing to save
         e.preventDefault();
-        saveInvoiceToDB().then((no) => { if (no) savedToast(); }).catch(() => toast('Save failed', 'error'));
+        saveInvoiceToDB().then(async (no) => { if (no) { savedToast(); await refreshSavedPdf(no); } }).catch(() => toast('Save failed', 'error'));
       } else if ((e.key === 'p' || e.key === 'P') && !e.altKey) { // Ctrl+Alt+P opens Products (App.jsx)
         e.preventDefault();
         // Defer to the next tick so the keydown doesn't race the PDF render.
@@ -4385,13 +4391,15 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       lastPrintedAt: new Date().toISOString(),
     });
     if (!no) return null;
+    hasOutput.current = true;
     clearDraft();
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
     return no;
   };
 
   // Prints what the preview shows. Returns true when it was sent to print.
-  const printPreview = async () => {
+  // savedNumber: the invoice's number, to keep a copy of the PDF printed (v1.10.90).
+  const printPreview = async (savedNumber) => {
     try {
       // v1.10.42 — Thermal + user hasn't opted out of direct print?
       // Try the vector-HTML path first. If the browser blocks it
@@ -4402,7 +4410,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
         if (ok) return true;
       }
       const pdf = await buildPDF({ forPrint: true });
-      printViaIframe(pdf.output('blob'));
+      const blob = pdf.output('blob');
+      printViaIframe(blob);
+      if (savedNumber) keepPdfCopy(blob, copyBill(savedNumber), { ask: false });
       return true;
     } catch (err) {
       console.error('Print failed', err);
@@ -4419,7 +4429,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       // like Save & Download (it used to print without saving at all).
       const saved = await saveForOutput();
       if (!saved) return;
-      await printPreview();
+      await printPreview(saved);
     } catch (err) {
       console.error('Print failed', err);
       toast('Print failed — try Download PDF instead', 'error');
@@ -4450,7 +4460,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     (async () => {
       setSaving(true);
       try {
-        if (printRef.current && await printPreview()) {
+        if (printRef.current && await printPreview(editingBill.invoiceNumber)) {
           const stored = (await getAllBills()).find((b) => b.id === editingBill.id);
           if (stored) {
             await saveBill({ ...stored, printedCount: (Number(stored.printedCount) || 0) + 1, lastPrintedAt: new Date().toISOString() }, { overwrite: true });
@@ -4495,10 +4505,32 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     await executePrint();
   };
 
-  // v1.10.90 - invoice PDFs are no longer copied into the app's "Saved
-  // Invoices" folder: Download PDF and Print leave the PDF only where the
-  // browser saves downloads, and Save no longer rebuilds a copy there. Files
-  // already in that folder stay; cancelling still stamps them (Dashboard).
+  // v1.10.90 - a copy in the app's "Saved Invoices" folder only when Settings
+  // -> Print & PDF -> Invoice PDFs says so (asked the first time a PDF is
+  // downloaded or shared; components/PdfCopies.jsx). This is the bill it is
+  // filed under: Saved Invoices\<Company>\<YYYY>\<MM Month>\<TYPE>_<number>.pdf.
+  const copyBill = (no) => ({
+    invoiceNumber: no, invoiceType, invoiceDate: details.invoiceDate,
+    status: editingBill && !editingBill._isDuplicate && !editingBill._convertToType ? editingBill.status : '',
+    data: { profile, client },
+  });
+
+  // v1.10.76 (#83) - reported: editing an invoice and pressing Save updated
+  // the invoice but left the old PDF in Saved Invoices. If this invoice was
+  // ever downloaded or printed, Save now rebuilds that PDF too (no download).
+  const refreshSavedPdf = async (savedNumber) => {
+    if (!hasOutput.current || !printRef.current || pdfCopiesChoice() !== 'copy') return;
+    const bill = copyBill(savedNumber);
+    if (bill.status === 'cancelled') return;
+    try {
+      const pdf = await buildPDF({ archive: true });
+      await savePdfCopy(pdf.output('blob'), bill);
+      toast('The PDF in Saved Invoices is updated too', 'info');
+    } catch (err) {
+      console.error('Saved Invoices PDF refresh failed:', err);
+      toast('Invoice saved, but its PDF in Saved Invoices could not be updated. Use Download PDF.', 'warning');
+    }
+  };
 
   const generatePDF = async () => {
     if (!printRef.current) return;
@@ -4519,6 +4551,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
 
       const pdfBlob = pdf.output('blob');
       toast('Invoice downloaded to your Downloads folder', 'success');
+      // A cancelled invoice keeps its CANCELLED-stamped copy (and the original
+      // kept for Undo); downloading it again leaves those alone.
+      keepPdfCopy(pdfBlob, copyBill(savedNumber));
       uploadToGoogleDrive(pdfBlob, fileName);
 
       // v1.10.3 — auto-print via the shared printViaIframe helper.
@@ -4567,6 +4602,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           data: { details, invoiceOptions, totals },
         };
         const pdf = await buildPDF();
+        keepPdfCopy(pdf.output('blob'), copyBill(savedNumber));
         // v1.10.87 (#226, review) - total due with their other unpaid invoices and
         // the opening balance still owed, as the Invoices list and Clients page count it.
         const receiptsNow = savedClientNow ? await getAllReceipts().catch(() => []) : [];
@@ -5060,6 +5096,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
               if (!no) return;
               clearDraft();
               savedToast();
+              await refreshSavedPdf(no);
             } catch (err) {
               if (err?.status !== 409) {  // 409 already handled by retry inside saveInvoiceToDB
                 console.error('Save failed', err);

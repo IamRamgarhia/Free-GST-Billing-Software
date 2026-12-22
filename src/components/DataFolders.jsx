@@ -13,6 +13,8 @@ import { businessKeyOf } from '../utils';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
 import BrowseButton from './FolderBrowse';
+import { pdfCopiesChoice } from './PdfCopies';
+import { PRINT_SETTINGS_EVENT } from '../utils/printSettings';
 
 const formatSize = (bytes) => {
   if (bytes == null) return '';
@@ -50,7 +52,7 @@ const saveFolder = async (key, name, folder) => {
 };
 const keepHint = (folder, name) => (
   <p className="field-hint" style={{ marginBottom: 0 }}>
-    {folder.trim() ? <>Each day a backup file of {name} goes in <strong>{companyFolderIn(folder, name)}</strong>. </> : null}
+    {folder.trim() ? <>Each day a backup file of {name} goes in <strong>{companyFolderIn(folder, name)}</strong>, in a folder for each year and month. </> : null}
     The last 14 days and one a month for a year are kept. Restore one with Restore one company.
   </p>
 );
@@ -133,6 +135,13 @@ function CompanyLine({ c, suggested }) {
 export default function DataFolders() {
   const [info, setInfo] = useState(null);
   const [failed, setFailed] = useState('');
+  // v1.10.90 - Settings -> Print & PDF -> Invoice PDFs: copies in Saved Invoices.
+  const [copiesOn, setCopiesOn] = useState(() => pdfCopiesChoice() === 'copy');
+  useEffect(() => {
+    const take = () => setCopiesOn(pdfCopiesChoice() === 'copy');
+    window.addEventListener(PRINT_SETTINGS_EVENT, take);
+    return () => window.removeEventListener(PRINT_SETTINGS_EVENT, take);
+  }, []);
   useEffect(() => {
     const load = () => getDataFolders().then((d) => { setInfo(d); setFailed(''); })
       .catch((err) => setFailed(err.body?.code === 'pc-only' ? 'pc-only' : (err.message || 'Could not load the folders.')));
@@ -157,6 +166,10 @@ export default function DataFolders() {
           <FolderLine title="Backup copy folder" path={info.extra?.copiesIn || info.extra?.path} error={info.extra?.error} problem={info.extra?.problem}
             onOpen={info.extra ? () => open('extra') : null}
             detail={info.extra ? 'A copy of every daily backup. Change it under Backups.' : 'Not set. Choose a folder on another drive under Backups, so the backups survive if this drive fails.'} />
+          {copiesOn && info.invoices && (
+            <FolderLine title="Saved Invoices" path={info.invoices.path} onOpen={() => open('invoices')}
+              detail={<>A copy of each invoice PDF, by company, year and month. Daily backups leave this folder out. To download a month's PDFs as one ZIP: on Invoices, set the dates, tick all, then Separate PDFs (ZIP). <HelpButton title="Ticking several invoices" doc="dashboard#bulk" size={16} style={{ marginLeft: 4 }} /></>} />
+          )}
           <div className="settings-row">
             <h4 className="settings-row-title">Each company's own backup folder <HelpButton title="A backup folder for each company" doc="backup#company-folder" size={16} style={{ marginLeft: 6 }} /></h4>
             <p className="field-hint" style={{ marginBottom: 0 }}>Each day, a backup file of the company alone goes in its folder, as Back up this company makes. Optional.</p>

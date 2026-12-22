@@ -44,6 +44,10 @@ export const DEFAULT_PRINT_SETTINGS = {
   // -- Auto-print --
   autoPrintOnSave: false,   // send to default printer immediately after Save & PDF Download
 
+  // -- v1.10.90 Invoice PDFs: '' (not asked yet) | 'downloads' | 'copy' (also
+  // kept in Saved Invoices, by company, year and month; components/PdfCopies.jsx)
+  pdfCopies: '',
+
   // -- Watermark --
   watermarkEnabled: false,
   watermarkText: 'DUPLICATE', // 'PAID' | 'DUPLICATE' | 'DRAFT' | 'OVERDUE' | 'COPY' | (custom text)

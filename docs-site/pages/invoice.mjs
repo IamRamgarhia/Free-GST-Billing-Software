@@ -608,10 +608,24 @@ export default [
   <li>Prints it, if auto-print is on in <a href="print-settings.html#auto-print">Print Settings</a> or for this client.</li>
 </ol>
 <p>Saving takes the items out of stock, for rows picked from your products; saving again after changing a quantity moves only the difference, a credit note puts stock back, and a quotation or proforma moves none (see <a href="products.html#stock">How stock is counted</a>). If stock runs low (5 or fewer) or out, you are told.</p>
-<p>The PDF goes only to your Downloads folder (wherever your browser saves downloads). The app no longer keeps its own copy: PDFs it kept in the <code>Saved Invoices</code> folder before stay there. If you change an invoice after downloading it, download it again. To download many at once, tick them on the Dashboard and use ${ui('One merged PDF')} or ${ui('Separate PDFs (ZIP)')} (see <a href="dashboard.html#bulk">Ticking several invoices</a>).</p>
+<p>The PDF goes to your Downloads folder (wherever your browser saves downloads). The app can also keep a copy of every PDF in your books folder: see <a href="#pdf-copies">Keeping a copy of every PDF</a>. If you change an invoice after downloading it, download it again. To download many at once, tick them on the Dashboard and use ${ui('One merged PDF')} or ${ui('Separate PDFs (ZIP)')} (see <a href="dashboard.html#bulk">Ticking several invoices</a>).</p>
 <p>Long invoices are split between rows, never through a row, and the signature and stamp are never cut across a page break: if they would be, the whole footer moves to the next page.</p>
 <div class="note tip"><strong>Something wrong?</strong>
 <p><b>"Failed to generate PDF."</b> See <a href="troubleshooting.html#print-blocked">Print does nothing, or "Print failed"</a>.</p></div>
+</section>
+
+<section id="pdf-copies">
+<h2>Keeping a copy of every PDF</h2>
+<p>The first time you download or share a PDF after updating to version 1.10.90, a small window asks <b>Where should your invoice PDFs go?</b></p>
+<ul>
+  <li><strong>Downloads folder only</strong> (the default): find them in your Downloads folder. Nothing extra is kept.</li>
+  <li><strong>Also keep a copy in my books folder</strong>: each PDF is also kept in the <code>Saved Invoices</code> folder next to your books, by company, year and month, such as <code>Saved Invoices\\DiceCodes\\2026\\12 December\\INV-0042.pdf</code>.</li>
+</ul>
+<p>Closing the window keeps the PDF in Downloads only, and it asks again next time. Change it any time in Settings, ${ui('Print &amp; PDF')}, <b>Invoice PDFs</b>. Each business has its own choice.</p>
+<p>With copies on, a copy is kept for ${ui('Save PDF')}, ${ui('Print')}, the WhatsApp buttons, <b>Download PDF</b> on the invoice list and ${ui('Separate PDFs (ZIP)')} (not ${ui('One merged PDF')}). Saving an invoice you downloaded or printed before replaces its copy, and cancelling it marks the copy <b>CANCELLED</b> (see <a href="dashboard.html#cancel">Cancelling an invoice</a>). Copies made by older versions, in a folder for each client, stay where they are.</p>
+<p>The daily backups leave <code>Saved Invoices</code> out, so they stay small: the PDFs can be made again from your books at any time. Settings, ${ui('Data &amp; Backups')}, <a href="backup.html#where-data-lives">Where your data is</a> has an ${ui('Open folder')} button for it.</p>
+<div class="note tip"><strong>Something wrong?</strong>
+<p><b>"A copy in Saved Invoices could not be saved"</b> or <b>"its PDF in Saved Invoices could not be updated"</b>: that PDF is open in a PDF reader. Close it and download the PDF again; see <a href="troubleshooting.html#pdf-file-in-use">this fix</a>.</p></div>
 </section>
 
 <section id="print">
