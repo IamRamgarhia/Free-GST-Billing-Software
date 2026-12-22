@@ -276,7 +276,7 @@ export default [
 <section id="clients">
 <h2>Client Analytics</h2>
 <p>Who buys the most, and who owes the most, in the period chosen at the top. Revenue here includes GST (it is what the client was billed), less their credit notes.</p>
-<p>Once a saved client has a <a href="clients.html#client-groups">group</a>, a box at the top picks one group (<b>All client groups</b> shows everyone), and the breakdown gets a <b>Group</b> column. Invoices to names that are not saved clients drop out while a group is chosen.</p>
+<p>Once a saved client has a <a href="clients.html#client-list">group</a>, a box at the top picks one group (<b>All client groups</b> shows everyone), and the breakdown gets a <b>Group</b> column. Invoices to names that are not saved clients drop out while a group is chosen.</p>
 </section>
 
 <section id="top-clients">
@@ -304,8 +304,8 @@ export default [
 
 <section id="product-filters">
 <h3>Filtering by item, category, brand or serial number</h3>
-<p>The boxes above the tables narrow every table on the tab: <b>Item name</b> (part of it), a <a href="products.html#categories">category</a> (with everything under it) and a brand. The category and brand lists appear once a product has one; lines that are not linked to a product drop out while either is chosen. Once a saved client has a <a href="clients.html#client-groups">group</a>, a client group box shows only the sales to that group's clients.</p>
-<p><b>Serial no. / IMEI</b>: type 3 characters or more. A card shows the purchase bill it was bought on (date, supplier, bill number), from the serial numbers written on <a href="purchases.html">purchase bill</a> lines, and any invoice whose line names it (in its <a href="invoice.html#serial">Serial / IMEI</a> box, the item name or the description).</p>
+<p>The boxes above the tables narrow every table on the tab: <b>Item name</b> (part of it), a <a href="products.html#categories">category</a> (with everything under it) and a brand. The category and brand lists appear once a product has one; lines that are not linked to a product drop out while either is chosen. Once a saved client has a <a href="clients.html#client-list">group</a>, a client group box shows only the sales to that group's clients.</p>
+<p><b>Serial no. / IMEI</b>: type 3 characters or more. A card shows the purchase bill it was bought on (date, supplier, bill number), from the serial numbers written on <a href="purchases.html">purchase bill</a> lines, and any invoice whose line names it (in its <a href="invoices.html#items">Serial / IMEI</a> box, the item name or the description).</p>
 </section>
 
 <section id="month-item-sales">
@@ -391,7 +391,7 @@ export default [
 <p>Everything entered for a day, in the order it was entered, like Tally's day book. Open ${ui('Reports')} and click ${ui('Day book')}. It opens on today; choose Yesterday, This month or your own dates. With more than one day, each day has its own heading and total.</p>
 <ul>
   <li><b>Amount</b>: the value of a document: invoices, quotations, challans, credit notes, purchase bills, debit notes and expenses.</li>
-  <li><b>Money in</b> and <b>Money out</b>: receipts, payments on invoices, payments to suppliers, expenses paid and cash book entries. They match <a href="money.html">Cash &amp; bank</a>.</li>
+  <li><b>Money in</b> and <b>Money out</b>: receipts, payments on invoices, payments to suppliers, expenses paid and cash book entries. They match <a href="cash-book.html">Cash &amp; bank</a>.</li>
   <li>Money moved between your own accounts shows once, with no money in or out. Cancelled invoices are left out.</li>
 </ul>
 <p>Under the table: the total of each kind of document. ${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')} export it. It covers the business that is open.</p>

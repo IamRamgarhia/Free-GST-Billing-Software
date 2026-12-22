@@ -226,7 +226,7 @@ export default [
 
 <section id="your-fields">
 <h2>Your fields on products</h2>
-<p>Need a box the form does not have, such as a style no. or fabric? Make it in <a href="settings.html#your-fields">Settings → Your fields</a>, under <b>Products</b>. It shows on the product form above the description; one marked with a * must be filled in. With <b>Show in the list</b> ticked it is a column in the product list. The search box finds products by these values, the export has a column for each, and the import reads them (a saved product gets the ones it has empty). Line fields marked <b>From the product</b> are in their own block, <b>For invoice lines</b> (see <a href="invoice.html#line-fields">Fields on invoice lines</a>).</p>
+<p>Need a box the form does not have, such as a style no. or fabric? Make it in <a href="settings.html#your-fields">Settings → Your fields</a>, under <b>Products</b>. It shows on the product form above the description; one marked with a * must be filled in. With <b>Show in the list</b> ticked it is a column in the product list. The search box finds products by these values, the export has a column for each, and the import reads them (a saved product gets the ones it has empty). Line fields marked <b>From the product</b> are in their own block, <b>For invoice lines</b> (see <a href="invoices.html#line-fields">Fields on invoice lines</a>).</p>
 </section>
 
 <section id="import">

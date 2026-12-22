@@ -410,7 +410,7 @@ export default [
   <tr><td><b>Suppliers</b></td><td>The supplier form (Purchases, Suppliers)</td><td>The Suppliers list, if you choose</td></tr>
   <tr><td><b>Products</b></td><td>The <a href="products.html#add-product">product form</a></td><td>The Products list, its search, export and import</td></tr>
   <tr><td><b>Invoice details</b></td><td>New Invoice, <b>More invoice details</b>, once per invoice</td><td>Printed with the order details, in every design and on the thermal receipt</td></tr>
-  <tr><td><b>Invoice lines</b></td><td>Each item line of an invoice</td><td>Printed under the item name (see <a href="invoice.html#line-fields">Fields on invoice lines</a>)</td></tr>
+  <tr><td><b>Invoice lines</b></td><td>Each item line of an invoice</td><td>Printed under the item name (see <a href="invoices.html#line-fields">Fields on invoice lines</a>)</td></tr>
   <tr><td><b>Purchase bills</b></td><td>The purchase bill form, once per bill</td><td>Kept on the bill only; not printed</td></tr>
 </table></div>
 <h3>The tab at a glance</h3>
