@@ -273,6 +273,7 @@ export default [
 <section id="clients">
 <h2>Client Analytics</h2>
 <p>Who buys the most, and who owes the most, in the period chosen at the top. Revenue here includes GST (it is what the client was billed), less their credit notes.</p>
+<p>Once a saved client has a <a href="clients.html#client-groups">group</a>, a box at the top picks one group (<b>All client groups</b> shows everyone), and the breakdown gets a <b>Group</b> column. Invoices to names that are not saved clients drop out while a group is chosen.</p>
 </section>
 
 <section id="top-clients">
@@ -300,7 +301,7 @@ export default [
 
 <section id="product-filters">
 <h3>Filtering by item, category, brand or serial number</h3>
-<p>The boxes above the tables narrow every table on the tab: <b>Item name</b> (part of it), a <a href="products.html#categories">category</a> (with everything under it) and a brand. The category and brand lists appear once a product has one; lines that are not linked to a product drop out while either is chosen.</p>
+<p>The boxes above the tables narrow every table on the tab: <b>Item name</b> (part of it), a <a href="products.html#categories">category</a> (with everything under it) and a brand. The category and brand lists appear once a product has one; lines that are not linked to a product drop out while either is chosen. Once a saved client has a <a href="clients.html#client-groups">group</a>, a client group box shows only the sales to that group's clients.</p>
 <p><b>Serial no. / IMEI</b>: type 3 characters or more. A card shows the purchase bill it was bought on (date, supplier, bill number), from the serial numbers written on <a href="purchases.html">purchase bill</a> lines, and any invoice whose line names it (in the item name or description).</p>
 </section>
 

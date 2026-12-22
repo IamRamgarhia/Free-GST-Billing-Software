@@ -10,7 +10,7 @@ import { groupOptions } from '../utils/clientGroups';
 
 // v1.10.88 - how many of the less-used fields (under "Advanced options") are set.
 const advancedCount = (f) => [f.isSEZ, f.isDeemedExport, Number(f.creditLimit) > 0, Number(f.creditDays) > 0, f.priceLevel,
-  Number(f.openingBalance) > 0, f.pan, f.drugLicence, f.preferredPaperSize, f.preferredCurrency, f.autoPrint].filter(Boolean).length;
+  Number(f.openingBalance) > 0, f.pan, f.drugLicence, String(f.group || '').trim(), f.preferredPaperSize, f.preferredCurrency, f.autoPrint].filter(Boolean).length;
 
 // v1.10.86 (#214) - businessKey: the business an opening balance typed here is with.
 // (#300) - clients: the saved clients, so the Group box can offer the groups
@@ -183,13 +183,6 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
             <label className="form-label">Phone</label>
             <input type="tel" className="form-input" value={form.phone} onChange={e => setForm(prev => ({ ...prev, phone: e.target.value }))} placeholder={abroad ? 'With country code, e.g. +1 415 555 0100' : '+91 98765 43210'} />
           </div>
-          {/* (#300) - the client's group, typed freely with the ones already used. */}
-          <div className="form-group">
-            <label className="form-label" htmlFor="client-group">Group (optional)</label>
-            <ComboInput id="client-group" type="text" className="form-input" options={groupOptions(clients)} listLabel="Groups used before"
-              value={form.group} onChange={e => setForm(prev => ({ ...prev, group: e.target.value }))} placeholder="e.g. Dealer, Retail, or a brand name"
-              title="Clients in the same group can be filtered together in the Clients list and in Reports - for example Dealer / Retail, or the brand they are a dealer for." />
-          </div>
           {abroad && (defaultCountry || 'India') === 'India' && (
             <div className="form-group notice notice-info" style={{ gridColumn: 'span 2', display: 'block', fontSize: '0.78rem', lineHeight: 1.5, padding: '0.5rem 0.75rem', borderRadius: 6 }}>
               Client outside India: no GSTIN or state is needed. Their tax ID (if they have one) and country print on the invoice, and the place of supply prints as &quot;Outside India&quot;. Invoices to them are exports: with a LUT, no IGST is charged.
@@ -200,9 +193,9 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
           <details className="fold-section" open={advancedOpen} data-testid="client-advanced"
             style={{ gridColumn: 'span 2' }}
             onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}>
-            <summary title={advancedOpen ? 'Hide the advanced options' : 'Show SEZ, credit limit and days, opening balance, PAN, drug licence number and print preferences'}>
+            <summary title={advancedOpen ? 'Hide the advanced options' : 'Show SEZ, credit limit and days, opening balance, PAN, drug licence number, group and print preferences'}>
               <span className="fold-title">Advanced options{!advancedOpen && advancedCount(form) > 0 ? ` · ${advancedCount(form)} set` : ''}</span>
-              <span className="fold-summary">SEZ / deemed export, credit limit and days, opening balance, PAN, drug licence, print preferences</span>
+              <span className="fold-summary">SEZ / deemed export, credit limit and days, opening balance, PAN, drug licence, group, print preferences</span>
             </summary>
             <div className="fold-body">
               {form.country === 'India' && (
@@ -295,6 +288,15 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
                     onChange={e => setForm(prev => ({ ...prev, drugLicence: e.target.value }))} />
                 </div>
               )}
+
+              {/* (#300) - the client's group, typed freely with the ones already used.
+                  v1.10.91 (#300) - under Advanced options: most clients have none. */}
+              <div className="form-group" style={{ maxWidth: 360 }}>
+                <label className="form-label" htmlFor="client-group">Group (optional)</label>
+                <ComboInput id="client-group" type="text" className="form-input" options={groupOptions(clients)} listLabel="Groups used before"
+                  value={form.group} onChange={e => setForm(prev => ({ ...prev, group: e.target.value }))} placeholder="e.g. Dealer, Retail, or a brand name"
+                  title="Clients in the same group can be filtered together in the Clients list and in Reports, for example Dealer / Retail, or the brand they are a dealer for." />
+              </div>
 
               {/* v1.9.1 — per-client print preferences. All optional; leave blank
                   to use the app-wide defaults from Settings. When set, they
