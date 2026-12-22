@@ -2,7 +2,7 @@
 // was last billed for the product, the stock left against the quantity, and
 // HSN codes whose description matches the item's name. Pure (no React, no
 // fetch), so scripts/line-hints-test.mjs runs them in Node.
-import { clientKey, belongsToProfile, countsAsSales, trackedStock, baseQty, lineFactor } from '../utils.js';
+import { clientKey, belongsToProfile, countsAsSales, trackedStock, stockQty, freeQtyOf, lineFactor } from '../utils.js';
 import { billCurrency } from './fx.js';
 import { isKit, kitAvailable } from './manufacturing.js';
 import { HSN_RATES, SAC_RATES } from './hsnRates.js';
@@ -72,7 +72,7 @@ export function lineStock({ item, product, products, invoiceType, applied }) {
   let stock = kit ? kitAvailable(product, products) : trackedStock(product);
   if (stock === null || stock === undefined) return null;
   if (!kit) stock = Math.round((stock - (Number(applied?.[product.id]) || 0)) * 1000) / 1000;
-  const need = kit ? (Number(item?.quantity) || 0) : baseQty(item);
+  const need = kit ? (Number(item?.quantity) || 0) + freeQtyOf(item) : stockQty(item); // v1.10.91 (#276) free units leave too
   return { stock, need, short: TAKES_STOCK.includes(invoiceType || 'tax-invoice') && need > stock + 1e-9, perUnit: lineFactor(item) };
 }
 

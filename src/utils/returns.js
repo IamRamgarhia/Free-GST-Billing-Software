@@ -78,6 +78,9 @@ export const returnDraft = (bill, type, picks = []) => {
       ...it,
       quantity: qty,
       ...(fixedTotal && sold > 0 && qty !== sold ? { discount: r2((Number(it.discount) * qty) / sold) } : {}),
+      // v1.10.91 (#276) - the free units come back only with the whole line;
+      // for a part return, type them on the credit note.
+      ...(qty < sold ? { freeQty: undefined } : {}),
       returnCondition: picks[i]?.condition || 'Good',
     };
   }).filter(Boolean);

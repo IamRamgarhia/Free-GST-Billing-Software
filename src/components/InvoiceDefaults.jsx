@@ -5,7 +5,7 @@
 // customPrefixes, customTaxRates) and the invoice default showRoundOff.
 import { useEffect, useRef, useState } from 'react';
 import { getInvoiceDisplayOptions, saveInvoiceDisplayOptions } from '../store';
-import { INVOICE_TYPES, formatDocNumber, getFinancialYearLabel } from '../utils';
+import { INVOICE_TYPES, formatDocNumber, getFinancialYearLabel, ROUND_OFF_MODES } from '../utils';
 import { getPrintSettings, savePrintSettings, PRINT_SETTINGS_EVENT } from '../utils/printSettings';
 import HelpButton from './HelpButton';
 import { toast } from './Toast';
@@ -107,28 +107,39 @@ export function TaxRatesSetting() {
 // (the invoice default `showRoundOff`), kept where people look for app-wide
 // settings. It writes both stores the invoice screen reads, so the next new
 // invoice follows it. Saved invoices keep their own choice.
+// v1.10.91 (#317) - and how: nearest rupee, always up or always down
+// (roundOffMode, the same default the invoice screen reads).
+const readLocalOptions = () => { try { return JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}') || {}; } catch { return {}; } };
+const modeOf = (o) => (ROUND_OFF_MODES.some(([k]) => k === o?.roundOffMode) ? o.roundOffMode : 'nearest');
 export function RoundOffSetting() {
-  const read = () => {
-    try { return JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}').showRoundOff !== false; }
-    catch { return true; }
-  };
-  const [on, setOn] = useState(read);
+  const [on, setOn] = useState(() => readLocalOptions().showRoundOff !== false);
+  const [mode, setMode] = useState(() => modeOf(readLocalOptions()));
   const touched = useRef(false); // a click before the load answers must win
   useEffect(() => {
-    getInvoiceDisplayOptions().then((o) => { if (!touched.current && o && typeof o.showRoundOff === 'boolean') setOn(o.showRoundOff); }).catch(() => {});
+    getInvoiceDisplayOptions().then((o) => {
+      if (touched.current || !o) return;
+      if (typeof o.showRoundOff === 'boolean') setOn(o.showRoundOff);
+      setMode(modeOf(o));
+    }).catch(() => {});
   }, []);
-  const change = async (value) => {
+  const save = async (patch, done) => {
     touched.current = true;
-    setOn(value);
     try {
-      const local = JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}');
-      localStorage.setItem('freegstbill_invoiceOptions', JSON.stringify({ ...local, showRoundOff: value }));
+      localStorage.setItem('freegstbill_invoiceOptions', JSON.stringify({ ...readLocalOptions(), ...patch }));
     } catch { /* storage blocked: the server copy below still applies */ }
     try {
       const server = await getInvoiceDisplayOptions().catch(() => null);
-      await saveInvoiceDisplayOptions({ ...(server || {}), showRoundOff: value });
-      toast(value ? 'New invoices will be rounded off' : 'New invoices will not be rounded off', 'success');
+      await saveInvoiceDisplayOptions({ ...(server || {}), ...patch });
+      toast(done, 'success');
     } catch { toast('Could not save the round-off setting', 'error'); }
+  };
+  const change = (value) => {
+    setOn(value);
+    save({ showRoundOff: value }, value ? 'New invoices will be rounded off' : 'New invoices will not be rounded off');
+  };
+  const changeMode = (value) => {
+    setMode(value);
+    save({ roundOffMode: value }, `New invoices will round: ${ROUND_OFF_MODES.find(([k]) => k === value)[1].toLowerCase()}`);
   };
   return (
     <div id="section-roundoff" className="glass-panel p-6 mb-6" style={{ order: 3 }}>
@@ -141,10 +152,19 @@ export function RoundOffSetting() {
         <span style={{ flex: 1 }}>
           <span style={{ fontWeight: 600 }}>Round off invoice totals</span>
           <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2 }}>
-            Rounds the grand total to the nearest rupee and prints the difference as a Round-off line. Applies to new invoices; you can still change it per invoice under Customise invoice → Items & totals.
+            Rounds the grand total to a whole rupee and prints the difference as a Round-off line. Applies to new invoices; you can still change it per invoice (or type the amount) under Customise invoice → Items & totals.
           </span>
         </span>
       </label>
+      {on && (
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', marginTop: '0.6rem', marginLeft: '1.5rem' }}>
+          <span>Rounding</span>
+          <select className="form-input" style={{ width: 'auto', fontSize: '0.82rem' }} value={mode} onChange={(e) => changeMode(e.target.value)}>
+            {ROUND_OFF_MODES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+          <span className="text-muted" style={{ fontSize: '0.72rem' }}>100.21 becomes {mode === 'up' ? '101' : '100'}{mode === 'nearest' ? '; 100.50 becomes 101' : ''}</span>
+        </label>
+      )}
     </div>
   );
 }

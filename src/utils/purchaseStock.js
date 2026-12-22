@@ -6,7 +6,7 @@
 // before a new product is made. Old bills (no productId) still match by name.
 // Pure (no React, no fetch), so scripts/purchase-lines-test.mjs runs it.
 
-import { baseQty, lineFactor, roundQty } from '../utils.js';
+import { lineFactor, roundQty, stockQty, freeQtyOf } from '../utils.js';
 import { purchaseUnitCost } from './purchaseOrders.js';
 import { isTwoBPlaceholder } from './gstr2bBill.js';
 import { findByBarcode } from './barcode.js';
@@ -28,6 +28,17 @@ export function findLineProduct(products, line) {
 
 const stocked = (it) => it?.name && !isTwoBPlaceholder(it.name); // #175 - a 2B placeholder is no product
 
+// v1.10.91 (#276, #277) - what one unit in stock cost: the line's cost spread
+// over the billed and the free units (10 + 1 at 100 each = 90.9091 a unit), per
+// base unit (#148). A line bought all free costs nothing: null, the product's
+// purchase price stays as it was.
+export function stockUnitCost(it) {
+  if (!freeQtyOf(it)) return purchaseUnitCost(it) / lineFactor(it);
+  const billed = Number(it?.quantity) || 0;
+  if (!(billed > 0)) return null;
+  return Math.round((purchaseUnitCost(it) * billed / stockQty(it)) * 10000) / 10000;
+}
+
 // What saving a bill does to Products. `lines` are the bill's items as they
 // will be saved; `priorLines` the items it had before an edit ([] for a new
 // bill). Returns the lines with productId on each matched or new product, and
@@ -45,7 +56,7 @@ export function purchaseStockPlan(products, lines, priorLines = [], newId) {
   // What the bill had added before the edit, per product.
   for (const it of (priorLines || []).filter(stocked)) {
     const prod = findLineProduct(products, it);
-    if (prod) add(prod.id, -baseQty(it));
+    if (prod) add(prod.id, -stockQty(it));
     if (prod && Number(it.mrp) > 0) priorMrp.add(`${prod.id}|${Number(it.mrp)}`);
   }
   const mrpOf = (it) => (Number(it?.mrp) > 0 ? Number(it.mrp) : 0);
@@ -54,7 +65,7 @@ export function purchaseStockPlan(products, lines, priorLines = [], newId) {
   const created = new Map(); // key -> new product
   const items = (lines || []).map((it) => {
     if (!stocked(it)) return it;
-    const qty = baseQty(it);
+    const qty = stockQty(it); // v1.10.91 (#276) free units come into stock too
     const prod = findLineProduct(products, it);
     if (prod) {
       add(prod.id, qty);
@@ -63,7 +74,8 @@ export function purchaseStockPlan(products, lines, priorLines = [], newId) {
       if (newMrp) mrpUpdated.set(prod.id, prod.name);
       updates.set(prod.id, {
         ...(updates.get(prod.id) || prod),
-        purchasePrice: purchaseUnitCost(it) / lineFactor(it), // v1.10.85 (#171) after its discount; #148 per base unit
+        // v1.10.85 (#171) after its discount; #148 per base unit; v1.10.91 (#276) spread over free units
+        purchasePrice: stockUnitCost(it) ?? (updates.get(prod.id) || prod).purchasePrice,
         hsn: prod.hsn || it.hsn,
         taxPercent: prod.taxPercent || it.taxPercent,
         cessPercent: prod.cessPercent || it.cessPercent || 0,
@@ -78,7 +90,7 @@ export function purchaseStockPlan(products, lines, priorLines = [], newId) {
       ? { ...had, stock: roundQty(had.stock + qty) }
       : {
         id: newId(), name: String(it.name).trim().replace(/\s+/g, ' '), hsn: it.hsn || '',
-        purchasePrice: purchaseUnitCost(it), sellingPrice: it.rate, rate: it.rate,
+        purchasePrice: freeQtyOf(it) ? stockUnitCost(it) || 0 : purchaseUnitCost(it), sellingPrice: it.rate, rate: it.rate,
         taxPercent: it.taxPercent || 0, cessPercent: it.cessPercent || 0, unit: it.unit || 'Nos',
         stock: roundQty(qty), description: '',
         ...(mrpOf(it) ? { mrp: mrpOf(it) } : {}), // #255
@@ -101,7 +113,7 @@ export function purchaseStockReversal(products, lines) {
   const out = {};
   for (const it of (lines || []).filter(stocked)) {
     const prod = findLineProduct(products, it);
-    if (prod) out[prod.id] = roundQty((out[prod.id] || 0) - baseQty(it));
+    if (prod) out[prod.id] = roundQty((out[prod.id] || 0) - stockQty(it));
   }
   return out;
 }

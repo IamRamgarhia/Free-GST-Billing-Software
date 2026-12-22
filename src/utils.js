@@ -265,6 +265,28 @@ const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 // gets the half rounded up and SGST / UTGST the rest (see below).
 export const GST_SPLIT_EXACT = 2;
 
+// v1.10.91 (#317) - how the total is rounded (with the Round-off line on):
+// invoiceOptions.roundOffMode 'nearest' (blank: every invoice made before),
+// 'up' or 'down' to a whole rupee; or roundOffManual, an amount typed on this
+// invoice (+ or -), which wins (a blank box is 0). A typed amount never takes
+// the total below 0. roundOffManual is this invoice's only, never a default.
+export const ROUND_OFF_MODES = [['nearest', 'Nearest rupee'], ['up', 'Always up'], ['down', 'Always down']];
+export const manualRoundOff = (o) => {
+  const v = o?.roundOffManual;
+  if (v === undefined || v === null) return null;
+  const n = Number(String(v).trim() || 0);
+  return Number.isFinite(n) ? r2(n) : null;
+};
+export const roundOffFor = (total, o = {}) => {
+  const t = Number(total) || 0;
+  const manual = manualRoundOff(o);
+  if (manual !== null) return Math.max(manual, -r2(t));
+  if (o?.roundOffMode !== 'up' && o?.roundOffMode !== 'down') return r2(Math.round(t) - t); // as before
+  const paise = Math.round(t * 100); // whole paise, so 100.00 stays 100 when rounding up
+  const whole = (o.roundOffMode === 'up' ? Math.ceil : Math.floor)(paise / 100) * 100;
+  return r2((whole - paise) / 100);
+};
+
 export function computeInvoiceTotals(opts) {
   // v1.10.33 — Destructure defaults only fire on `undefined`, not `null`.
   // Callers that pass `profile: null` (e.g. InvoiceGenerator mounted
@@ -484,9 +506,7 @@ export function computeInvoiceTotals(opts) {
     : Math.min(preInvDiscTotal, r2(invDiscValue));
 
   const totalBeforeRound = preInvDiscTotal - invoiceDiscountAmount;
-  const roundOff = invoiceOptions.showRoundOff
-    ? r2(Math.round(totalBeforeRound) - totalBeforeRound)
-    : 0;
+  const roundOff = invoiceOptions.showRoundOff ? roundOffFor(totalBeforeRound, invoiceOptions) : 0; // v1.10.91 (#317)
   const total = r2(totalBeforeRound + roundOff);
 
   // Under RCM, portal-facing tax breakdown still shows on the PDF
@@ -687,7 +707,7 @@ export const ORDER_DETAIL_FIELDS = [
 // click always flips what you see - it used to take two clicks for options
 // that had never been saved).
 // v1.10.86 - (#189, #192) showMRP: the MRP column, off unless chosen.
-export const OPTIONS_OFF_BY_DEFAULT = ['showRoundOff', 'showAccountLabel', 'showCess', 'reverseCharge', 'showSystemGeneratedNote', 'showMRP', 'showTime', 'showTotalInclGst']; // v1.10.87 (#230) showTime; v1.10.88 (#253) showTotalInclGst
+export const OPTIONS_OFF_BY_DEFAULT = ['showRoundOff', 'showAccountLabel', 'showCess', 'reverseCharge', 'showSystemGeneratedNote', 'showMRP', 'showTime', 'showTotalInclGst', 'chargesBelowTaxes']; // v1.10.87 (#230) showTime; v1.10.88 (#253) showTotalInclGst; v1.10.91 (#314) chargesBelowTaxes
 export const OPTIONS_ON_FOR_TALLY = ['showHsnSummary', 'showTaxInWords', 'showDeclaration', 'showCustomerSeal'];
 export const invoiceOptionOn = (options, key, style = options?.pdfStyle) => {
   const v = options?.[key];
@@ -729,7 +749,8 @@ export const billMatchesSearch = (bill, query) => {
   if (!q) return true;
   const c = bill?.data?.client || {};
   return [bill?.clientName, bill?.invoiceNumber, c.phone, c.gstin,
-    ...filledOrderDetails(bill?.data?.details || {}).map((f) => f.value)]
+    ...filledOrderDetails(bill?.data?.details || {}).map((f) => f.value),
+    ...(bill?.data?.items || []).map((it) => it?.serialNo)] // v1.10.91 (#319) - a serial no. / IMEI sold on it
     .some((v) => String(v || '').toLowerCase().includes(q));
 };
 export const customFieldsOf = (details = {}) => (Array.isArray(details?.customFields) ? details.customFields : [])
@@ -862,6 +883,16 @@ export const lineFactor = (it) => (Number(it?.unitFactor) > 0 ? Number(it.unitFa
 // A line without a factor gives its quantity exactly as before (no rounding).
 export const baseQty = (it) => (lineFactor(it) === 1 ? (Number(it?.quantity) || 0)
   : Math.round((Number(it?.quantity) || 0) * lineFactor(it) * 1000) / 1000);
+// v1.10.91 (#276, #277) - free units on a line ("10 + 1" schemes), kept as
+// freeQty. They have no value and no GST (the totals never read freeQty), but
+// they move stock: stock counts billed + free units, in the base unit.
+export const freeQtyOf = (it) => finiteNonNeg(it?.freeQty);
+export const stockQty = (it) => (freeQtyOf(it)
+  ? baseQty({ ...it, quantity: Math.round(((Number(it?.quantity) || 0) + freeQtyOf(it)) * 1000) / 1000 })
+  : baseQty(it));
+// v1.10.91 (#319) - a sales line's serial numbers / IMEI (serialNo, as typed:
+// comma or new line between them) as printed under the item: "A1, A2".
+export const serialText = (it) => String(it?.serialNo ?? '').split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).join(', ');
 // The alternate-unit fields a copied line keeps (none for a plain line). The
 // base unit is never blank: GSTR-1 reads its UQC.
 export const altLineFields = (it) => (lineFactor(it) !== 1
@@ -874,7 +905,7 @@ export const altLineFields = (it) => (lineFactor(it) !== 1
 // bill's stockApplied record, so all of them follow and undo it exactly.
 // [[productId, quantity in the base unit]] a line moves.
 export const lineStockParts = (it) => {
-  const q = baseQty(it); // #148 - in the product's base unit
+  const q = stockQty(it); // #148 - in the product's base unit; v1.10.91 (#276) free units too
   if (!it?.productId || !q) return [];
   const kit = Array.isArray(it.kitItems) ? it.kitItems.filter((k) => k?.productId && Number(k.qty) > 0) : [];
   return kit.length ? kit.map((k) => [k.productId, Math.round(q * Number(k.qty) * 1000) / 1000]) : [[it.productId, q]];
@@ -1382,7 +1413,7 @@ export const generateEWayBillJSON = (profile, client, details, items, totals, in
       productName: item.name || '',
       productDesc: item.name || '',
       hsnCode: Number(item.hsn) || 0,
-      quantity: item.quantity || 0,
+      quantity: (Number(item.quantity) || 0) + freeQtyOf(item), // v1.10.91 (#276) - free units travel too
       qtyUnit: getUnitUQC(item.unit) === 'NA' ? 'OTH' : getUnitUQC(item.unit), // NA is not an e-way bill unit
       taxableAmount: Math.round(taxable * 100) / 100,
       cgstRate: isInterstate ? 0 : taxRate / 2,
@@ -2280,6 +2311,8 @@ export const FEATURE_GROUPS = [
       // v1.10.84 (#140) - glass, mirror, flex, tile shops; off until wanted.
       { id: 'sizeBilling', label: 'Size billing (Sq.ft)', help: 'For glass, mirror, flex and tile shops: an item line can be "Sq.ft" - type Length x Width in inches and the pieces, pick 3 or 6 inch rounding, and the square feet and amount are worked out. An "Rft" line (polish, channel) takes the square feet or the edges of the glass lines. The invoice prints Size and SQFT columns.', defaultOn: false },
       // v1.10.85 - off until wanted; the level names are set below the switch.
+      // v1.10.91 (#276, #277) - "10 + 1" schemes; off until wanted (freeQty on a line).
+      { id: 'freeQty', label: 'Free quantity (schemes)', help: 'A Free box next to Qty on invoices and purchase bills, for schemes like 10 + 1. Free units have no value and no GST, but they leave or enter stock. The invoice prints a Free column only when a line has free units.', defaultOn: false },
       { id: 'priceLevels', label: 'Price levels', help: 'Up to 3 price lists (for example Retail, Wholesale, Dealer). A product can have a price for each level and a client can be given a level; their invoices then take that price.', defaultOn: false },
     ],
   },
@@ -2742,8 +2775,17 @@ export const CURRENCY_NAMES = {
 
 // v1.10.79 (#94) - where the editor keeps an invoice's PDF in Saved Invoices:
 // <client>/<month>/<TYPE>_<number>.pdf (see saveToInvoicesFolder).
+// v1.10.91 (PR #295 by @00Abid) - a PDF's name: <TYPE>_<number>.pdf, slashes as
+// dashes, without the type a second time when the number already starts with
+// it (INV/26-27/001 -> INV-26-27-001.pdf, not INV_INV-26-27-001.pdf).
+export const pdfFileName = (prefix, number) => {
+  const no = String(number ?? '').replace(/\//g, '-');
+  const p = String(prefix || 'INV');
+  const has = ['-', '_'].some((sep) => no.toUpperCase().startsWith(`${p.toUpperCase()}${sep}`));
+  return `${has ? '' : `${p}_`}${no}.pdf`;
+};
 export const savedPdfNameFor = (bill) => ({
-  fileName: `${INVOICE_TYPES[bill?.invoiceType || bill?.data?.invoiceType || 'tax-invoice']?.prefix || 'INV'}_${String(bill?.invoiceNumber || bill?.id || '').replace(/\//g, '-')}.pdf`,
+  fileName: pdfFileName(INVOICE_TYPES[bill?.invoiceType || bill?.data?.invoiceType || 'tax-invoice']?.prefix || 'INV', bill?.invoiceNumber || bill?.id || ''),
   clientName: bill?.data?.client?.name || 'General',
 });
 

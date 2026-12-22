@@ -14,7 +14,7 @@
 // Every block and every table row here carries data-pdf-page-boundary, so a
 // page can end between rows or blocks but never cuts through one.
 import React from 'react';
-import { filledOrderDetails, getStateCode, printedSubtotal, roundQty, sectionPrint } from '../utils';
+import { filledOrderDetails, getStateCode, printedSubtotal, roundQty, sectionPrint, freeQtyOf, serialText } from '../utils';
 import SignatureImages from './SignatureImages';
 import { purposeCodeText } from '../utils/purposeCodes';
 import { itemTextStyle } from '../utils/itemText';
@@ -23,6 +23,29 @@ import { expiryText } from '../utils/batches'; // v1.10.88 (#229)
 
 // #140 - the size of a glass / mirror line, under its name in the grid designs.
 const sizeLine = (item) => `Size ${sizeLabel(item.size)} in, ${sizePieces(item)} pcs = ${lineSqft(item).toFixed(2)} sq.ft`;
+// v1.10.91 (#276) - a line's free units, in the Free column.
+const freeCell = (item) => (freeQtyOf(item) > 0 ? roundQty(freeQtyOf(item)) : '');
+// v1.10.91 (#319) - serial numbers / IMEI under the item, like its description.
+const SerialLine = ({ item }) => (serialText(item) ? <div style={{ ...small, wordBreak: 'break-word' }}>S/N: {serialText(item)}</div> : null);
+
+// v1.10.91 (#314) - idea from PR #314 by @00Abid. With "Show 0% charges below
+// the taxes" ticked, a GST invoice prints its 0% charge lines (the delivery
+// line, or any 0% line with no HSN/SAC: packing, freight, a reimbursement)
+// under the tax rows instead of in the item table, as Tally prints other
+// ledgers. Each at its taxable value (after its discount); the totals and
+// GST do not change. Rows keep their own number among the items left. Returns
+// { shown: [{ item, i }] (i = the line's place on the invoice), charges: [[name, amount]] }.
+const belowTaxes = (ctx, item) => (Number(item?.taxPercent) || 0) === 0
+  && (item.isCharge || !String(item.hsn || '').trim()) && ctx.lineCalc(item).taxable > 0;
+function splitCharges(ctx) {
+  const all = ctx.items.map((item, i) => ({ item, i }));
+  if (!ctx.chargesBelowTaxes || !ctx.showGST) return { shown: all, charges: [] };
+  return {
+    shown: all.filter(({ item }) => !belowTaxes(ctx, item)),
+    charges: all.filter(({ item }) => belowTaxes(ctx, item)).map(({ item }) => [item.name || 'Charges', ctx.lineCalc(item).taxable]),
+  };
+}
+const chargesTotal = (charges) => charges.reduce((s, [, v]) => s + v, 0);
 
 const LINE = '#1f2937';
 const B = `1px solid ${LINE}`;
@@ -93,7 +116,7 @@ function RichBlock({ title, html, className = '' }) {
 }
 
 // Tax rows shown under the items (Tally) or beside the bank block (Boxed).
-function taxRows(ctx) {
+function taxRows(ctx, charges = []) {
   const { totals, isIndia, isInterstate, showGST, taxLabel, singleRate, options } = ctx;
   const rows = [];
   const pct = singleRate != null ? ` (${singleRate}%)` : '';
@@ -107,6 +130,7 @@ function taxRows(ctx) {
   }
   if (totals.cess > 0) rows.push(['Cess', totals.cess]);
   if (totals.tcsAmount > 0) rows.push([`TCS${sectionPrint(options.tcsSection, options.tcsRate)}`, totals.tcsAmount]);
+  rows.push(...charges); // v1.10.91 (#314) - before the discount on total and the round-off, which work on everything
   if (totals.invoiceDiscountAmount > 0) rows.push(['Less : Discount on total', -totals.invoiceDiscountAmount]);
   if (totals.roundOff) rows.push([totals.roundOff < 0 ? 'Less : Round Off' : 'Round Off', totals.roundOff]);
   return rows;
@@ -251,7 +275,7 @@ function PartyBlock({ ctx, heading, party, withContact }) {
 // TALLY STYLE
 // ---------------------------------------------------------------------------
 function TallyLayout({ ctx }) {
-  const { details, client, items, totals, fmt, lineCalc, t, invoiceTitle } = ctx;
+  const { details, client, totals, fmt, lineCalc, t, invoiceTitle } = ctx;
   const orderMap = Object.fromEntries(filledOrderDetails(details).map((f) => [f.key, f.value]));
   const shipTo = ctx.shipTo;
   const refBoxes = [
@@ -278,18 +302,22 @@ function TallyLayout({ ctx }) {
       <div>{v || ''}</div>
     </td>
   );
-  const rows = taxRows(ctx);
-  const units = [...new Set(items.map((i) => i.unit || ''))];
-  const totalQty = roundQty(items.reduce((s, i) => s + (Number(i.quantity) || 0), 0)); // #96: 0.1 + 0.2 printed as 0.30000000000000004
+  const { shown, charges } = splitCharges(ctx);
+  const rows = taxRows(ctx, charges);
+  const shownItems = shown.map(({ item }) => item);
+  const units = [...new Set(shownItems.map((i) => i.unit || ''))];
+  const totalQty = roundQty(shownItems.reduce((s, i) => s + (Number(i.quantity) || 0), 0)); // #96: 0.1 + 0.2 printed as 0.30000000000000004
+  const totalFree = roundQty(shownItems.reduce((s, i) => s + freeQtyOf(i), 0));
   const showQtyTotal = units.length === 1 && t.itemQty;
   // Sl No + Description + Amount, plus the optional columns.
   // v1.10.83 - the "per" (unit) column goes with the unit option.
   const perCol = t.rate && t.itemUnit;
   // v1.10.86 - (#189, #192) MRP column (Customize), off unless chosen.
   // v1.10.88 (#229) - Batch and Exp. (two columns) when a line has a batch.
-  const colCount = 3 + (t.hsn ? 1 : 0) + (t.batch ? 2 : 0) + (t.itemQty ? 1 : 0) + (t.mrp ? 1 : 0) + (t.rate ? 1 : 0) + (perCol ? 1 : 0) + (ctx.hasAnyDiscount ? 1 : 0);
+  // v1.10.91 (#276) - Free beside Quantity when a line has free units.
+  const colCount = 3 + (t.hsn ? 1 : 0) + (t.batch ? 2 : 0) + (t.itemQty ? 1 : 0) + (t.free ? 1 : 0) + (t.mrp ? 1 : 0) + (t.rate ? 1 : 0) + (perCol ? 1 : 0) + (ctx.hasAnyDiscount ? 1 : 0);
   const rowH = rowHeight(ctx);
-  const spacer = Math.max(0, 10 * rowH - items.length * rowH - rows.length * 20);
+  const spacer = Math.max(0, 10 * rowH - shown.length * rowH - rows.length * 20);
 
   return (
     <div className="grid-inv grid-inv-tally" style={{ padding: '7mm 8mm', color: '#111827', fontSize: '0.78rem', lineHeight: 1.35 }}>
@@ -338,6 +366,7 @@ function TallyLayout({ ctx }) {
             {t.hsn && <th style={th}>{ctx.isServices ? 'SAC' : 'HSN/SAC'}</th>}
             {t.batch && <><th style={th}>Batch</th><th style={th}>Exp.</th></>}
             {t.itemQty && <th style={th}>Quantity</th>}
+            {t.free && <th style={th}>Free</th>}
             {t.mrp && <th style={th}>MRP</th>}
             {t.rate && <th style={th}>Rate</th>}
             {perCol && <th style={th}>per</th>}
@@ -347,19 +376,21 @@ function TallyLayout({ ctx }) {
           </tr>
         </thead>
         <tbody>
-          {items.map((item, i) => {
+          {shown.map(({ item, i }, n) => {
             const l = lineCalc(item);
             return (
               <tr key={item.id || i}>
-                <td style={{ ...vc, ...center }}>{i + 1}</td>
+                <td style={{ ...vc, ...center }}>{n + 1}</td>
                 <td className="grid-desc" style={vc}>
                   <strong style={itemTextStyle(ctx.options, 'Name')}>{item.name || '-'}</strong>
                   {item.description && <div style={{ ...small, whiteSpace: 'pre-wrap', ...itemTextStyle(ctx.options, 'Desc', { baseEm: 0.92 }) }}>{item.description}</div>}
+                  <SerialLine item={item} />
                   {item.size && sizeHasDims(item.size) && <div style={small}>{sizeLine(item)}</div>}
                 </td>
                 {t.hsn && <td style={{ ...vc, ...center }}>{item.hsn || ''}</td>}
                 {t.batch && <><td style={{ ...vc, ...center }}>{item.batch || ''}</td><td style={{ ...vc, ...center }}>{expiryText(item.expiry)}</td></>}
                 {t.itemQty && <td style={{ ...vc, ...right }}><strong>{item.unit === 'NA' ? '-' : `${item.quantity}${t.itemUnit && item.unit ? ` ${item.unit}` : ''}`}</strong></td>}
+                {t.free && <td style={{ ...vc, ...right }}>{freeCell(item)}</td>}
                 {t.mrp && <td style={{ ...vc, ...right }}>{Number(item.mrp) > 0 ? num(Number(item.mrp)) : ''}</td>}
                 {t.rate && <td style={{ ...vc, ...right }}>{num(l.shownRate)}</td>}
                 {perCol && <td style={{ ...vc, ...center }}>{item.unit || ''}</td>}
@@ -372,7 +403,7 @@ function TallyLayout({ ctx }) {
           {/* Subtotal, then taxes and round-off inside the table, as Tally prints them. */}
           <tr>
             <td style={vc} /><td style={vc} />{blank(colCount - 3)}
-            <td style={{ ...vc, ...right, borderTop: B }}>{num(printedSubtotal(totals) - (totals.totalDiscount || 0))}</td>
+            <td style={{ ...vc, ...right, borderTop: B }}>{num(printedSubtotal(totals) - (totals.totalDiscount || 0) - chargesTotal(charges))}</td>
             {t.inclGst && <td style={vc} />}
           </tr>
           {rows.map(([k, v]) => (
@@ -395,6 +426,7 @@ function TallyLayout({ ctx }) {
             {t.hsn && <td style={cell} />}
             {t.batch && <><td style={cell} /><td style={cell} /></>}
             {t.itemQty && <td style={{ ...cell, ...right }}>{showQtyTotal ? `${totalQty}${t.itemUnit && units[0] ? ` ${units[0]}` : ''}` : ''}</td>}
+            {t.free && <td style={{ ...cell, ...right }}>{showQtyTotal && totalFree ? totalFree : ''}</td>}
             {t.mrp && <td style={cell} />}
             {t.rate && <td style={cell} />}
             {perCol && <td style={cell} />}
@@ -457,7 +489,7 @@ function TallyLayout({ ctx }) {
 const BOXED_MIN_ROWS = 8;
 
 function BoxedLayout({ ctx }) {
-  const { details, client, items, totals, fmt, lineCalc, t, invoiceTitle, accent, profile } = ctx;
+  const { details, client, totals, fmt, lineCalc, t, invoiceTitle, accent, profile } = ctx;
   const order = filledOrderDetails(details);
   const workDetails = order.find((f) => f.key === 'workDetails');
   const metaRows = [
@@ -469,11 +501,12 @@ function BoxedLayout({ ctx }) {
     details?.originalInvoiceRef && ['Against Invoice', details.originalInvoiceRef],
     ...order.filter((f) => f.key !== 'workDetails').map((f) => [f.label, f.value]),
   ].filter(Boolean);
-  const rows = taxRows(ctx);
-  const filler = Math.max(0, BOXED_MIN_ROWS - items.length);
+  const { shown, charges } = splitCharges(ctx); // v1.10.91 (#314)
+  const rows = taxRows(ctx, charges);
+  const filler = Math.max(0, BOXED_MIN_ROWS - shown.length);
   // v1.10.83 - the UNIT column goes with the unit option.
   const unitCol = t.itemQty && t.itemUnit;
-  const colCount = 3 + (t.hsn ? 1 : 0) + (t.batch ? 2 : 0) + (t.itemQty ? 1 : 0) + (unitCol ? 1 : 0) + (t.mrp ? 1 : 0) + (t.rate ? 1 : 0) + (ctx.hasAnyDiscount ? 1 : 0) + (t.inclGst ? 1 : 0);
+  const colCount = 3 + (t.hsn ? 1 : 0) + (t.batch ? 2 : 0) + (t.itemQty ? 1 : 0) + (t.free ? 1 : 0) + (unitCol ? 1 : 0) + (t.mrp ? 1 : 0) + (t.rate ? 1 : 0) + (ctx.hasAnyDiscount ? 1 : 0) + (t.inclGst ? 1 : 0);
   const shipTo = ctx.shipTo;
 
   return (
@@ -524,6 +557,7 @@ function BoxedLayout({ ctx }) {
               {t.batch && <><th style={th}>Batch</th><th style={th}>Exp.</th></>}
               {unitCol && <th style={th}>UNIT</th>}
               {t.itemQty && <th style={th}>QTY</th>}
+              {t.free && <th style={th}>FREE</th>}
               {t.mrp && <th style={th}>MRP</th>}
               {t.rate && <th style={th}>Rate</th>}
               {ctx.hasAnyDiscount && <th style={th}>Disc.</th>}
@@ -532,20 +566,22 @@ function BoxedLayout({ ctx }) {
             </tr>
           </thead>
           <tbody>
-            {items.map((item, i) => {
+            {shown.map(({ item, i }, n) => {
               const l = lineCalc(item);
               return (
                 <tr key={item.id || i}>
-                  <td style={{ ...cell, ...center, borderLeft: 'none' }}>{i + 1}</td>
+                  <td style={{ ...cell, ...center, borderLeft: 'none' }}>{n + 1}</td>
                   <td className="grid-desc" style={cell}>
                     <span style={itemTextStyle(ctx.options, 'Name')}>{item.name || '-'}</span>
                     {item.description && <div style={{ ...small, whiteSpace: 'pre-wrap', ...itemTextStyle(ctx.options, 'Desc', { baseEm: 0.92 }) }}>{item.description}</div>}
+                    <SerialLine item={item} />
                   {item.size && sizeHasDims(item.size) && <div style={small}>{sizeLine(item)}</div>}
                   </td>
                   {t.hsn && <td style={{ ...cell, ...center }}>{item.hsn || ''}</td>}
                   {t.batch && <><td style={{ ...cell, ...center }}>{item.batch || ''}</td><td style={{ ...cell, ...center }}>{expiryText(item.expiry)}</td></>}
                   {unitCol && <td style={{ ...cell, ...center }}>{item.unit || ''}</td>}
                   {t.itemQty && <td style={{ ...cell, ...center }}>{item.unit === 'NA' ? '-' : item.quantity}</td>}
+                  {t.free && <td style={{ ...cell, ...center }}>{freeCell(item)}</td>}
                   {t.mrp && <td style={{ ...cell, ...right }}>{Number(item.mrp) > 0 ? num(Number(item.mrp)) : ''}</td>}
                   {t.rate && <td style={{ ...cell, ...right }}>{num(l.shownRate)}</td>}
                   {ctx.hasAnyDiscount && <td style={{ ...cell, ...right }}>{l.discount > 0 ? num(l.shownDiscount) : ''}</td>}
@@ -570,7 +606,7 @@ function BoxedLayout({ ctx }) {
           </div>
           <table style={{ borderCollapse: 'collapse', minWidth: 230, alignSelf: 'start' }}>
             <tbody>
-              <tr><td style={{ ...cell, borderTop: 'none', ...right }}>Total</td><td style={{ ...cell, borderTop: 'none', borderRight: 'none', ...right }}>{num(printedSubtotal(totals) - (totals.totalDiscount || 0))}</td></tr>
+              <tr><td style={{ ...cell, borderTop: 'none', ...right }}>Total</td><td style={{ ...cell, borderTop: 'none', borderRight: 'none', ...right }}>{num(printedSubtotal(totals) - (totals.totalDiscount || 0) - chargesTotal(charges))}</td></tr>
               {rows.map(([k, v]) => (
                 <tr key={k}><td style={{ ...cell, ...right }}>{k}</td><td style={{ ...cell, borderRight: 'none', ...right }}>{v < 0 ? `-${num(-v)}` : num(v)}</td></tr>
               ))}

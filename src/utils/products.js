@@ -1,5 +1,5 @@
 // v1.10.77 (#85) - product helpers for bulk edit and the stock report.
-import { appliedStock, isCancelledBill, isServiceProduct, salesSign, baseQty } from '../utils.js';
+import { appliedStock, isCancelledBill, isServiceProduct, salesSign, stockQty } from '../utils.js';
 import { unitCost } from './manufacturing.js';
 import { parseDiscountCell } from './priceLevels.js';
 import { billRate } from './fx.js';
@@ -62,7 +62,7 @@ export const closingStock = (products, bills, purchases, asOf, productions = [],
     if (!pur?.date || pur.date <= asOf) continue;
     for (const it of pur.items || []) {
       const id = it.productId || byName.get(String(it.name || '').trim().toLowerCase());
-      if (id && qty.has(id)) qty.set(id, qty.get(id) - baseQty(it));
+      if (id && qty.has(id)) qty.set(id, qty.get(id) - stockQty(it)); // v1.10.91 (#276) free units came in too
     }
   }
   for (const b of bills || []) {
@@ -109,7 +109,7 @@ const billCost = (bill, { products, byId, byName }, missing) => {
   let cost = 0;
   if (!sign) return 0;
   for (const it of bill.data?.items || []) {
-    const qty = baseQty(it); // #148 - the purchase price is per base unit
+    const qty = stockQty(it); // #148 - the purchase price is per base unit; v1.10.91 (#276) free units sold cost too
     if (!qty || it.isCharge || /^99/.test(String(it.hsn || '').trim())) continue;
     const p = (it.productId && byId.get(it.productId)) || byName.get(String(it.name || '').trim().toLowerCase());
     if (isServiceProduct(p)) continue;
