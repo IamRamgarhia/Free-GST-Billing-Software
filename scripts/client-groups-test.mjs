@@ -44,6 +44,8 @@ const bills = [
 eq(billsInGroup(bills, clients, 'dealer').map((b) => b.totalAmount).join(','), '100,200', 'only that group, any capitals');
 eq(billsInGroup(bills, clients, 'North Dealer').length, 0, 'a group with no bills in the period keeps nothing');
 eq(billsInGroup(bills, clients, '').length, 5, 'no group picked, every bill');
+eq(groupByClientKey([null, ...clients]).get('abc traders'), 'Dealer', 'a blank entry in the clients list is skipped');
+eq(billsInGroup([null, ...bills], clients, 'dealer').length, 2, 'a blank entry in the bills list is skipped');
 
 console.log('\n────────────────────────────────────────');
 console.log(`Passed: ${passed}   Failed: ${failed}`);
