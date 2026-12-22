@@ -17,41 +17,44 @@
 export const SCREEN_NEWS_KEY = 'freegstbill_screenNews';
 
 export const SCREEN_NEWS = {
-  version: '1.10.89',
+  version: '1.10.90',
   screens: {
     new: [
-      'Customise is now in the top bar: one window, a tab for each part, a live preview',
-      "Only the options your kind of business uses show; tick more in Customise",
-      'Write your own terms, then click Save these terms for later',
-      'Right-click a word underlined in red to correct its spelling',
-      "A line's discount opens with + Discount, to keep the lines short",
+      "Use a client's unused credit note on this invoice: the app offers it at the top",
+      'Split one payment into cash, UPI and card; add an agent or executive to the invoice',
+      'Your fields: your own boxes on the invoice and on each line, printed if you want',
+      'First PDF: choose Downloads only, or also keep a copy in Saved Invoices',
     ],
     dashboard: [
-      'Tick one invoice and click Download PDF, or use Download PDF in its ⋯ menu',
-      'Tick two or more for one merged PDF or a ZIP of separate PDFs',
-    ],
-    clients: [
-      'Add Client fits the screen: no scrolling to reach Save',
-      'A drug licence number under Advanced options, printed under the GSTIN',
+      'Counter: quick walk-in billing with a big cart (Retail shop and Restaurant)',
+      "A credit note's ⋯ menu: Use on an invoice, and Remove from invoice",
+      'Faster with thousands of invoices',
     ],
     purchases: [
-      'Saving a bill saves its new supplier too',
-      'Imported bills show straight away, and skipped ones are named',
+      'Debit note without a purchase bill: Returns -> New debit note',
+      'Return phones to the supplier by IMEI: tick the serials going back',
+    ],
+    reports: [
+      'IMEI / serial: what is in stock, sold or returned, for each serial',
+      'Agent commission report, and faster reports with large books',
+    ],
+    clients: [
+      'Client groups, and your own fields on each client',
+      'Export clients to CSV',
     ],
     suppliers: [
-      'Suppliers typed on older bills: add them all with one click',
-      'A drug licence number box for each supplier, for medicine businesses',
-    ],
-    expenses: [
-      'Type your own category name in the Category box',
-      'The app tells you when an expense will not reduce a bank or cash balance, and why',
+      'Search box, and CSV import and export',
     ],
     settings: [
-      'Preview invoice, beside Save all changes: see your changes without leaving Settings',
-      'Each business keeps its own type, features, print style and terms',
-      'Print & PDF, Signature on invoices: signature and stamp with the note, or the note only',
-      'New invoice design: Compact GST, for A4 and A5',
-      'Drug licence number for your business, clients and suppliers',
+      'Easier to use: rarely needed settings sit under More options',
+      'Staff logins: a PIN for each staff member, and you tick what they may do',
+      'Your fields: ready-made sets for your business (pharma, hotel, petrol pump...)',
+      'Data & Backups: daily backups by year and month; a backup folder for each company',
+      'App & updates: update a PC with no internet from a downloaded file',
+    ],
+    support: [
+      'Report a problem: fills in the details for you, private details removed',
+      'The problem log shows only recent problems, one line each',
     ],
   },
 };

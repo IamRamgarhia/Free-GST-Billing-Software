@@ -19,7 +19,7 @@ export const VIEW_LABELS = {
   dashboard: 'Dashboard', new: 'New Invoice', clients: 'Clients', inventory: 'Products',
   expenses: 'Expenses', purchases: 'Purchases', suppliers: 'Suppliers', recurring: 'Recurring', receipts: 'Receipts',
   cashbook: 'Cash & bank', reports: 'Reports', filing: 'GST Returns', incometax: 'Income Tax',
-  settings: 'Settings', support: 'Support & About',
+  settings: 'Settings', support: 'Support & About', counter: 'Counter',
 };
 
 export const SECTION_LABELS = {
@@ -53,6 +53,10 @@ export const HOW_TO = [
   { q: 'How do I make a delivery challan?', k: 'challan dispatch delivery note dc', go: NEW('Document type'), doc: 'invoices#invoice-types' },
   { q: 'How do I take a sales order?', k: 'order booking advance order sales order', go: NEW('Document type'), doc: 'invoices#sales-orders' },
   { q: 'How do I record a part payment?', k: 'partial payment received paid some amount jama advance installment kisht', go: { view: 'dashboard', find: 'Invoices' }, doc: 'dashboard#payments', pop: true },
+  { q: 'How do I bill fast at the counter?', k: 'counter pos point of sale quick billing cash change barcode scan walk in', go: { view: 'counter' }, doc: 'invoices#counter' },
+  { q: 'How do I keep a copy of every invoice PDF?', k: 'pdf copy saved invoices downloads folder where pdf keep', go: S('section-print', 'Invoice PDFs'), doc: 'invoices#pdf-copies' },
+  { q: 'How do I use a credit note on an invoice?', k: 'credit note adjust apply use against invoice return amount', go: { view: 'dashboard', find: 'Invoices' }, doc: 'invoices#credit-note' },
+  { q: 'How do I track IMEI or serial numbers?', k: 'imei serial number mobile phone stock sold', go: { view: 'reports' }, doc: 'reports#imei-serial-stock' },
   { q: 'How do I make a payment receipt?', k: 'receipt voucher money received parchi raseed rasid', go: { view: 'receipts' }, doc: 'receipts#new-receipt' },
   { q: 'How do I send an invoice on WhatsApp?', k: 'whatsapp share send pdf message bhejna bheje', go: { view: 'dashboard', find: 'Invoices' }, doc: 'dashboard#share', pop: true },
   { q: 'How do I send payment reminders?', k: 'remind overdue due tagada yaad dilana follow up', go: { view: 'dashboard' }, doc: 'dashboard#remind-all' },
@@ -143,6 +147,9 @@ export const HOW_TO = [
   { q: 'How do I restore a backup?', k: 'restore backup import data bring back', go: S('section-data'), doc: 'backup#restore-from-backup' },
   { q: 'How do I find where my data is kept?', k: 'where data folder books location path size temp backup folder each company', go: S('section-datafolders'), doc: 'backup#where-data-lives' },
   { q: 'How do I move to a new computer?', k: 'new pc computer laptop move transfer shift', go: S('section-backupzip'), doc: 'backup#move-pc' },
+  { q: 'How do I give my staff their own login?', k: 'staff user login role cashier employee billing only view only permission', go: S('section-staff'), doc: 'settings#staff-logins' },
+  { q: 'How do I update a PC with no internet?', k: 'offline update file zip setup no internet another pc', go: S('section-updates', 'Update from a file'), doc: 'settings#update-from-file' },
+  { q: 'How do I back up only one company?', k: 'one company backup single business restore', go: S('section-backups', 'One company'), doc: 'backup#one-company' },
   { q: 'How do I set a PIN lock?', k: 'pin password lock security', go: S('section-lock'), doc: 'settings#lock' },
   { q: 'How do I reset my PIN?', k: 'forgot pin reset password remove lock bhool gaya', go: S('section-lock'), doc: 'troubleshooting#pin-forgotten' },
   { q: 'How do I pair my phone?', k: 'phone mobile tablet pair qr wifi android iphone', go: S('section-phone', 'Pair a phone or tablet'), doc: 'phone#pair', pop: true },

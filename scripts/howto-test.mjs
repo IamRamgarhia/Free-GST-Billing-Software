@@ -23,7 +23,7 @@ const components = readdirSync(join(ROOT, 'src', 'components')).filter((f) => f.
   .map((f) => read(`src/components/${f}`)).join('\n').toLowerCase();
 const docs = new Set(helpIndex().map(([d]) => d));
 
-ok(HOW_TO.length >= 60 && HOW_TO.length <= 95, `60-95 questions (${HOW_TO.length})`);
+ok(HOW_TO.length >= 60 && HOW_TO.length <= 110, `60-110 questions (${HOW_TO.length})`);
 ok(new Set(HOW_TO.map((h) => h.q)).size === HOW_TO.length, 'No question twice');
 for (const h of HOW_TO) {
   const { view, section, find, click, action } = h.go || {};

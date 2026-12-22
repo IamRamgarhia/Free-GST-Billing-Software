@@ -65,6 +65,7 @@ export const SETTINGS_ITEMS = [
   { label: 'Your fields', id: 'section-yourfields', k: 'custom fields own fields extra box column vehicle no patient fssai size colour pack ready-made sets preset preview optician pharma garments mobile electronics repair ecommerce marketplace clearing agent cha transport hotel construction jewellery restaurant freelancer clinic doctor school tuition automobile workshop hardware furniture printing event caterer travel gym salon rental agriculture petrol pump fuel indent nozzle' },
   { label: 'Print & PDF settings', id: 'section-print', k: 'print pdf paper printer' },
   { label: 'Thermal printer', id: 'section-print', k: 'thermal receipt 58mm 80mm pos' },
+  { label: 'Invoice PDFs: Downloads or a copy', id: 'section-print', k: 'pdf copy saved invoices downloads folder keep copy where pdf' },
   { label: 'Invoice design', id: 'section-print', k: 'design template style look colour' },
   { label: 'PDF Style Editor', id: 'section-print', k: 'pdf style colours fonts' },
   { label: 'Section labels', id: 'section-print', k: 'labels language hindi' },
@@ -73,6 +74,7 @@ export const SETTINGS_ITEMS = [
   { label: 'Company letterhead', id: 'section-print', k: 'letterhead header' },
   { label: 'Date format and margins', id: 'section-print', k: 'date format number decimal margins currency symbol' },
   { label: 'Features', id: 'section-modules', k: 'modules turn on off hide show menu switches' },
+  { label: 'Counter (POS) billing', id: 'section-modules', k: 'counter pos point of sale quick billing cash change barcode scan' },
   { label: 'Low-stock alerts', id: 'section-stock', k: 'low stock alert threshold reorder' },
   { label: 'Reminders', id: 'section-reminders', k: 'reminders notifications bell alerts red dots switch off quotation challan credit limit bank tds advance tax backup' },
   { label: 'App lock / PIN', id: 'section-lock', k: 'pin password lock security' },
@@ -94,6 +96,7 @@ export const SETTINGS_ITEMS = [
   { label: 'Dark mode', id: 'section-appearance', find: 'Dark mode', k: 'dark night black theme' },
   { label: 'Accessibility', id: 'section-appearance', find: 'Accessibility', k: 'high contrast bigger buttons reduce motion keyboard focus' },
   { label: 'App & updates', id: 'section-updates', k: 'update version check upgrade' },
+  { label: 'Update from a file', id: 'section-updates', k: 'offline update file zip setup no internet another pc' },
   { label: 'Restart, stop or remove the app', id: 'section-app', k: 'restart stop remove uninstall' },
 ];
 
