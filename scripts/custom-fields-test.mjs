@@ -40,13 +40,13 @@ test('fieldsFor follows place, document type and company', () => {
 });
 
 test('values: cleaned by type, formatted, checked', () => {
-  const [num, yes, date] = cleanFields([{ id: 'n1', label: 'N', type: 'number' }, { id: 'y1', label: 'Y', type: 'yesno' }, { id: 'd1', label: 'D', type: 'date' }]);
+  const [num, yes, date] = cleanFields([{ id: 'num1', label: 'N', type: 'number' }, { id: 'yes1', label: 'Y', type: 'yesno' }, { id: 'dat1', label: 'D', type: 'date' }]);
   assert.equal(cleanValue(num, '1,250.5'), '1250.5');
   assert.equal(cleanValue(num, 'abc'), '');
   assert.equal(cleanValue(yes, 'Y'), 'yes');
   assert.equal(formatValue(yes, 'no'), 'No');
   assert.equal(cleanValue(date, '26-12-2026'), '');
-  assert.deepEqual(cleanValues([num, yes], { n1: '', y1: 'yes' }), { y1: 'yes' });
+  assert.deepEqual(cleanValues([num, yes], { num1: '', yes1: 'yes' }), { yes1: 'yes' });
   assert.equal(checkValue(defs[0], ''), 'Fill in FSSAI no.');
   assert.equal(checkValue(defs[2], 'Lost'), 'Job status: pick one from the list');
   assert.equal(checkValue(num, 'x'), 'N: type a number');

@@ -140,6 +140,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shows on a small sample invoice before you add it, and you tick only the
   fields you want. Making a field shows a live preview of the box and where it
   prints; "Preview all my fields" shows everything on one sample invoice.
+- Suppliers: a search box, and Import / export CSV with a preview of what is
+  added, filled in or skipped (matched by GSTIN, then name; never added twice).
+- Clients: export the list as CSV or Excel, with group, opening balance and
+  your fields; it imports back.
+- Invoice CSV import fills your invoice and line fields (the template and the
+  export have their columns); a matched product fills its line fields. CSV
+  imports check Required fields and list choices, and list each row that fails.
 - Your fields on invoice lines: make fields such as Size, Colour or Pack once,
   and each item line gets a box for them. They print under the item name in
   every design and the Invoices search finds them. A line field marked From the
