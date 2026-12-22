@@ -242,6 +242,20 @@ export function productEdited(before, after) {
   return stable(rest(before)) !== stable(rest(after));
 }
 
+// v1.10.90 (#288, review) - what a client owes is the Clients' balances tick:
+// the opening balance (amount, date, owed or advance) and the credit limit and
+// days. A blank or 0 opening amount means none, whatever else is set. Its
+// business is left out: the form fills it in on older clients that had none.
+const clientMoney = (c) => {
+  const amount = Math.round((Number(c?.openingBalance) || 0) * 100) / 100;
+  return {
+    opening: amount > 0 ? [amount, String(c.openingBalanceDate || ''), c.openingBalanceType === 'advance' ? 'advance' : 'receivable'] : null,
+    limit: Math.round((Number(c?.creditLimit) || 0) * 100) / 100,
+    days: Math.floor(Number(c?.creditDays) || 0),
+  };
+};
+export const clientBalanceEdited = (before, after) => stable(clientMoney(before)) !== stable(clientMoney(after));
+
 // Two copies of the business details are the same (the screen's own fields
 // and the hidden-company lock left out).
 export function sameDetails(a, b) {

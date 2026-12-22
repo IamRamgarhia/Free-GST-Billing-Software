@@ -649,7 +649,7 @@ export default [
   <tr><td>Purchases and expenses</td><td>Purchases, suppliers, expenses, cash book, staff salaries.</td></tr>
   <tr><td>Products and stock</td><td>Add and change products, prices and stock.</td></tr>
   <tr><td>Reports and GST returns</td><td>The Reports, GST filing and Income tax screens.</td></tr>
-  <tr><td>Clients' balances and statements</td><td>The Clients screen: balances, statements, follow-ups.</td></tr>
+  <tr><td>Clients' balances and statements</td><td>The Clients screen: balances, statements, follow-ups, and a client's opening balance and credit limit. Without it, billing staff can still add a client and change their other details.</td></tr>
   <tr><td>Settings</td><td>Settings, except the PIN, staff logins, phone access and closing the books (those stay yours).</td></tr>
   <tr><td>Backups and restore</td><td>Backups, export, import and restore.</td></tr>
 </table></div>

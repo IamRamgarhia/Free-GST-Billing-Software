@@ -15,6 +15,8 @@ import { fieldsFor, firstProblem } from '../utils/customFields';
 import { mergeValues } from '../utils/lineFields';
 import { liveBusiness } from '../utils/bizKeys';
 import { toast } from './Toast';
+import { currentStaff } from '../utils/appLock';
+import { can } from '../utils/staffAccess';
 
 // v1.10.88 - how many of the less-used fields (under "Advanced options") are set.
 const advancedCount = (f) => [f.isSEZ, f.isDeemedExport, Number(f.creditLimit) > 0, Number(f.creditDays) > 0, f.priceLevel, f.agentName,
@@ -55,6 +57,8 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
     custom: {}, // v1.10.90 - Your fields: { [fieldId]: value }
   };
   const [form, setForm] = useState({ ...emptyForm });
+  // v1.10.90 (#288) - the opening balance and credit limit are the Clients' balances tick (the server checks it too).
+  const lockMoney = !can(currentStaff(), 'balances');
   const [taxIdWarning, setTaxIdWarning] = useState('');
   // v1.10.88 - closed for a new client; open when editing one that has any of them set.
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -240,7 +244,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
                   <label htmlFor="client-credit-limit" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>
                     Credit limit <HelpButton title="Credit limit" doc="clients#credit-limit" size={14} />
                   </label>
-                  <input id="client-credit-limit" type="number" min="0" step="any" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
+                  <input id="client-credit-limit" disabled={lockMoney} type="number" min="0" step="any" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
                     value={form.creditLimit} placeholder="No limit"
                     onChange={e => setForm(prev => ({ ...prev, creditLimit: e.target.value }))}
                     title="New Invoice warns when what they owe plus the new invoice goes over this. It never stops you." />
@@ -249,7 +253,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
                   <label htmlFor="client-credit-days" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>
                     Credit days <HelpButton title="Credit days" doc="clients#credit-days" size={14} />
                   </label>
-                  <input id="client-credit-days" type="number" min="0" max="365" step="1" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
+                  <input id="client-credit-days" disabled={lockMoney} type="number" min="0" max="365" step="1" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
                     value={form.creditDays} placeholder="None"
                     onChange={e => setForm(prev => ({ ...prev, creditDays: e.target.value }))}
                     title="A new invoice for this client is due this many days after the invoice date. Blank: the usual due date." />
@@ -289,26 +293,27 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
                   <label htmlFor="client-opening" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>
                     Opening balance <HelpButton title="Opening balance" doc="clients#opening-balance" size={14} />
                   </label>
-                  <input id="client-opening" type="number" min="0" step="any" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
+                  <input id="client-opening" disabled={lockMoney} type="number" min="0" step="any" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
                     value={form.openingBalance} placeholder="0 (optional)"
                     onChange={e => setForm(prev => ({ ...prev, openingBalance: e.target.value }))}
                     title="What this client owed you, or had paid you in advance, when you started using this app." />
                 </div>
                 <div>
                   <label htmlFor="client-opening-date" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>As on</label>
-                  <input id="client-opening-date" type="date" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
+                  <input id="client-opening-date" disabled={lockMoney} type="date" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
                     value={form.openingBalanceDate}
                     onChange={e => setForm(prev => ({ ...prev, openingBalanceDate: e.target.value }))} />
                 </div>
                 <div>
                   <label htmlFor="client-opening-type" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>It is</label>
-                  <select id="client-opening-type" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
+                  <select id="client-opening-type" disabled={lockMoney} className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
                     value={form.openingBalanceType}
                     onChange={e => setForm(prev => ({ ...prev, openingBalanceType: e.target.value }))}>
                     <option value="receivable">Owed to you</option>
                     <option value="advance">Their advance</option>
                   </select>
                 </div>
+                {lockMoney && <p className="field-hint" style={{ gridColumn: '1 / -1', margin: 0 }}>Your login can't set the opening balance or credit limit: ask the owner.</p>}
               </div>
 
               {/* v1.10.88 (#180) - for a buyer without a GSTIN: TCS without a PAN is at a higher rate (s.397(2)).

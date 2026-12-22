@@ -50,7 +50,7 @@ import { unsafeReason, UNSAFE_TEXT } from './src/utils/safeFolder.js';
 import { folderPickerCommands, pickedFolder } from './src/utils/pickFolder.js';
 import { pickCompany, companyFileName, companySafeName } from './src/utils/companyBackup.js';
 // v1.10.90 (#288) - Staff logins: what each staff member's ticks allow.
-import { can, canAny, changeNeeds, mayChange, billEdited, receiptEdited, staffPaidFields, mayWritePref, productEdited, sameDetails, cleanTicks, cleanStaffName, NO_ACCESS } from './src/utils/staffAccess.js';
+import { can, canAny, changeNeeds, mayChange, billEdited, receiptEdited, staffPaidFields, mayWritePref, productEdited, clientBalanceEdited, sameDetails, cleanTicks, cleanStaffName, NO_ACCESS } from './src/utils/staffAccess.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // v1.10.84 - data/, Saved Invoices/ and Trash/ live in APP_HOME: the folder
@@ -778,6 +778,11 @@ app.post('/api/clients', (req, res) => {
   const client = req.body;
   if (!client.id) client.id = 'cli_' + Date.now() + crypto.randomBytes(3).toString('hex');
   const filePath = path.join(DATA_DIR, 'clients', safeFileName(client.id) + '.json');
+  // v1.10.90 (#288, review) - a client's opening balance and credit limit are
+  // the Clients' balances tick; billing may add and edit the rest.
+  if (req.staff && !can(req.staff, 'balances') && clientBalanceEdited(readJSON(filePath, null), client)) {
+    return staffRefuse(res, "Your login can't set a client's opening balance or credit limit.");
+  }
   writeJSON(filePath, client);
   res.json({ success: true, id: client.id });
 });
