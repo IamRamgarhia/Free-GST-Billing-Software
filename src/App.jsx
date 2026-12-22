@@ -79,8 +79,20 @@ import { lockNow } from './utils/appLock';
 import { StartingNote } from './components/AppLock';
 import { takeSettingsOf, onSwitchElsewhere } from './utils/businessSwitch';
 import { PageBarSlots, fitPageBar } from './components/pageBarSlots';
+import { REPO_URL } from './utils/supporters';
 
 const openDocs = () => window.open(DOCS_URL, '_blank', 'noopener,noreferrer');
+
+// v1.10.90 (#292) - AbortSignal.timeout is Chrome / Edge 103+ only. An offline
+// Windows 10 PC never updates Edge, and with no WebView2 (it needs internet to
+// install) the Setup opens the app in that old Edge: the check threw every
+// time and the page said "Starting..." for ever while the server was running.
+const timeoutSignal = (ms) => {
+  if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+  const c = new AbortController();
+  setTimeout(() => c.abort(), ms);
+  return c.signal;
+};
 
 // v1.10.4 — Lightweight Suspense fallback shown while a lazy view
 // downloads. Purely visual — no data fetching, no state.
@@ -174,6 +186,9 @@ function App() {
     try { return !localStorage.getItem('freegstbill_onboarded'); } catch { return false; }
   });
   const [serverDown, setServerDown] = useState(false);
+  // v1.10.90 (#292) - why the server check keeps failing, shown on the start
+  // page after about 30 s so a report says it (the page alone cannot know more).
+  const [serverCheckError, setServerCheckError] = useState('');
   const retryTimer = useRef(null);
 
   const [serverStatus, setServerStatus] = useState('checking'); // 'checking' | 'online' | 'offline'
@@ -429,14 +444,15 @@ function App() {
         // by the offline copy (the api-cache), so with the server stopped the
         // app showed old data with a green "running" dot. HEAD reaches the
         // server or fails.
-        const live = await fetch('/api/profile', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(8000) });
+        const live = await fetch('/api/profile', { method: 'HEAD', cache: 'no-store', signal: timeoutSignal(8000) });
         if (live.ok) {
           if (cancelled) return;
           misses = 0;
           setServerDown(false);
+          setServerCheckError('');
           setServerStatus('online');
           if (!profileLoaded.current) {
-            const res = await fetch('/api/profile', { signal: AbortSignal.timeout(8000) });
+            const res = await fetch('/api/profile', { signal: timeoutSignal(8000) });
             if (!res.ok) throw new Error('not ok');
             const p = await res.json();
             profileLoaded.current = true; // only now: a reply cut short is asked again
@@ -449,10 +465,11 @@ function App() {
           }
           return;
         }
-        throw new Error('not ok');
-      } catch {
+        throw new Error(`HTTP ${live.status}`);
+      } catch (err) {
         if (cancelled) return;
         misses += 1;
+        if (misses >= 6) setServerCheckError(`${err?.name || 'Error'}: ${err?.message || err}`);
         if (!profileLoaded.current || misses >= 3) {
           setServerDown(true);
           setServerStatus('offline');
@@ -977,6 +994,14 @@ function App() {
   // moment. No instructions there: the start screen's look until it answers
   // (the check below every 5 s brings the app back by itself). A browser or
   // the ZIP's launcher still gets the Quick Start help.
+  // v1.10.90 (#292) - still not started after 30 s: the reason, to copy into a report.
+  const checkDetails = serverCheckError && (
+    <p className="server-down-hint" style={{ maxWidth: 560, userSelect: 'text', wordBreak: 'break-word' }}>
+      Still not started. If it stays like this, report it at {REPO_URL}/issues with these details:{' '}
+      <code>{serverCheckError} | {navigator.userAgent}</code>
+    </p>
+  );
+
   if (serverDown && typeof window !== 'undefined' && window.chrome?.webview) {
     return (
       <div className="app-window-starting" role="status" aria-live="polite" style={{
@@ -987,6 +1012,7 @@ function App() {
         <img src="/icons/icon-192.png" alt="" width={72} height={72} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
         <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 600 }}>Free GST Billing</h2>
         <div className="server-down-waiting"><div className="server-down-spinner" /><span>Starting again…</span></div>
+        {checkDetails}
         <p style={{ position: 'absolute', bottom: 28, margin: 0, fontSize: '0.8rem', color: darkMode ? '#94a3b8' : '#64748b' }}>by DiceCodes</p>
       </div>
     );
@@ -1026,6 +1052,7 @@ function App() {
             <div className="server-down-spinner" />
             <span>Starting... this page will open automatically.</span>
           </div>
+          {checkDetails}
         </div>
       </div>
     );

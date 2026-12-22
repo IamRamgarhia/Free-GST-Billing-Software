@@ -2888,7 +2888,8 @@ const BILL_TRASH_DIR = path.join(DATA_DIR, 'trash');
 // Never copied into a backup (or the pre-restore snapshot), so a restore never
 // touches them either. v1.10.85 - phone-access: the HTTPS private key and the
 // paired devices stay on this PC (a backup can travel: a USB drive, Drive).
-const NOT_BACKED_UP = new Set(['backups', 'errors.log', 'port.txt', LOCK_NAME, 'phone-access']);
+// v1.10.90 (#292) - and the start-up logs (start-windows.ps1): node.exe holds them open.
+const NOT_BACKED_UP = new Set(['backups', 'errors.log', 'port.txt', LOCK_NAME, 'phone-access', 'startup.log', 'startup-errors.log', 'startup-problem.txt']);
 function ensureDir(p) { if (!fs.existsSync(p)) makeDir(p); }
 
 function copyDirRecursive(src, dst) {

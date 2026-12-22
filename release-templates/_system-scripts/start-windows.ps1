@@ -238,6 +238,63 @@ function Exit-WithProblem {
   exit 1
 }
 
+# v1.10.90 (#292) - what node.exe prints goes to data\startup.log, its errors to
+# data\startup-errors.log. Before, both went nowhere: a server that stopped
+# before it could write errors.log left no trace, and the app only waited.
+$DataDir = Join-Path $HomeDir 'data'
+$OutLog = Join-Path $DataDir 'startup.log'
+$ErrLog = Join-Path $DataDir 'startup-errors.log'
+$ProblemFile = Join-Path $DataDir 'startup-problem.txt'
+$server = $null
+
+function Format-ExitCode([int]$code) {
+  $hex = '0x{0:X8}' -f $code
+  $why = @{
+    '0xC0000135' = 'a Windows file that node.exe needs is missing'
+    '0xC0000139' = 'this Windows 10 is too old for the Node.js inside the app: update Windows'
+    '0xC000001D' = 'this computer''s processor is too old for the Node.js inside the app'
+    '0xC0000005' = 'node.exe crashed (often an antivirus that watches programs)'
+    '0xC0000142' = 'node.exe could not start (often an antivirus, or too little free memory)'
+  }[$hex]
+  if ($why) { return ('{0} ({1}): {2}' -f $code, $hex, $why) }
+  return [string]$code
+}
+
+# The problem, what to try, and details to copy into a report; also saved in
+# data\startup-problem.txt (the app's window shows this text too).
+function Show-StartProblem([string]$what) {
+  $ver = '?'
+  try { $ver = (Get-Content -LiteralPath (Join-Path $SystemDir 'package.json') -Raw | ConvertFrom-Json).version } catch { }
+  $nodeVer = '?'
+  try { $nodeVer = (Get-Item -LiteralPath $NodeExe).VersionInfo.ProductVersion } catch { }
+  $os = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue
+  $rel = if ($os.DisplayVersion) { $os.DisplayVersion } else { $os.ReleaseId }
+  $lines = @(
+    "Free GST Billing could not start: $what",
+    '',
+    'What to try: restart the computer and open the app again. If your antivirus',
+    'warned about node.exe, allow it: it is the app''s engine (from nodejs.org).',
+    '',
+    'Details for a report (https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues):',
+    ('  When: {0}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')),
+    "  App: $ver",
+    ('  Windows: {0} {1} build {2}.{3}, 64-bit: {4}' -f $os.ProductName, $rel, $os.CurrentBuild, $os.UBR, [Environment]::Is64BitOperatingSystem),
+    "  Node.js: $nodeVer, $NodeExe",
+    "  Books: $HomeDir",
+    "  Port: $port"
+  )
+  foreach ($f in @($ErrLog, $OutLog)) {
+    $tail = @(Get-Content -LiteralPath $f -Tail 15 -ErrorAction SilentlyContinue)
+    if ($tail.Count -gt 0) { $lines += ''; $lines += "Last lines of ${f}:"; $lines += @($tail | ForEach-Object { "  $_" }) }
+  }
+  $saved = $false
+  try { Set-Content -LiteralPath $ProblemFile -Value $lines -Encoding UTF8 -ErrorAction Stop; $saved = $true } catch { }
+  Write-Host ''
+  foreach ($l in $lines) { Write-Host "  $l" }
+  Write-Host ''
+  if ($saved) { Write-Host "  These details are saved in $ProblemFile - send that file with your report." }
+}
+
 if (TestServerUp -p $port) {
   Write-Host "  Server already running on port $port - opening the app..."
   Open-App $port
@@ -325,8 +382,23 @@ if (-not $haveLock -or $starting) {
   Push-Location $SystemDir
   # v1.10.83 - the full path, so the installer can tell this install's server
   # from any other node.exe when it has to stop it for an update.
-  $server = Start-Process -FilePath $NodeExe -ArgumentList "`"$(Join-Path $SystemDir 'server.js')`"" -WorkingDirectory $SystemDir -WindowStyle Hidden -PassThru
+  $nodeArgs = "`"$(Join-Path $SystemDir 'server.js')`""
+  $startError = ''
+  try {
+    if (-not (Test-Path -LiteralPath $DataDir)) { New-Item -ItemType Directory -Path $DataDir -Force -ErrorAction Stop | Out-Null }
+    $server = Start-Process -FilePath $NodeExe -ArgumentList $nodeArgs -WorkingDirectory $SystemDir -WindowStyle Hidden -PassThru -RedirectStandardOutput $OutLog -RedirectStandardError $ErrLog -ErrorAction Stop
+  } catch {
+    # The logs cannot be written (an old stuck server holds them, a read-only
+    # folder): start it as before, without them.
+    try { $server = Start-Process -FilePath $NodeExe -ArgumentList $nodeArgs -WorkingDirectory $SystemDir -WindowStyle Hidden -PassThru -ErrorAction Stop }
+    catch { $startError = $_.Exception.Message }
+  }
   Pop-Location
+  if (-not $server) {
+    Show-StartProblem "Windows did not start node.exe ($startError). An antivirus may have blocked or removed it: allow it, or run the Setup again."
+    Exit-WithProblem
+  }
+  $null = $server.Handle   # keeps its exit code readable after it ends
   try { Set-Content -LiteralPath $startMark -Value $server.Id -ErrorAction Stop } catch { }
 }
 
@@ -352,6 +424,13 @@ while ((Get-Date) -lt $deadline) {
     Open-App $port
     exit 0
   }
+  # v1.10.90 (#292) - the server we started has stopped: say so now, with its
+  # reason, instead of waiting 90 s. (0 = another copy already serves these
+  # books: keep waiting for that one.)
+  if ($server -and $server.HasExited -and $server.ExitCode -ne 0) {
+    Show-StartProblem ("the app's server stopped as it started (exit code " + (Format-ExitCode $server.ExitCode) + ').')
+    Exit-WithProblem
+  }
   # Say something every 10s so a slow first start does not look like a hang.
   $waited = [int]((Get-Date) - $deadline.AddSeconds(-90)).TotalSeconds
   if ($waited -ge $announced + 10) {
@@ -365,4 +444,6 @@ Write-Host '  The server has not answered in 90 seconds.' -ForegroundColor Yello
 Write-Host '  It may still be starting - try this address in your browser:'
 Write-Host "  http://localhost:$port/"
 Write-Host '  If that does not work, close this window and open the app again.'
+$running = if ($server) { -not $server.HasExited } else { 'not started by this window' }
+Show-StartProblem "the server has not answered in 90 seconds (still running: $running)."
 Exit-WithProblem

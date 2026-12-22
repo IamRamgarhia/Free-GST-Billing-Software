@@ -468,7 +468,7 @@ end;
 
 procedure EnsureWebView2;
 var
-  Exe, V: String;
+  Exe, V, EdgeV: String;
   Res: TArrayOfString;
 begin
   V := '';
@@ -492,7 +492,18 @@ begin
   RunHelper('run-timed ' + Q(Exe) + ' 600 /silent /install', Res);
   if not IsTest then V := WebView2Version;
   if V <> '' then AddLog('WebView2 Runtime ' + V + ' is now installed.')
-  else AddLog('The WebView2 Runtime could not be installed (no internet?). The app opens in Edge''s app window instead; nothing else is affected.');
+  else begin
+    AddLog('The WebView2 Runtime could not be installed (no internet?). The app opens in Edge''s app window instead; nothing else is affected.');
+    { v1.10.90 (#292): a PC with no internet never updates Edge either, so the
+      app opened in an old Edge and stayed on "Starting...". Say it now, with
+      Microsoft's offline WebView2 installer as the way out. }
+    if not GetVersionNumbersString(ExpandConstant('{commonpf32}\Microsoft\Edge\Application\msedge.exe'), EdgeV) then EdgeV := 'not found';
+    AddLog('Microsoft Edge: ' + EdgeV + '.');
+    if not WizardSilent and not IsTest then
+      MsgBox('Free GST Billing is installed. Only the Microsoft WebView2 Runtime (for the app''s own window) could not be downloaded: this computer seems to have no internet.' + #13#10#13#10 +
+        'The app opens in Microsoft Edge (version: ' + EdgeV + ') instead.' + #13#10#13#10 +
+        'For the app''s own window: on a computer with internet, open https://developer.microsoft.com/microsoft-edge/webview2/ and download the "Evergreen Standalone Installer", x64. Copy it to this computer (a USB stick), run it, then open Free GST Billing again.', mbInformation, MB_OK);
+  end;
 end;
 
 { PutBack: the update did not finish - the window's files go back to their

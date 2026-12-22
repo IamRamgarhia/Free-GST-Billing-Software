@@ -26,7 +26,7 @@ $out = Join-Path $desktop "MOVE-FreeGSTBill-$stamp.zip"
 Write-Host ''
 Write-Host "  Exporting your data -> $out ..."
 # v1.10.90 (ERR-121) - the books only, as backup-windows.ps1.
-$skip = @('backups', 'errors.log', 'port.txt', 'server.lock', 'phone-access')
+$skip = @('backups', 'errors.log', 'port.txt', 'server.lock', 'phone-access', 'startup.log', 'startup-errors.log', 'startup-problem.txt')
 $books = @(Get-ChildItem -LiteralPath $dataDir -Force | Where-Object { $skip -notcontains $_.Name } | ForEach-Object { $_.FullName })
 Compress-Archive -LiteralPath $books -DestinationPath $out -Force
 
