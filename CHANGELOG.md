@@ -76,6 +76,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   due; a fully paid invoice says Total, not Total Due (#318).
 
 ### Added
+- Counter billing (#288): a full-screen counter for walk-in sales. Scan or
+  type items, take Cash (with change), UPI (QR) or Card, then save and print
+  the receipt and start the next bill (F9). On for Retail shop and Restaurant;
+  Settings -> Features -> Counter for others.
 - Staff logins (#288): each staff member gets their own PIN and the owner
   ticks what they may do (Billing only / View only presets). Paired phones are
   limited by the server. New invoices, receipts and purchases record who made
