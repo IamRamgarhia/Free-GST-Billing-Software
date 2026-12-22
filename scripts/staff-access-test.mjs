@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   TICKS, PRESETS, cleanTicks, can, canAny, canSee, canOpenMenuItem, hiddenSettings,
-  normalPath, changeNeeds, mayChange, billEdited, productEdited, clientBalanceEdited, sameDetails, cleanStaffName,
+  normalPath, changeNeeds, mayChange, billEdited, productEdited, clientBalanceEdited, keepBalances, sameDetails, cleanStaffName,
   receiptEdited, staffPaidFields, mayWritePref,
 } from '../src/utils/staffAccess.js';
 import { paymentStatusFor } from '../src/utils.js';
@@ -126,17 +126,23 @@ test('clientBalanceEdited: opening balance and credit limit only', () => {
   const c = { id: 'c1', name: 'A', phone: '1', openingBalance: 500, openingBalanceDate: '2026-04-01', openingBalanceType: 'receivable', creditLimit: 1000 };
   assert.ok(!clientBalanceEdited(null, { id: 'c2', name: 'B', openingBalance: '', creditLimit: '' }), 'a new client without balances');
   assert.ok(clientBalanceEdited(null, { id: 'c2', name: 'B', openingBalance: 100, openingBalanceDate: '2026-04-01' }), 'a new client with one');
-  assert.ok(!clientBalanceEdited(c, { ...c, phone: '2', openingBalanceBusiness: 'biz1' }, 'biz1'), 'other details, business filled in');
+  assert.ok(!clientBalanceEdited(c, { ...c, phone: '2', openingBalanceBusiness: 'biz1' }), 'other details, business filled in');
   assert.ok(!clientBalanceEdited({ ...c, openingBalanceType: '' }, c), 'blank type is owed to you');
   assert.ok(clientBalanceEdited(c, { ...c, openingBalance: 400 }));
   assert.ok(clientBalanceEdited(c, { ...c, openingBalanceType: 'advance' }));
   assert.ok(clientBalanceEdited(c, { ...c, creditLimit: '' }));
   assert.ok(clientBalanceEdited(c, { ...c, creditDays: 30 }));
-  const set = { ...c, openingBalanceBusiness: 'biz1' };
-  assert.ok(clientBalanceEdited(set, { ...set, openingBalanceBusiness: 'biz2' }), 'moved to another business');
-  assert.ok(clientBalanceEdited(set, { ...set, openingBalanceBusiness: '' }), 'business cleared');
-  assert.ok(!clientBalanceEdited(c, { ...c, openingBalanceBusiness: 'biz1' }, 'biz1'), 'blank filled with the one in use');
-  assert.ok(clientBalanceEdited(c, { ...c, openingBalanceBusiness: 'biz2' }, 'biz1'), 'blank filled with another');
+});
+
+test('keepBalances: the saved balance fields are written, never the sent ones', () => {
+  const c = { id: 'c1', name: 'A', openingBalance: 500, openingBalanceDate: '2026-04-01', openingBalanceType: 'receivable', openingBalanceBusiness: 'biz1', creditLimit: 1000 };
+  const out = keepBalances(c, { ...c, name: 'B', openingBalanceBusiness: ['biz2'], openingBalanceDate: ['2026-04-01'], creditDays: 30 });
+  assert.equal(out.name, 'B', 'other details are kept');
+  assert.equal(out.openingBalanceBusiness, 'biz1');
+  assert.equal(out.openingBalanceDate, '2026-04-01');
+  assert.equal(out.creditDays, '');
+  assert.equal(keepBalances(null, { id: 'c2', openingBalance: 9, openingBalanceBusiness: 'x' }).openingBalance, '', 'a new client starts with none');
+  assert.equal(keepBalances(null, { id: 'c2', openingBalanceBusiness: 'x' }).openingBalanceBusiness, '');
 });
 
 test('sameDetails: switching business writes the same details', () => {

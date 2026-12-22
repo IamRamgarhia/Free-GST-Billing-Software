@@ -50,7 +50,7 @@ import { unsafeReason, UNSAFE_TEXT } from './src/utils/safeFolder.js';
 import { folderPickerCommands, pickedFolder } from './src/utils/pickFolder.js';
 import { pickCompany, companyFileName, companySafeName } from './src/utils/companyBackup.js';
 // v1.10.90 (#288) - Staff logins: what each staff member's ticks allow.
-import { can, canAny, changeNeeds, mayChange, billEdited, receiptEdited, staffPaidFields, mayWritePref, productEdited, clientBalanceEdited, sameDetails, cleanTicks, cleanStaffName, NO_ACCESS } from './src/utils/staffAccess.js';
+import { can, canAny, changeNeeds, mayChange, billEdited, receiptEdited, staffPaidFields, mayWritePref, productEdited, clientBalanceEdited, keepBalances, sameDetails, cleanTicks, cleanStaffName, NO_ACCESS } from './src/utils/staffAccess.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // v1.10.84 - data/, Saved Invoices/ and Trash/ live in APP_HOME: the folder
@@ -779,14 +779,15 @@ app.post('/api/clients', (req, res) => {
   if (!client.id) client.id = 'cli_' + Date.now() + crypto.randomBytes(3).toString('hex');
   const filePath = path.join(DATA_DIR, 'clients', safeFileName(client.id) + '.json');
   // v1.10.90 (#288, review) - a client's opening balance and credit limit are
-  // the Clients' balances tick; billing may add and edit the rest.
-  // Fail closed: a saved client that can't be read counts as a change.
-  const clientBefore = req.staff && !can(req.staff, 'balances') ? readJSON(filePath, null) : null;
-  if (req.staff && !can(req.staff, 'balances') && ((!clientBefore && fs.existsSync(filePath))
-    || clientBalanceEdited(clientBefore, client, businessKeyOf(readJSON(PROFILE_PATH, null) || {})))) {
+  // the Clients' balances tick; billing may add and edit the rest. Without it
+  // a change there is refused (fail closed: a saved client that can't be read
+  // counts as one), and the saved balance fields are written, never the sent.
+  const limited = req.staff && !can(req.staff, 'balances');
+  const clientBefore = limited ? readJSON(filePath, null) : null;
+  if (limited && ((!clientBefore && fs.existsSync(filePath)) || clientBalanceEdited(clientBefore, client))) {
     return staffRefuse(res, "Your login can't set a client's opening balance or credit limit.");
   }
-  writeJSON(filePath, client);
+  writeJSON(filePath, limited ? keepBalances(clientBefore, client) : client);
   res.json({ success: true, id: client.id });
 });
 
