@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] - planned for Saturday 26 December 2026 (v1.10.90)
 
 ### Fixed
+- **Problem log is short and current** (ERR-126): the server log no longer
+  fills with "Not Found" entries and ten-line stacks. It shows one line per
+  problem from the last 30 days, and old browser problems clear by themselves
+  (a "kept an old copy" problem goes once you update). The wrong "engine is
+  not running" tip no longer appears under the server log.
 - The release ZIP now ships every file the app's server needs (two were
   missing and would have stopped the ZIP copy from starting).
 - Hindi, Gujarati, Tamil, Punjabi and other Indian-language names, and the ₹

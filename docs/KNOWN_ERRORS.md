@@ -730,6 +730,36 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-126 - The Problem log is full of "Not Found" stacks and old problems
+
+**Version:** v1.10.83 to v1.10.89 - fixed in v1.10.90
+**Reported by:** the maintainer (screenshot of Support & About -> Problem log, 22 Dec 2026)
+
+**Symptom.** The Server log shows "[api:not-found] NotFoundError: Not Found"
+with ten lines of library stack each, from months ago; a "Failed to fetch
+dynamically imported module" from 31 Oct is still listed; and the server log
+tips include "The app's engine is not running" while the engine is plainly
+answering.
+
+**Cause.** `errRes()` wrote every error to errors.log, 404s included, with the
+full stack: on the maintainer's PC 98 of 116 entries were 404s and 1040 of 1156
+lines were stack lines, so "100 recent lines" held about nine 404s. Nothing
+ever aged out, and the server log tips matched browser-only problems copied
+into errors.log.
+
+**Rule.** errors.log holds real faults only (5xx and 413), one line each. What
+people read is the last 30 days, one line per problem, the app's own stack
+lines only. A browser "old copy" problem goes once the app is updated.
+
+**Fix (v1.10.90).** `tidyErrorLog`, `stillRelevant`, `BROWSER_ONLY_PROBLEMS` in
+src/utils/errorReport.js; errRes logs only 5xx/413 (and rotates the file);
+/api/errors-log and the Report a problem details use tidyErrorLog;
+problemLog.js drops old entries; ProblemLog.jsx skips browser-only tips.
+
+**Guard.** scripts/errors-test.mjs "[Server log]" (10 checks).
+
+---
+
 ## ERR-125 - Can't upload the logo, signature or stamp
 
 **Version:** up to v1.10.89 - fixed in v1.10.90

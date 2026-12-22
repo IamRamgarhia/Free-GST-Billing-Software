@@ -94,6 +94,41 @@ export const KNOWN_PROBLEMS = [
     fix: 'PIN lock problem. The guide explains how to reset a forgotten PIN.' },
 ];
 
+// v1.10.90 - errors.log as people read it (Problem log, Report a problem):
+// one line per problem, only the last `days` days, no "not found" style
+// answers (a missing file or a bad request is not a fault anyone can fix),
+// and only the app's own stack lines, never the libraries' (node_modules).
+const QUIET_LOG = /^\[[^\]]+\] \[api:(not-found|bad-request|forbidden|invalid-path|conflict)\]/;
+export function tidyErrorLog(text, { now = Date.now(), days = 30, max = 50 } = {}) {
+  const entries = [];
+  for (const line of String(text || '').split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    if (/^\s/.test(line) && entries.length) entries[entries.length - 1].push(line.trim());
+    else entries.push([line]);
+  }
+  const since = now - days * 86400000;
+  return entries
+    .filter(([head]) => {
+      const t = Date.parse((/^\[([^\]]+)\]/.exec(head) || [])[1]);
+      return t >= since && !QUIET_LOG.test(head);
+    })
+    .map(([head, ...stack]) => [head, ...stack.filter((l) => /^at /.test(l) && !/node_modules|node:internal/.test(l)).slice(0, 2)].join(' | '))
+    .slice(-max);
+}
+
+// Problems only the browser can have: the server log never needs their tip
+// (the server answered, so it is running; its copy of a browser problem is
+// already shown, with its tip, in the list above).
+export const BROWSER_ONLY_PROBLEMS = new Set(['app-out-of-date', 'cannot-connect']);
+
+// A browser entry still worth showing: from the last `days` days, and not a
+// "kept an old copy" problem from an older version (updating fixed it).
+export const stillRelevant = (e, version, { now = Date.now(), days = 30 } = {}) => {
+  const t = Date.parse(e?.time);
+  if (!(t >= now - days * 86400000)) return false;
+  return !(isChunkLoadError(e.message) && e.version && version && e.version !== version);
+};
+
 export function matchKnownProblem(text) {
   const s = String(text || '');
   const hit = KNOWN_PROBLEMS.find((k) => k.test.test(s));

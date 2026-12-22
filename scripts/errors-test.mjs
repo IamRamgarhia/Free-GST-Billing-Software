@@ -11,6 +11,7 @@
 import {
   redact, shortStack, summarizeUA, systemOption, matchKnownProblem, knownProblemFor, makeEntry,
   pushEntry, formatDetails, buildIssueUrl, isChunkLoadError, KNOWN_PROBLEMS, MAX_ISSUE_URL,
+  tidyErrorLog, stillRelevant,
 } from '../src/utils/errorReport.js';
 
 let passed = 0, failed = 0;
@@ -137,6 +138,41 @@ eq(pushEntry('damaged', { message: 'c' }).length, 1, 'a damaged stored value sta
   eq(getProblems().length, 1, 'a burst of "no answer" requests is one entry');
   logProblem({ kind: 'api', message: 'Server error', api: { method: 'GET', path: '/api/profile', status: 500 } });
   eq(getProblems().length, 2, 'a real server error is still its own entry');
+}
+
+
+console.log('\n[Server log] one line per problem, last 30 days, no 404 noise (v1.10.90)');
+{
+  const now = Date.parse('2026-12-22T10:00:00Z');
+  const log = [
+    '[2026-10-03T05:44:50.602Z] [api:server-error] Error: too old',
+    '    at old (C:\\app\\server.js:1:1)',
+    '[2026-12-20T05:44:50.602Z] [api:not-found] NotFoundError: Not Found',
+    '    at createHttpError (C:\\app\\node_modules\\send\\index.js:861:12)',
+    '    at file:///C:/app/server.js:1278:16',
+    '[2026-12-21T08:00:00.000Z] [api:server-error] TypeError: x is not a function',
+    '    at SendStream.pipe (C:\\app\\node_modules\\send\\index.js:468:14)',
+    '    at saveBill (file:///C:/app/server.js:900:5)',
+    '    at node:internal/process/task_queues:95:5',
+    '    at next (file:///C:/app/server.js:120:3)',
+    '    at third (file:///C:/app/server.js:130:3)',
+    '',
+    '[2026-12-22T09:00:00.000Z] [client:screen] v1.10.90 screen=new Oops',
+    'cut half line without a date',
+  ].join('\n');
+  const t = tidyErrorLog(log, { now });
+  eq(t.length, 2, 'old entries and 404s are left out');
+  eq(t[0], '[2026-12-21T08:00:00.000Z] [api:server-error] TypeError: x is not a function | at saveBill (file:///C:/app/server.js:900:5) | at next (file:///C:/app/server.js:120:3)', 'one line: message + the app\'s first 2 stack lines');
+  ok(t[1].startsWith('[2026-12-22T09:00:00.000Z] [client:screen]'), 'a browser line is kept');
+  eq(tidyErrorLog(log, { now, max: 1 }).length, 1, 'max keeps the newest');
+  eq(tidyErrorLog('', { now }).length, 0, 'an empty log is empty');
+
+  const e = (time, message, version = '1.10.90') => ({ time, message, version });
+  ok(stillRelevant(e('2026-12-20T00:00:00Z', 'Save failed'), '1.10.90', { now }), 'a recent problem stays');
+  ok(!stillRelevant(e('2026-10-31T00:00:00Z', 'Save failed'), '1.10.90', { now }), 'a problem older than 30 days goes');
+  ok(!stillRelevant(e('2026-12-20T00:00:00Z', 'Failed to fetch dynamically imported module: x.js', '1.10.89'), '1.10.90', { now }), 'an old-copy problem from an older version goes after the update');
+  ok(stillRelevant(e('2026-12-20T00:00:00Z', 'Failed to fetch dynamically imported module: x.js'), '1.10.90', { now }), 'an old-copy problem in this version stays');
+  ok(!stillRelevant({ message: 'no time' }, '1.10.90', { now }), 'an entry without a time goes');
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -14,7 +14,7 @@ import { fileURLToPath } from 'url';
 // re-implemented totals inline and silently reintroduced every bug the
 // v1.10.1 extraction fixed. Same source of truth now.
 // v1.10.83 - same redaction as the browser's Problem log, for errors.log lines.
-import { redact } from './src/utils/errorReport.js';
+import { redact, tidyErrorLog } from './src/utils/errorReport.js';
 import { validateCashEntry, cleanCashEntry } from './src/utils/cashBook.js';
 import { validateTransfer, cleanTransfer } from './src/utils/transfers.js';
 import { validateStaff, cleanStaff, validateAttendance, cleanAttendance } from './src/utils/staffSalary.js';
@@ -265,11 +265,15 @@ function errRes(res, status, code, err) {
     if (err.code === 'ENOSPC') code = 'disk-full';
     else if (err.code === 'EACCES' || err.code === 'EPERM') code = 'no-permission';
   }
-  if (err) {
+  // v1.10.90 - only real faults go in errors.log: a 404 (a missing file) or a
+  // bad request is an answer, not a problem, and filled 85% of the log with
+  // 10-line stacks. One line each: the message and the app's own stack lines.
+  if (err && (status >= 500 || status === 413)) {
     try {
+      rotateErrorsIfLarge();
       const ts = new Date().toISOString();
       const msg = err && err.stack ? err.stack : String(err);
-      fs.appendFileSync(ERRORS_LOG, `[${ts}] [api:${code}] ${msg}\n`, 'utf-8');
+      fs.appendFileSync(ERRORS_LOG, `${tidyErrorLog(`[${ts}] [api:${code}] ${msg}`, { max: 1 })[0] || `[${ts}] [api:${code}]`}\n`, 'utf-8');
     } catch { /* ignore log failures */ }
   }
   const MESSAGES = {
@@ -2371,22 +2375,11 @@ app.post('/api/client-errors', (req, res) => {
   res.json({ ok: true });
 });
 
-// v1.10.83 - read-only tail of errors.log for the Problem log page: last 100
-// lines, each redacted and cut to 500 characters. Reads only the last 64 KB.
+// v1.10.83 - read-only tail of errors.log for the Problem log page, each line
+// redacted and cut to 500 characters. Reads only the last 64 KB.
+// v1.10.90 - tidied (tidyErrorLog): one line per problem, last 30 days.
 app.get('/api/errors-log', (req, res) => {
-  try {
-    if (!fs.existsSync(ERRORS_LOG)) return res.json({ lines: [] });
-    const size = fs.statSync(ERRORS_LOG).size;
-    const len = Math.min(size, 64 * 1024);
-    const buf = Buffer.alloc(len);
-    const fd = fs.openSync(ERRORS_LOG, 'r');
-    try { fs.readSync(fd, buf, 0, len, size - len); } finally { fs.closeSync(fd); }
-    let lines = buf.toString('utf-8').split(/\r?\n/);
-    if (len < size) lines = lines.slice(1); // first line is cut in half
-    res.json({ lines: lines.filter((l) => l.trim()).slice(-100).map((l) => redact(l).slice(0, 500)) });
-  } catch (err) {
-    errRes(res, 500, 'server-error', err);
-  }
+  res.json({ lines: tidyErrorLog(tailLines(ERRORS_LOG, 2000).join('\n')).map((l) => redact(l).slice(0, 500)) });
 });
 
 // Naive semver compare — returns +1 if a > b, -1 if a < b, 0 if equal.
@@ -2869,7 +2862,7 @@ app.get('/api/report-details', (req, res) => {
     installType,
     platform: process.platform,
     os: `${osName}, ${process.arch}, Node.js ${process.version}`,
-    errors: scrubbedTail(ERRORS_LOG, 30),
+    errors: tidyErrorLog(tailLines(ERRORS_LOG, 2000).join('\n'), { max: 30 }).map((l) => scrubReport(l).slice(0, 500)),
     startupProblem: scrubbedTail(path.join(DATA_DIR, 'startup-problem.txt'), 40),
     startupErrors: scrubbedTail(path.join(DATA_DIR, 'startup-errors.log'), 30),
   });
