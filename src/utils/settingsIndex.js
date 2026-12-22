@@ -53,7 +53,7 @@ export const SETTINGS_ITEMS = [
   { label: 'Terms & conditions', id: 'section-terms', k: 'terms conditions templates notes footer' },
   { label: 'Tax rates', id: 'section-taxrates', k: 'gst rate custom percent presets' },
   { label: 'Round off', id: 'section-roundoff', k: 'round off totals rupee paise' },
-  { label: 'Your fields', id: 'section-yourfields', k: 'custom fields own fields extra box column vehicle no patient fssai size colour pack ready-made sets optician pharma garments repair transport hotel' },
+  { label: 'Your fields', id: 'section-yourfields', k: 'custom fields own fields extra box column vehicle no patient fssai size colour pack ready-made sets preset preview optician pharma garments mobile electronics repair ecommerce marketplace clearing agent cha transport hotel construction jewellery restaurant freelancer clinic doctor school tuition automobile workshop hardware furniture printing event caterer travel gym salon rental agriculture' },
   { label: 'Print & PDF settings', id: 'section-print', k: 'print pdf thermal paper' },
   { label: 'Invoice design', id: 'section-print', k: 'design template style look colour' },
   { label: 'PDF Style Editor', id: 'section-print', k: 'pdf style colours' },

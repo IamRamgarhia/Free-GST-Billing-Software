@@ -4642,6 +4642,75 @@ html[data-compact] .client-card-header .client-avatar { width: 32px; height: 32p
   .ed-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* v1.10.90 - Settings, Your fields (YourFields.jsx, FieldEditor.jsx,
+   FieldSetPreview.jsx, InvoiceMock.jsx). Theme colours from the variables;
+   the sample invoice (.yf-mock) is white paper in every theme, as the real one. */
+.yf-muted { font-size: 0.78rem; color: var(--text-secondary); }
+.yf-subtitle { margin: 0 0 0.4rem; padding: 0; font-size: 0.92rem; font-weight: 700; color: var(--text-primary); }
+.yf-small-btn { font-size: 0.78rem; padding: 0.3rem 0.65rem; display: inline-flex; align-items: center; gap: 0.3rem; }
+.yf-badge { display: inline-block; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.68rem; font-weight: 600; white-space: nowrap; background: var(--bg-tertiary); color: var(--text-secondary); border: 1px solid var(--border-color); }
+.yf-chip { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.05rem 0.45rem; border-radius: 6px; font-size: 0.72rem; background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary); }
+.yf-chip-on { background: var(--success-light); border-color: transparent; }
+.yf-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.6rem; margin-bottom: 1.4rem; }
+.yf-card { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.65rem 0.75rem; border: 1px solid var(--border-color); border-radius: var(--radius); background: var(--bg-secondary); cursor: pointer; transition: border-color 0.15s; }
+.yf-card:hover { border-color: var(--primary); }
+.yf-card-head { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.yf-card-name { font-weight: 700; font-size: 0.88rem; }
+.yf-card-place { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+.yf-list-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.yf-list-head > .yf-subtitle { margin-right: auto; }
+.yf-find { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.5rem; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-secondary); color: var(--text-secondary); }
+.yf-find:focus-within { border-color: var(--primary); }
+.yf-find input { border: 0; outline: 0; background: transparent; color: var(--text-primary); font: inherit; font-size: 0.82rem; width: 13rem; max-width: 50vw; }
+.yf-empty { margin: 0.25rem 0 1rem; padding: 1rem; border: 1px dashed var(--border-color); border-radius: var(--radius); text-align: center; font-size: 0.85rem; color: var(--text-secondary); }
+.yf-place { margin-bottom: 0.9rem; border: 1px solid var(--border-color); border-radius: var(--radius); padding: 0.5rem 0.75rem; }
+.yf-place-head { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+.yf-place-name { font-weight: 700; font-size: 0.88rem; }
+.yf-rows { list-style: none; padding: 0; margin: 0.35rem 0 0; }
+.yf-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.3rem 0; border-top: 1px solid var(--border-color); }
+.yf-row-name { font-weight: 600; font-size: 0.86rem; }
+.yf-row-badges { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
+.yf-row-tools { display: inline-flex; gap: 0.2rem; margin-left: auto; }
+.modal-content.mc-dialog.ed-dialog.yf-dialog { max-width: 980px; width: 96%; }
+.yf-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 1.25rem; align-items: start; }
+.yf-picks { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.yf-pick-group { display: flex; flex-direction: column; gap: 0.2rem; }
+.yf-pick { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; font-size: 0.85rem; cursor: pointer; }
+.yf-pick-name { font-weight: 600; }
+.yf-forms { display: flex; flex-direction: column; gap: 0.5rem; }
+.yf-form-box { border: 1px solid var(--border-color); border-radius: 8px; padding: 0.5rem 0.65rem; display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.6rem; }
+.yf-form-title { font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); }
+.yf-ticks { border: 0; padding: 0; margin: 0; }
+.yf-more summary { cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--primary); }
+.yf-more summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.yf-chips-input { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; padding: 0.3rem 0.4rem; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-secondary); }
+.yf-chips-input:focus-within { border-color: var(--primary); }
+.yf-chips-box { flex: 1 1 8rem; min-width: 6rem; border: 0; outline: 0; background: transparent; color: var(--text-primary); font: inherit; font-size: 0.85rem; padding: 0.2rem; }
+.yf-chip-x { display: inline-flex; border: 0; background: none; padding: 0; color: var(--text-secondary); cursor: pointer; }
+.yf-chip-x:hover { color: var(--danger); }
+.yf-mock { background: #fff; color: #1e293b; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 0.85rem; font-size: 0.72rem; line-height: 1.45; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08); color-scheme: light; margin-bottom: 0.6rem; }
+.yf-mock-head { display: flex; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.5rem; }
+.yf-mock-title { font-size: 0.95rem; font-weight: 800; color: #0f172a; }
+.yf-mock-biz { font-weight: 700; font-size: 0.82rem; color: #0f172a; }
+.yf-mock-small { font-size: 0.68rem; color: #334155; }
+.yf-mock-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.45rem 0.6rem; margin-bottom: 0.45rem; }
+.yf-mock-label { font-size: 0.6rem; font-weight: 700; color: #475569; }
+.yf-mock-party { font-weight: 700; font-size: 0.8rem; color: #0f172a; }
+.yf-mock-details { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0.1rem 0.75rem; margin-bottom: 0.45rem; font-size: 0.68rem; }
+.yf-mock-details span { color: #475569; }
+.yf-mock-table { width: 100%; border-collapse: collapse; font-size: 0.68rem; }
+.yf-mock-table th { text-align: left; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; padding: 0.2rem 0.3rem; }
+.yf-mock-table td { color: #1e293b; border-bottom: 1px solid #f1f5f9; padding: 0.25rem 0.3rem; vertical-align: top; }
+.yf-mock-table th:nth-child(n+3), .yf-mock-table td:nth-child(n+3) { text-align: right; white-space: nowrap; }
+.yf-mock-line { font-size: 0.64rem; color: #475569; margin-top: 1px; }
+.yf-mock-total { text-align: right; margin-top: 0.35rem; font-size: 0.72rem; color: #334155; }
+.yf-mock-total strong { color: #0f172a; margin-left: 0.5rem; }
+.yf-mock-note { margin: 0.45rem 0 0; padding-top: 0.35rem; border-top: 1px dashed #cbd5e1; font-size: 0.64rem; color: #64748b; font-style: italic; }
+.yf-mock-mark { background: #fef08a; color: inherit; border-radius: 3px; padding: 0 2px; }
+@media (max-width: 760px) {
+  .yf-split { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* v1.10.86 - New Invoice: boxes that share one row (Due date, Currency,
    Place of supply; the client's Country, City, State, then PIN and GSTIN).
    A foreign currency (with its rate box) takes a row of its own. */

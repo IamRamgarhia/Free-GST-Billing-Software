@@ -413,13 +413,53 @@ export default [
   <tr><td><b>Invoice lines</b></td><td>Each item line of an invoice</td><td>Printed under the item name (see <a href="invoice.html#line-fields">Fields on invoice lines</a>)</td></tr>
   <tr><td><b>Purchase bills</b></td><td>The purchase bill form, once per bill</td><td>Kept on the bill only; not printed</td></tr>
 </table></div>
+<h3>The tab at a glance</h3>
+<p>A line at the top says what Your fields are. Below it come the <b>Ready-made sets</b>, then <b>Your list</b>: your fields grouped by place (Clients, Products, Invoice details and so on). A place with no fields is not shown. Until you have a field, the list says <i>No fields yet. Start with a ready-made set above, or add your own.</i></p>
+<h3 id="field-sets">Ready-made sets</h3>
+<p>Sets of fields for 25 kinds of business, many of them asked for by users, ready to add. Each card shows the set's name, who it is for, and its fields as small tags grouped by place; a tag in green is already in your list. The sets for your <a href="#business-type">business type</a> come first, under <b>For your business</b>; the others are under <b>More sets</b>, with a box to find one by name or field (for example <i>clinic</i> or <i>HUID</i>). With no business type, or <b>Everything</b>, all sets are in one list.</p>
+<p>The sets leave out what the app already has: MRP, batch and expiry, Vehicle No, e-way bill, transport and L.R. no., drug licence no., IEC, shipping bill, serial no. / IMEI, agent, ship to, size billing, free quantity, Buyer's Order No, Service period and the product's brand.</p>
+<div class="table-wrap"><table>
+  <tr><th>Set</th><th>For</th><th>Fields</th></tr>
+  <tr><td><b>Pharma / medical</b></td><td>Medicine wholesale and chemists</td><td>FSSAI no., client code and narcotics licence no. on clients; FSSAI no. and CIN on suppliers; manufacturer, marketed by, composition, PTR and PTS on products; pack on lines; no. of cases, weight and billed by on invoices</td></tr>
+  <tr><td><b>Optician</b></td><td>Spectacles and lenses with the prescription</td><td>Patient name, age, doctor, R and L SPH, CYL and AXIS, ADD, PD and delivery date on invoices; lens type on lines</td></tr>
+  <tr><td><b>Mobile / electronics</b></td><td>Phones, laptops, appliances with warranty</td><td>Model on products; colour, storage, warranty (months) and seal on lines</td></tr>
+  <tr><td><b>Garments / footwear</b></td><td>Size and colour on each line</td><td>Size and colour on lines; style no. and fabric on products</td></tr>
+  <tr><td><b>Repair / service</b></td><td>A job card from device received to billed</td><td>Device / model, serial no., charger and accessories received, problem reported, technician, job status and delivery date on invoices</td></tr>
+  <tr><td><b>E-commerce seller</b></td><td>Marketplace orders and couriers</td><td>Marketplace, order ID, AWB / tracking no. and courier on invoices</td></tr>
+  <tr><td><b>Clearing agent (CHA)</b></td><td>Customs clearing and forwarding</td><td>Extended name, exporter type, IEC no. and constitution on clients; job no., B/E or S/B no., container no. and BL / AWB no. on invoices</td></tr>
+  <tr><td><b>Transport / logistics</b></td><td>Trips, drivers and routes</td><td>Driver name, driver phone, from and to on invoices</td></tr>
+  <tr><td><b>Hotel / guest house</b></td><td>Rooms and stay dates</td><td>Room no., check-in, check-out and guests on invoices</td></tr>
+  <tr><td><b>Construction / contractor</b></td><td>Sites and running bills</td><td>Site / project, work order no. and running bill no. on invoices; site address on clients</td></tr>
+  <tr><td><b>Jewellery</b></td><td>Gold and silver with purity, HUID and weights</td><td>Purity, HUID, gross, net and stone weight and making charges on lines (a note: it never changes the amount)</td></tr>
+  <tr><td><b>Restaurant / cafe</b></td><td>Tables, waiters and order type</td><td>Table no., waiter, covers and order type (dine-in, takeaway, delivery) on invoices</td></tr>
+  <tr><td><b>Freelancer / consultant</b></td><td>Projects, milestones and hours</td><td>Project and milestone on invoices; hours on lines; contact person on clients</td></tr>
+  <tr><td><b>Clinic / doctor</b></td><td>Patients, OPD and the next visit</td><td>Patient name, age, gender, doctor, OPD no. and next visit on invoices</td></tr>
+  <tr><td><b>School / tuition / coaching</b></td><td>Students, classes and fee months</td><td>Student name, class, roll no. and fee month on invoices; parent phone on clients</td></tr>
+  <tr><td><b>Automobile workshop / dealer</b></td><td>Vehicles in for service or sold</td><td>Make and model, chassis no., engine no., KM reading and next service on invoices (the registration no. goes in the Vehicle No box the app already has)</td></tr>
+  <tr><td><b>Hardware / building material</b></td><td>Grades and sizes of steel, pipes, tiles</td><td>Grade on products; size on lines (the brand is on every product already)</td></tr>
+  <tr><td><b>Furniture</b></td><td>Material, finish and dimensions</td><td>Material on products; finish and dimensions on lines</td></tr>
+  <tr><td><b>Printing / flex / signage</b></td><td>Print jobs from proof to delivery</td><td>Job name and proof approved on invoices; material and finish on lines</td></tr>
+  <tr><td><b>Event / caterer</b></td><td>Event date, venue and guests</td><td>Event date, venue, guests and event type on invoices</td></tr>
+  <tr><td><b>Travel agency</b></td><td>Tickets and tours</td><td>Passenger name, PNR, travel date, from and to on lines</td></tr>
+  <tr><td><b>Gym / fitness</b></td><td>Members and plans</td><td>Member ID on clients; plan and valid till on invoices</td></tr>
+  <tr><td><b>Salon / spa</b></td><td>Stylists and memberships</td><td>Stylist on lines; membership no. on clients</td></tr>
+  <tr><td><b>Rental</b></td><td>Things given on rent and taken back</td><td>Deposit, item condition and ID proof on invoices (the rental dates go in Service period from / to, which the app already has)</td></tr>
+  <tr><td><b>Agriculture / fertiliser</b></td><td>Farmers, crops and villages</td><td>Farmer ID / Kisan card and village on clients; crop on invoices</td></tr>
+</table></div>
+<ol class="steps">
+  <li><strong>Open a set</strong>Click its card or ${ui('Preview and add')}. A window shows the set on a sample invoice for DiceCodes, with made-up values.</li>
+  <li><strong>See where each field goes</strong><b>On the invoice</b>: the client's fields printed under <b>Bill to</b>, the invoice fields with the order details, the line fields under each item name, and a short <i>Not printed</i> note for the fields kept on the forms only. <b>On the forms</b>, below: how the boxes look on the client, supplier, product, purchase bill and invoice forms.</li>
+  <li><strong>Pick only what you need</strong>Every field has a tick box, all ticked to start. Untick the ones you do not want; the sample invoice changes as you tick. A field already in your list shows <b>Added</b>.</li>
+  <li><strong>Add</strong>Click ${ui('Add 8 fields')} (the number follows your ticks). A message confirms it, and the fields appear in Your list, ready on the forms. Change or delete any of them afterwards. Adding a set again never adds a field twice.</li>
+</ol>
 <h3>Making a field</h3>
 <ol class="steps">
   <li><strong>Open the tab</strong>${ui('Settings')}, then the ${ui('Your fields')} tab.</li>
-  <li><strong>Pick the place</strong>Click ${ui('Add a field')} next to the place it is for, such as <b>Clients</b>.</li>
-  <li><strong>Name and type</strong>Type the <b>Name</b> (as it prints, up to 40 letters) and pick the <b>Type</b>: Text, Long text, Number, Date, Pick from a list (type the <b>Choices</b> with a comma between them) or Yes / No.</li>
-  <li><strong>Choose what it does</strong>Tick what you need (below), then ${ui('Save')}. It is on the forms straight away.</li>
+  <li><strong>Add</strong>Click ${ui('Add a field')} above your list, or ${ui('Add here')} beside a place.</li>
+  <li><strong>Name, where and type</strong>Type the <b>Name</b> (as it prints, up to 40 letters), pick <b>Where</b> it goes and the <b>Type</b>: Text, Long text, Number, Date, Pick from a list or Yes / No. For <b>Pick from a list</b>, type each choice and press <kbd>Enter</kbd>; each becomes a tag, and its × removes it.</li>
+  <li><strong>More options</strong>Open <b>More options</b> for the rest (below), then ${ui('Save')}. It is on the forms straight away.</li>
 </ol>
+<p><b>The live preview.</b> Beside the form (below it on a small screen) you see the field as you make it. <b>On the form</b> shows its box with a sample value; type in it to try it, nothing is saved. <b>On the invoice</b> shows exactly where it prints, marked in yellow: under <b>Bill to</b> for a client field, with the order details for an invoice field, under the item name for a line field. A field that does not print says <i>Not printed</i>; supplier, product and purchase bill fields say <i>Shows on the form only</i>.</p>
 <ul>
   <li><b>Print on invoices</b> (clients, invoice details, invoice lines): printed when filled in. Untick it for a note only you see, such as the accessories received with a repair.</li>
   <li><b>Required</b>: the form is not saved until it is filled in. The message names the field, such as <i>Fill in Vehicle no.</i></li>
@@ -428,9 +468,9 @@ export default [
   <li><b>Only on these invoice types</b> (invoice details and lines): for example only on Delivery Challans. None ticked: every type.</li>
   <li><b>Only for these businesses</b> (with more than one business): the field shows only while that business is open. None ticked: all of them.</li>
 </ul>
-<p>The arrows move a field up or down; that is the order on the form and on paper. The pencil opens it again to rename it, change it or ${ui('Delete')} it.</p>
-<h3>Ready-made sets</h3>
-<p>The top of the tab has sets for common businesses: Pharma / medical, Optician, Mobile / electronics shop, Garments / footwear, Repair / service, Transport / logistics, Hotel / guest house and Construction / contractor. The ones for your <a href="#business-type">business type</a> come first. ${ui('Add')} puts all of a set's fields in your list; change or delete any of them afterwards. Adding a set again adds nothing twice.</p>
+<h3>Your list</h3>
+<p>Each field is one row: its name, its type and small tags for what it does (<b>Prints</b>, <b>Required</b>, <b>In list</b>, <b>From product</b>). The arrows move it up or down; that is the order on the form and on paper. The pencil opens it to rename or change it; the bin deletes it, after asking.</p>
+<p><b>Preview all my fields</b>, above the list, shows every field you have on one sample invoice, and the boxes on each form, so you see the whole printed result at once.</p>
 <h3>Good to know</h3>
 <ul>
   <li>Your fields only record and print. They never change the GST, the totals or the stock.</li>

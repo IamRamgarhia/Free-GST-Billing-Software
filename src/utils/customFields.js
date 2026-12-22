@@ -246,6 +246,99 @@ export const FIELD_SETS = [
     { place: 'invoice', label: 'Running bill no.', sample: 'RA-3' },
     { place: 'client', label: 'Site address', type: 'longtext', sample: 'Plot 14, Sector 9' },
   ] },
+  // v1.10.90 - more sets so most kinds of business find theirs (maintainer, 22
+  // Dec 2026). Left out what is built in: Vehicle No (a workshop's reg. no.),
+  // Buyer's Order No (a PO no.), the product's Brand, Service period from / to
+  // (rental dates). Money-like ones (making charges, deposit) are notes only.
+  { id: 'jewellery', label: 'Jewellery', hint: 'Gold and silver with purity, HUID and weights', asked: [], types: ['retail_shop', 'manufacturer'], fields: [
+    { place: 'line', label: 'Purity', type: 'choice', options: ['18K', '22K', '24K', '925 silver'], sample: '22K' },
+    { place: 'line', label: 'HUID', sample: 'AB12CD' },
+    { place: 'line', label: 'Gross weight (g)', type: 'number', sample: '10.250' },
+    { place: 'line', label: 'Net weight (g)', type: 'number', sample: '9.800' },
+    { place: 'line', label: 'Stone weight (ct)', type: 'number', sample: '0.45' },
+    { place: 'line', label: 'Making charges', sample: '12% of gold value' },
+  ] },
+  { id: 'restaurant', label: 'Restaurant / cafe', hint: 'Tables, waiters and order type', asked: [], types: ['restaurant'], fields: [
+    { place: 'invoice', label: 'Table no.', sample: 'T4' },
+    { place: 'invoice', label: 'Waiter', print: false, sample: 'Sunil' },
+    { place: 'invoice', label: 'Covers', type: 'number', sample: '3' },
+    { place: 'invoice', label: 'Order type', type: 'choice', options: ['Dine-in', 'Takeaway', 'Delivery'], sample: 'Dine-in' },
+  ] },
+  { id: 'freelancer', label: 'Freelancer / consultant', hint: 'Projects, milestones and hours', asked: [], types: ['freelancer'], fields: [
+    { place: 'invoice', label: 'Project', sample: 'DiceCodes website' },
+    { place: 'invoice', label: 'Milestone', sample: 'Design approved' },
+    { place: 'line', label: 'Hours', type: 'number', sample: '6' },
+    { place: 'client', label: 'Contact person', sample: 'Neha Kapoor' },
+  ] },
+  { id: 'clinic', label: 'Clinic / doctor', hint: 'Patients, OPD and the next visit', asked: [], types: ['service'], fields: [
+    { place: 'invoice', label: 'Patient name', sample: 'Rahul Singh' },
+    { place: 'invoice', label: 'Age', type: 'number', sample: '35' },
+    { place: 'invoice', label: 'Gender', type: 'choice', options: ['Male', 'Female', 'Other'], sample: 'Male' },
+    { place: 'invoice', label: 'Doctor', sample: 'Dr. Iyer' },
+    { place: 'invoice', label: 'OPD no.', sample: 'OPD-2291' },
+    { place: 'invoice', label: 'Next visit', type: 'date', sample: '2027-01-05' },
+  ] },
+  { id: 'school', label: 'School / tuition / coaching', hint: 'Students, classes and fee months', asked: [], types: ['service', 'freelancer'], fields: [
+    { place: 'invoice', label: 'Student name', sample: 'Aarav Gupta' },
+    { place: 'invoice', label: 'Class', sample: '10 B' },
+    { place: 'invoice', label: 'Roll no.', sample: '23' },
+    { place: 'invoice', label: 'Fee month', type: 'choice', options: ['April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December', 'January', 'February', 'March'], sample: 'December' },
+    { place: 'client', label: 'Parent phone', sample: '98xxxxxx21' },
+  ] },
+  { id: 'automobile', label: 'Automobile workshop / dealer', hint: 'Vehicles in for service or sold', asked: [], types: ['service', 'retail_shop'], fields: [
+    { place: 'invoice', label: 'Make and model', sample: 'Dice Motors Swift' },
+    { place: 'invoice', label: 'Chassis no.', sample: 'MA3EWB22S00123456' },
+    { place: 'invoice', label: 'Engine no.', sample: 'K12MN1234567' },
+    { place: 'invoice', label: 'KM reading', type: 'number', sample: '42150' },
+    { place: 'invoice', label: 'Next service', type: 'date', sample: '2027-06-26' },
+  ] },
+  { id: 'hardware', label: 'Hardware / building material', hint: 'Grades and sizes of steel, pipes, tiles', asked: [], types: ['retail_shop', 'wholesale'], fields: [
+    { place: 'product', label: 'Grade', sample: 'Fe 500D', inList: true },
+    { place: 'line', label: 'Size', sample: '12 mm' },
+  ] },
+  { id: 'furniture', label: 'Furniture', hint: 'Material, finish and dimensions', asked: [], types: ['retail_shop', 'manufacturer'], fields: [
+    { place: 'product', label: 'Material', sample: 'Sheesham wood' },
+    { place: 'line', label: 'Finish', sample: 'Walnut matt' },
+    { place: 'line', label: 'Dimensions', sample: '72 x 36 x 30 in' },
+  ] },
+  { id: 'printing', label: 'Printing / flex / signage', hint: 'Print jobs from proof to delivery', asked: [], types: ['manufacturer', 'service', 'freelancer'], fields: [
+    { place: 'invoice', label: 'Job name', sample: 'DiceCodes shop board' },
+    { place: 'line', label: 'Material', sample: 'Star flex' },
+    { place: 'line', label: 'Finish', sample: 'Matt lamination' },
+    { place: 'invoice', label: 'Proof approved', type: 'yesno', print: false, sample: 'yes' },
+  ] },
+  { id: 'event', label: 'Event / caterer', hint: 'Event date, venue and guests', asked: [], types: ['restaurant', 'service', 'freelancer'], fields: [
+    { place: 'invoice', label: 'Event date', type: 'date', sample: '2027-01-14' },
+    { place: 'invoice', label: 'Venue', sample: 'Green Lawns, Mohali' },
+    { place: 'invoice', label: 'Guests', type: 'number', sample: '250' },
+    { place: 'invoice', label: 'Event type', type: 'choice', options: ['Wedding', 'Birthday', 'Corporate', 'Religious', 'Other'], sample: 'Wedding' },
+  ] },
+  { id: 'travel', label: 'Travel agency', hint: 'Tickets and tours', asked: [], types: ['service', 'freelancer'], fields: [
+    { place: 'line', label: 'Passenger name', sample: 'Simran Kaur' },
+    { place: 'line', label: 'PNR', sample: 'X7KQ2M' },
+    { place: 'line', label: 'Travel date', type: 'date', sample: '2027-01-10' },
+    { place: 'line', label: 'From', sample: 'Amritsar' },
+    { place: 'line', label: 'To', sample: 'Goa' },
+  ] },
+  { id: 'gym', label: 'Gym / fitness', hint: 'Members and plans', asked: [], types: ['service'], fields: [
+    { place: 'client', label: 'Member ID', sample: 'GYM-0457', inList: true },
+    { place: 'invoice', label: 'Plan', type: 'choice', options: ['Monthly', 'Quarterly', 'Half-yearly', 'Yearly'], sample: 'Quarterly' },
+    { place: 'invoice', label: 'Valid till', type: 'date', sample: '2027-03-26' },
+  ] },
+  { id: 'salon', label: 'Salon / spa', hint: 'Stylists and memberships', asked: [], types: ['service', 'retail_shop'], fields: [
+    { place: 'line', label: 'Stylist', sample: 'Pooja' },
+    { place: 'client', label: 'Membership no.', sample: 'SAL-118', inList: true },
+  ] },
+  { id: 'rental', label: 'Rental', hint: 'Things given on rent and taken back', asked: [], types: ['service'], fields: [
+    { place: 'invoice', label: 'Deposit', sample: 'Rs. 5,000 taken in cash' },
+    { place: 'invoice', label: 'Item condition', type: 'longtext', print: false, sample: 'Good, small scratch on the side' },
+    { place: 'invoice', label: 'ID proof', print: false, sample: 'Aadhaar seen' },
+  ] },
+  { id: 'agriculture', label: 'Agriculture / fertiliser', hint: 'Farmers, crops and villages', asked: [], types: ['retail_shop', 'wholesale'], fields: [
+    { place: 'client', label: 'Farmer ID / Kisan card', sample: 'KCC-PB-77821' },
+    { place: 'client', label: 'Village', sample: 'Dhanaula', inList: true },
+    { place: 'invoice', label: 'Crop', sample: 'Wheat' },
+  ] },
 ];
 
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 20);
@@ -262,6 +355,16 @@ export function addSet(defs, setId, only = null) {
 }
 // A sample value for a field the user is making (for the preview).
 export const sampleValue = (f) => ({ number: '12', date: '2026-12-26', yesno: 'yes', choice: f.options?.[0] || 'Option', longtext: 'A longer note' }[f.type] || 'Sample');
+// The preview's value for any field in the list: a set's own sample when it
+// came from a set (and is still that type), else sampleValue.
+const SET_SAMPLES = Object.fromEntries(FIELD_SETS.flatMap(setFields).map((f) => [f.id, f]));
+export function sampleOf(f) {
+  const s = SET_SAMPLES[f.id];
+  const fits = s && s.type === f.type && (f.type !== 'choice' || f.options.includes(s.sample));
+  return (fits && s.sample) || sampleValue(f);
+}
+// The places printed on invoices (the others are kept on the form only).
+export const PRINT_PLACES = ['client', 'invoice', 'line'];
 
 // v1.10.84 (#126) invoice "Your own fields" names (fgsb_customFieldLabels) as
 // invoice fields: added once, the first time the list is opened.
