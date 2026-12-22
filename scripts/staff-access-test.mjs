@@ -160,8 +160,10 @@ test('billEdited is an allow-list', () => {
   assert.ok(!billEdited(b, { ...b, einvoice: { irn: 'x' } }), 'IRN added');
   assert.ok(billEdited({ ...b, einvoice: { irn: 'x' } }, b), 'IRN removed');
   assert.ok(!billEdited(b, { ...b, convertedTo: 'INV-2' }) && billEdited({ ...b, convertedTo: 'INV-2' }, { ...b, convertedTo: 'INV-3' }));
-  const tds = { ...b, data: { ...b.data, invoiceOptions: { showTDS: true, tdsRecorded: { amount: 10 } }, totals: { total: 100, tdsAmount: 10, netReceivable: 90 } } };
+  const tds = { ...b, payments: [...b.payments, { id: 'p2', amount: 70 }], data: { ...b.data, invoiceOptions: { showTDS: true, tdsRecorded: { amount: 10 } }, totals: { total: 100, tdsAmount: 10, netReceivable: 90 } } };
   assert.ok(!billEdited(b, tds), 'first TDS recorded with a payment');
+  assert.ok(billEdited(b, { ...tds, payments: b.payments }), 'TDS without a payment');
+  assert.ok(billEdited(b, { ...tds, data: { ...tds.data, totals: { ...tds.data.totals, tdsAmount: 90 } } }), 'TDS over 20% of the invoice');
   assert.ok(billEdited(tds, { ...tds, data: { ...tds.data, totals: { ...tds.data.totals, tdsAmount: 50 } } }), 'TDS changed later');
 });
 
@@ -171,8 +173,9 @@ test('staffPaidFields: the server works out paid amount and status', () => {
   assert.deepEqual(staffPaidFields(b, more, paymentStatusFor), { paidAmount: 100, status: 'paid' });
   assert.deepEqual(staffPaidFields(b, { ...b, status: 'paid' }, paymentStatusFor), { paidAmount: 20, status: 'partial' }, 'paid without money');
   assert.deepEqual(staffPaidFields(b, { ...b, paidAmount: 100 }, paymentStatusFor), { paidAmount: 20, status: 'partial' });
-  assert.deepEqual(staffPaidFields(b, { ...b, status: 'overdue' }, paymentStatusFor), { paidAmount: 20, status: 'overdue' }, 'overdue kept');
+  assert.deepEqual(staffPaidFields(b, { ...b, status: 'overdue' }, paymentStatusFor), { paidAmount: 20, status: 'partial' }, 'a status alone is not taken');
   assert.deepEqual(staffPaidFields(b, b, paymentStatusFor), { paidAmount: 20, status: 'partial' }, 'untouched: kept as saved');
+  assert.deepEqual(staffPaidFields({ ...b, status: 'overdue' }, { ...b, status: 'overdue', payments: [...b.payments, { id: 'p3', amount: 10 }] }, paymentStatusFor), { paidAmount: 30, status: 'overdue' }, 'overdue kept while not fully paid');
   const c = { ...b, status: 'cancelled' };
   assert.equal(staffPaidFields(c, { ...c, payments: [...c.payments, { amount: 5 }] }, paymentStatusFor).status, 'cancelled');
 });

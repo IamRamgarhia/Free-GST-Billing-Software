@@ -20,7 +20,7 @@ import { validateTransfer, cleanTransfer } from './src/utils/transfers.js';
 import { validateStaff, cleanStaff, validateAttendance, cleanAttendance } from './src/utils/staffSalary.js';
 import { validateJob, cleanJob, validateMaterial, cleanMaterial } from './src/utils/jobWork.js';
 import { validatePurchasePayments, validateSupplierOpening } from './src/utils/purchasePayments.js';
-import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, copyOfBusiness, getFinancialYearLabel, INVOICE_TYPES, withNewActSections, paymentStatusFor } from './src/utils.js';
+import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, copyOfBusiness, getFinancialYearLabel, INVOICE_TYPES, withNewActSections, paymentStatusFor, amountDue } from './src/utils.js';
 import { resolveAppHome, HOME_ENV } from './src/utils/appHome.js';
 import { makeDir, makeDirAsync } from './src/utils/makeDir.js';
 import { lockProblem, bookedOn, isLockDate } from './src/utils/periodLock.js';
@@ -636,7 +636,7 @@ app.post('/api/bills', (req, res) => {
   // saved copy that cannot be read is refused too (fail closed). The paid
   // amount and status kept are worked out here, not taken from the request.
   const limited = req.staff && existed && !can(req.staff, 'editBills');
-  if (limited && (!before || billEdited(before, pullPictures(bill, () => {}), (p) => creditMovedTo(p, bill.id)))) {
+  if (limited && (!before || billEdited(before, pullPictures(bill, () => {}), (p) => creditMovedTo(p, before, bill)))) {
     return staffRefuse(res, "Your login can't edit or cancel saved invoices.");
   }
   const sent = typeof bill.createdAt === 'string' && !isNaN(Date.parse(bill.createdAt)) ? bill.createdAt : undefined;
@@ -1651,13 +1651,21 @@ function staffOf(req) {
 // v1.10.90 (#288, review) - a "credit-transferred-out" entry a staff login adds
 // to a saved invoice: its overpayment moved to a new invoice, saved just before
 // (utils/clientCredit.js), which must already take at least that much from it.
-function creditMovedTo(entry, sourceId) {
-  const target = typeof entry?.creditTargetBillId === 'string'
-    ? readJSON(path.join(DATA_DIR, 'bills', safeFileName(entry.creditTargetBillId) + '.json'), null) : null;
-  const taken = (target?.payments || [])
-    .filter((p) => p?.mode === 'credit-applied' && (p.creditSourceBillIds || []).includes(sourceId))
-    .reduce((s, p) => s + (Number(p.amount) || 0), 0);
-  return Number.isFinite(Number(entry.amount)) && -Number(entry.amount) <= taken + 0.01;
+function creditMovedTo(entry, before, after) {
+  const amt = Number(entry?.amount);
+  if (!Number.isFinite(amt) || amt >= 0 || typeof entry.creditTargetBillId !== 'string' || entry.creditTargetBillId === before.id) return false;
+  const sum = (list) => list.reduce((s, p) => s + (Number(p?.amount) || 0), 0);
+  const saved = Array.isArray(before.payments) ? before.payments : [];
+  const all = Array.isArray(after.payments) ? after.payments : [];
+  const isOut = (p) => p?.mode === 'credit-transferred-out';
+  // All new transfers together: no more than the saved overpayment.
+  const overpaid = Math.max(0, sum(saved) - amountDue(before));
+  if (-sum(all.slice(saved.length).filter(isOut)) > overpaid + 0.01) return false;
+  // All transfers to this target, old and new: no more than it took from here.
+  const target = readJSON(path.join(DATA_DIR, 'bills', safeFileName(entry.creditTargetBillId) + '.json'), null);
+  const taken = sum((target?.payments || []).filter((p) => p?.mode === 'credit-applied' && (p.creditSourceBillIds || []).includes(before.id)));
+  const moved = -sum(all.filter((p) => isOut(p) && p.creditTargetBillId === entry.creditTargetBillId));
+  return moved <= taken + 0.01;
 }
 // Who made a saved invoice, receipt or purchase: kept from its first save. A
 // staff phone's name comes from the server; the PC's app sends its own.

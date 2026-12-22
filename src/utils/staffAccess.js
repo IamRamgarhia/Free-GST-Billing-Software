@@ -185,10 +185,16 @@ export function billEdited(before, after, creditOk = () => false) {
   if (before.convertedTo && before.convertedTo !== after.convertedTo) return true;
   if (after.releasedFrom && after.releasedFrom !== before.releasedFrom) return true;
   // The client's TDS, recorded with a payment (Dashboard): only the first time.
+  // Accepted only with a payment added in the same save (Record payment) and
+  // at most 20% of the invoice (the highest TDS rate, no PAN), so a made-up
+  // TDS cannot mark an invoice paid.
   const firstTds = !before.data?.invoiceOptions?.tdsRecorded && !(Number(before.data?.totals?.tdsAmount) > 0);
+  const tds = Number(after.data?.totals?.tdsAmount || 0);
+  const tdsOk = firstTds && added(before.payments, after.payments).some(moneyIn)
+    && Number.isFinite(tds) && tds >= 0 && tds <= 0.2 * (Number(before.totalAmount) || 0) + 0.01;
   const rest = (b) => {
     const data = without(b.data, ['stockApplied', 'stockReturnedOnDelete']);
-    if (firstTds) {
+    if (tdsOk) {
       if (data.invoiceOptions) data.invoiceOptions = without(data.invoiceOptions, TDS_OPTION_KEYS);
       if (data.totals) data.totals = without(data.totals, TDS_TOTAL_KEYS);
     }
@@ -198,18 +204,20 @@ export function billEdited(before, after, creditOk = () => false) {
 }
 
 // The paid amount and status the server keeps for such a save (not the ones
-// sent): the paid amount is what the payments add up to; a status that
-// changed is the app's own (statusFor = utils.paymentStatusFor), Overdue kept
-// while not fully paid; Cancelled never comes or goes here.
+// sent): with nothing added (no payment, GST credit or first TDS) both stay as
+// saved; otherwise the saved paid amount plus the added payments, and the
+// app's own status for it (statusFor = utils.paymentStatusFor), Overdue kept
+// while not fully paid. Cancelled never comes or goes here.
 export function staffPaidFields(before, after, statusFor) {
-  const payments = Array.isArray(after.payments) ? after.payments : [];
-  const sum = r2(payments.reduce((s, p) => s + (Number(p?.amount) || 0), 0));
-  const untouched = stable(before.payments || []) === stable(payments) && Number(after.paidAmount) === Number(before.paidAmount);
-  const paidAmount = untouched ? before.paidAmount : sum;
-  if (isCancelled(before)) return { paidAmount, status: 'cancelled' };
-  if (after.status === before.status && untouched) return { paidAmount, status: before.status };
-  const own = statusFor({ ...after, paidAmount }, Number(paidAmount) || 0);
-  return { paidAmount, status: after.status === 'overdue' && own !== 'paid' ? 'overdue' : own };
+  const newPay = added(before.payments, after.payments);
+  const newTds = !(Number(before.data?.totals?.tdsAmount) > 0) && Number(after.data?.totals?.tdsAmount) > 0;
+  if (isCancelled(before)) return { paidAmount: before.paidAmount, status: 'cancelled' };
+  if (!newPay.length && !added(before.gstCredits, after.gstCredits).length && !newTds) {
+    return { paidAmount: before.paidAmount, status: before.status };
+  }
+  const paidAmount = r2((Number(before.paidAmount) || 0) + newPay.reduce((s, p) => s + (Number(p?.amount) || 0), 0));
+  const own = statusFor({ ...after, paidAmount }, paidAmount);
+  return { paidAmount, status: before.status === 'overdue' && own !== 'paid' ? 'overdue' : own };
 }
 
 // A saved receipt sent again: new receipts are fine; changing a saved one
