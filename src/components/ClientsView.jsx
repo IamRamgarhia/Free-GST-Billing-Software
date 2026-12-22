@@ -38,10 +38,11 @@ import ClientModal from './ClientModal';
 import { RECEIPTS_CHANGED_EVENT } from '../utils/receiptAlloc';
 import { CLIENTS_CHANGED_EVENT } from './QuickAdd';
 import CsvListImport from './CsvListImport';
-import { clientsCsvToList, CLIENTS_SAMPLE, sampleWithFields } from '../utils/listCsv';
+import { clientsCsvToList, CLIENTS_SAMPLE, sampleWithFields, CLIENT_COLUMNS, clientCsvRow } from '../utils/listCsv';
+import TableExport from './TableExport';
 // v1.10.90 - Your fields for clients: in the search, the cards ("Show in list") and the CSV import.
 import { useFieldDefs } from './useFieldDefs';
-import { fieldsFor, formatValue, searchText } from '../utils/customFields';
+import { fieldsFor, formatValue, searchText, csvHeaders } from '../utils/customFields';
 import { groupOptions, groupByClientKey } from '../utils/clientGroups';
 // v1.10.86 - the client cards' "Sort by", remembered in this browser.
 import { useListSort, sortRows } from '../utils/listPrefs';
@@ -860,6 +861,11 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
             {CLIENT_SORTS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
           </select>
         </label>
+        {/* v1.10.90 (CSV, #300) - the saved clients shown, in the import's own columns (group, opening balance, your fields). */}
+        <span style={{ marginLeft: 'auto' }}>
+          <TableExport title="Clients" filename="Clients" headers={[...CLIENT_COLUMNS, ...csvHeaders(clientFields)]}
+            rows={sortedClients.map(savedFor).filter(Boolean).map((c) => clientCsvRow(c, clientFields, profileForStatement))} />
+        </span>
       </div>
 
       {/* Client cards */}
