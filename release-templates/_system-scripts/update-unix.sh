@@ -236,6 +236,9 @@ if [ -d "$SYSTEM_DIR/data" ]; then
   BACKUP="$BACKUPS_HOME/pre-update-$(date +%Y-%m-%d_%H-%M-%S).tar.gz"
   say "Backing up your data to $BACKUP ..."
   tar -czf "$BACKUP" -C "$SYSTEM_DIR" data || fail 'The data backup failed, so nothing was changed.'
+  # v1.10.90 - one per update piled up (each a full copy of the books): the
+  # newest 3 stay; the daily backups cover everything older.
+  ls -1 "$BACKUPS_HOME"/pre-update-*.tar.gz 2>/dev/null | sort -r | tail -n +4 | while IFS= read -r old; do rm -f -- "$old"; done
 fi
 
 # --- Step 5: swap the app files, keeping the old ones for a rollback -------

@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] - planned for Saturday 26 December 2026 (v1.10.90)
 
 ### Fixed
+- **Updates clean up after themselves**: only the newest 3 "before update"
+  backups are kept (one full copy of the books was added at every update and
+  never removed), and at each start the app removes its own leftovers: old
+  update downloads and half-written temp files. Your books, backups and PDFs
+  are never touched.
 - **Problem log is short and current** (ERR-126): the server log no longer
   fills with "Not Found" entries and ten-line stacks. It shows one line per
   problem from the last 30 days, and old browser problems clear by themselves

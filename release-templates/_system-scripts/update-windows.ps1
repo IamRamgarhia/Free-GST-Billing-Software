@@ -81,6 +81,12 @@ if (Test-Path $dataDir) {
   $skip = @('backups', 'errors.log', 'port.txt', 'server.lock', 'phone-access', 'startup.log', 'startup-errors.log', 'startup-problem.txt')
   $books = @(Get-ChildItem -LiteralPath $dataDir -Force | Where-Object { $skip -notcontains $_.Name } | ForEach-Object { $_.FullName })
   if ($books.Count -gt 0) { Compress-Archive -LiteralPath $books -DestinationPath $preUpdateBackup -Force }
+  # v1.10.90 - one ZIP per update piled up (each a full copy of the books):
+  # the newest 3 stay; the daily backups cover everything older.
+  if (Test-Path -LiteralPath $preUpdateBackup) {
+    Get-ChildItem -LiteralPath $backupsHome -Filter 'pre-update-*.zip' -File | Sort-Object Name -Descending |
+      Select-Object -Skip 3 | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+  }
 }
 
 $tmp = $null

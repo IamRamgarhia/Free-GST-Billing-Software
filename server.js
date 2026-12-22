@@ -29,6 +29,7 @@ import { SETUP_NAME, allowedDownloadUrl, checkSetupBytes, setupAssetFrom } from 
 import { updateHintFor, updateDownloadUrlFor, updateStepFromLine, backupStepFromLine, isOwnBackupZip } from './src/utils/installKind.js';
 import { STANDARD_TERMS } from './src/utils/termsDefaults.js';
 import { PDF_CLIP_MAX, sanitizePdfName, isPdfBytes, cleanShareTmp, clipboardCommand } from './src/utils/pdfClipboard.js';
+import { tidyLeftovers } from './src/utils/leftovers.js';
 import { checkUpdateFile, updateFileKind, EXE_HEAD_BYTES, UPDATE_FILE_MAX } from './src/utils/updateFile.js';
 import { makeScrubber, windowsName } from './src/utils/reportScrub.js';
 import { confirmText, confirmCommands, saidYes } from './src/utils/confirmDialog.js';
@@ -2682,6 +2683,14 @@ app.post('/api/control-panel/open-backups-folder', (req, res) => {
 // only hand WhatsApp text). PC-only: it lives under /api/control-panel/.
 // Never takes a path from the page; only the file just written is copied.
 const SHARE_TMP = path.join(os.tmpdir(), 'free-gst-billing-share');
+// v1.10.90 - at every start (so after every update): what the app left behind
+// and nothing reads any more (leftovers.js), and old copied PDFs.
+setTimeout(() => {
+  try {
+    tidyLeftovers({ tmpDir: os.tmpdir(), dataDir: DATA_DIR });
+    if (fs.existsSync(SHARE_TMP)) cleanShareTmp(SHARE_TMP);
+  } catch { /* never stop the app for a clean-up */ }
+}, 30_000).unref();
 function runClipboard({ cmd, args, env, input }) {
   return new Promise((resolve) => {
     let child;

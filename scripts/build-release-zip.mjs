@@ -170,7 +170,7 @@ copyFileSync(join(REPO_ROOT, 'src', 'utils', 'expensePayment.js'), join(SYSTEM, 
 // companyBackup.js (+ bizKeys.js) for the daily one-company backups.
 // updateFile.js (Update from a file, #292; imports fflate), confirmDialog.js (its Yes window
 // on the PC), reportScrub.js (Report a problem).
-for (const f of ['purchasePayments.js', 'purchaseOrders.js', 'appHome.js', 'serverLock.js', 'setupDownload.js', 'makeDir.js', 'phoneAccess.js', 'selfSignedCert.js', 'pairPage.js', 'periodLock.js', 'transfers.js', 'staffSalary.js', 'jobWork.js', 'installKind.js', 'productUpdates.js', 'termsDefaults.js', 'pdfClipboard.js', 'backupKeep.js', 'pictureStore.js', 'safeFolder.js', 'pickFolder.js', 'companyBackup.js', 'bizKeys.js', 'updateFile.js', 'reportScrub.js', 'confirmDialog.js']) {
+for (const f of ['purchasePayments.js', 'purchaseOrders.js', 'appHome.js', 'serverLock.js', 'setupDownload.js', 'makeDir.js', 'phoneAccess.js', 'selfSignedCert.js', 'pairPage.js', 'periodLock.js', 'transfers.js', 'staffSalary.js', 'jobWork.js', 'installKind.js', 'productUpdates.js', 'termsDefaults.js', 'pdfClipboard.js', 'backupKeep.js', 'pictureStore.js', 'safeFolder.js', 'pickFolder.js', 'companyBackup.js', 'bizKeys.js', 'updateFile.js', 'reportScrub.js', 'confirmDialog.js', 'leftovers.js']) {
   copyFileSync(join(REPO_ROOT, 'src', 'utils', f), join(SYSTEM, 'src', 'utils', f));
 }
 

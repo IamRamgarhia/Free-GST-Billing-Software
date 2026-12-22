@@ -374,6 +374,10 @@ export function backupZip(home, toFolder, stamp = new Date().toLocaleString('sv-
   const names = new Set(zipEntries(zip).map((e) => e.name));
   const missing = want.filter((r) => !names.has(r));
   if (missing.length) throw new Error(`The backup ZIP is incomplete (${missing.length} files missing, e.g. ${missing[0]}).`);
+  // v1.10.90 - one ZIP per update piled up (each a full copy of the books):
+  // the newest 3 stay; the daily backups cover everything older.
+  const old = fs.readdirSync(toFolder).filter((n) => /^books-before-setup-.*\.zip$/.test(n)).sort();
+  for (const n of old.slice(0, Math.max(0, old.length - 3))) { try { fs.unlinkSync(path.join(toFolder, n)); } catch { /* in use */ } }
   return { zip, files: want.length };
 }
 
