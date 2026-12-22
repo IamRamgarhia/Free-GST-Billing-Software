@@ -863,6 +863,13 @@ invoices with a 4.4 MB stamp, 572 MB -> 584 KB, list 64 KB; 5,000 invoices with
 their own logo copy, 647 MB -> 22 MB, list 4.3 MB in 0.08 s after a one-time
 20 s move.
 
+**Also (v1.10.90).** The fix file sent to the user
+(release-build/shrink-invoice-pictures.ps1) made the big pictures smaller; the
+app now does the same once after it opens (src/utils/slimPictures.js): the
+business and company details' pictures, and every picture in data/pictures
+over 450 KB (same name and kind, `pictureShelf().slim`). A slimmed picture is
+never swapped back for the big one, and an export carries it.
+
 **Guard.** `scripts/picture-store-test.mjs` (in `test:unit`): a picture saved
 once, old books moved exactly with a damaged file left alone, export pictures
 checked against their names, the backup keep rule.

@@ -481,6 +481,11 @@ export const getProfile = async () => {
   return apiFetch(`${API}/profile`);
 };
 
+// v1.10.90 (ERR-122) - older pictures too big for an invoice, made smaller by
+// the browser (utils/slimPictures.js).
+export const getPicturesToSlim = () => apiFetch(`${API}/pictures-to-slim`);
+export const saveSlimPicture = (name, dataUrl) => apiFetch(`${API}/pictures/${encodeURIComponent(name)}/slim`, { method: 'POST', body: JSON.stringify({ dataUrl }) });
+
 // ---- Saved Clients ----
 export const saveClient = async (client) => {
   const res = await apiFetch(`${API}/clients`, { method: 'POST', body: JSON.stringify(client) });

@@ -556,6 +556,25 @@ app.get('/api/pictures/:name', (req, res) => {
   } }, (err) => { if (err && !res.headersSent) res.status(404).set('Cache-Control', 'no-store').end(); });
 });
 
+// v1.10.90 (ERR-122) - older pictures too big for an invoice (a phone photo of
+// a stamp): the browser makes a smaller copy of each (src/utils/slimPictures.js)
+// and sends it back under the same name. The fix script sent to a user did the
+// same; Node has no picture tools, the browser has.
+app.get('/api/pictures-to-slim', async (req, res) => {
+  await picturesMoved;
+  res.set('Cache-Control', 'no-store').json({ names: pictures.big() });
+});
+app.post('/api/pictures/:name/slim', (req, res) => {
+  const name = String(req.params.name || '');
+  const m = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(String(req.body?.dataUrl || ''));
+  if (!PICTURE_NAME.test(name) || !m || (m[1] === 'jpeg' ? 'jpg' : m[1]) !== name.split('.')[1]) {
+    return errRes(res, 400, 'bad-picture', new Error('Not a smaller copy of this picture'));
+  }
+  try {
+    res.json({ ok: true, slimmed: pictures.slim(name, Buffer.from(m[2], 'base64')) });
+  } catch (err) { errRes(res, 400, 'bad-picture', err); }
+});
+
 app.post('/api/bills', (req, res) => {
   const bill = req.body;
   if (!bill || !bill.id) return res.status(400).json({ error: 'Bill must have an id' });

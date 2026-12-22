@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is never cut short, and file names suit every phone (#313).
 - The letterhead can be any size too, and when the business details can't be
   saved the app says which picture is too big or why (#322).
+- Pictures keep their best quality when made smaller: one with a see-through
+  background stays a PNG, any other becomes a high-quality JPG, and the quality
+  is lowered a little before the size is. Big logos, signatures and stamps
+  saved before this version (business details, each company, old invoices) are
+  made smaller once when the new version opens, the same job as the fix file
+  sent to a user for ERR-122; the daily backups keep the old ones.
 - **Back up now** shows a progress bar and the folder it is saving to, then the
   ZIP file's name, size and place with an **Open folder** button. Close the bell
   or reload the page and the same backup is still there; a second click no

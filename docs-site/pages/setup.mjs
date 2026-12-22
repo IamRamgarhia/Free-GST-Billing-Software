@@ -284,13 +284,14 @@ export default [
   <li><strong>Save</strong>Click ${ui('Save business details')} or ${ui('Save all changes')}. Until you save, the pictures are not kept.</li>
 </ol>
 <p>${ui('Change Logo')}, ${ui('Change Signature')} and ${ui('Change Stamp')} pick a new picture; the red bin on a picture removes it (save to keep the change). Saving a logo or signature also ticks <b>Show logo</b> and <b>Show signature</b> for new invoices.</p>
-<p><b>Tips for good pictures.</b> Large photos are made smaller for you (to 1024 pixels on the longer side). For the signature and stamp, a PNG with a transparent background looks best, so the paper shows through; sign on white paper, photograph it in good light, and crop it close. A logo photo (PNG or JPG) is saved with a white background, so it prints cleanly on any printer.</p>
+<p><b>Tips for good pictures.</b> A picture of any size is made smaller for you, still sharp where it prints: up to 800 pixels for a logo and 600 for a signature or stamp (about 300 dpi at their printed size). A picture with a see-through background stays a PNG, so the paper shows through; any other picture becomes a high-quality JPG on white. Sign on white paper, photograph it in good light, and crop it close.</p>
+<p><b>Pictures saved before v1.10.90.</b> The first time the new version opens, a logo, signature or stamp that is too big (in your business details, each company, and old invoices) is made smaller the same way, once. The daily backups keep the old pictures.</p>
 <p>On a long invoice the signature and stamp always move to the next page together, never split.</p>
 <p><b>Your name and logo in the menu.</b> Tick <b>Show my business name and logo in the app's menu</b> under the logo, then save: the top of the menu shows your logo (or your first letter) and business name instead of "GST Billing". With several businesses, it shows the one that is open. "by DiceCodes" stays under it. New installs ask this during the first setup.</p>
 <h3>Something wrong?</h3>
 <ul>
   <li><b>"Could not decode this image"</b>: often an iPhone photo in HEIC format. Share it as JPEG first, or set the iPhone camera to <i>Most Compatible</i>.</li>
-  <li><b>"over the 5MB cap"</b>: make the picture smaller first, for example with a free online compressor.</li>
+  <li><b>"over the 5MB cap"</b> (v1.10.89 and earlier): update the app; it now takes a picture of any size.</li>
   <li><b>The logo is not on the invoice</b>: check you clicked ${ui('Save business details')}, and that <b>Show logo</b> is ticked under Customise on the invoice.</li>
 </ul>
 </section>

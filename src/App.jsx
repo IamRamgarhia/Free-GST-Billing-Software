@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
 import { PanelLeftOpen, PanelLeftClose, Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Menu, Heart, Banknote, Truck, Contact, Wrench } from 'lucide-react';
 import { getAllProfilesWithHidden, getProfile, switchBusiness, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, isOpenedHidden, DATA_SAVED_EVENT } from './store';
+import { slimSavedPictures } from './utils/slimPictures'; // v1.10.90 (ERR-122)
 import { isModuleEnabled, localToday, DOCS_URL, trackedStock } from './utils';
 import { orderedMenu } from './utils/businessTypes';
 import SidebarMenu, { NavDot } from './components/SidebarMenu';
@@ -458,6 +459,9 @@ function App() {
             profileLoaded.current = true; // only now: a reply cut short is asked again
             await takeSettingsOf(p); // v1.10.89 (#279)
             setProfile(p);
+            // v1.10.90 (ERR-122) - older pictures too big for an invoice, made smaller once.
+            slimSavedPictures().then((slim) => { if (slim && !cancelled) setProfile(slim); })
+              .catch((e) => console.warn('Could not make the older pictures smaller:', e?.message || e));
             if (!p.businessName && !localStorage.getItem('freegstbill_onboarded')) {
               setShowWelcome(true);
             }

@@ -423,7 +423,7 @@ export default [
 <p>Usually after <i>Failed to save</i>, <i>Restore failed:</i> or <i>Import failed:</i>.</p>
 <p>Something you saved was bigger than the app accepts in one go: up to 5 MB for an everyday save, up to 500 MB for restoring a backup file. The usual cause is a very large logo, signature or stamp picture, because every invoice keeps a copy of your business details with their pictures.</p>
 <ol>
-  <li>Make the picture smaller, ideally under 500 KB: crop it to just the logo or signature, or save it as a JPG. A free site such as tinypng.com can shrink it.</li>
+  <li>Update the app: from v1.10.90 every picture is made small enough by the app, and big pictures saved earlier are made smaller once. On an older version, make the picture smaller (under 500 KB, for example a JPG cropped close).</li>
   <li>Upload the smaller picture in <a href="settings.html#branding">Settings</a> and save.</li>
   <li>Try what failed again.</li>
   <li>For a backup file over 500 MB, restore a daily backup from <b>Settings, Data &amp; Backups, Backups</b>, or the ZIP with ${ui('Choose Backup ZIP')} under <a href="backup.html#backup-zip">Backup file (ZIP)</a>.</li>
@@ -527,7 +527,7 @@ export default [
 <p>You may see: <strong>"This doesn't look like an image"</strong>, <strong>"Image is ... MB — over the 5MB cap"</strong>, <strong>"Image too large (max 2MB)"</strong>, <strong>"Image too large (max 3MB)"</strong>, <strong>"Image must be under 500KB"</strong>, or <strong>"Could not decode this image"</strong>.</p>
 <ol>
   <li>Use a PNG or JPG. An iPhone photo (HEIC) must be turned into a JPEG first: share it to Files as a JPEG, or on the iPhone set <b>Settings → Camera → Formats → Most Compatible</b> for new photos.</li>
-  <li>Make it smaller, ideally under 500 KB: crop it or shrink it with a free site such as tinypng.com.</li>
+  <li>On v1.10.89 or earlier, update the app: from v1.10.90 a picture of any size is made smaller by the app itself.</li>
   <li>Upload it again.</li>
 </ol>
 </section>
