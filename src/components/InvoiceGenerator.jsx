@@ -3,7 +3,7 @@ import { Maximize2, ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Setting
 import { jsPDF } from 'jspdf';
 import html2canvas from '../utils/invoiceCanvas';
 import { saveBill, saveProduct, deleteBill, applyStockChanges, getNextInvoiceNumber, typedNumberInSeries, raiseInvoiceCounter, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, getLastTermsPreset, setLastTermsPreset, saveTermsTemplate, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, patchInvoiceDefaults, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType, activePriceLevels, saveReceipt, deleteReceipt, reserveReceiptNo, getAllReceipts } from '../store';
-import { trackedStock, clientPaperPrefs, clientPaperOptions, INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TDS_SECTIONS_2025, TCS_SECTIONS_2025, tdsSectionsFor, tcsSectionsFor, movedSection, sectionOptionLabel, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, GST_SPLIT_EXACT, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, customFieldsOf, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, SALES_INVOICE_TYPES, spreadBillDiscount, amountDue, withReceivedNow, receivedNowPayment } from '../utils';
+import { trackedStock, clientPaperPrefs, clientPaperOptions, INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TDS_SECTIONS_2025, TCS_SECTIONS_2025, tdsSectionsFor, tcsSectionsFor, movedSection, sectionOptionLabel, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, GST_SPLIT_EXACT, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, customFieldsOf, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, SALES_INVOICE_TYPES, spreadBillDiscount, amountDue, withReceivedNow, receivedNowPayment, ROUND_OFF_MODES, manualRoundOff } from '../utils';
 import { receiptForPayment, withNextReceiptNo } from '../utils/bankMatch';
 import { PAID_MODES, lastPaidMode, rememberPaidMode } from './askPaidMode';
 import { getPrintSettings, savePrintSettings } from '../utils/printSettings';
@@ -114,7 +114,8 @@ const SIGNATORY_KEYS = ['showSignature', 'showSignatoryText'];
 // the server), so these are taken out whenever options are saved as, or read
 // from, the defaults - as paymentAccountSnapshot already is.
 // v1.10.83 - tdsRecorded (TDS recorded with a payment) is per-invoice too.
-const LUT_OPTION_KEYS = ['isLUT', 'lutArn', 'lutFy', 'lutManual', 'tdsRecorded'];
+// v1.10.91 (#317) - roundOffManual (a round-off typed on the invoice) too.
+const LUT_OPTION_KEYS = ['isLUT', 'lutArn', 'lutFy', 'lutManual', 'tdsRecorded', 'roundOffManual'];
 // v1.10.83 - order-detail boxes that only goods use (hidden on a services invoice).
 const stripLutOptions = (o) => { LUT_OPTION_KEYS.forEach((k) => { delete o[k]; }); return o; };
 const lutOptionsOf = (o) => Object.fromEntries(LUT_OPTION_KEYS.filter((k) => k in (o || {})).map((k) => [k, o[k]]));
@@ -452,7 +453,7 @@ const LineItem = memo(function LineItem({
   onAddCustomUnit, onRemoveCustomUnit, onRemove, clampNonNeg,
   isLastRow, onAddRow, isOnlyRow, onSizeChange, sizeLines, onRftChange, notInProducts, onSaveAsProduct,
   lineAmount, lineTax, batchRows, batchAll, onBatchPick, batchWarn, rateNote, showCondition, lastBilled, stockInfo,
-  lineNo, grip, onMoveBy, dragMark, anyDiscount,
+  lineNo, grip, onMoveBy, dragMark, anyDiscount, freeOn, serialOn,
 }) {
   const [discountOpen, setDiscountOpen] = useState(false);
   const discountRef = useRef(null);
@@ -602,6 +603,17 @@ const LineItem = memo(function LineItem({
           </small>
         )}
       </div>
+      )}
+      {/* v1.10.91 (#276, #277) - free units of a scheme (10 + 1): no value, no GST, but they leave stock. */}
+      {(freeOn || Number(item.freeQty) > 0) && !item.size && !item.rft && item.unit !== 'NA' && (
+        <div className="line-item-field" style={{ flex: 0.6 }}>
+          <label className="form-label">Free</label>
+          <input type="number" min="0" step="any" className="form-input line-item-free" value={item.freeQty ?? ''} placeholder="0"
+            aria-label={`Free quantity of ${item.name || 'this line'}`}
+            title="Free units with this line (10 + 1). They have no value and no GST, but they leave stock."
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => onFieldChange(item.id, 'freeQty', e.target.value === '' ? '' : clampNonNeg(e.target.value))} />
+        </div>
       )}
       {/* v1.10.83 - a services invoice that does not print the unit has no unit column. */}
       {(invoiceMode !== 'services' || invoiceOptionOn(invoiceOptions, 'showItemUnit')) && <div className="line-item-field" style={{ flex: 0.9 }}>
@@ -795,6 +807,26 @@ const LineItem = memo(function LineItem({
           </button>
         )}
       </div>
+      {/* v1.10.91 (#319) - serial numbers / IMEI, printed under the item; Reports finds them. */}
+      {(serialOn || item.serialNo || item._serialOpen) && (
+        <div className={`line-item-description-row line-item-serial-row${item.serialNo || item._serialOpen ? ' line-item-serial-open' : ''}`}>
+          {item.serialNo || item._serialOpen ? (
+            <textarea className="form-input" rows={1} maxLength={2000}
+              placeholder="Serial no. / IMEI (one or more, comma or new line)"
+              aria-label={`Serial numbers of ${item.name || 'this line'}`}
+              value={item.serialNo || ''}
+              onChange={(e) => onFieldChange(item.id, 'serialNo', e.target.value)}
+              style={{ fontSize: '0.82rem', resize: 'vertical', minHeight: 34 }} />
+          ) : (
+            <button type="button" className="btn btn-secondary"
+              onClick={() => onFieldChange(item.id, '_serialOpen', true)}
+              style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem', color: 'var(--text-muted)' }}
+              title="Add the serial number or IMEI of what you sell. It prints under this line.">
+              + Serial / IMEI
+            </button>
+          )}
+        </div>
+      )}
       {invoiceOptions.showDiscount && !discountShown && (
         <button type="button" className="btn btn-secondary" data-testid="line-add-discount"
           onClick={() => { setDiscountOpen(true); setTimeout(() => discountRef.current?.focus(), 0); }}
@@ -828,6 +860,8 @@ const LineItem = memo(function LineItem({
 // #140 - size billing (Settings -> Features) and the rounding step last used,
 // so a glass shop picks 3 or 6 inches once.
 const sizeBillingOn = () => isModuleEnabled('sizeBilling', getEnabledModules());
+// v1.10.91 (#276, #277) - the Free box next to Qty (Settings -> Features -> Free quantity).
+const freeQtyOn = () => isModuleEnabled('freeQty', getEnabledModules());
 const SIZE_STEP_KEY = 'fgsb_sizeStep';
 const lastSizeStep = () => {
   try { return Number(localStorage.getItem(SIZE_STEP_KEY)) || 0; } catch { return 0; }
@@ -1743,7 +1777,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           // v1.10.88 - nor the signature default (Print & PDF): a bill that never
           // stored these printed the signatory block and no note.
           // v1.10.89 - nor the item text: a bill made before it existed keeps its look.
-          mergedOpts = { ...DEFAULT_OPTIONS, ...persisted, showRoundOff: false, invoiceDiscountBeforeGst: false, showSignature: true, showSystemGeneratedNote: false, signatureWithNote: true, ...NO_ITEM_TEXT, ...d.invoiceOptions };
+          // v1.10.91 (#317) - nor the round-off mode: one saved before it rounded to the nearest rupee.
+          mergedOpts = { ...DEFAULT_OPTIONS, ...persisted, showRoundOff: false, roundOffMode: 'nearest', invoiceDiscountBeforeGst: false, showSignature: true, showSystemGeneratedNote: false, signatureWithNote: true, ...NO_ITEM_TEXT, ...d.invoiceOptions };
         } catch { mergedOpts = { ...DEFAULT_OPTIONS, showRoundOff: false, ...d.invoiceOptions }; }
         // Backfilling only happens if the bill genuinely has no snapshot.
         // Check d.invoiceOptions directly (not mergedOpts) to sidestep any
@@ -2045,7 +2080,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     items, profile, client, details, showGST, taxInclusive,
     // v1.10.83 - TDS recorded with a payment belongs to that issued invoice only.
     invoiceOptions: { ...invoiceOptions, gstSplit, tcsCumulativeThisYear: clientYtd, tdsCumulativeThisYear: clientYtd, tdsRecorded: isIssuedInvoice ? invoiceOptions.tdsRecorded : undefined },
-  }), [gstSplit, isIssuedInvoice, invoiceOptions.tdsRecorded, clientYtd, invoiceOptions.tcsSection, invoiceOptions.tdsSection, items, client.state, client?.country, client?.gstin, client?.isSEZ, profile?.state, profile?.country, profile?.gstin, showGST, taxInclusive, invoiceOptions.showRoundOff, invoiceOptions.showTDS, invoiceOptions.tdsRate, invoiceOptions.tdsCumulativeThisYear, invoiceOptions.showTCS, invoiceOptions.tcsRate, invoiceOptions.tcsCumulativeThisYear, invoiceOptions.reverseCharge, invoiceOptions.invoiceDiscountValue, invoiceOptions.invoiceDiscountType, invoiceOptions.invoiceDiscountBeforeGst, invoiceOptions.isLUT, details?.placeOfSupply]);
+  }), [gstSplit, isIssuedInvoice, invoiceOptions.tdsRecorded, clientYtd, invoiceOptions.tcsSection, invoiceOptions.tdsSection, items, client.state, client?.country, client?.gstin, client?.isSEZ, profile?.state, profile?.country, profile?.gstin, showGST, taxInclusive, invoiceOptions.showRoundOff, invoiceOptions.roundOffMode, invoiceOptions.roundOffManual, invoiceOptions.showTDS, invoiceOptions.tdsRate, invoiceOptions.tdsCumulativeThisYear, invoiceOptions.showTCS, invoiceOptions.tcsRate, invoiceOptions.tcsCumulativeThisYear, invoiceOptions.reverseCharge, invoiceOptions.invoiceDiscountValue, invoiceOptions.invoiceDiscountType, invoiceOptions.invoiceDiscountBeforeGst, invoiceOptions.isLUT, details?.placeOfSupply]);
   // v1.10.85 (#190) - the lines as they are saved and printed: each with its
   // part of a whole-bill discount taken before GST (none after GST).
   const { invoiceDiscountBeforeGst: discBeforeGst, invoiceDiscountValue: discValue, invoiceDiscountType: discType } = invoiceOptions;
@@ -2336,6 +2371,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const extrasUsed = useMemo(() => usedLineExtras(allBillsForCredit), [allBillsForCredit]);
   const showsExtra = (key) => lineExtraShown(key, { own: invoiceOptions.lineExtras, typeId: getBusinessType(), services: servicesMode, used: extrasUsed });
   const anyLineDiscount = items.some((i) => Number(i.discount) > 0);
+  // v1.10.91 (#276) - not on a sales order: its challans and invoice split the quantities.
+  const freeOnLines = freeQtyOn() && !servicesMode && invoiceType !== 'sales-order';
+  const serialOnLines = showsExtra('serial'); // v1.10.91 (#319)
   const addDeliveryCharge = () => {
     if (hasDeliveryCharge) return;
     setItems((prev) => [...prev, deliveryChargeLine(prev)]);
@@ -4545,6 +4583,35 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     }
   };
 
+  // v1.10.91 (#317) - under "Round-off line": how this invoice rounds (nearest,
+  // up, down) or a round-off typed by hand. The default is in Settings.
+  const manualRound = manualRoundOff(invoiceOptions);
+  const roundOffControls = invoiceOptionOn(invoiceOptions, 'showRoundOff') && (
+    <div className="round-off-choice" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', marginTop: '0.45rem', fontSize: '0.8rem' }}>
+      <label htmlFor="round-off-mode">Rounding</label>
+      <select id="round-off-mode" className="form-input" style={{ width: 'auto', fontSize: '0.8rem' }}
+        value={invoiceOptions.roundOffManual != null ? 'manual' : (invoiceOptions.roundOffMode || 'nearest')}
+        onChange={(e) => {
+          const v = e.target.value;
+          setInvoiceOptions((prev) => (v === 'manual'
+            ? { ...prev, roundOffManual: String(totals.roundOff || 0) }
+            : { ...prev, roundOffMode: v, roundOffManual: undefined }));
+        }}>
+        {ROUND_OFF_MODES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        <option value="manual">Type the amount</option>
+      </select>
+      {invoiceOptions.roundOffManual != null && (
+        <input type="number" step="0.01" className="form-input" style={{ width: 100, fontSize: '0.8rem' }}
+          aria-label="Round-off amount (minus to take off)" title="Add (or take off with a minus) this amount to the total"
+          value={invoiceOptions.roundOffManual}
+          onChange={(e) => setInvoiceOptions((prev) => ({ ...prev, roundOffManual: e.target.value }))} />
+      )}
+      {manualRound !== null && Math.abs(manualRound) >= 1 && (
+        <span className="text-muted" style={{ fontSize: '0.72rem' }}>A round-off is usually less than 1.</span>
+      )}
+    </div>
+  );
+
   // Field-level toggles, grouped: which of them belong to which panel (tab).
   // Any default field can be left off the PDF without losing its data.
   const optionGroups = (tab) => (
@@ -4606,6 +4673,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           ['showSubtotal', 'Subtotal row'],
           ['showAmountWords', 'Amount in words'],
           ['showRoundOff', 'Round-off line'],
+          // v1.10.91 (#314) - idea from PR #314 by @00Abid; the Tally and Boxed designs only (InvoiceGridLayout.jsx).
+          ...(showGST ? [['chargesBelowTaxes', 'Show 0% charges below the taxes (Tally / Boxed grid)', 'Tally and Boxed designs: 0% lines with no HSN/SAC (packing, freight) and the delivery charges line at 0% print under CGST / SGST instead of in the item table. The total does not change.']] : []),
           ['showHsnSummary', 'HSN/SAC tax summary table'],
           ['showTaxInWords', 'Tax amount in words'],
           // v1.10.89 (#271) - printed only once money is received.
@@ -4760,6 +4829,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 );
               })}
             </div>
+            {section.group === 'Totals' && roundOffControls}
           </div>
         );
       })
@@ -5440,6 +5510,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 onMoveBy={moveLineBy}
                 dragMark={lineDragMark(item.id, idx)}
                 anyDiscount={anyLineDiscount}
+                freeOn={freeOnLines && !item.isCharge}
+                serialOn={serialOnLines && !item.isCharge}
               />
             ))}
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>

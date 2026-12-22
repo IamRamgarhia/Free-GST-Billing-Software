@@ -1756,6 +1756,7 @@ th[aria-sort="descending"] .th-sort::after { content: "\25BC"; opacity: 1; font-
 .pi-line > .pi-name { flex: 3 1 180px; }
 .pi-line > .pi-hsn { flex: 1 1 96px; }
 .pi-line > .pi-qty { flex: 0.7 1 64px; }
+.pi-line > .pi-free { flex: 0.6 1 56px; } /* v1.10.91 (#277) */
 .pi-line > .pi-unit { flex: 0.9 1 86px; }
 .pi-line > .pi-rate { flex: 1 1 84px; }
 .pi-line > .pi-mrp { flex: 1 1 80px; }
@@ -3597,6 +3598,7 @@ kbd {
 .line-item-foot > .line-item-description-row { flex: 0 1 auto; min-width: 0; }
 .line-item-foot-desc > .line-item-description-row { flex: 1 1 14rem; }
 .line-item-foot > .line-item-description-row > textarea { width: 100%; }
+.line-item-foot > .line-item-serial-open { flex: 1 1 14rem; } /* v1.10.91 (#319) */
 .line-item-end { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
 .line-item-amount { font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; }
 .line-item-amount strong { margin-left: 0.25rem; font-size: 0.92rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }

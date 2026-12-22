@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import SignatureImages from './SignatureImages';
 import DOMPurify from 'dompurify';
 import '../styles/compactGstInvoice.css';
-import { sectionPrint, numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount, splitRowsGst, htmlHasText, splitNumberedTerms, invoiceOptionOn, signatureBlockOn, DEFAULT_DECLARATION, filledOrderDetails, formatShortDate, isModuleEnabled, getStateCode, COUNTRIES } from '../utils';
+import { sectionPrint, numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount, splitRowsGst, htmlHasText, splitNumberedTerms, invoiceOptionOn, signatureBlockOn, DEFAULT_DECLARATION, filledOrderDetails, formatShortDate, isModuleEnabled, getStateCode, COUNTRIES, freeQtyOf, serialText, roundQty } from '../utils';
 import { getEnabledModules } from '../store';
 import { getPrintSettings, getLabel, formatCurrencyEx, formatDate, formatDateTime } from '../utils/printSettings';
 import InvoiceGridLayout, { HsnSummaryTable } from './InvoiceGridLayout';
@@ -89,6 +89,9 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   // v1.10.84 (#140) - size lines (glass, mirror) add Size and SQFT columns; the
   // Qty column then shows their pieces. NA lines (#143) print "-".
   const hasSize = (items || []).some((i) => i.size);
+  // v1.10.91 (#276, #277) - a Free column next to Qty, only when a line has free units.
+  const hasFree = (items || []).some((i) => freeQtyOf(i) > 0);
+  const freeText = (item) => (freeQtyOf(item) > 0 ? roundQty(freeQtyOf(item)) : '-');
   const printedQty = (item) => (item.size ? sizePieces(item)
     : item.rft ? rftLabel(item) // v1.10.85 - "19.5 sqft" / "27 rft"
     : item.unit === 'NA' ? '-'
@@ -352,6 +355,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     ...(showBatch ? [6, 6] : []),
     ...(hasSize ? [7] : []),
     ...(showItemQty ? [6] : []),
+    ...(hasFree ? [5] : []),
     ...(hasSize ? [7] : []),
     ...(showMRP ? [8] : []),
     ...(showRateColumn ? [8] : []),
@@ -922,7 +926,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                 const qtyBit = item.size
                   ? `${sizeHasDims(item.size) ? `${sizeLabel(item.size)} x ${sizePieces(item)} = ` : ''}${lineSqft(item)} sqft`
                   : item.rft ? rftLabel(item)
-                  : item.unit === 'NA' ? '' : `${qty}${unitBit}`;
+                  : item.unit === 'NA' ? '' : `${qty}${unitBit}${freeQtyOf(item) > 0 ? ` + ${roundQty(freeQtyOf(item))} free` : ''}`; // v1.10.91 (#276)
                 const showLineRate = showRate && !item.size?.manual;
                 return (
                   <div key={idx} style={{ marginBottom: 5, fontSize: '0.95em' }}>
@@ -940,6 +944,9 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                       </span>
                       <span style={{ textAlign: 'right', fontWeight: strongWeight }}>{currencySymbol}{amount.toFixed(2)}</span>
                     </div>
+                    {serialText(item) && (
+                      <div style={{ fontSize: '0.85em', paddingLeft: thermalCompact ? 0 : 8, wordBreak: 'break-word' }}>{cap(`S/N: ${serialText(item)}`)}</div>
+                    )}
                   </div>
                 );
               })}
@@ -1316,7 +1323,10 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
       hsn: showHSN, itemQty: showItemQty, itemUnit: showItemUnit, rate: showRateColumn, mrp: showMRP,
       inclGst: showTotalInclGst, // v1.10.88 (#253) - Total incl. GST column
       batch: showBatch, // v1.10.88 (#229) - Batch and Exp. columns
+      free: hasFree, // v1.10.91 (#276) - Free column
     },
+    // v1.10.91 (#314) - 0% charge lines printed below the taxes (Tally / Boxed).
+    chargesBelowTaxes: opt('chargesBelowTaxes', false),
   } : null;
 
   return (
@@ -1413,6 +1423,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                   {showBatch && <><th className="inv-th inv-th-center" rowSpan="2">Batch</th><th className="inv-th inv-th-center" rowSpan="2">Exp.</th></>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">Size</th>}
                   {showItemQty && <th className="inv-th inv-th-center" rowSpan="2">Qty</th>}
+                  {hasFree && <th className="inv-th inv-th-center" rowSpan="2">Free</th>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">SQFT</th>}
                   {showMRP && <th className="inv-th inv-th-right" rowSpan="2">MRP</th>}
                   {showRateColumn && <th className="inv-th inv-th-right" rowSpan="2">Rate</th>}
@@ -1435,6 +1446,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                   {showBatch && <><th className="inv-th inv-th-center" rowSpan="2">Batch</th><th className="inv-th inv-th-center" rowSpan="2">Exp.</th></>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">Size</th>}
                   {showItemQty && <th className="inv-th inv-th-center" rowSpan="2">Qty</th>}
+                  {hasFree && <th className="inv-th inv-th-center" rowSpan="2">Free</th>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">SQFT</th>}
                   {showMRP && <th className="inv-th inv-th-right" rowSpan="2">MRP</th>}
                   {showRateColumn && <th className="inv-th inv-th-right" rowSpan="2">Rate</th>}
@@ -1461,6 +1473,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                   {showBatch && <><th className="inv-th inv-th-center" rowSpan="2">Batch</th><th className="inv-th inv-th-center" rowSpan="2">Exp.</th></>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">Size</th>}
                   {showItemQty && <th className="inv-th inv-th-center" rowSpan="2">Qty</th>}
+                  {hasFree && <th className="inv-th inv-th-center" rowSpan="2">Free</th>}
                   {hasSize && <th className="inv-th inv-th-center" rowSpan="2">SQFT</th>}
                   {showMRP && <th className="inv-th inv-th-right" rowSpan="2">MRP</th>}
                   {showRateColumn && <th className="inv-th inv-th-right" rowSpan="2">Rate</th>}
@@ -1483,6 +1496,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
               {showBatch && <><th className="inv-th inv-th-center">Batch</th><th className="inv-th inv-th-center">Exp.</th></>}
               {hasSize && <th className="inv-th inv-th-center">Size</th>}
               {showItemQty && <th className="inv-th inv-th-center">Qty</th>}
+              {hasFree && <th className="inv-th inv-th-center">Free</th>}
               {hasSize && <th className="inv-th inv-th-center">SQFT</th>}
               {showMRP && <th className="inv-th inv-th-right">MRP</th>}
               {showRateColumn && <th className="inv-th inv-th-right">Rate</th>}
@@ -1514,11 +1528,16 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                       {item.description}
                     </div>
                   )}
+                  {/* v1.10.91 (#319) - serial numbers / IMEI, only on a line that has them. */}
+                  {serialText(item) && (
+                    <div className="inv-serial" style={{ fontSize: '0.78em', color: '#475569', marginTop: 2, wordBreak: 'break-word' }}>S/N: {serialText(item)}</div>
+                  )}
                 </td>
                 {showHSN && <td className={`inv-td inv-td-center inv-td-muted${isCompactGst ? ' inv-td-hsn' : ''}`}>{item.hsn || '-'}</td>}
                 {showBatch && <><td className="inv-td inv-td-center">{item.batch || '-'}</td><td className="inv-td inv-td-center">{expiryText(item.expiry) || '-'}</td></>}
                 {hasSize && <td className="inv-td inv-td-center">{sizeLabel(item.size)}</td>}
                 {showItemQty && <td className="inv-td inv-td-center">{printedQty(item)}</td>}
+                {hasFree && <td className="inv-td inv-td-center">{freeText(item)}</td>}
                 {hasSize && <td className="inv-td inv-td-center">{item.size ? lineSqft(item).toFixed(2) : ''}</td>}
                 {showMRP && <td className="inv-td inv-td-right">{mrpText(item)}</td>}
                 {showRateColumn && <td className="inv-td inv-td-right">{item.size?.manual ? '-' : fmt(shownRate)}</td>}

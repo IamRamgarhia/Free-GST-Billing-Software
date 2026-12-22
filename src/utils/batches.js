@@ -13,7 +13,7 @@
 // A line keeps `batch` (as typed) and `expiry` ('YYYY-MM', the month printed
 // on the pack); a purchase line may keep `mrp` too. Pure: no React, no
 // storage (tested in scripts/batch-stock-test.mjs).
-import { appliedStock, baseQty, lineFactor, roundQty, toLocalIsoDate } from '../utils.js';
+import { appliedStock, baseQty, stockQty, lineFactor, roundQty, toLocalIsoDate } from '../utils.js';
 import { findLineProduct } from './purchaseStock.js';
 
 export const BATCH_MODULE = 'batches';
@@ -95,7 +95,7 @@ export function batchMoves({ products = [], bills = [], purchases = [], debitNot
       // Matched as saving the bill matched it (productId, then name), so the
       // batch lands on the product whose stock the line moved.
       const prod = findLineProduct(products, it);
-      if (prod && ids.has(prod.id)) add(prod.id, it, baseQty(it), true);
+      if (prod && ids.has(prod.id)) add(prod.id, it, stockQty(it), true); // v1.10.91 (#276) free units too, as product stock
     }
   }
   // Invoices, challans and credit notes: the sign of the bill's own stock record.
@@ -105,7 +105,7 @@ export function batchMoves({ products = [], bills = [], purchases = [], debitNot
       // #240 - a damaged, wrong, used, missing or lost return goes back to no
       // batch (stockEffect leaves it out); only credit notes put stock back.
       if (change > 0 && (it?.returnCondition ?? 'Good') !== 'Good') continue;
-      if (ids.has(it?.productId) && change) onLine(it, Math.sign(change) * baseQty(it));
+      if (ids.has(it?.productId) && change) onLine(it, Math.sign(change) * stockQty(it));
     }
   };
   for (const b of bills || []) {
@@ -123,7 +123,7 @@ export function batchMoves({ products = [], bills = [], purchases = [], debitNot
     const applied = dn.stockApplied || {};
     for (const it of dn.items || []) {
       const prod = findLineProduct(products, it);
-      if (prod && ids.has(prod.id) && Number(applied[prod.id])) add(prod.id, it, Math.sign(Number(applied[prod.id])) * baseQty(it), false);
+      if (prod && ids.has(prod.id) && Number(applied[prod.id])) add(prod.id, it, Math.sign(Number(applied[prod.id])) * stockQty(it), false);
     }
   }
   return { byProduct, held };
@@ -204,9 +204,9 @@ export function splitByBatch(items, rowsOf, today = toLocalIsoDate(new Date())) 
 // together, in the base unit (2 boxes of 10 = 20).
 export function batchShortfalls(items, rowsOf) {
   const keyOf = (it) => `${it.productId}|${batchKey(it.batch)}`;
-  const lines = (items || []).filter((it) => it?.productId && baseQty(it) > 0 && rowsOf(it.productId));
+  const lines = (items || []).filter((it) => it?.productId && stockQty(it) > 0 && rowsOf(it.productId));
   const taken = new Map();
-  for (const it of lines) taken.set(keyOf(it), roundQty((taken.get(keyOf(it)) || 0) + baseQty(it)));
+  for (const it of lines) taken.set(keyOf(it), roundQty((taken.get(keyOf(it)) || 0) + stockQty(it)));
   const out = {};
   for (const it of lines) {
     const row = rowsOf(it.productId).find((r) => r.key === batchKey(it.batch));
