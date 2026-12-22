@@ -130,8 +130,10 @@ function supplierOpenings(suppliers, upTo) {
   const out = { owed: 0, refunds: 0, opening: 0 };
   for (const s of suppliers) {
     const opening = supplierOpeningOf(s);
-    if (!opening || !upTo(s.openingBalanceDate)) continue;
+    // v1.10.90 (#320) - payments on no bill count with no opening balance too
+    // (paid on account: what the supplier has of yours, until set against bills).
     const paid = (Array.isArray(s.openingPayments) ? s.openingPayments : []).filter((x) => upTo(x.date)).reduce((t, x) => t + (Number(x.amount) || 0), 0);
+    if (opening ? !upTo(s.openingBalanceDate) : !paid) continue;
     const bal = opening - paid;
     if (bal > 0) out.owed += bal; else out.refunds -= bal;
     out.opening += opening;

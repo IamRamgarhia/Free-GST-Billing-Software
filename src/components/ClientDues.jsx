@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { formatCurrency, parseLocalDate, belongsToProfile } from '../utils';
-import { clientAccount, openingDue, unpaidInvoices, clientPaymentHistory } from '../utils/clientLedger';
+import { clientAccount, openingAndAdvance, unpaidInvoices, clientPaymentHistory } from '../utils/clientLedger';
 import { baseCurrencyOf } from '../utils/fx';
 import { getAllReceipts } from '../store';
 import ClientPaymentHistory from './ClientPaymentHistory';
@@ -18,11 +18,12 @@ export default function ClientDues({ clientName, savedClient, bills, profile, ex
   const name = String(clientName || '').trim();
   const dues = useMemo(() => {
     if (!name) return null;
-    const opening = savedClient ? openingDue(savedClient, bills, receipts, profile).due : 0;
-    const account = clientAccount(name, bills, profile, excludeId, opening);
+    // v1.10.90 (#318) - less receipts on no invoice (an advance), as on Clients.
+    const d = openingAndAdvance(savedClient || { name }, bills, receipts, profile);
+    const account = clientAccount(name, bills, profile, excludeId, d.balance);
     const owes = Math.round((account.owed - account.credit) * 100) / 100;
     if (owes <= 0.005) return null;
-    return { owes, opening: Math.max(0, opening), unpaid: unpaidInvoices(name, bills, profile, excludeId) };
+    return { owes, opening: Math.max(0, d.due), unpaid: unpaidInvoices(name, bills, profile, excludeId) };
   }, [name, savedClient, bills, receipts, profile, excludeId]);
   if (!dues) return null;
   const fmt = (n, cur) => formatCurrency(n, cur || baseCurrencyOf(profile));

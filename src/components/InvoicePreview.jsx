@@ -12,7 +12,7 @@ import { purposeCodeText } from '../utils/purposeCodes';
 import { sizeLabel, sizePieces, lineSqft, sizeHasDims, rftLabel } from '../utils/glass';
 import { fitItemTable } from '../utils/invoiceFit';
 import { itemTextStyle } from '../utils/itemText';
-import { paidByText } from '../utils/clientLedger';
+import { paidByText, invoicePaidLine } from '../utils/clientLedger';
 import { batchNote, expiryText, BATCH_MODULE } from '../utils/batches';
 import { clientPan, validPan } from '../utils/tdsRules';
 
@@ -211,7 +211,10 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   const _ps_labels = _ps_dc;
   // v1.10.74 - "Total Due" follows the label language; English keeps "Total Due" (preset says "Total").
   const _totalLabel = getLabel(_ps_labels, 'total');
-  const totalDueLabel = _totalLabel === 'Total' ? 'Total Due' : _totalLabel;
+  // v1.10.90 (#318) - once money is received: Paid (how) and Balance due
+  // under the total, and a fully paid invoice says "Total", not "Total Due".
+  const paidLine = invoiceType !== 'credit-note' && opt('showPaidBy') ? invoicePaidLine(payments, totals) : null;
+  const totalDueLabel = _totalLabel === 'Total' && !(paidLine && paidLine.balance <= 0.005) ? 'Total Due' : _totalLabel;
   const dualCurrencyOn = _ps_dc.dualCurrencyEnabled && currencySymbol === 'INR' && _ps_dc.dualCurrencyCode && Number(_ps_dc.dualCurrencyRate) > 0;
   const fmtDualSecondary = (amount) => {
     if (!dualCurrencyOn || _ps_dc.dualCurrencyPosition !== 'below') return '';
@@ -1290,7 +1293,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     invoiceTitle: customTitle, isIndia, isInterstate, taxLabel, sellerCC, account,
     showGST, hasAnyDiscount, showAmountWords, showBankDetails, showSignatoryText, showSystemGeneratedNote,
     signatureOn: showSignature, // v1.10.88 - 'No signatory block' empties the box in Boxed / Tally too
-    showReverseChargeLine, reverseChargeText, qrDataUrl, upiId,
+    showReverseChargeLine, reverseChargeText, qrDataUrl, upiId, paidLine,
     showHsnSummary, showTaxInWords, showDeclaration, showCustomerSeal, declarationText, totalTax,
     singleRate: taxedRates.length === 1 ? taxedRates[0] : null,
     words: (n) => (currencySymbol === 'INR' ? `INR ${numberToWords(n)}` : amountInWords(n)),
@@ -1683,6 +1686,18 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
               <div className="inv-total-row" style={{ fontWeight: 600, color: '#0f766e', fontSize: '0.78rem' }}>
                 <span>Net Receivable</span>
                 <span>{fmt(totals.netReceivable)}</span>
+              </div>
+            </>
+          )}
+          {paidLine && (
+            <>
+              <div className="inv-total-row" style={{ color: '#64748b', fontSize: '0.78rem', marginTop: '0.25rem', borderTop: '1px dashed #e2e8f0', paddingTop: '0.4rem' }}>
+                <span>Paid{paidLine.by ? ` (${paidLine.by})` : ''}</span>
+                <span>− {fmt(paidLine.paid)}</span>
+              </div>
+              <div className="inv-total-row" style={{ fontWeight: 600, fontSize: '0.78rem' }}>
+                <span>Balance due</span>
+                <span>{fmt(paidLine.balance)}</span>
               </div>
             </>
           )}

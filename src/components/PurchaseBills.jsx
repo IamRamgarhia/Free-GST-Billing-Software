@@ -2057,7 +2057,8 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
           <Users size={16} /> Suppliers
         </button>
       </div>
-      {tab === 'suppliers' && <SuppliersTab suppliers={suppliers} ownerProfile={ownerProfile} onChanged={loadPurchases} fromBills={billSuppliers.length} onAddFromBills={addBillSuppliers} />}
+      {tab === 'suppliers' && <SuppliersTab suppliers={suppliers} ownerProfile={ownerProfile} onChanged={loadPurchases} fromBills={billSuppliers.length} onAddFromBills={addBillSuppliers}
+        purchases={purchases} debitNotes={debitNotes} onStatement={(name) => setStatementFor(name)} />}
 
       {statementFor !== null && (
         <SupplierStatement purchases={purchases} debitNotes={debitNotes} saved={suppliers} profile={ownerProfile}

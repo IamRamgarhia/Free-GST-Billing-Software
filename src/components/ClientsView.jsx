@@ -13,7 +13,7 @@ import { billInInr, baseCurrencyOf } from '../utils/fx';
 import { toast } from './Toast';
 import { clientVisits } from '../utils/phoneClients';
 // v1.10.85 (#157, #148) - PDF preview, payment history, items, credit limit.
-import { clientPaymentHistory, latestPaymentDate, statementItems, itemLabel, clientAccount, statementShareMessage, agingShareMessage, balanceReminderMessage, clientKey, openingDue, clientTotalDue } from '../utils/clientLedger';
+import { clientPaymentHistory, latestPaymentDate, statementItems, itemLabel, clientAccount, statementShareMessage, agingShareMessage, balanceReminderMessage, clientKey, openingDue, clientTotalDue, openingAndAdvance, onAccountReceipts, statementRows } from '../utils/clientLedger';
 import PdfPreviewModal from './PdfPreviewModal';
 import ClientPaymentHistory from './ClientPaymentHistory';
 import ActionsMenu from './ActionsMenu';
@@ -121,7 +121,8 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
   const generateClientStatement = async (clientName, { showItems: withItems = false } = {}) => {
     const clientBills = getClientBills(clientName);
     // v1.10.86 (#214) - an opening balance alone makes a statement.
-    if (clientBills.length === 0 && !getClientStats(clientName).opening?.opening) {
+    // v1.10.90 (#320) - so does a receipt on no invoice.
+    if (clientBills.length === 0 && !getClientStats(clientName).opening?.opening && !getClientStats(clientName).opening?.advance) {
       toast('No invoices for this client', 'warning');
       return;
     }
@@ -285,22 +286,14 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
       doc.setTextColor(15, 23, 42); doc.setFont('helvetica', 'normal');
       y += 7;
 
-      if (opening.received > 0.005) {
-        doc.setFont('helvetica', 'italic'); doc.setTextColor(80);
-        doc.text('   Received against opening balance', col.dateEnd + 2, y);
-        doc.text(fmt(opening.received), col.creditEnd, y, { align: 'right' });
-        doc.text(drCr(opening.opening - opening.received), col.balanceEnd, y, { align: 'right' });
-        doc.setTextColor(15, 23, 42); doc.setFont('helvetica', 'normal');
-        y += 7;
-      }
-
       // Rows
-      let runningBalance = opening.opening - opening.received;
-      // Sales and credit notes only, as in the summary above: quotations,
-      // proformas, challans and cancelled invoices are not owed, and listing
-      // them as debits gave a closing balance that disagreed with the summary.
-      const sortedBills = clientBills.filter((b) => salesSign(b) !== 0)
-        .sort((a, b) => parseLocalDate(a.invoiceDate) - parseLocalDate(b.invoiceDate));
+      // v1.10.90 (#320) - one row per thing, by date: each invoice and credit
+      // note, each payment on its own date with how it was paid, TDS, and
+      // receipts on no invoice (they were left out, and payments were one
+      // undated line under their invoice). utils/clientLedger statementRows.
+      let runningBalance = opening.opening;
+      const rows = statementRows(clientBills, onAccountReceipts(clientName, clientBills, receipts),
+        { owed: Math.max(0, opening.opening), date: opening.date });
 
       const drawHeader = () => {
         doc.setFillColor(...getAccentRGB());
@@ -314,77 +307,45 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
         doc.setTextColor(0);
         y += 12;   // v1.10.35 — was 11; 1mm extra so text doesn't kiss the header rectangle bottom
       };
-
-      for (let i = 0; i < sortedBills.length; i++) {
-        const bill = sortedBills[i];
-        const isCreditNote = bill.invoiceType === 'credit-note';
-        const amount = Number(bill.totalAmount) || 0;
-        const paid = Number(bill.paidAmount) || 0;
-        // Compute Dr / Cr for this row
-        //   Tax invoice: Dr = amount, Cr = 0
-        //   Credit note: Dr = 0, Cr = amount
-        //   Then if paid amount > 0 we add ANOTHER row for the payment as Cr
-        const debit = isCreditNote ? 0 : amount;
-        const credit = isCreditNote ? amount : 0;
-
-        // Page break with header repeat
-        if (y > 260) { doc.addPage(); y = 20; drawHeader(); }
-
-        // v1.10.35 — Row rendering rewrite for the reported "shows data
-        // in incorrect way" screenshot:
-        //   - Row height increased 6mm → 7mm so descenders don't kiss
-        //     the next row and the alt-shade rectangle covers the whole
-        //     row cleanly.
-        //   - Alt shading Y offset fixed (was y-4, showed above the row
-        //     text baseline on some renders).
-        //   - Empty debit/credit cells render as a light em-dash "—"
-        //     instead of a hard hyphen "-", matching the app's cell-empty
-        //     convention and reducing visual noise.
-        //   - The " Dr" / " Cr" suffix now uses the actual sign — was
-        //     always " Dr" even for credit-side balances.
-        const rowH = 7;
-        if (i % 2 === 1) {
-          doc.setFillColor(248, 250, 252);
-          doc.rect(marginL, y - rowH + 2, tableW, rowH, 'F');
-        }
-
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(15, 23, 42);
-        // Date
-        doc.text(parseLocalDate(bill.invoiceDate).toLocaleDateString('en-IN'), marginL + 2, y);
-        // Particulars: invoice # + type label
-        const typeLabel = INVOICE_TYPES[bill.invoiceType]?.label || bill.invoiceType || '';
-        const particulars = `${bill.invoiceNumber || ''} · ${typeLabel}`;
-        const particText = doc.splitTextToSize(particulars, col.particEnd - col.dateEnd - 4);
-        doc.text(particText[0] || '', col.dateEnd + 2, y);
-        // Debit — em-dash placeholder for empty cells.
-        if (debit > 0) {
-          doc.text(fmt(debit), col.debitEnd, y, { align: 'right' });
-        } else {
-          doc.setTextColor(180); doc.text('—', col.debitEnd, y, { align: 'right' }); doc.setTextColor(15, 23, 42);
-        }
-        // Credit
-        if (credit > 0) {
-          doc.text(fmt(credit), col.creditEnd, y, { align: 'right' });
-        } else {
-          doc.setTextColor(180); doc.text('—', col.creditEnd, y, { align: 'right' }); doc.setTextColor(15, 23, 42);
-        }
-        // Balance — sign determines Dr / Cr suffix. Red for owing (Dr),
-        // green for surplus (Cr), black for balanced.
-        runningBalance += debit - credit;
+      // Balance: red and bold when they owe you (Dr), green when you owe them (Cr).
+      const drawBalance = () => {
         const isDr = runningBalance > 0.01;
         const isCr = runningBalance < -0.01;
         if (isDr) { doc.setFont('helvetica', 'bold'); doc.setTextColor(220, 38, 38); }
         else if (isCr) { doc.setTextColor(5, 150, 105); }
         else { doc.setTextColor(15, 23, 42); }
-        const suffix = isDr ? ' Dr' : isCr ? ' Cr' : '';
-        doc.text(fmt(Math.abs(runningBalance)) + suffix, col.balanceEnd, y, { align: 'right' });
+        doc.text(fmt(Math.abs(runningBalance)) + (isDr ? ' Dr' : isCr ? ' Cr' : ''), col.balanceEnd, y, { align: 'right' });
         doc.setTextColor(15, 23, 42); doc.setFont('helvetica', 'normal');
+      };
+      const dash = (x) => { doc.setTextColor(180); doc.text('—', x, y, { align: 'right' }); doc.setTextColor(15, 23, 42); };
+
+      rows.forEach((row, i) => {
+        const rowH = 7;
+        if (y > 260) { doc.addPage(); y = 20; drawHeader(); }
+        if (i % 2 === 1) {
+          doc.setFillColor(248, 250, 252);
+          doc.rect(marginL, y - rowH + 2, tableW, rowH, 'F');
+        }
+        const isBill = row.kind === 'bill';
+        doc.setFont('helvetica', isBill ? 'normal' : 'italic'); doc.setFontSize(isBill ? 8.5 : 8); doc.setTextColor(isBill ? 15 : 80, isBill ? 23 : 80, isBill ? 42 : 80);
+        if (row.date) doc.text(parseLocalDate(row.date).toLocaleDateString('en-IN'), marginL + 2, y);
+        // An invoice: number · type. Anything else: what it is, how paid.
+        const typeLabel = isBill ? (INVOICE_TYPES[row.bill.invoiceType]?.label || row.bill.invoiceType || '') : '';
+        const particulars = isBill ? `${row.particulars} · ${typeLabel}` : row.particulars;
+        // Payment rows may run under the Debit column (it is empty on them).
+        const width = (isBill ? col.particEnd : col.debitEnd - 22) - col.dateEnd - 4;
+        doc.text(doc.splitTextToSize(particulars, width)[0] || '', col.dateEnd + 2, y);
+        doc.setFont('helvetica', 'normal'); doc.setTextColor(15, 23, 42);
+        if (row.debit > 0) doc.text(fmt(row.debit), col.debitEnd, y, { align: 'right' }); else if (isBill) dash(col.debitEnd);
+        if (row.credit > 0) doc.text(fmt(row.credit), col.creditEnd, y, { align: 'right' }); else if (isBill) dash(col.creditEnd);
+        runningBalance += row.debit - row.credit;
+        drawBalance();
         y += rowH;
 
         // v1.10.85 (#148 item 6) - "Show items": the invoice's items under it,
         // name x qty and the line amount, small and grey (no Dr / Cr).
-        if (withItems) {
-          for (const it of statementItems(bill)) {
+        if (isBill && withItems) {
+          for (const it of statementItems(row.bill)) {
             if (y > 268) { doc.addPage(); y = 20; drawHeader(); }
             doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(100);
             const label = doc.splitTextToSize(itemLabel(it), col.particEnd - col.dateEnd - 28)[0] || '';
@@ -394,37 +355,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
           }
           doc.setFontSize(8.5); doc.setTextColor(15, 23, 42);
         }
-
-        // Add a follow-on row for the payment if any
-        if (paid > 0.01 && !isCreditNote) {
-          if (y > 265) { doc.addPage(); y = 20; drawHeader(); }
-          doc.setFont('helvetica', 'italic'); doc.setFontSize(8); doc.setTextColor(80);
-          doc.text('   Payment recd against above', col.dateEnd + 2, y);
-          doc.text(fmt(paid), col.creditEnd, y, { align: 'right' });
-          runningBalance -= paid;
-          const isDr2 = runningBalance > 0.01;
-          const isCr2 = runningBalance < -0.01;
-          if (isDr2) { doc.setFont('helvetica', 'bold'); doc.setTextColor(220, 38, 38); }
-          else if (isCr2) { doc.setFont('helvetica', 'normal'); doc.setTextColor(5, 150, 105); }
-          else { doc.setFont('helvetica', 'normal'); doc.setTextColor(15, 23, 42); }
-          const suffix2 = isDr2 ? ' Dr' : isCr2 ? ' Cr' : '';
-          doc.text(fmt(Math.abs(runningBalance)) + suffix2, col.balanceEnd, y, { align: 'right' });
-          doc.setTextColor(15, 23, 42); doc.setFont('helvetica', 'normal');
-          y += rowH;
-        }
-        // TDS the client deducted: settled by their TDS deposit, not owed.
-        const tds = isCreditNote ? 0 : Number(bill.data?.totals?.tdsAmount) || 0;
-        if (tds > 0.01) {
-          if (y > 265) { doc.addPage(); y = 20; drawHeader(); }
-          doc.setFont('helvetica', 'italic'); doc.setFontSize(8); doc.setTextColor(80);
-          doc.text('   TDS deducted by client', col.dateEnd + 2, y);
-          doc.text(fmt(tds), col.creditEnd, y, { align: 'right' });
-          runningBalance -= tds;
-          doc.setFont('helvetica', 'normal'); doc.setTextColor(15, 23, 42);
-          doc.text(fmt(Math.abs(runningBalance)) + (runningBalance > 0.01 ? ' Dr' : runningBalance < -0.01 ? ' Cr' : ''), col.balanceEnd, y, { align: 'right' });
-          y += rowH;
-        }
-      }
+      });
 
       // ============== CLOSING BALANCE ==============
       // v1.10.14 — the v1.10.11 fix (label at col.debitEnd=140mm) still overlapped
@@ -530,9 +461,11 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
       // (overpayments), in the business's currency (another currency at each
       // invoice's saved rate): the same figure the credit limit is checked on.
       // v1.10.86 (#214) - with what is left of their opening balance.
+      // v1.10.90 (#318, #320) - and receipts on no invoice: an advance, also
+      // with no opening balance (they changed nothing before).
       const saved = savedByKey.get(key);
-      const opening = saved ? openingDue(saved, cBills, receipts, profileForStatement) : null;
-      const account = clientAccount(key, cBills, profileForStatement, null, opening?.due || 0);
+      const opening = openingAndAdvance(saved || { name: key }, cBills, receipts, profileForStatement);
+      const account = clientAccount(key, cBills, profileForStatement, null, opening.balance);
       // count: the documents in these totals (sales and credit notes).
       map.set(key, { total, paid, unpaid: account.owed - account.credit, count: cBills.filter((b) => salesSign(b) !== 0).length, opening });
     }

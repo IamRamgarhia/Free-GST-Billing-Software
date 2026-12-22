@@ -10,7 +10,7 @@ import { batchMoves, expiryAlerts, DEFAULT_EXPIRY_DAYS } from './batches.js';
 // v1.10.88 - for findReminders (below).
 import { isModuleEnabled, isCancelledBill, formatCurrency } from '../utils.js';
 import { isSalesOrder, orderStatus, SO_STATUS_LABELS } from './salesOrders.js';
-import { clientAccount, openingDue } from './clientLedger.js';
+import { clientAccount, openingAndAdvance } from './clientLedger.js';
 import { isReturnNote, returnRow, daysSince } from './returns.js';
 import { salesTaxRows, purchaseTdsRows, fyQuarterRange } from './tdsTcs.js';
 
@@ -195,7 +195,8 @@ const endText = (t, state) => {
 function overLimit(clients, bills, receipts, profile) {
   return (clients || []).filter((c) => c?.name && Number(c.creditLimit) > 0).map((c) => {
     const limit = Number(c.creditLimit);
-    const a = clientAccount(c.name, bills, profile, null, openingDue(c, bills, receipts, profile).due);
+    // v1.10.90 (#318) - less receipts on no invoice, as on Clients.
+    const a = clientAccount(c.name, bills, profile, null, openingAndAdvance(c, bills, receipts, profile).balance);
     const owes = Math.round((a.owed - a.credit) * 100) / 100;
     return owes > limit + 0.005 ? { key: `${c.id || c.name}:${owes}`, text: `${c.name} owes ${formatCurrency(owes)}, limit ${formatCurrency(limit)}` } : null;
   }).filter(Boolean);
