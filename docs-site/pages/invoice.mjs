@@ -308,6 +308,20 @@ export default [
 <p>From the keyboard: <kbd>Tab</kbd> to the grip, then <kbd>Alt</kbd> + <kbd>↑</kbd> or <kbd>Alt</kbd> + <kbd>↓</kbd> moves the line one place; the grip keeps the focus, so you can press it again.</p>
 <p>The line takes everything with it: its description, batch, discount, kit, delivery charge and the hints under it. The invoice, its PDF and its print list the lines in the new order, and saving keeps it. ${ui('Undo')} after removing a line still puts it back.</p>
 </section>
+<section id="line-fields">
+<h3>Fields on invoice lines</h3>
+<p>Size, colour, pack, warranty: any detail you want on each item line. Make the fields once in <a href="settings.html#your-fields">Settings → Your fields</a> (place <b>Invoice lines</b>); each line then has a small box for each of them, under the line. Until you make one, the lines look as before.</p>
+<ul>
+  <li>A box can be text, long text, a number, a date, a pick from your list, or Yes / No.</li>
+  <li>The values print under the item name in small text, such as <b>Size: M · Colour: Red</b>, in every design, the thermal receipt too. A field with <b>Print</b> off is kept on the invoice but not printed; an empty box prints nothing.</li>
+  <li>A field marked <b>Required</b> must be filled on every line with an item before a new invoice saves, prints or goes on WhatsApp. The message names the line, such as <i>Line 2 (Cotton shirt): Fill in Size</i>.</li>
+  <li>A field marked <b>From the product</b> is also on the product form in <a href="products.html">Products</a>, under <b>For invoice lines</b>. Picking that product on a line (or scanning its barcode) fills the line's empty boxes; change them on the line as you need. Picking another product changes the values the first one filled in, not the ones you typed.</li>
+  <li>A field can be limited to some document types or some companies; it then shows only there. Lines of a services invoice and the delivery charges line have none.</li>
+  <li>The invoice keeps what it printed: renaming or deleting a field later does not change an invoice already saved. A duplicate, a conversion (quotation, proforma or challan to an invoice), a credit note made from an invoice and a recurring invoice carry the values with them.</li>
+  <li>The Invoices search finds an invoice by these values too.</li>
+</ul>
+<p>Your fields only record and print: they never change the GST, the totals or the stock.</p>
+</section>
 <h3 id="line-hints">Hints under a row</h3>
 <ul>
   <li><b>Last billed to them at ₹Y on 12 Nov · Use</b>: under a product you picked, when you have sold it to this client before (same unit and currency). Click ${ui('Use')} to put that rate on the row. Your latest sale to them counts; cancelled invoices and quotations do not.</li>
@@ -580,7 +594,7 @@ export default [
 
 <section id="before-saving">
 <h2>What must be filled in</h2>
-<p>A new invoice needs a <b>client name</b> and <b>at least one item</b> with a name, a quantity and a rate. Otherwise ${ui('Save')}, ${ui('Save PDF')} and ${ui('Print')} stop with <i>Add a client name before saving.</i> or <i>Add at least one item with a quantity and rate before saving.</i> Click the amber <b>Draft — click to complete</b> badge in the toolbar to jump to what is missing.</p>
+<p>A new invoice needs a <b>client name</b> and <b>at least one item</b> with a name, a quantity and a rate. Otherwise ${ui('Save')}, ${ui('Save PDF')} and ${ui('Print')} stop with <i>Add a client name before saving.</i> or <i>Add at least one item with a quantity and rate before saving.</i> Click the amber <b>Draft — click to complete</b> badge in the toolbar to jump to what is missing. A <a href="#line-fields">field on invoice lines</a> marked Required must be filled too.</p>
 <p>This is so a blank invoice never takes an invoice number: GST expects numbers without gaps.</p>
 </section>
 
