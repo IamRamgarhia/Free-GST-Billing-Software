@@ -26,6 +26,9 @@ import { isExportOrSez, lutCoversDate, normaliseLutArn, fyOf } from '../utils/lu
 import { PURPOSE_CODE_OPTIONS } from '../utils/purposeCodes';
 import { baseCurrencyOf, currencyForClient, isForeignClient, currencyCountryMismatch } from '../utils/fx';
 import ExportDetailsFields from './ExportDetailsFields'; // v1.10.91 (#321)
+// v1.10.90 (#311) - IMEI / serial stock: suggestions and warnings on a line's Serial / IMEI box.
+import { useSerialStock } from './useSerialStock';
+import { serialChoicesFor, serialWarning, serialCountsOn, withSerialPicked } from '../utils/serialStock';
 import { costOfGoodsSold } from '../utils/products';
 import InvoiceCurrency from './InvoiceCurrency';
 import PrintPreviewModal from './PrintPreviewModal';
@@ -454,7 +457,7 @@ const LineItem = memo(function LineItem({
   onAddCustomUnit, onRemoveCustomUnit, onRemove, clampNonNeg,
   isLastRow, onAddRow, isOnlyRow, onSizeChange, sizeLines, onRftChange, notInProducts, onSaveAsProduct,
   lineAmount, lineTax, batchRows, batchAll, onBatchPick, batchWarn, rateNote, showCondition, lastBilled, pastPrices, stockInfo,
-  lineNo, grip, onMoveBy, dragMark, anyDiscount, freeOn, serialOn,
+  lineNo, grip, onMoveBy, dragMark, anyDiscount, freeOn, serialOn, serialChoices, serialWarn,
 }) {
   const [discountOpen, setDiscountOpen] = useState(false);
   const discountRef = useRef(null);
@@ -832,7 +835,8 @@ const LineItem = memo(function LineItem({
         )}
       </div>
       {/* v1.10.91 (#319) - serial numbers / IMEI, printed under the item; Reports finds them. */}
-      {(serialOn || item.serialNo || item._serialOpen) && (
+      {/* v1.10.90 (#311) - also shown when the product has serials in stock: they are offered under the box. */}
+      {(serialOn || item.serialNo || item._serialOpen || serialChoices?.length > 0) && (
         <div className={`line-item-description-row line-item-serial-row${item.serialNo || item._serialOpen ? ' line-item-serial-open' : ''}`}>
           {item.serialNo || item._serialOpen ? (
             <textarea className="form-input" rows={1} maxLength={2000}
@@ -846,8 +850,25 @@ const LineItem = memo(function LineItem({
               onClick={() => onFieldChange(item.id, '_serialOpen', true)}
               style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem', color: 'var(--text-muted)' }}
               title="Add the serial number or IMEI of what you sell. It prints under this line.">
-              + Serial / IMEI
+              + Serial / IMEI{serialChoices?.length > 0 ? ` (${serialChoices.length} in stock)` : ''}
             </button>
+          )}
+          {/* v1.10.90 (#311) - in-stock serials of this product; typing narrows them, a click adds one. */}
+          {(item.serialNo || item._serialOpen) && serialChoices?.length > 0 && (
+            <div className="line-item-serial-choices" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem', alignItems: 'center', marginTop: '0.25rem', fontSize: '0.72rem' }}>
+              <span className="text-muted">In stock:</span>
+              {serialChoices.slice(0, 8).map((s) => (
+                <button key={s} type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.1rem 0.4rem' }}
+                  title="Add this serial no. / IMEI to the line" onClick={() => onFieldChange(item.id, 'serialNo', withSerialPicked(item.serialNo, s))}>
+                  {s}
+                </button>
+              ))}
+              {serialChoices.length > 8 && <span className="text-muted">and {serialChoices.length - 8} more: type a few digits to find one</span>}
+            </div>
+          )}
+          {serialWarn && (
+            <small className="line-item-serial-warn" role="status" title="Check the serial no. / IMEI. You can still save."
+              style={{ display: 'block', marginTop: '0.2rem', fontSize: '0.7rem', color: 'var(--warn-text, #b45309)' }}>⚠ {serialWarn}</small>
           )}
         </div>
       )}
@@ -2407,6 +2428,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // v1.10.91 (#276) - not on a sales order: its challans and invoice split the quantities.
   const freeOnLines = freeQtyOn() && !servicesMode && invoiceType !== 'sales-order';
   const serialOnLines = showsExtra('serial'); // v1.10.91 (#319)
+  // v1.10.90 (#311) - IMEI / serial stock for the lines (not on a credit note
+  // or a saved bill only viewed): this bill itself is left out.
+  const serialIdx = useSerialStock(allBillsForCredit, savedId, invoiceType !== 'credit-note' && !readOnlyDoc && !servicesMode);
+  const serialCounts = useMemo(() => serialCountsOn(items), [items]);
   const addDeliveryCharge = () => {
     if (hasDeliveryCharge) return;
     setItems((prev) => [...prev, deliveryChargeLine(prev)]);
@@ -5522,6 +5547,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 anyDiscount={anyLineDiscount}
                 freeOn={freeOnLines && !item.isCharge}
                 serialOn={serialOnLines && !item.isCharge}
+                serialChoices={serialIdx && !item.isCharge ? serialChoicesFor(serialIdx, item, serialCounts) : null}
+                serialWarn={serialIdx && !item.isCharge ? serialWarning(serialIdx, item, serialCounts) : ''}
               />
             ))}
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
