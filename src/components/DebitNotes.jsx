@@ -2,7 +2,7 @@
 // makes a Debit Note (DN/26-27/0001), and the Returns tab of Purchases lists
 // them. The maths (what can go back, totals, stock, ITC) is in
 // utils/debitNotes.js; this file is the screens and the PDF.
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { RotateCcw, Download, Printer, Ban, Undo2, Trash2, X, Save, Plus, Link2, Unlink } from 'lucide-react';
 import ActionsMenu from './ActionsMenu';
 import HelpButton from './HelpButton';
@@ -11,6 +11,7 @@ import { confirmAction } from './ConfirmModal';
 import { formatCurrency, parseLocalDate, numberToWords, localToday, businessKeyOf, stockDelta } from '../utils';
 import { returnableLines, returnProblem, debitNoteFromBill, debitNoteTotals, debitNoteStock, unmatchedLines, freeDnNumber, isWithoutBill } from '../utils/debitNotes';
 import { purchaseLineTax } from '../utils/purchaseOrders';
+import { splitSerials, serialKey } from '../utils/serialStock';
 import { getPrintSettings } from '../utils/printSettings';
 import { getAllProducts, applyStockChanges, saveDebitNote, deleteDebitNote, getNextDnNumber } from '../store';
 import ComboInput from './ComboInput';
@@ -87,10 +88,17 @@ async function buildDnPdf(dn, profile) {
   doc.setFont('helvetica', 'normal');
   (dn.items || []).forEach((it, idx) => {
     const name = doc.splitTextToSize(String(it.name || '-'), 72);
-    const rowH = Math.max(6, name.length * 4.5);
+    // v1.10.90 (#311) - the serial numbers / IMEI going back, under the item.
+    const serials = splitSerials(it.serialNo).length ? doc.splitTextToSize(`Serial / IMEI: ${splitSerials(it.serialNo).join(', ')}`, 80) : [];
+    const rowH = Math.max(6, name.length * 4.5 + serials.length * 3.8);
     if (y + rowH > 270) { doc.addPage(); y = 20; }
     doc.text(String(idx + 1), cols.n, y);
     name.forEach((line, i) => doc.text(line, cols.d, y + i * 4.5));
+    if (serials.length) {
+      doc.setFontSize(7.5); doc.setTextColor(90);
+      serials.forEach((line, i) => doc.text(line, cols.d, y + name.length * 4.5 + i * 3.8 - 0.8));
+      doc.setFontSize(9); doc.setTextColor(0);
+    }
     doc.text(String(it.hsn || '-'), cols.h, y);
     doc.text(String(it.quantity || 0), cols.q, y, { align: 'right' });
     doc.text(String(it.unit || ''), cols.u, y);
@@ -142,18 +150,39 @@ async function printDebitNote(dn, profile) {
   } catch (err) { console.error('Debit note print failed:', err); toast('Could not make the PDF', 'error'); }
 }
 
+// v1.10.90 (#311) - a line's serials as ticks: the ticked ones go back.
+function SerialTicks({ serials, picked, qty, name, onChange }) {
+  const on = new Set(picked.map(serialKey));
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', alignItems: 'center', fontSize: '0.75rem' }}>
+      <span className="text-muted">Serial / IMEI going back:</span>
+      {serials.map((s) => (
+        <label key={s} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, border: '1px solid var(--border)', borderRadius: 6, padding: '0.1rem 0.4rem', fontFamily: 'monospace' }}>
+          <input type="checkbox" checked={on.has(serialKey(s))} aria-label={`${s} of ${name} goes back`}
+            onChange={(e) => onChange(e.target.checked ? [...picked, s] : picked.filter((x) => serialKey(x) !== serialKey(s)))} />{s}
+        </label>
+      ))}
+      {picked.length !== qty && <small style={{ color: 'var(--warn-text, #b45309)' }}>{picked.length} ticked for {qty} going back</small>}
+    </div>
+  );
+}
+
 // "Return to supplier": the bill's lines, how many can still go back, and the
 // quantity going back now.
 export function ReturnToSupplierModal({ bill, debitNotes, ownerProfile, onClose, onSaved }) {
   const lines = returnableLines(bill, debitNotes);
   const [qty, setQty] = useState({});
+  // v1.10.90 (#311) - serials ticked by hand ({ line: [serial] }); until then the first ones, one per unit.
+  const [picked, setPicked] = useState({});
+  const qtyOf = (l) => Math.max(0, Number(qty[l.line]) || 0);
+  const pickedOf = (l) => picked[l.line] || (l.serials || []).slice(0, Math.floor(qtyOf(l)));
   const [date, setDate] = useState(localToday());
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   // A bill saved before bills had a business gets the open one.
   const owner = { gstin: ownerProfile?.gstin || '', name: ownerProfile?.businessName || '' };
-  const draft = debitNoteFromBill(bill, debitNotes, qty, { date, reason, note, owner });
+  const draft = debitNoteFromBill(bill, debitNotes, qty, { date, reason, note, owner, serials: picked });
   const t = debitNoteTotals(draft);
 
   const save = async () => {
@@ -190,7 +219,8 @@ export function ReturnToSupplierModal({ bill, debitNotes, ownerProfile, onClose,
             <thead><tr><th>Item</th><th style={{ textAlign: 'right' }}>Bought</th><th style={{ textAlign: 'right' }}>Returned</th><th style={{ textAlign: 'right' }}>Rate</th><th style={{ textAlign: 'right' }}>Return now</th></tr></thead>
             <tbody>
               {lines.map(l => (
-                <tr key={l.line}>
+                <Fragment key={l.line}>
+                <tr>
                   <td style={{ whiteSpace: 'normal' }}>{l.name}<span className="text-muted"> · {l.taxPercent}% GST</span></td>
                   <td style={{ textAlign: 'right' }}>{l.bought}</td>
                   <td style={{ textAlign: 'right' }} className="text-muted">{l.returned || '-'}</td>
@@ -201,6 +231,12 @@ export function ReturnToSupplierModal({ bill, debitNotes, ownerProfile, onClose,
                       value={qty[l.line] ?? ''} onChange={e => setQty(prev => ({ ...prev, [l.line]: e.target.value }))} />
                   </td>
                 </tr>
+                {l.serials && qtyOf(l) > 0 && (
+                  <tr><td colSpan={5} style={{ whiteSpace: 'normal', paddingTop: 0 }}>
+                    <SerialTicks serials={l.serials} picked={pickedOf(l)} qty={qtyOf(l)} name={l.name} onChange={(list) => setPicked((prev) => ({ ...prev, [l.line]: list }))} />
+                  </td></tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>

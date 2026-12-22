@@ -625,7 +625,11 @@ function BoxedLayout({ ctx }) {
               )}
               {/* v1.10.90 (#318) - once money is received. */}
               {ctx.paidLine && (<>
-                <tr style={small}><td style={{ ...cell, ...right }}>Paid{ctx.paidLine.by ? ` (${ctx.paidLine.by})` : ''}</td><td style={{ ...cell, borderRight: 'none', ...right }}>{fmt(ctx.paidLine.paid)}</td></tr>
+                {/* v1.10.90 (#304) - credit notes used on it, each on its own line. */}
+                {(ctx.paidLine.credits || []).map((c) => (
+                  <tr key={c.no} style={small}><td style={{ ...cell, ...right }}>Credit note {c.no} applied</td><td style={{ ...cell, borderRight: 'none', ...right }}>{fmt(c.amount)}</td></tr>
+                ))}
+                {ctx.paidLine.paid > 0.005 && <tr style={small}><td style={{ ...cell, ...right }}>Paid{ctx.paidLine.by ? ` (${ctx.paidLine.by})` : ''}</td><td style={{ ...cell, borderRight: 'none', ...right }}>{fmt(ctx.paidLine.paid)}</td></tr>}
                 <tr style={{ fontWeight: 700 }}><td style={{ ...cell, ...right }}>Balance due</td><td style={{ ...cell, borderRight: 'none', ...right }}>{fmt(ctx.paidLine.balance)}</td></tr>
               </>)}
             </tbody>

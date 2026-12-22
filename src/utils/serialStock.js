@@ -3,12 +3,13 @@
 // invoices (serialNo on a sales line, #319), credit notes and debit notes.
 //   In stock  bought and not sold, or returned Good by the client;
 //   Sold      the last thing that happened to it was a sale;
-//   Returned  sent back to the supplier, or returned by the client not Good.
+//   Returned by client   returned by the client not Good;
+//   Returned to supplier on a debit note (v1.10.90: its number, supplier, date).
 // Serials are matched trimmed and in any capitals; one box holds several,
 // split on commas or new lines. Worked out in one pass over the documents
 // (the screens memoise it). Pure: no React, no storage
 // (scripts/imei-stock-test.mjs).
-import { salesSign, calculateLineItemTax } from '../utils.js';
+import { salesSign, calculateLineItemTax, formatShortDate } from '../utils.js';
 import { purchaseUnitCost } from './purchaseOrders.js';
 import { productKey } from './purchaseStock.js';
 
@@ -17,10 +18,10 @@ export const splitSerials = (s) => String(s ?? '').split(/[\n,]+/).map((x) => x.
 export const serialKey = (s) => String(s ?? '').trim().toLowerCase();
 // Same day: bought, then sold, then returned.
 const ORDER = { buy: 0, sell: 1, cn: 2, dn: 3 };
-export const SERIAL_STATUS = { in: 'In stock', sold: 'Sold', returned: 'Returned' };
+export const SERIAL_STATUS = { in: 'In stock', sold: 'Sold', returned: 'Returned by client', supplier: 'Returned to supplier' };
 
 const backNote = (e) => (e.kind === 'dn'
-  ? `Sent back to the supplier on ${e.docNo || 'a debit note'}`
+  ? `Returned to ${e.party || 'the supplier'} on ${e.docNo || 'a debit note'}${e.date ? `, ${formatShortDate(e.date)}` : ''}`
   : `Returned by the client on ${e.docNo || 'a credit note'}${e.good ? '' : ` (${e.condition})`}`);
 
 // One row per serial: { key, serial, product, productId, bought, supplier,
@@ -60,7 +61,7 @@ export function serialStock({ purchases = [], bills = [], debitNotes = [] } = {}
       }
     }
   }
-  // Debit note lines carry no serials yet; read them if they ever do.
+  // v1.10.90 - the serials on debit note lines (returned to the supplier).
   for (const dn of debitNotes || []) {
     if (!dn || dn.cancelled) continue;
     for (const it of dn.items || []) {
@@ -77,7 +78,7 @@ export function serialStock({ purchases = [], bills = [], debitNotes = [] } = {}
     for (const e of list) {
       if (e.kind === 'buy') { buys += 1; buy = e; back = null; status = 'in'; }
       else if (e.kind === 'sell') { soldTwice = soldTwice || status === 'sold'; sale = e; back = null; status = 'sold'; }
-      else { back = e; status = e.kind === 'cn' && e.good ? 'in' : 'returned'; }
+      else { back = e; status = e.kind === 'dn' ? 'supplier' : e.good ? 'in' : 'returned'; }
     }
     const first = buy || list[0];
     const notes = [
@@ -103,19 +104,19 @@ export const serialRowMatches = (row, query) => {
     .some((v) => String(v || '').toLowerCase().includes(q));
 };
 
-// How many of each product are in stock, sold and returned.
+// How many of each product are in stock, sold, returned by the client and returned to the supplier.
 export function serialCounts(rows) {
   const by = new Map();
   for (const r of rows || []) {
     const name = r.product || '-';
-    const c = by.get(name) || { product: name, in: 0, sold: 0, returned: 0, total: 0 };
+    const c = by.get(name) || { product: name, in: 0, sold: 0, returned: 0, supplier: 0, total: 0 };
     by.set(name, { ...c, [r.status]: c[r.status] + 1, total: c.total + 1 });
   }
   return [...by.values()].sort((a, b) => a.product.localeCompare(b.product));
 }
 
 // ---- While billing ----
-const productKeys = (it) => [it?.productId ? `id:${it.productId}` : '', `name:${productKey(it?.name)}`].filter((k) => k !== 'name:');
+const productKeys = (it) => [it?.productId ? `id:${it.productId}` : '', `name:${productKey(it?.name)}`].filter((k) => k && k !== 'name:'); // (no id: no '' key, which matched every line with no id)
 
 // The lookups the invoice editor needs: in-stock serials by product, every
 // serial by key, and the products whose purchases carry serials.
@@ -168,7 +169,7 @@ export function serialWarning(index, item, counts = new Map()) {
     const k = serialKey(s);
     const r = index.byKey.get(k);
     if (r?.status === 'sold') out.push(`${s} was already sold on ${r.sale.docNo}${r.sale.party ? ` to ${r.sale.party}` : ''}`);
-    else if (r?.status === 'returned') out.push(`${s}: ${backNote(r.back)}`);
+    else if (r?.status === 'returned' || r?.status === 'supplier') out.push(`${s}: ${backNote(r.back)}`);
     else if (!r?.bought && tracked) out.push(`${s} is not on any purchase bill`);
     if ((counts.get(k) || 0) > 1) out.push(`${s} is typed more than once on this invoice`);
   }
@@ -180,4 +181,26 @@ export function serialCountsOn(items) {
   const m = new Map();
   for (const it of items || []) for (const s of splitSerials(it?.serialNo)) m.set(serialKey(s), (m.get(serialKey(s)) || 0) + 1);
   return m;
+}
+
+// ---- v1.10.90 (#311) A part return on a credit note ----
+// A credit note made from an invoice copies the line's serials. With fewer
+// going back than on the line: the first `qty` of them (whole units); the
+// text as it is when they fit or the quantity is not a number above 0.
+export function serialsForQty(text, qty) {
+  const list = splitSerials(text);
+  const n = Math.floor(Number(qty));
+  if (!(Number(qty) > 0) || list.length <= n) return text;
+  return list.slice(0, n).join(', ');
+}
+// The serials of the invoice line (fromText) not on the credit note line: offered to swap in.
+export function returnSerialChoices(fromText, item) {
+  const on = new Set(splitSerials(item?.serialNo).map(serialKey));
+  return splitSerials(fromText).filter((s) => !on.has(serialKey(s)));
+}
+// '' unless the line has more serials than its quantity.
+export function returnSerialWarning(item) {
+  const n = splitSerials(item?.serialNo).length;
+  const q = Number(item?.quantity) || 0;
+  return n > q ? `${n} serial numbers for ${q} going back: keep only the ones coming back` : '';
 }

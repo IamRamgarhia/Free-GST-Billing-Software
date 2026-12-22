@@ -30,7 +30,7 @@ import { baseCurrencyOf, currencyForClient, isForeignClient, currencyCountryMism
 import ExportDetailsFields from './ExportDetailsFields'; // v1.10.90 (#321)
 // v1.10.90 (#311) - IMEI / serial stock: suggestions and warnings on a line's Serial / IMEI box.
 import { useSerialStock } from './useSerialStock';
-import { serialChoicesFor, serialWarning, serialCountsOn, withSerialPicked } from '../utils/serialStock';
+import { serialChoicesFor, serialWarning, serialCountsOn, withSerialPicked, serialsForQty, returnSerialChoices, returnSerialWarning } from '../utils/serialStock';
 // v1.10.90 - Your fields on invoice lines (size, colour, ...): boxes under each line, printed under the item.
 import { LineFieldInputs } from './LineFields';
 import { useFieldDefs } from './useFieldDefs';
@@ -428,7 +428,7 @@ const LineItem = memo(function LineItem({
   onAddCustomUnit, onRemoveCustomUnit, onRemove, clampNonNeg,
   isLastRow, onAddRow, isOnlyRow, onSizeChange, sizeLines, onRftChange, notInProducts, onSaveAsProduct,
   lineAmount, lineTax, batchRows, batchAll, onBatchPick, batchWarn, rateNote, showCondition, lastBilled, pastPrices, stockInfo,
-  lineNo, grip, onMoveBy, dragMark, anyDiscount, freeOn, serialOn, serialChoices, serialWarn, lineFields,
+  lineNo, grip, onMoveBy, dragMark, anyDiscount, freeOn, serialOn, serialChoices, serialWarn, lineFields, serialFromInvoice,
 }) {
   const [discountOpen, setDiscountOpen] = useState(false);
   const discountRef = useRef(null);
@@ -823,13 +823,13 @@ const LineItem = memo(function LineItem({
               onClick={() => onFieldChange(item.id, '_serialOpen', true)}
               style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem', color: 'var(--text-muted)' }}
               title="Add the serial number or IMEI of what you sell. It prints under this line.">
-              + Serial / IMEI{serialChoices?.length > 0 ? ` (${serialChoices.length} in stock)` : ''}
+              + Serial / IMEI{serialChoices?.length > 0 ? ` (${serialChoices.length} ${serialFromInvoice ? 'on the invoice' : 'in stock'})` : ''}
             </button>
           )}
           {/* v1.10.90 (#311) - in-stock serials of this product; typing narrows them, a click adds one. */}
           {(item.serialNo || item._serialOpen) && serialChoices?.length > 0 && (
             <div className="line-item-serial-choices" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem', alignItems: 'center', marginTop: '0.25rem', fontSize: '0.72rem' }}>
-              <span className="text-muted">In stock:</span>
+              <span className="text-muted">{serialFromInvoice ? 'On the invoice:' : 'In stock:'}</span>
               {serialChoices.slice(0, 8).map((s) => (
                 <button key={s} type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.1rem 0.4rem' }}
                   title="Add this serial no. / IMEI to the line" onClick={() => onFieldChange(item.id, 'serialNo', withSerialPicked(item.serialNo, s))}>
@@ -1081,6 +1081,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // paired with a `credit-transferred-out` entry on each source bill.
   const [allBillsForCredit, setAllBillsForCredit] = useState([]);
   const [creditToApply, setCreditToApply] = useState(0);
+  const [creditSaved, setCreditSaved] = useState([]); // v1.10.90 (#304) - the entries the save put on it, for its print
   // v1.10.85 (#185) - money received while making the invoice (a cash sale):
   // saved as one payment on the bill, with its receipt, as the Dashboard's
   // Record Payment does. receivedPay keeps that payment's id (and when it was
@@ -2121,7 +2122,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const paidWhenOpened = editingBill && !editingBill._isDuplicate ? (editingBill.payments || []) : [];
   const paidSoFar = Math.round(paidWhenOpened.reduce((sum, p) => sum + (Number(p.amount) || 0), 0) * 100) / 100;
   const canReceiveNow = SALES_INVOICE_TYPES.includes(invoiceType) && !readOnlyDoc && paidWhenOpened.length === 0;
-  const printedPayments = canReceiveNow ? [receivedNow, ...(splitNow.shown ? [splitNow] : [])] : paidWhenOpened; // v1.10.89 (#271) - "Paid by" on a thermal receipt; v1.10.90 (#284) - and the QR's amount
+  // v1.10.90 (#304) - client credit / credit notes being used print on it too ("Credit note CN-12 applied").
+  const creditShown = useMemo(() => (!editingBill && creditToApply > 0.005 && client.name && SALES_INVOICE_TYPES.includes(invoiceType)
+    ? planCreditApplication(client.name, allBillsForCredit, creditToApply, '', profile)?.targetEntries || [] : []), [editingBill, creditToApply, client.name, allBillsForCredit, invoiceType, profile]);
+  const printedPayments = canReceiveNow ? [receivedNow, ...(splitNow.shown ? [splitNow] : []), ...(creditShown.length ? creditShown : creditSaved)] : paidWhenOpened; // v1.10.89 (#271) - "Paid by" on a thermal receipt; v1.10.90 (#284) - and the QR's amount
   const receivableNow = Math.max(0, Math.round((amountDue({ totalAmount: totals.total, data: { totals } }) - (editingBill ? 0 : creditToApply)) * 100) / 100);
   // v1.10.85 (#189, #147) - profit on this bill: value before GST less what the
   // goods cost (each product's Purchase price, see costOfGoodsSold). Sales in
@@ -2182,8 +2186,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     const otherBills = editingBill
       ? allBillsForCredit.filter(b => b.id !== editingBill.id)
       : allBillsForCredit;
-    return getClientCredit(client.name, otherBills);
-  }, [client?.name, allBillsForCredit, editingBill]);
+    return getClientCredit(client.name, otherBills, profile);
+  }, [client?.name, allBillsForCredit, editingBill, profile]);
 
   // Auto-apply once per client change when the setting is on. Uses a
   // ref-tracked "last seen client" so subsequent item edits (which move
@@ -2286,6 +2290,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       if (field === 'name' && lineFactor(item) !== 1) return { ...lineInUnit(item, null, item.unit), name: value };
       // v1.10.87 (review) - a discount typed by hand is the user's (no product mark).
       if (field === 'discount' || field === 'discountType') return { ...item, [field]: value, discountFromProduct: undefined };
+      // v1.10.90 (#311) - a part return keeps only as many serials as go back (the others are offered under the box).
+      if (field === 'quantity' && invoiceType === 'credit-note' && item.serialNo) return { ...item, quantity: value, serialNo: serialsForQty(item.serialNo, value) };
       if (field !== 'unit') return { ...item, [field]: value };
       const p = item.productId && products.find((x) => x.id === item.productId);
       // The client's level price, when the product has one for that level.
@@ -2296,7 +2302,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     if (field === 'name') {
       setProductSearch({ itemId: id, query: value });
     }
-  }, [products, clientLevel]);
+  }, [products, clientLevel, invoiceType]);
 
   // The line a product makes. v1.10.85 (#137) - shared by picking it from the
   // suggestions and by scanning its barcode, so both fill the same fields.
@@ -2428,6 +2434,13 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // or a saved bill only viewed): this bill itself is left out.
   const serialIdx = useSerialStock(allBillsForCredit, savedId, invoiceType !== 'credit-note' && !readOnlyDoc && !servicesMode);
   const serialCounts = useMemo(() => serialCountsOn(items), [items]);
+  // v1.10.90 (#311) - a credit note: each line's serials on the invoice it is against (by line id), to pick from.
+  const cnFromSerials = useMemo(() => {
+    const ref = String(details.originalInvoiceRef || '').trim().toLowerCase();
+    if (invoiceType !== 'credit-note' || !ref) return null;
+    const inv = allBillsForCredit.find((b) => b.invoiceType !== 'credit-note' && String(b.invoiceNumber || '').trim().toLowerCase() === ref);
+    return inv ? new Map((inv.data?.items || []).filter((it) => it.serialNo).map((it) => [it.id, it.serialNo])) : null;
+  }, [invoiceType, details.originalInvoiceRef, allBillsForCredit]);
   const addDeliveryCharge = () => {
     if (hasDeliveryCharge) return;
     setItems((prev) => [...prev, deliveryChargeLine(prev)]);
@@ -2881,8 +2894,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // payment on this bill + `credit-transferred-out` entries on the
     // source overpaid bills. Both are applied inside the try/catch
     // below so a save failure doesn't leave the source bills half-updated.
-    const creditPlan = (!editingBill && creditToApply > 0.005)
-      ? planCreditApplication(client.name, allBillsForCredit, creditToApply, finalInvoiceNumber)
+    const creditPlan = (!editingBill && creditToApply > 0.005 && SALES_INVOICE_TYPES.includes(invoiceType)) // v1.10.90 (#304) - only a sale is paid
+      ? planCreditApplication(client.name, allBillsForCredit, creditToApply, finalInvoiceNumber, profile)
       : null;
 
     // v1.10.41 — Payment-preservation guard. Reported: user recorded
@@ -2911,7 +2924,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       let usedBy = null;
       try {
         usedBy = (await getAllBills()).find((b) => b.id !== renameFrom && (b.payments || b.data?.payments || [])
-          .some((p) => p?.mode === 'credit-applied' && (p.creditSourceBillIds || []).includes(renameFrom)));
+          .some((p) => p?.mode === 'credit-applied' && ((p.creditSourceBillIds || []).includes(renameFrom) || p.creditNoteId === renameFrom))); // v1.10.90 (#304) - or a credit note used on it
       } catch { /* the server's own check still stands */ }
       if (usedBy) {
         toast(`${renameFrom} can't be renumbered: its credit paid ${usedBy.invoiceNumber || usedBy.id}. Keep the number ${renameFrom}.`, 'error', 8000);
@@ -2943,7 +2956,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
         }
       } catch { /* non-fatal — reconciliation pass will catch it */ }
     }
-    if (creditPlan?.targetEntry) seedPayments.push(creditPlan.targetEntry);
+    if (creditPlan) seedPayments.push(...creditPlan.targetEntries); // v1.10.90 (#304) - and one per credit note used
     // v1.10.85 (#185) - offered only on a sale that had no payments when it
     // was opened (those are shown, not changed, here). Its date is the
     // invoice date.
@@ -3084,7 +3097,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       // primary bill still has the credit-applied entry; the source
       // bill's overpayment display just remains stale until it's edited.
       // Toast lets the user know.
-      if (creditPlan?.sourcePatches?.length) {
+      // v1.10.90 (#304) - also with only credit notes used (they need no patch).
+      if (creditPlan) {
         try {
           for (const { updatedBill } of creditPlan.sourcePatches) {
             await saveBill(updatedBill, { overwrite: true });
@@ -3094,6 +3108,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           toast(`${formatCurrency(applied, invoiceOptions.currency || 'INR')} credit applied from ${from}`, 'success');
           // Refresh local bills list so the credit banner drops for next time.
           getAllBills().then(setAllBillsForCredit).catch(() => {});
+          setCreditSaved((prev) => [...prev, ...creditPlan.targetEntries]);
           setCreditToApply(0);
         } catch (creditErr) {
           console.error('Source-bill credit patch failed:', creditErr);
@@ -5208,7 +5223,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
             {/* v1.10.24 — Client credit banner. Shows when the picked
                 client has overpayment sitting unused on prior bills;
                 lets the user apply it as advance on this invoice. */}
-            {!editingBill && clientCredit.available > 0.005 && (
+            {!editingBill && clientCredit.available > 0.005 && SALES_INVOICE_TYPES.includes(invoiceType) && (
               <div style={{
                 marginBottom: '1rem', padding: '0.75rem 1rem',
                 background: 'rgba(3, 105, 161, 0.08)',
@@ -5220,9 +5235,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                     <strong style={{ color: '#0369a1' }}>💳 Client has {formatCurrency(clientCredit.available, invoiceOptions.currency || 'INR')} credit</strong>
                     <HelpButton title="Using a client's credit" doc="invoices#client-credit" size={16} />
                     <span style={{ color: 'var(--text-muted)', marginLeft: 8 }}>
-                      from {clientCredit.sources.length} prior overpayment{clientCredit.sources.length > 1 ? 's' : ''}
-                      {' '}({clientCredit.sources.map(s => s.invoiceNumber).slice(0, 3).join(', ')}
-                      {clientCredit.sources.length > 3 ? '…' : ''})
+                      {/* v1.10.90 (#304) - credit notes not refunded or used are credit too. */}
+                      from {clientCredit.sources.map(s => `${s.creditNote ? 'credit note ' : ''}${s.invoiceNumber}`).slice(0, 3).join(', ')}
+                      {clientCredit.sources.length > 3 ? '…' : ''}
                     </span>
                   </div>
                   <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
@@ -5250,7 +5265,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 </div>
                 {creditToApply > 0.005 && (
                   <div style={{ marginTop: 6, fontSize: '0.78rem', color: '#0369a1' }}>
-                    → Will apply {formatCurrency(creditToApply, invoiceOptions.currency || 'INR')} as advance from prior overpayment
+                    → Will apply {formatCurrency(creditToApply, invoiceOptions.currency || 'INR')} of the client's credit
                     {creditToApply < clientCredit.available ? ` (${formatCurrency(clientCredit.available - creditToApply, invoiceOptions.currency || 'INR')} credit will remain)` : ''}.
                   </div>
                 )}
@@ -5583,8 +5598,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 anyDiscount={anyLineDiscount}
                 freeOn={freeOnLines && !item.isCharge}
                 serialOn={serialOnLines && !item.isCharge}
-                serialChoices={serialIdx && !item.isCharge ? serialChoicesFor(serialIdx, item, serialCounts) : null}
-                serialWarn={serialIdx && !item.isCharge ? serialWarning(serialIdx, item, serialCounts) : ''}
+                serialChoices={cnFromSerials ? returnSerialChoices(cnFromSerials.get(item.id), item) : serialIdx && !item.isCharge ? serialChoicesFor(serialIdx, item, serialCounts) : null}
+                serialWarn={invoiceType === 'credit-note' ? returnSerialWarning(item) : serialIdx && !item.isCharge ? serialWarning(serialIdx, item, serialCounts) : ''}
+                serialFromInvoice={!!cnFromSerials}
                 lineFields={item.isCharge ? null : lineDefs}
               />
             ))}

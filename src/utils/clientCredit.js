@@ -21,7 +21,8 @@
  * for the client is unchanged.
  */
 
-import { amountDue, paymentStatusFor, isCancelledBill, SALES_INVOICE_TYPES, localToday, clientKey } from '../utils';
+import { amountDue, paymentStatusFor, isCancelledBill, SALES_INVOICE_TYPES, localToday, clientKey } from '../utils.js';
+import { freeCreditNotes, creditNoteEntry } from './creditNoteApply.js';
 
 // What the client owes on a bill: the total less TDS they deduct. Nothing on
 // a cancelled invoice, or on a quotation / proforma / challan (not a sale), so
@@ -55,7 +56,7 @@ export function getBillOverpayment(bill) {
  * Returns { available, sources } where sources is a FIFO-sortable list
  * used by the apply flow to know which bill(s) to debit.
  */
-export function getClientCredit(clientName, allBills) {
+export function getClientCredit(clientName, allBills, profile = null) {
   if (!clientName) return { available: 0, sources: [] };
   // v1.10.86 (#202) - the same name key as the client ledger.
   const lower = clientKey(clientName);
@@ -69,6 +70,11 @@ export function getClientCredit(clientName, allBills) {
       available += over;
     }
   }
+  // v1.10.90 (#304) - and their credit notes with free value (creditNoteApply.js).
+  for (const c of freeCreditNotes(clientName, allBills, profile)) { // the invoice's business only
+    sources.push({ billId: c.billId, invoiceNumber: c.invoiceNumber, overpaid: c.left, invoiceDate: c.invoiceDate, creditNote: true });
+    available += c.left;
+  }
   // Oldest first — natural FIFO allocation on apply.
   sources.sort((a, b) => new Date(a.invoiceDate || 0) - new Date(b.invoiceDate || 0));
   return { available, sources };
@@ -79,22 +85,31 @@ export function getClientCredit(clientName, allBills) {
  * dual-entry patches:
  *
  *   returnValue.sourcePatches = [{ billId, patch: <new payments array> }]
- *   returnValue.targetEntry   = payment entry to add to the new bill
+ *   returnValue.targetEntries = payment entries to add to the new bill: one
+ *     for the overpayments, and one per credit note used (#304; a credit
+ *     note gets no patch, what is used of it is read from the invoices)
  *
  * FIFO across sources. If `amountToApply` exceeds available credit, we
  * apply only what's available (caller should cap; we clamp defensively).
  */
-export function planCreditApplication(clientName, allBills, amountToApply, newBillId) {
-  const { available, sources } = getClientCredit(clientName, allBills);
+export function planCreditApplication(clientName, allBills, amountToApply, newBillId, profile = null) {
+  const { available, sources } = getClientCredit(clientName, allBills, profile);
   const amount = Math.max(0, Math.min(Number(amountToApply) || 0, available));
   if (amount <= 0.005) return null;
 
   let remaining = amount;
   const sourcePatches = [];
   const consumedFrom = [];
+  const cnEntries = [];
   for (const src of sources) {
     if (remaining <= 0.005) break;
-    const take = Math.min(remaining, src.overpaid);
+    const take = Math.round(Math.min(remaining, src.overpaid) * 100) / 100;
+    if (src.creditNote) {
+      cnEntries.push(creditNoteEntry({ id: src.billId, invoiceNumber: src.invoiceNumber }, take));
+      consumedFrom.push({ billId: src.billId, invoiceNumber: src.invoiceNumber, amount: take, creditNote: true });
+      remaining -= take;
+      continue;
+    }
     const srcBill = allBills.find(b => b.id === src.billId);
     if (!srcBill) continue;
     const newPayments = [
@@ -121,15 +136,17 @@ export function planCreditApplication(clientName, allBills, amountToApply, newBi
     remaining -= take;
   }
 
-  const targetEntry = {
+  const fromBills = consumedFrom.filter((c) => !c.creditNote);
+  const overpaid = Math.round(fromBills.reduce((s, c) => s + c.amount, 0) * 100) / 100;
+  const targetEntries = [...(overpaid > 0.005 ? [{
     id: 'credit_in_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    amount,
+    amount: overpaid,
     date: localToday(),
     mode: 'credit-applied',
-    note: `Applied from prior overpayment${consumedFrom.length > 1 ? 's' : ''} (${consumedFrom.map(c => c.invoiceNumber).join(', ')})`,
+    note: `Applied from prior overpayment${fromBills.length > 1 ? 's' : ''} (${fromBills.map(c => c.invoiceNumber).join(', ')})`,
     recordedAt: new Date().toISOString(),
-    creditSourceBillIds: consumedFrom.map(c => c.billId),
-  };
+    creditSourceBillIds: fromBills.map(c => c.billId),
+  }] : []), ...cnEntries];
 
-  return { amountApplied: amount, sourcePatches, targetEntry, consumedFrom };
+  return { amountApplied: amount, sourcePatches, targetEntries, consumedFrom };
 }

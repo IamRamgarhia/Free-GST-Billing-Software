@@ -28,6 +28,7 @@ import DayBook from './DayBook';
 import ProductHistory from './ProductHistory';
 // v1.10.90 (#311) - IMEI / serial stock.
 import SerialStockReport from './SerialStockReport';
+import { creditNotesOn } from '../utils/creditNoteApply';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -683,7 +684,8 @@ export default function ReportsView({ onOpenView } = {}) {
           const sign = salesSign(b);
           byClient[name].revenue += sign * (b.totalAmount || 0);
           if (sign > 0) {
-            byClient[name].paid += (b.paidAmount || 0);
+            // v1.10.90 (#304) - less credit notes used on it (no money; the credit note took off revenue).
+            byClient[name].paid += (b.paidAmount || 0) - creditNotesOn(b.payments).reduce((x, c) => x + c.amount, 0);
             byClient[name].outstanding += b.status === 'paid' ? 0 : Math.max(0, amountDue(b) - (b.paidAmount || 0));
             byClient[name].count += 1;
           }

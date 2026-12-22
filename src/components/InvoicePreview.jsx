@@ -1082,6 +1082,10 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
               {opt('showPaidBy') && paidByText(payments) && (
                 <div style={{ marginTop: 4 }}><strong style={{ fontWeight: strongWeight }}>{cap('Paid by')}: </strong>{cap(paidByText(payments))}</div>
               )}
+              {/* v1.10.90 (#304) - a credit note used on it. */}
+              {opt('showPaidBy') && (paidLine?.credits || []).map((c) => (
+                <div key={c.no} style={rowStyle}><span>{cap(`Credit note ${c.no} applied`)}</span><span style={{ textAlign: 'right' }}>-{amt(c.amount)}</span></div>
+              ))}
             </div>
           );
         })()}
@@ -1738,10 +1742,14 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
           )}
           {paidLine && (
             <>
-              <div className="inv-total-row" style={{ color: '#64748b', fontSize: '0.78rem', marginTop: '0.25rem', borderTop: '1px dashed #e2e8f0', paddingTop: '0.4rem' }}>
-                <span>Paid{paidLine.by ? ` (${paidLine.by})` : ''}</span>
-                <span>− {fmt(paidLine.paid)}</span>
-              </div>
+              {/* v1.10.90 (#304) - credit notes used on it, each on its own line. */}
+              {[...(paidLine.credits || []).map((c) => [`Credit note ${c.no} applied`, c.amount]),
+                ...(paidLine.paid > 0.005 ? [[`Paid${paidLine.by ? ` (${paidLine.by})` : ''}`, paidLine.paid]] : [])].map(([label, amount], i) => (
+                <div key={label} className="inv-total-row" style={{ color: '#64748b', fontSize: '0.78rem', ...(i === 0 ? { marginTop: '0.25rem', borderTop: '1px dashed #e2e8f0', paddingTop: '0.4rem' } : {}) }}>
+                  <span>{label}</span>
+                  <span>− {fmt(amount)}</span>
+                </div>
+              ))}
               <div className="inv-total-row" style={{ fontWeight: 600, fontSize: '0.78rem' }}>
                 <span>Balance due</span>
                 <span>{fmt(paidLine.balance)}</span>

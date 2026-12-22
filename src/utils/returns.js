@@ -16,6 +16,7 @@
 import { calculateLineItemTax, isCreditNote } from '../utils.js';
 import { creditNoteDraft } from './scanReturn.js';
 import { inPeriod } from './period.js';
+import { serialsForQty } from './serialStock.js';
 
 export const RETURN_CONDITIONS = [['Good', 'Good'], ['Damaged', 'Damaged'], ['Wrong Item', 'Wrong item'], ['Used', 'Used'], ['Missing', 'Missing'], ['Lost', 'Lost']];
 export const RETURN_CONDITION_TIP = 'Good items go back into stock. Damaged, wrong, used, missing or lost items are credited without going back into stock.';
@@ -81,6 +82,8 @@ export const returnDraft = (bill, type, picks = []) => {
       // v1.10.90 (#276) - the free units come back only with the whole line;
       // for a part return, type them on the credit note.
       ...(qty < sold ? { freeQty: undefined } : {}),
+      // v1.10.90 (#311) - and only as many serials as go back (the editor offers the others to swap in).
+      ...(it.serialNo ? { serialNo: serialsForQty(it.serialNo, qty) } : {}),
       returnCondition: picks[i]?.condition || 'Good',
     };
   }).filter(Boolean);

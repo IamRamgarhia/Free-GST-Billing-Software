@@ -33,6 +33,7 @@
  * Pure: no React, no storage (tested in scripts/balance-sheet-test.mjs).
  */
 import { salesSign, amountDue, belongsToProfile } from '../utils.js';
+import { creditNoteUses } from './creditNoteApply.js';
 import { prepare, netSale } from './overview.js';
 import { costOfGoodsSold, closingStock, stockValueOf } from './products.js';
 import { purchaseTotals } from './purchaseOrders.js';
@@ -73,7 +74,9 @@ function clientSide(sales, upTo) {
   for (const b of sales) {
     const sign = salesSign(b);
     const pays = b.payments || [];
-    const paid = pays.filter((p) => upTo(p.date || b.invoiceDate)).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    // v1.10.90 (#304) - a credit note used on an invoice is not owed back (it is on that invoice's payments).
+    const used = sign < 0 ? creditNoteUses(b, sales).filter((u) => upTo(u.date || b.invoiceDate)).reduce((s, u) => s + u.amount, 0) : 0;
+    const paid = used + pays.filter((p) => upTo(p.date || b.invoiceDate)).reduce((s, p) => s + (Number(p.amount) || 0), 0);
     const settled = !pays.length && b.status === 'paid';
     const bal = settled ? 0 : sign > 0 ? amountDue(b) - paid : paid - amountDue(b);
     if (bal > 0) out.owedToYou += bal; else out.owedBack -= bal;

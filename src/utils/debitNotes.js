@@ -22,6 +22,7 @@ import { purchaseTotals, lineDiscountFields, lineWithQuantity } from './purchase
 import { productKey, findLineProduct } from './purchaseStock.js';
 import { batchLineFields } from './batches.js';
 import { purchasePaymentDue } from './purchasePayments.js';
+import { splitSerials, serialKey, serialsForQty } from './serialStock.js';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const nameKey = (it) => productKey(it?.name); // v1.10.86 (#199) - inner spaces ignored too
@@ -35,17 +36,22 @@ const billLine = (items, it) => (Number.isInteger(it?.line) && nameKey(items[it.
 
 // Each line of the bill: bought, already returned (on debit notes not
 // cancelled) and what can still go back.
+// v1.10.90 (#311) - and `serials`: its serial numbers / IMEI not already sent
+// back (only on a line that has them).
 export function returnableLines(bill, debitNotes) {
   const items = bill?.items || [];
   const back = items.map(() => 0);
+  const gone = new Set();
   for (const dn of notesFor(bill, debitNotes)) {
     for (const it of dn.items || []) {
       const i = billLine(items, it);
       if (i >= 0) back[i] = roundQty(back[i] + (Number(it.quantity) || 0));
+      for (const s of splitSerials(it.serialNo)) gone.add(serialKey(s));
     }
   }
   return items.map((it, i) => {
     const bought = Number(it.quantity) || 0;
+    const serials = splitSerials(it.serialNo).filter((s) => !gone.has(serialKey(s)));
     return { line: i, name: it.name || '', hsn: it.hsn || '', unit: it.unit || '', rate: Number(it.rate) || 0,
       taxPercent: Number(it.taxPercent) || 0, cessPercent: Number(it.cessPercent) || 0,
       ...(it.productId ? { productId: it.productId } : {}), ...lineDiscountFields(it),
@@ -53,7 +59,7 @@ export function returnableLines(bill, debitNotes) {
       ...altLineFields(it),
       // v1.10.88 (#229) - and its goods leave the batch they came in.
       ...batchLineFields(it),
-      bought, returned: back[i], left: roundQty(Math.max(0, bought - back[i])) };
+      bought, returned: back[i], left: roundQty(Math.max(0, bought - back[i])), ...(serials.length ? { serials } : {}) };
   });
 }
 
@@ -76,13 +82,18 @@ export function returnProblem(bill, debitNotes, qtyByLine, date = '') {
 // when it is saved. A discounted line goes back at its discounted value (an
 // amount off the line is shared out over the quantity). `owner` is the open
 // business ({ gstin, name }), for a bill saved before bills had one.
-export function debitNoteFromBill(bill, debitNotes, qtyByLine, { date = '', reason = '', note = '', owner = null } = {}) {
+// v1.10.90 (#311) - a line with serials takes the ones picked (`serials`,
+// { line: [serial] }), else the first of those not yet sent back, one per unit.
+export function debitNoteFromBill(bill, debitNotes, qtyByLine, { date = '', reason = '', note = '', owner = null, serials = {} } = {}) {
   const items = returnableLines(bill, debitNotes)
     .filter((l) => (Number(qtyByLine?.[l.line]) || 0) > 0)
-    .map((l) => lineWithQuantity({ line: l.line, name: l.name, hsn: l.hsn, ...(l.unit ? { unit: l.unit } : {}), ...(l.productId ? { productId: l.productId } : {}),
-      quantity: l.bought, rate: l.rate, taxPercent: l.taxPercent, cessPercent: l.cessPercent, ...lineDiscountFields(l),
-      ...altLineFields(l), ...batchLineFields(l) },
-    roundQty(Number(qtyByLine[l.line]))));
+    .map((l) => {
+      const q = roundQty(Number(qtyByLine[l.line]));
+      const serialNo = Array.isArray(serials?.[l.line]) ? serials[l.line].join(', ') : serialsForQty((l.serials || []).join(', '), q);
+      return lineWithQuantity({ line: l.line, name: l.name, hsn: l.hsn, ...(l.unit ? { unit: l.unit } : {}), ...(l.productId ? { productId: l.productId } : {}),
+        quantity: l.bought, rate: l.rate, taxPercent: l.taxPercent, cessPercent: l.cessPercent, ...lineDiscountFields(l),
+        ...altLineFields(l), ...batchLineFields(l), ...(serialNo ? { serialNo } : {}) }, q);
+    });
   const hasOwner = !!(bill.ownerGstin || bill.ownerName);
   return {
     date, purchaseId: bill.id, billNumber: bill.invoiceNumber || '', billDate: bill.date || '',
@@ -211,6 +222,8 @@ export function debitNoteWithoutBill({ supplier = {}, items = [], date = '', int
     items: (items || []).filter((it) => text(it?.name, 200) && Number(it?.quantity) > 0).map((it) => ({
       name: text(it.name, 200), hsn: text(it.hsn, 8), ...(text(it.unit, 20) ? { unit: text(it.unit, 20) } : {}), ...(it.productId ? { productId: it.productId } : {}),
       quantity: roundQty(Number(it.quantity)), rate: Number(it.rate) || 0, taxPercent: Number(it.taxPercent) || 0, cessPercent: Number(it.cessPercent) || 0,
+      // v1.10.90 (#311) - the serial numbers / IMEI going back.
+      ...(splitSerials(it.serialNo).length ? { serialNo: splitSerials(text(it.serialNo, 2000)).join(', ') } : {}),
     })),
     reason: text(reason, 120), note: text(note, 300),
   };

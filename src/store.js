@@ -5,6 +5,7 @@ import { getFinancialYearLabel, parseLocalDate, nextCounterValue, startFor, numb
 import { poCounterKey, formatPoNumber } from './utils/purchaseOrders';
 import { dnCounterKey, formatDnNumber } from './utils/debitNotes';
 import { salesOrderOf, releaseChallansPlan, reabsorbChallansPlan } from './utils/salesOrders';
+import { withoutCreditNote } from './utils/creditNoteApply';
 import { DEFAULT_LEVEL_NAMES, normaliseLevelNames, priceLevelList } from './utils/priceLevels';
 
 import { logProblem } from './utils/problemLog';
@@ -747,8 +748,20 @@ export const trashBill = async (bill) => {
   if (moves) await applyStockChanges(stockDelta(returned, {})).catch(() => { stockWarning = true; });
   // v1.10.85 - challans this invoice took over from a sales order count again.
   await syncTakenChallans(bill, true).catch(() => { stockWarning = true; });
+  // v1.10.90 (#304) - a credit note: it comes off the invoices it was used on.
+  let creditWarning = false;
+  await releaseCreditNote(bill).catch(() => { creditWarning = true; });
   trashSavedPdf(bill).catch(() => {});
-  return { stockWarning };
+  return { stockWarning, creditWarning };
+};
+
+// v1.10.90 (#304) - a credit note deleted or cancelled: what was used of it on
+// invoices is taken off them (utils/creditNoteApply.js). Returns how many changed.
+export const releaseCreditNote = async (cn) => {
+  if ((cn?.invoiceType || '') !== 'credit-note' || !cn.id) return 0;
+  const changed = withoutCreditNote(cn.id, await getAllBills());
+  for (const b of changed) await saveBill(b, { overwrite: true });
+  return changed.length;
 };
 
 // v1.10.85 - an invoice made from a sales order that took over the order's

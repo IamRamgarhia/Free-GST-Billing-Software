@@ -13,7 +13,7 @@ import TableExport from './TableExport';
 import HelpButton from './HelpButton';
 
 const showDate = (d) => (d ? parseLocalDate(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
-const STATUS_COLOR = { in: 'var(--success)', sold: 'var(--text-muted)', returned: 'var(--warn-text, #b45309)' };
+const STATUS_COLOR = { in: 'var(--success)', sold: 'var(--text-muted)', returned: 'var(--warn-text, #b45309)', supplier: 'var(--warn-text, #b45309)' };
 const SHOW_MAX = 500; // rows drawn on screen; the export has them all
 
 export default function SerialStockReport({ businessName = '' }) {
@@ -53,7 +53,8 @@ export default function SerialStockReport({ businessName = '' }) {
           <select className="form-input" style={{ width: 'auto' }} aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="in">In stock</option>
             <option value="sold">Sold</option>
-            <option value="returned">Returned</option>
+            <option value="returned">Returned by client</option>
+            <option value="supplier">Returned to supplier</option>
             <option value="all">All</option>
           </select>
           <TableExport title="IMEI / serial stock" filename={`IMEI-serial-stock-${status}`} landscape
@@ -70,16 +71,16 @@ export default function SerialStockReport({ businessName = '' }) {
         <>
           <div className="table-scroll" style={{ padding: '0 1.25rem' }}>
             <table className="data-table" style={{ minWidth: 0, fontSize: '0.84rem' }} aria-label="Count per product">
-              <thead><tr><th>Product</th><th style={num}>In stock</th><th style={num}>Sold</th><th style={num}>Returned</th><th style={num}>Total</th></tr></thead>
+              <thead><tr><th>Product</th><th style={num}>In stock</th><th style={num}>Sold</th><th style={num}>Returned by client</th><th style={num}>Returned to supplier</th><th style={num}>Total</th></tr></thead>
               <tbody>
                 {counts.map((c) => (
                   <tr key={c.product}>
-                    <td>{c.product}</td><td style={num}>{c.in}</td><td style={num}>{c.sold}</td><td style={num}>{c.returned}</td><td style={num}>{c.total}</td>
+                    <td>{c.product}</td><td style={num}>{c.in}</td><td style={num}>{c.sold}</td><td style={num}>{c.returned}</td><td style={num}>{c.supplier}</td><td style={num}>{c.total}</td>
                   </tr>
                 ))}
                 {counts.length > 1 && (
                   <tr style={{ fontWeight: 700, background: 'var(--bg-secondary)' }}>
-                    <td>Total</td><td style={num}>{total('in')}</td><td style={num}>{total('sold')}</td><td style={num}>{total('returned')}</td><td style={num}>{total('total')}</td>
+                    <td>Total</td><td style={num}>{total('in')}</td><td style={num}>{total('sold')}</td><td style={num}>{total('returned')}</td><td style={num}>{total('supplier')}</td><td style={num}>{total('total')}</td>
                   </tr>
                 )}
               </tbody>
@@ -120,7 +121,7 @@ export default function SerialStockReport({ businessName = '' }) {
         </>
       )}
       <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', padding: '0 1.25rem 1rem', margin: 0 }}>
-        From the serial numbers on your purchase bills, invoices and credit notes. Prices are before GST, after discount. A client return marked Good is back in stock; any other condition shows as Returned.
+        From the serial numbers on your purchase bills, invoices, credit notes and debit notes. Prices are before GST, after discount. A client return marked Good is back in stock; any other condition shows as Returned.
       </p>
     </div>
   );
