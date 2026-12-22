@@ -313,7 +313,7 @@ export default [
 <p>Size, colour, pack, warranty: any detail you want on each item line. Make the fields once in <a href="settings.html#your-fields">Settings → Your fields</a> (place <b>Invoice lines</b>); each line then has a small box for each of them, under the line. Until you make one, the lines look as before.</p>
 <ul>
   <li>A box can be text, long text, a number, a date, a pick from your list, or Yes / No.</li>
-  <li>The values print under the item name in small text, such as <b>Size: M · Colour: Red</b>, in every design, the thermal receipt too. A field with <b>Print</b> off is kept on the invoice but not printed; an empty box prints nothing.</li>
+  <li>The values print under the item name in small text, such as <b>Size: M · Colour: Red</b>, in every design, the thermal receipt too. A field with <b>Print on invoices</b> off is kept on the invoice but not printed; an empty box prints nothing.</li>
   <li>A field marked <b>Required</b> must be filled on every line with an item before a new invoice saves, prints or goes on WhatsApp. The message names the line, such as <i>Line 2 (Cotton shirt): Fill in Size</i>.</li>
   <li>A field marked <b>From the product</b> is also on the product form in <a href="products.html">Products</a>, under <b>For invoice lines</b>. Picking that product on a line (or scanning its barcode) fills the line's empty boxes; change them on the line as you need. Picking another product changes the values the first one filled in, not the ones you typed.</li>
   <li>A field can be limited to some document types or some companies; it then shows only there. Lines of a services invoice and the delivery charges line have none.</li>

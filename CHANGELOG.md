@@ -123,6 +123,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   twice or never bought shows a warning.
 - Setup now says when Microsoft's WebView2 could not be downloaded, and how to
   install it without internet (#292).
+- Your fields (Settings -> Your fields): make your own boxes for clients,
+  suppliers, products, invoice details, invoice lines and purchase bills (text,
+  number, date, a list to pick from, yes/no), or add a ready-made set (pharma,
+  optician, mobile shop, garments, repair, transport, hotel, construction) in
+  one click. Client fields print under Bill to and invoice fields with the
+  order details, in every design and on thermal receipts; saved invoices keep
+  what they printed. Required fields, list columns, search and the client /
+  product CSV import and export carry them. The "Your own fields" typed on
+  invoices before are moved into the list.
 - Your fields on invoice lines: make fields such as Size, Colour or Pack once,
   and each item line gets a box for them. They print under the item name in
   every design and the Invoices search finds them. A line field marked From the
