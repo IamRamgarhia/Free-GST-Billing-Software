@@ -270,7 +270,7 @@ function TallyLayout({ ctx }) {
     t.dueDate && details?.dueDate && ['Due Date', ctx.shortDate(details.dueDate)],
     ctx.showReverseChargeLine && ['Reverse Charge', ctx.reverseChargeText],
     t.placeOfSupply && ctx.placeOfSupply && ['Place of Supply', stateWithCode(ctx.placeOfSupply)],
-    ...filledOrderDetails(details).filter((f) => f.custom).map((f) => [f.label, f.value]), // #126
+    ...filledOrderDetails(details, { iec: ctx.exportIec }).filter((f) => f.custom || f.exportField).map((f) => [f.label, f.value]), // #126; v1.10.91 (#321) export details
   ].filter(Boolean);
   const refCell = (k, v) => (
     <td style={{ ...cell, width: '25%', height: 34 }}>
@@ -458,7 +458,7 @@ const BOXED_MIN_ROWS = 8;
 
 function BoxedLayout({ ctx }) {
   const { details, client, items, totals, fmt, lineCalc, t, invoiceTitle, accent, profile } = ctx;
-  const order = filledOrderDetails(details);
+  const order = filledOrderDetails(details, { iec: ctx.exportIec }); // v1.10.91 (#321) - with the export details
   const workDetails = order.find((f) => f.key === 'workDetails');
   const metaRows = [
     t.invoiceDate && ['Date', ctx.shortDate(details?.invoiceDate)],

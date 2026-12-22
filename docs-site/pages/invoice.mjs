@@ -212,7 +212,24 @@ export default [
   <li><b>Export under LUT? Place of supply is …</b> The client is abroad, but Place of supply is an Indian state. Click ${ui('Make it an export')} to set it back to <b>Outside India (export)</b>.</li>
   <li><b>Export under LUT? GST is turned off on this invoice.</b> The <b>Charge GST on this invoice</b> tick in ${ui('Customise')} switches GST off for the whole invoice, which hides the LUT too. Click ${ui('Turn GST on')}; under the LUT the tax is still 0.</li>
 </ul>
-<p>The tick also decides the GST returns and the e-invoice: SEZ invoices go in GSTR-1 as <b>SEZ without payment</b> (SEWOP) or <b>with payment</b> (SEWP), and the e-invoice file uses EXPWOP / SEZWOP or EXPWP / SEZWP. Exports abroad go in Table 6A of the GSTR-1 file; for goods, add the shipping bill number, date and port code on the portal after uploading, see <a href="gst-returns.html#top-bar">the warnings above the tabs</a>. A client ticked <b>Deemed export</b> goes in GSTR-1 as DE and in the e-invoice file as DEXP. The E-Way Bill file uses 0% rates under a LUT. More on export invoices: <a href="gst-basics.html#export-invoice">What to print on an export or SEZ invoice</a>.</p>
+<p>The tick also decides the GST returns and the e-invoice: SEZ invoices go in GSTR-1 as <b>SEZ without payment</b> (SEWOP) or <b>with payment</b> (SEWP), and the e-invoice file uses EXPWOP / SEZWOP or EXPWP / SEZWP. Exports abroad go in Table 6A of the GSTR-1 file, with the shipping bill number, date and port code from <a href="#export-details">Export details</a>; for an invoice without them, add them on the portal after uploading, see <a href="gst-returns.html#top-bar">the warnings above the tabs</a>. A client ticked <b>Deemed export</b> goes in GSTR-1 as DE and in the e-invoice file as DEXP. The E-Way Bill file uses 0% rates under a LUT. More on export invoices: <a href="gst-basics.html#export-invoice">What to print on an export or SEZ invoice</a>.</p>
+</section>
+
+<section id="export-details">
+<h3>Export details: shipping bill, ports and packing</h3>
+<p>For a client abroad, <b>Export details</b> appears in Invoice Details. Click it to open. Every box is optional, and only what you fill in prints, with the order details (in the Tally style design, in its reference boxes).</p>
+<div class="table-wrap"><table>
+  <tr><th>Box</th><th>For example</th></tr>
+  <tr><td>Shipping bill no. and date</td><td>1234567, from the shipping bill your customs agent files</td></tr>
+  <tr><td>Port code</td><td>INNSA1 (Nhava Sheva), the 6-character code of the port of export</td></tr>
+  <tr><td>Port of loading, Port of discharge</td><td>Nhava Sheva, Jebel Ali</td></tr>
+  <tr><td>Country of origin, Final destination</td><td>India, United Arab Emirates</td></tr>
+  <tr><td>Incoterms</td><td>FOB, CIF, EXW and the others are offered; you can type your own, such as <i>FOB Mumbai</i></td></tr>
+  <tr><td>No. of packages, Net weight, Gross weight</td><td>12 cartons, 480 kg, 520 kg: a short packing list on the invoice</td></tr>
+</table></div>
+<p>Your <b>IEC</b> (Import Export Code) prints with them when it is saved in <a href="settings.html#lut">Settings, Business</a>.</p>
+<p>The shipping bill no., date and port code go into Table 6A of the GSTR-1 file when all three are filled and look right (up to 7 digits, a 6-character port code). Otherwise the invoice still goes in Table 6A, and you add them on the portal. Exports of services need none of them.</p>
+<p><b>Freight and insurance</b> on a CIF invoice: add each as its own line (type <i>Freight</i> or <i>Insurance</i> in the Item box with the amount as the rate), or rename the ${ui('Delivery charges')} line.</p>
 </section>
 
 <section id="ship-to">

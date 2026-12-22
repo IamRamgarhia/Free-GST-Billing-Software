@@ -7,7 +7,7 @@
 // and SEZ buyers in B2B, unregistered and overseas in B2C, descriptions cut to
 // 30 characters, blanks removed before the file is written.
 
-import { getStateCode, splitLineTax, hsnUqc, roundQty, baseQty } from '../utils.js';
+import { getStateCode, splitLineTax, hsnUqc, roundQty, baseQty, formatDateGST } from '../utils.js';
 
 export const HSN_DESC_MAX = 30;
 
@@ -134,13 +134,29 @@ const exportItems = (lines, wopay) => {
   return Object.values(by).map((d) => ({ txval: r2(d.txval), rt: d.rt, iamt: r2(d.iamt), csamt: r2(d.csamt) }));
 };
 
-// Table 6A. invoices: [{ inum, idt, val, wopay, lines: [{ rt, txval, iamt, csamt }] }]
+// v1.10.91 (#321) - the shipping bill on an export invoice (New Invoice ->
+// Export details) as GSTR-1 writes it: sbpcode (port code, 6 letters and
+// digits), sbnum (up to 7 digits) and sbdt (dd-mm-yyyy). All three or none:
+// a part or a mistyped value is left for the portal, never a rejected file
+// (the same checks as scripts/gst-json-validate.mjs). Services have none.
+export function shippingBillFields(details = {}) {
+  const sbpcode = String(details?.portCode || '').toUpperCase().replace(/\s/g, '');
+  const sbnum = String(details?.shippingBillNo || '').trim();
+  const sbdt = formatDateGST(details?.shippingBillDate);
+  return /^[A-Z0-9]{6}$/.test(sbpcode) && /^\d{3,7}$/.test(sbnum) && sbdt ? { sbpcode, sbnum, sbdt } : {};
+}
+
+// Table 6A. invoices: [{ inum, idt, val, wopay, sbpcode?, sbnum?, sbdt?, lines: [{ rt, txval, iamt, csamt }] }]
 // Items are flat (no num / itm_det) and there is no place of supply.
 export function expTable(invoices) {
   const out = [];
   for (const exp_typ of ['WPAY', 'WOPAY']) {
     const inv = (invoices || []).filter((i) => (exp_typ === 'WOPAY') === !!i.wopay)
-      .map((i) => ({ inum: i.inum, idt: i.idt, val: r2(i.val), itms: exportItems(i.lines, i.wopay) }));
+      .map((i) => ({
+        inum: i.inum, idt: i.idt, val: r2(i.val),
+        ...(i.sbnum ? { sbpcode: i.sbpcode, sbnum: i.sbnum, sbdt: i.sbdt } : {}), // v1.10.91 (#321)
+        itms: exportItems(i.lines, i.wopay),
+      }));
     if (inv.length) out.push({ exp_typ, inv });
   }
   return out;
@@ -238,8 +254,8 @@ export const billSplit = (bill, item, isInter, taxInclusive, isIntraUT) => {
 // v1.10.66 (#61) - exports. The tax engine now charges a client outside India
 // IGST, so such an invoice can no longer sit in B2C with your own state as
 // place of supply: the portal rejects an inter-state row for the home state.
-// Exports belong in GSTR-1 Table 6A - which needs shipping-bill and port
-// details this app does not record - and in GSTR-3B 3.1(b). They are kept
+// Exports belong in GSTR-1 Table 6A (v1.10.91 (#321): with the shipping bill
+// and port code when the invoice has them) and in GSTR-3B 3.1(b). They are kept
 // out of B2B / B2C and 3.1(a), counted in 3.1(b), and flagged so they are
 // entered in Table 6A on the portal. The HSN and document summaries still
 // include them. An older invoice whose saved totals charged CGST + SGST stays

@@ -379,7 +379,8 @@ ${src(a('https://tutorial.gst.gov.in/userguide/refund/Furnishing_of_Letter_of_Un
   <li>Save your LUT's ARN and year in <a href="settings.html#lut">Settings, Business</a>. Invoices for such clients then tick <b>Export under LUT (no IGST)</b> by themselves: no IGST is added, and the declaration above prints with your ARN. Untick it to charge IGST; the "on payment" declaration prints instead. See <a href="invoices.html#lut">Exports and SEZ supplies under a LUT</a>.</li>
   <li>The <b>Export / International (LUT)</b> terms preset adds payment and shipping terms for export invoices (see <a href="invoices.html#terms-notes">Terms, notes and a private note</a>).</li>
   <li>Bill in the client's currency if you like: see <a href="invoices.html#currency">Billing in another currency</a>.</li>
-  <li>Exports to clients abroad are not in the app's GSTR-1 file. The app lists them, and you add them in Table 6A on the portal: see <a href="gst-returns.html#top-bar">the warnings above the tabs</a>.</li>
+  <li>Type the shipping bill, ports, Incoterms and packing in <a href="invoices.html#export-details">Export details</a> on the invoice, and your IEC in <a href="settings.html#lut">Settings, Business</a>: they print on the invoice.</li>
+  <li>Exports to clients abroad go in Table 6A of the app's GSTR-1 file, with the shipping bill when the invoice has it: see <a href="gst-returns.html#exports">Exports and SEZ</a>.</li>
 </ul>
 ${src(a(`${CBIC}/rules/cgst_rules/active/chapter6/rule46_v1.00.html`, 'CGST Rules, rule 46 (export endorsement)'))}
 </section>

@@ -394,7 +394,9 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   const showCustomerSeal = invoiceOptionOn(options, 'showCustomerSeal', pdfStyleForOptions);
   const declarationText = options.declarationText ?? DEFAULT_DECLARATION;
   const totalTax = Number(totals.totalTaxAmount) || ((totals.cgst || 0) + (totals.sgst || 0) + (totals.utgst || 0) + (totals.igst || 0) + (totals.cess || 0));
-  const orderDetails = filledOrderDetails(details || {}).filter((f) => !(compactPaymentTerms && f.key === 'paymentTerms'));
+  // v1.10.91 (#321) - an export prints the business's IEC with its export details.
+  const exportIec = isExportSupply ? String(profile?.iecCode || '').trim() : '';
+  const orderDetails = filledOrderDetails(details || {}, { iec: exportIec }).filter((f) => !(compactPaymentTerms && f.key === 'paymentTerms'));
 
   // Header renderers per style
   const renderModernHeader = () => (
@@ -1302,6 +1304,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     isServices: (options.invoiceMode || 'goods') === 'services',
     docLabel: ({ quotation: 'Quotation', proforma: 'Proforma', 'credit-note': 'Credit Note', 'delivery-challan': 'Challan', 'sales-order': 'Sales Order' })[invoiceType] || 'Invoice',
     placeOfSupply: placeOfSupplyText, clientAbroad, clientCountry, clientTaxIdLabel, paymentLink, purposeCode,
+    exportIec, // v1.10.91 (#321)
     shipTo: shipToParty,
     sig: gridSig,
     notices: gridNotices,

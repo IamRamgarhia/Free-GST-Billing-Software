@@ -144,6 +144,7 @@ export default [
   <tr><td>LUT ARN (acknowledgement number)</td><td>The ARN the GST portal gave you when you filed the LUT, such as <code>AD290426123456X</code>: usually 15 letters and digits starting with AD. Spaces are removed and letters made capital for you. If it does not look like an ARN, an amber note asks you to check it, but it is still saved.</td></tr>
   <tr><td>Financial year it covers</td><td>The year you chose on the portal under <b>LUT Applied for Financial Year</b>, such as FY 2026-27.</td></tr>
   <tr><td>Date filed (optional)</td><td>The date on the acknowledgement, for your records.</td></tr>
+  <tr><td>IEC (Import Export Code, optional)</td><td>Your 10-character code from DGFT. It prints on export invoices, with the <a href="invoices.html#export-details">export details</a>.</td></tr>
 </table></div>
 <p>Save with ${ui('Save business details')} or ${ui('Save all changes')}. Each business in <a href="#business-profiles">Your businesses</a> has its own LUT, because a LUT belongs to one GSTIN.</p>
 <p><b>What it does.</b> On a new invoice for a client abroad or an SEZ client, dated in that financial year, <b>Export under LUT (no IGST)</b> is ticked for you: no IGST is charged and the invoice prints the Rule 46 declaration with your ARN. See <a href="invoices.html#lut">Exports and SEZ supplies under a LUT</a>.</p>

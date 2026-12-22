@@ -309,7 +309,8 @@ const sales = [
   bill({ no: 'INV/007', client: MH_URP, items: [L('Laptop', '84713010', 2, 63559.62, 18)], opts: { showRoundOff: true } }),
   bill({ no: 'INV/008', client: WALKIN, items: [L('Biscuits', '1905', 10, 20, 5), L('Fresh milk', '0401', 5, 30, 0), L('Book', '4901', 1, 250, 0, { gstTreatment: 'exempt' })] }),
   bill({ no: 'INV/009', client: MH_URP, items: [L('Pen drive', '8523', 4, 450, 18)] }),
-  bill({ no: 'EXP/001', client: ABROAD, items: [L('Handicraft', '4602', 50, 800, 5)] }),
+  // v1.10.91 (#321) - goods with their shipping bill (sbpcode / sbnum / sbdt in Table 6A).
+  bill({ no: 'EXP/001', client: ABROAD, items: [L('Handicraft', '4602', 50, 800, 5)], details: { shippingBillNo: '1234567', shippingBillDate: '2026-10-16', portCode: 'innsa1' } }),
   bill({ no: 'EXP/002', client: ABROAD, items: [L('Software service', '998314', 1, 150000, 18, { unit: 'Hrs' })], opts: { isLUT: true } }),
   bill({ no: 'INV/010', client: WALKIN, items: [L('Steel tiffin', '7323', 3, 500, 18)], details: { ecoGstin: ECO } }),
   bill({ no: 'INV/011', client: KA, items: [L('Steel tiffin', '7323', 2, 500, 18)], details: { ecoGstin: ECO } }),

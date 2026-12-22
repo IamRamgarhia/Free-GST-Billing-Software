@@ -25,6 +25,7 @@ import { centreFields } from '../utils/costCentres';
 import { isExportOrSez, lutCoversDate, normaliseLutArn, fyOf } from '../utils/lut';
 import { PURPOSE_CODE_OPTIONS } from '../utils/purposeCodes';
 import { baseCurrencyOf, currencyForClient, isForeignClient, currencyCountryMismatch } from '../utils/fx';
+import ExportDetailsFields from './ExportDetailsFields'; // v1.10.91 (#321)
 import { costOfGoodsSold } from '../utils/products';
 import InvoiceCurrency from './InvoiceCurrency';
 import PrintPreviewModal from './PrintPreviewModal';
@@ -5712,6 +5713,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 </div>
               )}
 
+              {/* v1.10.91 (#321) - shipping bill, ports, Incoterms and packing on an export. */}
+              <ExportDetailsFields details={details} setDetails={setDetails} disabled={readOnlyDoc}
+                isExport={(profile?.country || 'India') === 'India' && isForeignClient(client, profile)} iec={String(profile?.iecCode || '').trim()} />
               {/* v1.10.73 - order, dispatch and reference details: the boxes on a
                   Tally-style invoice. Optional; closed unless one is filled.
                   v1.10.86 (#147) - with the payment-details switches, cost centre

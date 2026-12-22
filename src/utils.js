@@ -667,6 +667,24 @@ export const ORDER_DETAIL_FIELDS = [
   { key: 'paymentTerms', label: 'Mode / Terms of payment', placeholder: 'e.g. 30 days, NEFT' },
   { key: 'deliveryTerms', label: 'Terms of delivery', wide: true },
 ];
+// v1.10.91 (#321) - an export invoice's shipping bill, ports, Incoterms and
+// packing. New Invoice shows them for a client abroad (or once one is filled);
+// they print with the order details, and the shipping bill number, date and
+// port code go into GSTR-1 Table 6A (utils/gstr1Json.js shippingBillFields).
+export const INCOTERMS = ['EXW', 'FCA', 'FAS', 'FOB', 'CFR', 'CIF', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP'];
+export const EXPORT_DETAIL_FIELDS = [
+  { key: 'shippingBillNo', label: 'Shipping bill no.', placeholder: 'e.g. 1234567' },
+  { key: 'shippingBillDate', label: 'Shipping bill date', type: 'date' },
+  { key: 'portCode', label: 'Port code', placeholder: 'e.g. INNSA1' },
+  { key: 'portOfLoading', label: 'Port of loading', placeholder: 'e.g. Nhava Sheva' },
+  { key: 'portOfDischarge', label: 'Port of discharge', placeholder: 'e.g. Jebel Ali' },
+  { key: 'countryOfOrigin', label: 'Country of origin', placeholder: 'e.g. India' },
+  { key: 'finalDestination', label: 'Final destination', placeholder: 'e.g. United Arab Emirates' },
+  { key: 'incoterms', label: 'Incoterms', placeholder: 'e.g. FOB' },
+  { key: 'packages', label: 'No. of packages', placeholder: 'e.g. 12 cartons' },
+  { key: 'netWeight', label: 'Net weight', placeholder: 'e.g. 480 kg' },
+  { key: 'grossWeight', label: 'Gross weight', placeholder: 'e.g. 520 kg' },
+];
 // Whether a Customize option is on. Most are on unless switched off; a few are
 // off unless chosen; the Tally-style extras are on by default only in that
 // design. The Customize panel and the printed invoice both use this, so a tick
@@ -700,10 +718,13 @@ export const formatShortDate = (iso) => {
 // The filled-in order details, ready to print as label / value pairs.
 // v1.10.84 (#126) - plus the fields the user named (details.customFields:
 // [{ label, value }]), e.g. an optician's R SPH / L SPH or a patient name.
-export const filledOrderDetails = (details = {}) => [
-  ...ORDER_DETAIL_FIELDS
+// v1.10.91 (#321) - then the export details (exportField: true) and the
+// business's IEC when `iec` is given (the caller passes it on an export only).
+export const filledOrderDetails = (details = {}, { iec = '' } = {}) => [
+  ...[...ORDER_DETAIL_FIELDS, ...EXPORT_DETAIL_FIELDS.map((f) => ({ ...f, exportField: true }))]
     .filter((f) => String(details[f.key] || '').trim())
     .map((f) => ({ ...f, value: f.type === 'date' ? formatShortDate(details[f.key]) : String(details[f.key]).trim() })),
+  ...(String(iec || '').trim() ? [{ key: 'iec', label: 'IEC', value: String(iec).trim(), exportField: true }] : []),
   ...customFieldsOf(details)
     .filter((f) => f.label && f.value)
     .map((f, i) => ({ key: `custom${i}`, label: f.label, value: f.value, custom: true })),
