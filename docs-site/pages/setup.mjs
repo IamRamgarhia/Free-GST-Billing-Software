@@ -728,6 +728,28 @@ export default [
 </ul>
 </section>
 
+<section id="update-from-file">
+<h3>Update from a file (no internet on this PC)</h3>
+<p>From version 1.10.90, a computer with no internet can be updated with a file copied from another computer. On the ${ui('App &amp; updates')} tab, under Update Now, is ${ui('Update from a file')}.</p>
+<ol class="steps">
+  <li><strong>Download</strong>On a computer with internet, open the <a href="https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest">GitHub Releases page</a> and download the file for your copy. Installed with the Windows Setup (the card says <i>Installed with the Windows Setup</i>): <code>Free-GST-Billing-Windows-Setup.exe</code>. Installed from the ZIP: <code>Free-GST-Billing.zip</code>.</li>
+  <li><strong>Copy</strong>Copy the file to this computer, for example with a USB stick.</li>
+  <li><strong>Pick</strong>Click ${ui('Update from a file')} and pick the file. The app checks it first: the right file for this copy, a version not older than yours, and a size that makes sense. It then asks <b>Update to version …?</b> and shows the file's SHA-256: it should match the <code>sha256:</code> GitHub shows next to that file on the Releases page.</li>
+  <li><strong>Update</strong>Click ${ui('Update')}. A small window opens on the computer: <b>Install Free GST Billing version … from the file you picked?</b> Click ${ui('Yes')}. Then the same window as Update Now shows the steps, and the app opens again on the new version.</li>
+</ol>
+<p>The same version again (<b>Install version … again?</b>) repairs the app on Windows. Your books are not touched, and a ZIP copy backs them up first, as with Update Now.</p>
+<p><b>Only use a file from the official GitHub Releases page.</b> Update Now checks the Setup it downloads against GitHub (its size and SHA-256 fingerprint); a file you pick cannot be checked that way, so the app asks you to confirm where it came from. The Yes window on the computer is there so that no other program can install a file without you; ${ui('No')}, or no answer within two minutes, cancels and changes nothing. A Linux computer with no screen cannot show it: update there by hand.</p>
+<p>Not offered on the .deb, AppImage, Docker and Mac app copies: install their new package as usual. On a paired phone or tablet, do this on the computer.</p>
+<h4>No internet and the app stays on "Starting..."</h4>
+<p>A Setup copy of a version before 1.10.90, installed with no internet, could not download Microsoft's WebView2 Runtime and may never open. On a computer with internet, open <a href="https://developer.microsoft.com/microsoft-edge/webview2/">Microsoft's WebView2 page</a>, download the <b>Evergreen Standalone Installer</b> (x64), copy it over with the Setup, run it, then run the new <code>Free-GST-Billing-Windows-Setup.exe</code>. See <a href="troubleshooting.html#cannot-connect">the app does not open</a>.</p>
+<h4>Something wrong?</h4>
+<ul>
+  <li><b>"This is a ZIP. This copy was installed with the Windows Setup"</b> (or the other way round): download the other file.</li>
+  <li><b>"older than the version you have"</b>: download the latest file again.</li>
+  <li><b>"too small"</b> or <b>"damaged"</b>: the copy did not finish. Copy the file again, or download it again.</li>
+</ul>
+</section>
+
 <section id="app-buttons">
 <h2>Restart, stop or remove the app</h2>
 <p>The second card on the ${ui('App &amp; updates')} tab.</p>

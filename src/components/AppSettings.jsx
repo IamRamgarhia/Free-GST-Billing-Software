@@ -6,6 +6,7 @@ import { docsLink } from '../utils';
 import { startBackup, useBackupRun } from '../utils/backupRun';
 import BackupStatus from './BackupStatus';
 import { runUpdateNow } from '../store';
+import UpdateFromFile from './UpdateFromFile';
 
 // v1.10.44 — In-app Control Panel: the launcher's jobs (Update / Backup /
 // Restore / Move / Stop / Open folders) without opening the app folder.
@@ -258,6 +259,7 @@ function UpdateRow({ act, status }) {
         )}
       </div>
       <p className="field-hint" style={{ marginBottom: 0 }}>Your data is backed up first and is never touched by an update.</p>
+      {!pcOnly && status && !status.error && <UpdateFromFile status={status} busy={busy} setBusy={setBusy} setLastResult={setLastResult} />}
       {info?.updateAvailable && (
         <div className="update-available-box">
           <p><strong>New version v{info.latest} is available!</strong></p>

@@ -29,6 +29,9 @@ import { SETUP_NAME, allowedDownloadUrl, checkSetupBytes, setupAssetFrom } from 
 import { updateHintFor, updateDownloadUrlFor, updateStepFromLine, backupStepFromLine, isOwnBackupZip } from './src/utils/installKind.js';
 import { STANDARD_TERMS } from './src/utils/termsDefaults.js';
 import { PDF_CLIP_MAX, sanitizePdfName, isPdfBytes, cleanShareTmp, clipboardCommand } from './src/utils/pdfClipboard.js';
+import { checkUpdateFile, updateFileKind, EXE_HEAD_BYTES, UPDATE_FILE_MAX } from './src/utils/updateFile.js';
+import { makeScrubber, windowsName } from './src/utils/reportScrub.js';
+import { confirmText, confirmCommands, saidYes } from './src/utils/confirmDialog.js';
 // v1.10.85 - phone / tablet access on the same Wi-Fi (off by default).
 import https from 'https';
 import http from 'http';
@@ -2735,7 +2738,9 @@ async function fetchFromGitHub(url, timeoutMs) {
   throw new Error('Too many redirects.');
 }
 
-async function updateWithSetup() {
+// v1.10.90 (#292) - local: the Setup's bytes from "Update from a file",
+// already checked (updateFile.js); nothing is downloaded then.
+async function updateWithSetup(local = null) {
   // The Setup of the last update cannot delete itself: tidy those up first.
   for (const old of fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('fgsb-update-'))) {
     try { fs.rmSync(path.join(os.tmpdir(), old), { recursive: true, force: true }); } catch { /* in use */ }
@@ -2743,8 +2748,11 @@ async function updateWithSetup() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsb-update-'));
   const exe = path.join(dir, SETUP_NAME);
   let checked = 'test mode (a local file)';
-  setUpdateStep('Checking GitHub for the new version...', 5);
-  if (INSTALL_TEST_ROOT) {
+  if (!local) setUpdateStep('Checking GitHub for the new version...', 5);
+  if (local) {
+    checked = 'a file picked on this PC (not checked against GitHub)';
+    fs.writeFileSync(exe, local);
+  } else if (INSTALL_TEST_ROOT) {
     // The Setup's test mode: the new Setup is a file in the test folder, so the
     // whole update can be tried without publishing a release.
     fs.copyFileSync(path.join(INSTALL_TEST_ROOT, SETUP_NAME), exe);
@@ -2821,6 +2829,129 @@ app.post('/api/control-panel/launch-script', async (req, res) => {
 });
 
 app.get('/api/control-panel/update-progress', (req, res) => res.json(updateProgress));
+
+// ============================================================
+// v1.10.90 (support) - Report a problem, and Update from a file.
+// ============================================================
+// GET /api/report-details: what the gear menu's "Report a problem" adds to
+// a report: version, install type, Windows version, and the last lines of
+// errors.log, startup-problem.txt and startup-errors.log (the Windows launcher
+// writes those two when the engine stops while starting, #292). Every line is
+// scrubbed (src/utils/reportScrub.js): the books, app and home folders, the
+// computer and user names, GSTIN, PAN, phone, email, account numbers. A paired
+// phone may read it too: nothing in it names a folder.
+const reportUser = (() => { try { return os.userInfo().username; } catch { return ''; } })();
+const scrubReport = makeScrubber({
+  paths: [[APP_HOME, '<books>'], [__dirname, '<app>'], [path.dirname(__dirname), '<app>'], [os.homedir(), '<user>']],
+  words: [[os.hostname(), '<pc>'], [reportUser, '<user>']],
+});
+// The last n lines of a text file (reads at most its last 64 KB), or [].
+function tailLines(file, n) {
+  try {
+    const size = fs.statSync(file).size;
+    const len = Math.min(size, 64 * 1024);
+    const buf = Buffer.alloc(len);
+    const fd = fs.openSync(file, 'r');
+    try { fs.readSync(fd, buf, 0, len, size - len); } finally { fs.closeSync(fd); }
+    let lines = buf.toString('utf-8').replace(/^\uFEFF/, '').split(/\r?\n/);
+    if (len < size) lines = lines.slice(1); // cut in half
+    return lines.filter((l) => l.trim()).slice(-n);
+  } catch { return []; }
+}
+const scrubbedTail = (file, n) => tailLines(file, n).map((l) => scrubReport(l).slice(0, 500));
+app.get('/api/report-details', (req, res) => {
+  const installType = INSTALLED ? 'Windows Setup'
+    : ({ deb: 'Linux .deb', appimage: 'Linux AppImage', docker: 'Docker', macapp: 'Mac app' })[INSTALL_KIND]
+      || (path.basename(__dirname) === '_system' ? 'ZIP' : 'Source code');
+  const osName = isWindows ? `${windowsName(os.release())} (${os.release()})` : `${isMac ? 'macOS' : os.type()} ${os.release()}`;
+  res.json({
+    version: pkg.version,
+    installType,
+    platform: process.platform,
+    os: `${osName}, ${process.arch}, Node.js ${process.version}`,
+    errors: scrubbedTail(ERRORS_LOG, 30),
+    startupProblem: scrubbedTail(path.join(DATA_DIR, 'startup-problem.txt'), 40),
+    startupErrors: scrubbedTail(path.join(DATA_DIR, 'startup-errors.log'), 30),
+  });
+});
+
+// POST /api/control-panel/update-from-file (PC-only: under /api/control-panel/).
+// A PC with no internet (#292): the Setup or ZIP downloaded on another PC.
+// The body is the file. It is checked again here (updateFile.js: the right
+// kind for this copy, not older, a sane size), then goes the online update's
+// own way: the Setup through updateWithSetup, the ZIP through the update
+// script with FGSB_UPDATE_ZIP (the script skips its download then). The page
+// then waits and reloads exactly as for the online update (store.js).
+// Security review: the checks prove the right KIND of file, not that it is
+// genuine (the Setup is not signed yet), and any local program can post here.
+// So nothing runs until the user says Yes in a window this server opens on
+// the PC's desktop (confirmDialog.js), and the file is written to a fresh
+// temp folder only after that. The client never names a path.
+const CONFIRM_TIMEOUT_MS = 2 * 60 * 1000;
+// -> true (Yes), false (No, closed, timed out) or null (no window possible here).
+async function confirmOnDesktop(text) {
+  if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) return null;
+  for (const { cmd, args } of confirmCommands(process.platform, text)) {
+    const answer = await new Promise((resolve) => {
+      let out = '';
+      let child;
+      try {
+        child = spawn(cmd, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, FGSB_CONFIRM_TEXT: text } });
+      } catch { resolve(null); return; }
+      const timer = setTimeout(() => { try { child.kill(); } catch { /* gone */ } }, CONFIRM_TIMEOUT_MS);
+      child.stdout.setEncoding('utf8');
+      child.stdout.on('data', (d) => { out += d; });
+      child.on('error', (e) => { clearTimeout(timer); resolve(e.code === 'ENOENT' ? null : false); });
+      child.on('close', (code) => { clearTimeout(timer); resolve(saidYes(process.platform, code, out)); });
+    });
+    if (answer !== null) return answer;
+  }
+  return null;
+}
+const sentName = (req) => { try { return decodeURIComponent(String(req.headers['x-file-name'] || '')); } catch { return ''; } };
+let fileUpdateRunning = false;
+app.post('/api/control-panel/update-from-file', express.raw({ type: 'application/octet-stream', limit: UPDATE_FILE_MAX }), async (req, res) => {
+  const kind = updateFileKind({ installed: INSTALLED, installKind: INSTALL_KIND });
+  if (!kind) return res.json({ ok: false, hint: true, error: updateHint() || 'This copy is not updated from a file.' });
+  if (!Buffer.isBuffer(req.body)) return res.json({ ok: false, error: 'No file arrived. Pick the file again.' });
+  const check = checkUpdateFile({
+    kind, bytes: kind === 'exe' ? req.body.subarray(0, EXE_HEAD_BYTES) : req.body, size: req.body.length, current: pkg.version, allowSame: kind === 'exe' || isWindows,
+  });
+  if (!check.ok) return res.json({ ok: false, error: `${check.problem} Nothing was changed.` });
+  if (fileUpdateRunning) return res.json({ ok: false, error: 'An update is already running.' });
+  fileUpdateRunning = true;
+  updateProgress = {};
+  setUpdateStep(`Version ${check.version}: say Yes in the window that opened on this PC to install it.`, 5);
+  try {
+    const sha256 = crypto.createHash('sha256').update(req.body).digest('hex');
+    const yes = await confirmOnDesktop(confirmText({ version: check.version, name: sentName(req), sha256 }));
+    if (yes === null) {
+      return res.json({ ok: false, error: kind === 'exe'
+        ? 'No confirmation window could be shown on this PC. Run the Setup file yourself to update. Nothing was changed.'
+        : 'No confirmation window could be shown on this PC. Update with the ZIP by hand (see the guide). Nothing was changed.' });
+    }
+    if (!yes) return res.json({ ok: false, error: 'Update cancelled. Nothing was changed.' });
+    setUpdateStep(`Installing version ${check.version}...`, 8);
+    if (kind === 'exe') {
+      const { log, checked } = await updateWithSetup(req.body);
+      return res.json({ ok: true, installer: true, version: pkg.version, log, checked, stdout: 'The new version is installing. The app restarts by itself in about a minute.' });
+    }
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsb-update-file-'));
+    try {
+      const zip = path.join(dir, 'Free-GST-Billing.zip');
+      fs.writeFileSync(zip, req.body);
+      const onLine = (line) => { const s = updateStepFromLine(line); if (s) setUpdateStep(s.step, s.pct); };
+      return res.json(await runControlScript(pickScript('update'), onLine, { FGSB_UPDATE_ZIP: zip }));
+    } finally {
+      try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* in use: the next one tidies */ }
+    }
+  } catch (e) {
+    return res.json({ ok: false, error: e.message });
+  } finally {
+    fileUpdateRunning = false;
+  }
+});
+// ============================ end v1.10.90 (support) ============================
 
 // v1.10.83 - Restart from the Control Panel ("if something is not working").
 // A new copy is started with --after-pid and waits for this one to exit, so

@@ -34,7 +34,7 @@ export default [
 <p>Click the gear (it says <b>More</b> when you point at it) for the rest of the buttons, with their names. From top to bottom:</p>
 <ul>
   <li><b>This screen's other buttons</b>, for example ${ui('Customise Dashboard')}, ${ui('Import / export CSV')} and ${ui('Import IRN')} on the Dashboard, ${ui('Import CSV')} and ${ui('Bulk edit')} on Products, ${ui('GST Portal')} on GST Returns.</li>
-  <li><b>The app's buttons</b>: ${ui('User guide')} (opens this guide in your browser; it needs internet), ${ui('Keyboard shortcuts')} (see <a href="#keyboard">Keyboard shortcuts</a>), ${ui('Pair a phone or tablet')} (see <a href="phone.html">Use on a phone or tablet</a>), ${ui('Offline mode: on')} or ${ui('Offline mode: off')} (see <a href="security.html#offline-mode">Offline mode</a>), ${ui('Dark mode')} or ${ui('Light mode')} (see <a href="#dark-mode">Dark mode</a>) and ${ui('All settings')}.</li>
+  <li><b>The app's buttons</b>: ${ui('User guide')} (opens this guide in your browser; it needs internet), ${ui('Keyboard shortcuts')} (see <a href="#keyboard">Keyboard shortcuts</a>), ${ui('Report a problem')} (see <a href="troubleshooting.html#report-a-problem">Report a problem</a>), ${ui('Pair a phone or tablet')} (see <a href="phone.html">Use on a phone or tablet</a>), ${ui('Offline mode: on')} or ${ui('Offline mode: off')} (see <a href="security.html#offline-mode">Offline mode</a>), ${ui('Dark mode')} or ${ui('Light mode')} (see <a href="#dark-mode">Dark mode</a>) and ${ui('All settings')}.</li>
   <li><b>Accessibility</b>: four tick switches, ${ui('High contrast')}, ${ui('Bigger buttons and spacing')}, ${ui('Reduce motion')} and ${ui('Always show keyboard focus')}. Ticking one keeps the menu open, so you can tick several. They are also in <a href="settings.html#appearance">Settings → Appearance</a>. Invoices, PDFs and prints never change with them.</li>
 </ul>
 <p><kbd>Esc</kbd> or a click elsewhere closes the menu. You can hide the bell and the app's buttons, or change their order, in <a href="settings.html#features-menu">Settings → Features</a>.</p>
@@ -357,6 +357,7 @@ export default [
   <li>If the window showed a <strong>PROBLEM:</strong>, fix that first (see <a href="#install-failed">The install stopped with an error</a>), then click ${ui('Open App')}: it finishes the install by itself.</li>
   <li>If it still fails, update by hand with the ZIP: see <a href="update.html#windows">Windows: other ways</a>.</li>
 </ol>
+<p>No internet on this computer? Use <a href="settings.html#update-from-file">Update from a file</a> with the Setup or ZIP downloaded on another computer.</p>
 </section>
 
 <section id="update-not-showing">
@@ -716,6 +717,19 @@ export default [
   <li><strong>"This copy runs from a git checkout"</strong>: update it with <code>git pull &amp;&amp; npm install &amp;&amp; npm run build</code>.</li>
 </ul>
 <p>After <strong>"[OK] Update complete"</strong>, restart the app (or its Docker container or service).</p>
+</section>
+
+<section id="report-a-problem">
+<h2>Report a problem</h2>
+<p>Something not working? Click the gear at the top right, then ${ui('Report a problem')} (from version 1.10.90). A small window opens.</p>
+<ol>
+  <li><b>What happened?</b> Type what you did, step by step, and what you saw. Copy any error message exactly.</li>
+  <li><b>Read the details.</b> Under the box the app adds what helps fix it: the app version, how it was installed (Windows Setup, ZIP, Linux, Docker), the Windows version and processor, your browser and its version, the screen size, the <a href="#problem-log">Problem log</a>, and the last lines of the app's own logs (<code>errors.log</code>, and <code>startup-problem.txt</code> and <code>startup-errors.log</code> when the app had trouble starting). This text is exactly what will be sent.</li>
+  <li><b>Send it.</b> ${ui('Open GitHub issue')} opens GitHub's <a href="${SITE.repo}/issues/new?template=bug_report.yml">Report a problem</a> form with everything filled in; check it and submit (this needs a free GitHub account). ${ui('Copy details')} copies the text instead, for an email to <a href="mailto:contact@dicecodes.com">contact@dicecodes.com</a> or a WhatsApp message.</li>
+</ol>
+<p><b>Private details are taken out first</b>, from every line: your folder names and the computer's name (they become <code>&lt;books&gt;</code>, <code>&lt;app&gt;</code>, <code>&lt;user&gt;</code>, <code>&lt;pc&gt;</code> or <code>&lt;folder&gt;</code>), GSTIN, PAN, IFSC, phone numbers, email addresses, UPI IDs and bank account numbers. What you type in the box is checked the same way, but a client's name is not: leave names out. Nothing leaves the computer until you click a button.</p>
+<p>When the details are too long for a link, ${ui('Open GitHub issue')} puts them on the clipboard and the form says <i>The details are on the clipboard: paste them here</i>: click in the box and press <kbd>Ctrl</kbd> + <kbd>V</kbd>.</p>
+<p>On a paired phone or tablet the window works the same and adds the phone's browser and screen.</p>
 </section>
 
 <section id="problem-log">
