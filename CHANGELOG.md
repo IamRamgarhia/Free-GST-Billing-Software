@@ -162,6 +162,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A red warning on every screen when the books are in a temporary folder that
   Windows can empty (for example a ZIP opened without extracting it), with how
   to move them; such folders are refused for backups.
+- Report a problem (gear menu): say what happened; the app adds the version,
+  install type, Windows version, browser, screen and recent errors, with
+  folders, GSTIN, PAN, phone, email and account numbers taken out, then copies
+  it or opens a filled-in GitHub issue.
+- Update from a file (Settings -> App & updates, #292): a PC with no internet
+  can be updated with the Setup or ZIP copied from another PC. The file's kind,
+  version and size are checked, its SHA-256 is shown to compare with the
+  Releases page, and it installs only after Yes in a window on the PC.
 - Your fields on invoice lines: make fields such as Size, Colour or Pack once,
   and each item line gets a box for them. They print under the item name in
   every design and the Invoices search finds them. A line field marked From the
