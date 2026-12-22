@@ -1592,7 +1592,10 @@ const checkPinWith = (res, match) => {
   const wait = tries.wait();
   if (wait > 0) { res.status(429).json({ ok: false, error: 'Too many wrong tries', code: 'wait', wait }); return null; }
   const who = match();
-  if (who) { tries.reset(); return who; }
+  // Only the owner's PIN clears the wrong tries: a staff member typing their
+  // own PIN between guesses must not reset the count and so brute-force the
+  // owner's PIN (security review, v1.10.90).
+  if (who) { if (who === true || who.owner) tries.reset(); return who; }
   const triesLeft = tries.fail();
   res.status(401).json({ ok: false, error: 'wrong-pin', code: 'wrong-pin', triesLeft });
   return null;
