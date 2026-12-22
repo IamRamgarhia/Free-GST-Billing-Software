@@ -123,6 +123,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   twice or never bought shows a warning.
 - Setup now says when Microsoft's WebView2 could not be downloaded, and how to
   install it without internet (#292).
+- Your fields on invoice lines: make fields such as Size, Colour or Pack once,
+  and each item line gets a box for them. They print under the item name in
+  every design and the Invoices search finds them. A line field marked From the
+  product is also on the product form; picking or scanning the product fills
+  the line. Required line fields must be filled before a new invoice saves.
+  Your fields never change GST, totals or stock.
 
 ### Changed
 - Daily backups: the last 14 days are kept, plus one copy of each month for a
