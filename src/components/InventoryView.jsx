@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Package, Search, Plus, Edit3, Trash2, X, Save, Upload, FileUp, Table2, Factory, Barcode, SlidersHorizontal, ClipboardList } from 'lucide-react';
+import { Package, Search, Plus, Edit3, Trash2, X, Save, Upload, FileUp, Table2, Factory, Barcode, SlidersHorizontal, ClipboardList, History } from 'lucide-react';
 import { getAllProducts, saveProduct, deleteProduct, getProfile, getStockAlertSettings, getEnabledModules, activePriceLevels } from '../store';
 import { cleanLevelPrices, levelCsvHeaders, levelCsvCells, productDiscountFields, productDiscountProblem, discountCell } from '../utils/priceLevels';
 import { PriceLevelPrices } from './PriceLevelFields';
@@ -35,6 +35,7 @@ import { CategoryBrandFields, AltUnitFields, ProductFilters, StockAdjustModal } 
 // v1.10.88 (#229) - Batch and expiry (Settings -> Features); nothing shows while it is off.
 import { useBatchDocs } from './useBatchStock';
 import { BatchListModal } from './BatchFields';
+import ProductHistory from './ProductHistory'; // v1.10.91 (#283)
 import { batchMoves, productBatches, tracksBatches } from '../utils/batches';
 
 // v1.10.29 — reported: "here purchase price and selling price need".
@@ -98,6 +99,8 @@ export default function InventoryView({ onOpenPurchases }) {
   // v1.10.88 (#229) - stock by batch, worked out from the bills (utils/batches.js).
   const { on: batchOn, docs: batchDocs } = useBatchDocs();
   const [batchesOf, setBatchesOf] = useState(null);
+  // v1.10.91 (#283) - the product whose history is open.
+  const [historyOf, setHistoryOf] = useState(null);
   const moves = useMemo(() => (batchOn && batchDocs ? batchMoves({ ...batchDocs, products }) : null), [batchOn, batchDocs, products]);
 
   const loadProducts = async () => {
@@ -648,6 +651,11 @@ export default function InventoryView({ onOpenPurchases }) {
                             <SlidersHorizontal size={15} />
                           </button>
                         )}
+                        {!isServiceProduct(product) && !isKit(product) && (
+                          <button className="icon-btn" onClick={() => setHistoryOf(product)} title="History: purchases, sales and stock moves" aria-label={`History of ${product.name}`}>
+                            <History size={15} />
+                          </button>
+                        )}
                         <button className="icon-btn icon-btn-red" onClick={() => handleDelete(product.id)} title="Delete">
                           <Trash2 size={15} />
                         </button>
@@ -660,6 +668,16 @@ export default function InventoryView({ onOpenPurchases }) {
           </div>
         )}
       </div>
+      {historyOf && (
+        <div className="modal-overlay" onClick={() => setHistoryOf(null)}>
+          <div className="modal-content" style={{ maxWidth: 1100, width: '96vw' }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`History of ${historyOf.name}`}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="button" className="icon-btn" onClick={() => setHistoryOf(null)} title="Close" aria-label="Close"><X size={18} /></button>
+            </div>
+            <ProductHistory productId={historyOf.id} />
+          </div>
+        </div>
+      )}
       {batchesOf && <BatchListModal product={batchesOf} rows={productBatches(batchesOf, moves)} onClose={() => setBatchesOf(null)} />}
       {mfgOn && <ProductionList products={products} currency={profileCurrency} reloadKey={mfgReload} onChanged={afterProduction} />}
     </div>

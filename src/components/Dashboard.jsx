@@ -6,6 +6,7 @@ import CurrencyIcon from './CurrencyIcon';
 import { getAllBills, saveBill, getAllProducts, applyStockChanges, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill, syncTakenChallans } from '../store';
 import { formatCurrency, parseLocalDate, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, countsAsSales, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, appliedStock, stockDelta, SALES_INVOICE_TYPES, localToday, amountDue, paymentStatusFor, isModuleEnabled, TDS_SECTIONS, tdsSectionsFor, findLowStock, trackedStock, billMatchesSearch, clientKey } from '../utils';
 import { billInInr, billCurrency as fxBillCurrency, baseCurrencyOf } from '../utils/fx';
+import { invoiceProfits } from '../utils/products'; // v1.10.91 (#315)
 import { withClientTds, tdsEntryAllowed } from '../utils/tdsTcs';
 import { prepareEInvoices, parseIrpResponse, matchIrnEntries, downloadJson, einvoiceFileName } from '../utils/einvoice';
 import { EInvoiceReport } from './EInvoiceModal';
@@ -370,7 +371,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   const listRef = useRef(null);
   const [scrollToList, setScrollToList] = useState(takeStartScroll);
   // Sort by column; the usual order until a header is clicked.
-  const { sort, toggle: toggleSort } = useListSort('dashboard', Object.keys(SORT_GETTERS));
+  const { sort, toggle: toggleSort } = useListSort('dashboard', [...Object.keys(SORT_GETTERS), 'profit']);
   const { on: ccOn, centres } = useCostCentres(profile);
   // v1.10.84 (maintainer, 7 Nov) - folder tabs on top of the list: Invoices
   // (active), Cancelled, Trash (deleted, 30 days; InvoiceTrash).
@@ -453,6 +454,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     ...(openingOwed > 0 ? { [baseCur]: (stats.byCurrency[baseCur]?.unpaid || 0) + openingOwed } : {}),
   };
   const [productCount, setProductCount] = useState(null);   // null = not loaded yet
+  const [allProducts, setAllProducts] = useState([]); // v1.10.91 (#315) - the Profit column's purchase prices
   const [guideDismissed, setGuideDismissed] = useState(() => {
     try { return localStorage.getItem('freegstbill_startedDismissed') === '1'; } catch { return false; }
   });
@@ -605,6 +607,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       getStockAlertSettings().catch(() => ({ enabled: true, threshold: 5 })),
     ]).then(([prods, cfg]) => {
       setProductCount(prods.length);
+      setAllProducts(prods);
       if (cfg?.enabled === false) { setLowStockProducts([]); return; }
       const threshold = Number(cfg?.threshold ?? 5);
       setLowStockLevel(threshold);
@@ -637,7 +640,11 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // The "scan a return" hint, for a business with marketplace orders (an AWB on file).
   const sellsOnline = useMemo(() => bills.some((b) => String(b.data?.details?.dispatchDocNo || '').trim()), [bills]);
   // v1.10.86 - the rows as shown: sorted by the clicked header, if any.
-  const shownBills = useMemo(() => sortRows(filtered, sort, SORT_GETTERS), [filtered, sort]);
+  // v1.10.91 (#315) - profit on each invoice (sale before tax - cost of goods,
+  // as Profit & Loss), worked out only while the Profit column is on.
+  const profitOn = !!visibleColumns.profit;
+  const profits = useMemo(() => (profitOn ? invoiceProfits(bills, allProducts, baseCur) : null), [profitOn, bills, allProducts, baseCur]);
+  const shownBills = useMemo(() => sortRows(filtered, sort, profits ? { ...SORT_GETTERS, profit: (b) => profits.get(b.id) } : SORT_GETTERS), [filtered, sort, profits]);
   useEffect(() => {
     if (!scrollToList || productCount === null) return; // wait until the blocks above have loaded
     const t = setTimeout(() => { listRef.current?.scrollIntoView({ block: 'start' }); setScrollToList(false); }, 150);
@@ -1973,7 +1980,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 ['date', 'Date'], ['invoice', 'Invoice #'], ['type', 'Type'],
                 ['client', 'Client'], ['amount', 'Amount'], ['currency', 'Currency'],
                 ['status', 'Status'], ['dueDate', 'Due date'],
-                ['printed', 'Print count'], ['actions', 'Actions'],
+                ['printed', 'Print count'], ['profit', 'Profit'], ['actions', 'Actions'],
               ].map(([key, label]) => (
                 <label key={key} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem', cursor: 'pointer' }}>
                   <input type="checkbox" checked={!!visibleColumns[key]}
@@ -2092,6 +2099,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                   {visibleColumns.currency && <th>Currency</th>}
                   {visibleColumns.dueDate && <SortTh col="dueDate" label="Due Date" sort={sort} onSort={toggleSort} />}
                   {visibleColumns.printed && <th>Printed</th>}
+                  {profitOn && <SortTh col="profit" label="Profit" sort={sort} onSort={toggleSort} />}
                   <SortTh col="paid" label="Paid" className="col-center" sort={sort} onSort={toggleSort} />
                   {visibleColumns.status && <SortTh col="status" label="Status" className="col-center" sort={sort} onSort={toggleSort} />}
                   {visibleColumns.actions && <th className="col-center col-sticky-actions">Actions</th>}
@@ -2136,6 +2144,9 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                       {visibleColumns.currency && <td className="text-muted">{billCurrency}</td>}
                       {visibleColumns.dueDate && <td className="text-muted">{bill.data?.details?.dueDate ? new Date(bill.data.details.dueDate).toLocaleDateString('en-IN') : <span className="cell-empty">—</span>}</td>}
                       {visibleColumns.printed && <td className="text-muted" style={{ textAlign: 'center' }}>{Number(bill.printedCount) || 0}×</td>}
+                      {profitOn && <td style={{ color: profits?.get(bill.id) < 0 ? 'var(--danger)' : undefined }}
+                        title="Sale before tax minus the purchase price of the goods. - means a purchase price is missing, or it is not a sale.">
+                        {profits?.get(bill.id) == null ? <span className="cell-empty">-</span> : formatCurrency(profits.get(bill.id), billCurrency)}</td>}
                       <td className="text-muted col-center">{(bill.paidAmount || 0) > 0 ? formatCurrency(bill.paidAmount, billCurrency) : <span className="cell-empty">—</span>}</td>
                       {visibleColumns.status && <td className="col-center">
                         {/* v1.10.77 (#86) - a cancelled document is read-only: its status
