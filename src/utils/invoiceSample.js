@@ -65,7 +65,7 @@ export const DEFAULT_OPTIONS = {
   selectedAccountId: null,   // null ⇒ resolve via last-used / default / first-active at render time
   showAccountLabel: false,   // when true, prints "Pay via: <account label>" above the bank block
   accentColor: '',
-  pdfStyle: 'classic',
+  pdfStyle: '', // v1.10.90 - empty = the design chosen in Print & PDF (was Classic, which hid that choice)
   // v1.10.22 — invoice-level (whole-bill) discount. Treated as a cash
   // discount / trade allowance applied AFTER tax. Doesn't affect the
   // GSTR-1 taxable value (which per Section 15(3) requires pre-supply

@@ -1965,7 +1965,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
         <div className="flex justify-between items-center mb-4" style={{ flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
             <h3 className="section-title" style={{ margin: 0 }}>Terms and conditions <HelpButton title="Terms and conditions" doc="settings#terms" size={16} style={{ marginLeft: 6 }} /></h3>
-            <p className="save-note">A template you write: its own Save template button. Quick Start ones are added at once.</p>
+            <p className="save-note">A template you write: its own Save template button. Ready-made ones are added at once.</p>
           </div>
           <button title="Write a new terms and conditions template" type="button" className="btn btn-secondary" onClick={() => setEditingTemplate({ id: '', name: '', content: '' })}>
             <Plus size={16} /> Write your own

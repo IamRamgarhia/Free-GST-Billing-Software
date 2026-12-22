@@ -464,6 +464,8 @@ export default function PrintSettings() {
            wholesale). Retail + restaurant see it. When no biz preset is
            picked, everyone sees it. */}
       {isVisibleFor(['retail_shop', 'restaurant']) ? (
+      // v1.10.90 - folded: about 1500px most people set once, if ever.
+      <SettingsFold id="print-thermal" title="Thermal receipt options" hint="Font, layout, what prints, footer and cut mark">
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
         {/* TYPOGRAPHY — thermal-only since v1.10.9 */}
         <SettingGroup title="Typography (Thermal receipts)" doc="print-settings#thermal-typography">
@@ -556,6 +558,7 @@ export default function PrintSettings() {
           )}
         </SettingGroup>
       </div>
+      </SettingsFold>
       ) : (
         /* v1.10.36 — Thermal block hidden for non-thermal presets.
            Show a subtle note so the user knows it's not missing. */
@@ -587,7 +590,9 @@ export default function PrintSettings() {
           <SettingGroup title="Invoice PDFs" doc="invoices#pdf-copies">
             <SelectRow label="Where invoice PDFs go" value={settings.pdfCopies === 'copy' ? 'copy' : 'downloads'} onChange={v => set({ pdfCopies: v })}
               options={[['downloads', 'Downloads folder only'], ['copy', 'Also keep a copy in my books folder']]}
-              hint="A copy goes in Saved Invoices in your books folder, by company, year and month. Daily backups leave that folder out." />
+              hint={settings.pdfCopies === 'copy'
+                ? 'A copy goes in Saved Invoices in your books folder, by company, year and month. Daily backups leave that folder out.'
+                : 'Each PDF goes only to your browser\'s Downloads folder. Pick the other choice to also keep a copy with your books.'} />
           </SettingGroup>
 
           {/* WATERMARK */}
@@ -1178,9 +1183,9 @@ const CARD_HEAD = { fontSize: '0.82rem', fontWeight: 700, margin: '0 0 0.45rem',
 const LINK_BTN = { background: 'none', border: 0, color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', padding: 0 };
 
 // The design new invoices start with, as the invoice screen reads it: the
-// server copy of the invoice defaults, else this browser's. Missing = Classic
-// (the invoice screen's own default).
-const newInvoiceDesignOf = (o) => ({ pdfStyle: o?.pdfStyle === undefined ? 'classic' : (o.pdfStyle || ''), accentColor: o?.accentColor || '' });
+// server copy of the invoice defaults, else this browser's. Missing = none of
+// its own (v1.10.90: new invoices then use the design chosen here).
+const newInvoiceDesignOf = (o) => ({ pdfStyle: o?.pdfStyle || '', accentColor: o?.accentColor || '' });
 function useNewInvoiceDesign() {
   const [saved, setSaved] = useState(() => {
     try { return newInvoiceDesignOf(JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}')); } catch { return newInvoiceDesignOf({}); }

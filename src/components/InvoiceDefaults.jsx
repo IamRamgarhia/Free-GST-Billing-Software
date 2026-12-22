@@ -8,6 +8,7 @@ import { getInvoiceDisplayOptions, saveInvoiceDisplayOptions } from '../store';
 import { INVOICE_TYPES, formatDocNumber, getFinancialYearLabel, ROUND_OFF_MODES } from '../utils';
 import { getPrintSettings, savePrintSettings, PRINT_SETTINGS_EVENT } from '../utils/printSettings';
 import HelpButton from './HelpButton';
+import SettingsFold from './SettingsFold';
 import { toast } from './Toast';
 
 // The print settings, read fresh on every draw (Print & PDF saves without
@@ -62,6 +63,9 @@ export function TypePrefixes({ draft, own }) {
           ? `This business has its own numbering, so these are not used for it: its own prefix${brand ? ` ${brand}` : ''} is used for every document.`
           : `A prefix typed here is used for that document type instead of the ${brand ? `business prefix ${brand}` : 'built-in one'}. Leave a box empty to keep it. Each prefix keeps its own count, so a new one starts from 1.`}
       </p>
+      {/* v1.10.90 - folded: 8 boxes most people never fill (open when one is). */}
+      <SettingsFold id="type-prefixes" title="Set a prefix per type" hint={`${PREFIX_TYPES.filter(({ key }) => String(prefixes[key] || '').trim()).length} of ${PREFIX_TYPES.length} set`}
+        defaultOpen={PREFIX_TYPES.some(({ key }) => String(prefixes[key] || '').trim())}>
       {PREFIX_TYPES.map(({ key, label, def }) => {
         const mine = String(prefixes[key] || '').trim();
         return (
@@ -82,6 +86,7 @@ export function TypePrefixes({ draft, own }) {
           </div>
         );
       })}
+      </SettingsFold>
     </div>
   );
 }
