@@ -392,7 +392,10 @@ export default function ReceiptForm({ receipt = null, clientName = '', onClose, 
           {!settleOn && (
             <div className="form-group">
               <label className="form-label" htmlFor="receipt-against">Against Invoice</label>
-              <input id="receipt-against" type="text" className="form-input" value={form.againstInvoice} onChange={(e) => updateField('againstInvoice', e.target.value)} placeholder="e.g. INV/2025-26/0001" />
+              <input id="receipt-against" type="text" className="form-input" value={form.againstInvoice} onChange={(e) => updateField('againstInvoice', e.target.value)} placeholder="Blank: on account"
+                title="The invoice this money is for. Leave it blank for money on account (an advance or an old due): it still counts in the client's balance." />
+              {/* v1.10.90 (#320) - say what blank means. */}
+              {!form.againstInvoice.trim() && <small className="text-muted" style={{ fontSize: '0.72rem' }}>Blank: on account, on no invoice. It still counts in the client&apos;s balance.</small>}
             </div>
           )}
           <div className="form-group" style={{ gridColumn: 'span 2' }}>

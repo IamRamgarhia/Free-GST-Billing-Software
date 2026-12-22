@@ -6,8 +6,12 @@
 // v1.10.88 (#238) - an opening balance (what you owed them, or they owed you,
 // when you started), paid off with "Pay opening balance" on the row: a
 // payment on no bill, kept on the supplier (utils/purchasePayments.js).
-import { useState } from 'react';
-import { Users, Plus, Edit3, Trash2, Save, IndianRupee, X } from 'lucide-react';
+// v1.10.90 (#318, #320) - a Balance column (bills, payments, returns and the
+// opening balance: the supplier statement's closing balance; it showed the
+// opening balance only, so a purchase seemed not to change it), a Statement
+// button, and "Pay on account" on every supplier: a payment on no bill.
+import { useMemo, useState } from 'react';
+import { Users, Plus, Edit3, Trash2, Save, IndianRupee, X, FileText } from 'lucide-react';
 import HelpButton from './HelpButton';
 import AccountPicker from './AccountPicker';
 import { toast } from './Toast';
@@ -15,6 +19,7 @@ import { confirmAction } from './ConfirmModal';
 import { saveSupplier, deleteSupplier } from '../store';
 import { INDIAN_STATES, decodeGstin, formatCurrency, localToday } from '../utils';
 import { PURCHASE_PAYMENT_MODES, purchasePaymentModeName, newPurchasePaymentId, supplierOpeningOf, supplierOpeningDue, supplierOpeningFields, validateSupplierOpening } from '../utils/purchasePayments';
+import { supplierStatement, balanceWords } from '../utils/supplierStatement';
 
 const fyStart = () => supplierOpeningFields({ openingBalance: 1 }, localToday()).openingBalanceDate;
 const EMPTY = { name: '', gstin: '', address: '', phone: '', email: '', state: '', drugLicence: '', openingBalance: '', openingBalanceType: 'payable' };
@@ -27,7 +32,8 @@ export const gstinState = (gstin) => {
   return d?.checksumOk && d.state ? d.state : '';
 };
 
-export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromBills = 0, onAddFromBills }) {
+// purchases / debitNotes: this business's, as the Purchases screen loads them.
+export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromBills = 0, onAddFromBills, purchases = [], debitNotes = [], onStatement }) {
   const [form, setForm] = useState(null); // null: closed; else the supplier being added / edited
   const [pay, setPay] = useState(null); // null: closed; else { supplier, amount, date, mode, reference }
   const set = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
@@ -90,9 +96,11 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
 
   const gstinLocked = !!gstinState(form?.gstin);
   const hasOpening = suppliers.some(s => supplierOpeningOf(s) !== 0);
+  // What you owe each supplier now, all dates (minus: they owe you).
+  const balances = useMemo(() => new Map(suppliers.map(s => [s.id, supplierStatement(purchases, debitNotes, s.name, { saved: s }).closing])), [suppliers, purchases, debitNotes]);
 
   // Pay opening balance: a payment on no bill, saved on the supplier.
-  const openPay = (s) => setPay({ supplier: s, amount: String(supplierOpeningDue(s)), date: localToday(), mode: 'cash', reference: '', accountId: '' });
+  const openPay = (s) => setPay({ supplier: s, amount: supplierOpeningDue(s) > 0 ? String(supplierOpeningDue(s)) : '', date: localToday(), mode: 'cash', reference: '', accountId: '' });
   const savePayments = async (s, openingPayments, done) => {
     const record = { ...s, openingPayments };
     const problem = validateSupplierOpening(record);
@@ -146,7 +154,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
         <div className="table-scroll">
           <table className="data-table" style={{ minWidth: '640px' }}>
             <thead>
-              <tr><th>Name</th><th>GSTIN</th><th>State</th><th>Phone</th><th>Email</th>{hasOpening && <th title="What is left of the opening balance">Opening balance</th>}<th className="col-center">Actions</th></tr>
+              <tr><th>Name</th><th>GSTIN</th><th>State</th><th>Phone</th><th>Email</th>{hasOpening && <th title="What is left of the opening balance">Opening balance</th>}<th title="What you owe them now: the opening balance and bills, less payments and goods returned">Balance</th><th className="col-center">Actions</th></tr>
             </thead>
             <tbody>
               {suppliers.map(s => (
@@ -158,11 +166,15 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
                   <td className="text-muted">{s.phone || '-'}</td>
                   <td className="text-muted" style={{ wordBreak: 'break-all' }}>{s.email || '-'}</td>
                   {hasOpening && <td style={{ whiteSpace: 'nowrap' }}>{openingText(s)}</td>}
+                  <td style={{ whiteSpace: 'nowrap', fontWeight: 600, color: balances.get(s.id) > 0.005 ? 'var(--danger)' : undefined }}>{balanceWords(balances.get(s.id) || 0)}</td>
                   <td>
                     <div className="table-actions" style={{ justifyContent: 'center' }}>
-                      {supplierOpeningOf(s) > 0 && (
-                        <button className="icon-btn icon-btn-green" onClick={() => openPay(s)} title="Pay opening balance: record a payment against what you owed them when you started" aria-label={`Pay opening balance to ${s.name}`}><IndianRupee size={15} /></button>
+                      {onStatement && (
+                        <button className="icon-btn icon-btn-blue" onClick={() => onStatement(s.name)} title="Statement: every bill, payment and return with a running balance, as a PDF too" aria-label={`Statement of ${s.name}`}><FileText size={15} /></button>
                       )}
+                      <button className="icon-btn icon-btn-green" onClick={() => openPay(s)}
+                        title={supplierOpeningDue(s) > 0.005 ? 'Pay opening balance: record a payment against what you owed them when you started' : 'Pay on account: a payment on no bill (an advance, or towards their bills as a whole)'}
+                        aria-label={`Pay ${s.name}`}><IndianRupee size={15} /></button>
                       <button className="icon-btn icon-btn-blue" onClick={() => setForm(blankForm(s))} title="Edit" aria-label={`Edit supplier ${s.name}`}><Edit3 size={15} /></button>
                       <button className="icon-btn icon-btn-red" onClick={() => remove(s)} title="Delete" aria-label={`Delete supplier ${s.name}`}><Trash2 size={15} /></button>
                     </div>
@@ -247,11 +259,14 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
         <div className="modal-overlay" onClick={() => setPay(null)}>
           <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '480px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-              <h3 className="section-title" style={{ margin: 0 }}>Pay opening balance <HelpButton title="Supplier opening balance" doc="purchases#supplier-opening-balance" size={16} /></h3>
+              <h3 className="section-title" style={{ margin: 0 }}>{supplierOpeningDue(pay.supplier) > 0.005 ? 'Pay opening balance' : 'Pay on account'} <HelpButton title="Supplier opening balance" doc="purchases#supplier-opening-balance" size={16} /></h3>
               <button type="button" className="icon-btn" onClick={() => setPay(null)} title="Close" aria-label="Close"><X size={18} /></button>
             </div>
             <p className="text-muted" style={{ fontSize: '0.85rem' }}>
-              {pay.supplier.name}: {formatCurrency(supplierOpeningOf(pay.supplier))} as on {showDate(pay.supplier.openingBalanceDate)}, still to pay <strong>{formatCurrency(supplierOpeningDue(pay.supplier))}</strong>.
+              {supplierOpeningOf(pay.supplier) > 0
+                ? <>{pay.supplier.name}: opening balance {formatCurrency(supplierOpeningOf(pay.supplier))} as on {showDate(pay.supplier.openingBalanceDate)}, still to pay <strong>{formatCurrency(supplierOpeningDue(pay.supplier))}</strong>. </>
+                : <>{pay.supplier.name}: balance <strong>{balanceWords(balances.get(pay.supplier.id) || 0)}</strong>. </>}
+              A payment here is on no bill: more than the opening balance is paid on account. To pay one bill, use the ₹ button on it in Purchase bills.
             </p>
             {(pay.supplier.openingPayments || []).length > 0 && (
               <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 0.75rem', fontSize: '0.85rem' }}>
@@ -263,7 +278,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
                 ))}
               </ul>
             )}
-            {supplierOpeningDue(pay.supplier) > 0.005 && (<>
+            {(<>
               <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
                 <div className="form-group">
                   <label className="form-label" htmlFor="sup-pay-amount">Amount</label>
@@ -287,7 +302,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
               </div>
               <div className="flex gap-2 justify-end mt-4">
                 <button className="btn btn-secondary" onClick={() => setPay(null)} title="Close without saving">Cancel</button>
-                <button className="btn btn-primary" onClick={savePay} title="Save this payment against the opening balance"><Save size={16} /> Save payment</button>
+                <button className="btn btn-primary" onClick={savePay} title="Save this payment to the supplier, on no bill"><Save size={16} /> Save payment</button>
               </div>
             </>)}
           </div>

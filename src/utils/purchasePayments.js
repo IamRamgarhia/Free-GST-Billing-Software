@@ -145,6 +145,9 @@ export const markPurchaseUnpaid = (p) => withPurchasePayments(p, paymentsOf(p).f
 // they owe you). A supplier record already belongs to one business.
 // Paying it off: openingPayments[] on the supplier, shaped like a bill's
 // payments ("Pay opening balance" on the Suppliers row: a payment on no bill).
+// v1.10.90 (#320) - "Pay on account" puts any payment on no bill there too,
+// with or without an opening balance: what is more than the opening balance
+// takes it off what you owe on their bills (supplier statement, balance sheet).
 
 // Signed: + you owe them, - they owe you; 0 when none.
 export function supplierOpeningOf(s) {
@@ -186,8 +189,8 @@ export function validateSupplierOpening(s) {
     const problem = validatePurchasePayment(x);
     if (problem) return problem;
   }
-  const opening = supplierOpeningOf(s);
-  if (s.openingPayments.length && opening <= 0) return 'Payments against the opening balance need an amount you owe this supplier.';
-  if (supplierOpeningPaid(s) > opening + OVERPAY_SLACK) return `Payments of ${supplierOpeningPaid(s).toFixed(2)} are more than the ${opening.toFixed(2)} opening balance`;
+  // v1.10.90 (#320) - a payment on no bill may be more than the opening
+  // balance, or with none: the rest is paid "on account" (an advance, or
+  // towards their bills as a whole). It was refused.
   return '';
 }

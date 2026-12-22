@@ -4579,7 +4579,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           ['showHsnSummary', 'HSN/SAC tax summary table'],
           ['showTaxInWords', 'Tax amount in words'],
           // v1.10.89 (#271) - printed only once money is received.
-          ...(getPaperSize(invoiceOptions.paperSize, invoiceOptions).kind === 'thermal' ? [['showPaidBy', 'Paid by (Cash, UPI...) on the receipt']] : []),
+          // v1.10.90 (#318) - on every paper size: A4 prints Paid and Balance due.
+          getPaperSize(invoiceOptions.paperSize, invoiceOptions).kind === 'thermal'
+            ? ['showPaidBy', 'Paid by (Cash, UPI...) on the receipt']
+            : ['showPaidBy', 'Paid (Cash, UPI...) and balance due, once money is received'],
         ]},
         { group: 'Compliance flags (India)', tab: 'details', items: [
           ['reverseCharge', 'Reverse Charge applies (Section 9(3)/9(4)) — recipient pays GST'],

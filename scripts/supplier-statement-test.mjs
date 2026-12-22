@@ -107,8 +107,10 @@ console.log('\n[#238] Supplier opening balance');
   eq(validateSupplierOpening(sup), '', 'valid');
   eq(validateSupplierOpening({ ...sup, openingBalanceDate: '' }) !== '', true, 'needs its date');
   eq(validateSupplierOpening({ ...sup, openingBalance: -5 }) !== '', true, 'no minus amount');
-  eq(validateSupplierOpening({ ...sup, openingPayments: [{ id: 'a', amount: 6000, date: '2026-04-20' }] }) !== '', true, 'paid more than it: refused');
-  eq(validateSupplierOpening({ ...sup, openingBalance: '' }) !== '', true, 'payments with no balance: refused');
+  // v1.10.90 (#320) - a payment on no bill may go past the opening balance, or have none: paid on account.
+  eq(validateSupplierOpening({ ...sup, openingPayments: [{ id: 'a', amount: 6000, date: '2026-04-20' }] }), '', 'paid more than it: the rest on account');
+  eq(validateSupplierOpening({ ...sup, openingBalance: '' }), '', 'payments with no balance: on account');
+  eq(validateSupplierOpening({ ...sup, openingPayments: [{ id: 'a', amount: 0, date: '2026-04-20' }] }) !== '', true, 'a payment of 0: refused');
   eq(validateSupplierOpening({ name: 'Plain' }), '', 'no opening balance at all: fine');
 
   // Statement: the opening row on its date and its payment.
@@ -133,6 +135,24 @@ console.log('\n[#238] Supplier opening balance');
   const lines = linkedCashLines({ suppliers: [{ ...sup, openingPayments: [...sup.openingPayments, { id: 'op2', amount: 500, date: '2026-04-21', mode: 'upi' }] }] });
   eq(lines.length, 1, 'cash only');
   eq(lines[0].type === 'out' && lines[0].amount === 2000, true, 'money out, 2000');
+}
+
+console.log('\n[#320] Supplier payments on account (no bill)');
+{
+  const sup = { id: 's1', name: 'DiceCodes Supplies', openingBalance: 1000, openingBalanceDate: '2026-04-01', openingBalanceType: 'payable',
+    openingPayments: [{ id: 'op2', amount: 1500, date: '2026-06-01', mode: 'upi' }, { id: 'op1', amount: 1000, date: '2026-04-20', mode: 'cash' }] };
+  const st = supplierStatement(bills, notes, 'DiceCodes Supplies', { saved: sup });
+  const plain = supplierStatement(bills, notes, 'DiceCodes Supplies');
+  eq(st.closing, plain.closing + 1000 - 2500, 'all of it comes off what you owe, past the opening balance too');
+  const pays = st.rows.filter((r) => r.kind === 'payment' && /opening balance|on account/.test(r.particulars));
+  eq(pays.map((r) => r.particulars).join(' | '), 'Paid (Cash) against opening balance | Paid (UPI) on account', 'oldest first: the opening balance, then on account');
+  const none = { id: 's2', name: 'No Opening Co', openingPayments: [{ id: 'x', amount: 700, date: '2026-07-01', mode: 'cash' }] };
+  const st2 = supplierStatement([], [], 'No Opening Co', { saved: none });
+  eq(st2.closing, -700, 'no opening balance and no bill: they have 700 of yours');
+  eq(st2.rows.length === 1 && st2.rows[0].particulars === 'Paid (Cash) on account', true, 'one row, on account');
+  eq(supplierList([], [none]).map((x) => x.name).join(), 'No Opening Co', 'in the statement list');
+  const lines = linkedCashLines({ suppliers: [none] });
+  eq(lines.length === 1 && lines[0].label === 'Payment on account' && lines[0].amount === 700, true, 'cash book: Payment on account');
 }
 
 console.log('\n────────────────────────────────────────');

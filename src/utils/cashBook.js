@@ -20,6 +20,7 @@
  */
 import { belongsToProfile, getFinancialYearStart, toLocalIsoDate } from '../utils.js';
 import { expensePaid } from './expensePayment.js';
+import { supplierOpeningOf } from './purchasePayments.js';
 
 export const CASH_CATEGORIES = ['Opening balance', 'Sales', 'Advance', 'Salary', 'Tea & snacks', 'Transport', 'Owner drawing', 'Deposit to bank', 'Other'];
 
@@ -174,7 +175,8 @@ export function linkedMoneyLines({ bills = [], receipts = [], expenses = [], pur
       if (!(Number(x?.amount) > 0)) continue;
       lines.push({
         key: `supplier-opening:${s.id}:${x.id || `${x.date}:${x.amount}`}`,
-        source: 'purchase', view: 'purchases', label: 'Opening balance payment',
+        // v1.10.90 (#320) - opening balance or on account: a payment on no bill.
+        source: 'purchase', view: 'purchases', label: supplierOpeningOf(s) > 0 ? 'Opening balance payment' : 'Payment on account',
         type: 'out', kind: 'supplier', date: x.date || '', amount: r2(x.amount),
         name: s.name || '', note: [x.reference, x.note].filter(Boolean).join(' · '),
         category: '', at: x.recordedAt || '', mode: x.mode || '', accountId: x.accountId || '', billAccount: '', foreign: false,

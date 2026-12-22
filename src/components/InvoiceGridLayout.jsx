@@ -581,6 +581,11 @@ function BoxedLayout({ ctx }) {
               {totals.tdsAmount > 0 && (
                 <tr style={small}><td style={{ ...cell, ...right }}>Less: TDS / Net Receivable</td><td style={{ ...cell, borderRight: 'none', ...right }}>{fmt(totals.netReceivable)}</td></tr>
               )}
+              {/* v1.10.90 (#318) - once money is received. */}
+              {ctx.paidLine && (<>
+                <tr style={small}><td style={{ ...cell, ...right }}>Paid{ctx.paidLine.by ? ` (${ctx.paidLine.by})` : ''}</td><td style={{ ...cell, borderRight: 'none', ...right }}>{fmt(ctx.paidLine.paid)}</td></tr>
+                <tr style={{ fontWeight: 700 }}><td style={{ ...cell, ...right }}>Balance due</td><td style={{ ...cell, borderRight: 'none', ...right }}>{fmt(ctx.paidLine.balance)}</td></tr>
+              </>)}
             </tbody>
           </table>
         </div>

@@ -1954,6 +1954,16 @@ export const BUILTIN_UNITS = [
   { label: 'Bag',     uqc: 'BAG', kind: 'goods' },
   { label: 'Roll',    uqc: 'ROL', kind: 'goods' },
   { label: 'Bottle',  uqc: 'BTL', kind: 'goods' },
+  // v1.10.90 (#318) - more units. Cubic feet has no GST code of its own (OTH).
+  { label: 'CFT',     uqc: 'OTH', kind: 'goods' },
+  { label: 'Cu.m',    uqc: 'CBM', kind: 'goods' },
+  { label: 'Sq.yd',   uqc: 'SQY', kind: 'goods' },
+  { label: 'Quintal', uqc: 'QTL', kind: 'goods' },
+  { label: 'Pkt',     uqc: 'PAC', kind: 'goods' },
+  { label: 'Carton',  uqc: 'CTN', kind: 'goods' },
+  { label: 'Bundle',  uqc: 'BDL', kind: 'goods' },
+  { label: 'Gross',   uqc: 'GRS', kind: 'goods' },
+  { label: 'Km',      uqc: 'KME', kind: 'both'  },
   // v1.10.84 (#143) - a service with no quantity: the line's amount is its
   // rate (quantity is held at 1 and printed as "-"), and GSTR-1 reports UQC
   // NA with quantity 0, as the portal expects.
@@ -2024,7 +2034,8 @@ export const removeCustomUnit = (label) => {
   try { localStorage.setItem(CUSTOM_UNITS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
 };
 
-export const getAllUnits = () => [...BUILTIN_UNITS, ...getCustomUnits()];
+// v1.10.90 - a custom unit that is now built in (CFT added by hand before) is listed once.
+export const getAllUnits = () => [...BUILTIN_UNITS, ...getCustomUnits().filter(u => !BUILTIN_UNITS.some(b => b.label.toLowerCase() === u.label.toLowerCase()))];
 
 export const getUnitUQC = (label) => {
   const u = getAllUnits().find(x => x.label === label);
