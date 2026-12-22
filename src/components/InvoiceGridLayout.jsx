@@ -14,7 +14,7 @@
 // Every block and every table row here carries data-pdf-page-boundary, so a
 // page can end between rows or blocks but never cuts through one.
 import React from 'react';
-import { filledOrderDetails, getStateCode, printedSubtotal, roundQty, sectionPrint, freeQtyOf, serialText, lineFieldsText } from '../utils';
+import { filledOrderDetails, printFieldsOf, getStateCode, printedSubtotal, roundQty, sectionPrint, freeQtyOf, serialText, lineFieldsText } from '../utils';
 import SignatureImages from './SignatureImages';
 import { purposeCodeText } from '../utils/purposeCodes';
 import { itemTextStyle } from '../utils/itemText';
@@ -265,6 +265,8 @@ function PartyBlock({ ctx, heading, party, withContact }) {
       {withContact && t.clientAddress && ctx.clientAbroad && <div>{ctx.clientCountry}</div>}
       {t.gstin && party.gstin && <div>{withContact && ctx.clientAbroad ? ctx.clientTaxIdLabel : `${sellerCC.taxIdLabel || 'GSTIN'}/UIN`} : <strong>{party.gstin}</strong></div>}
       {party.drugLicence && <div>DL No : <strong>{party.drugLicence}</strong></div>}
+      {/* v1.10.90 - the client's Your fields (under Bill to only). */}
+      {withContact && printFieldsOf(party).map((f) => <div key={f.label}>{f.label} : {f.value}</div>)}
       {t.state && party.state && <div>State Name : {stateWithCode(party.state)}</div>}
       {withContact && ctx.tcsPanText && <div>{ctx.tcsPanText}</div>}
       {withContact && t.clientPhone && party.phone && <div>Ph: {party.phone}</div>}

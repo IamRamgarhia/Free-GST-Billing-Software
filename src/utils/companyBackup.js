@@ -24,7 +24,8 @@
 //     series, its counters (counter_X@<business>) and its own invoice settings
 //     (<setting>@@<business>), plus the shared cost-centre list; merged the way
 //     a normal import merges (existing series kept, the higher counter wins,
-//     missing ones added). From the settings copies (#279) only the company's
+//     missing ones added). v1.10.90 - and Your fields (customFieldDefs), the
+//     missing ones added. From the settings copies (#279) only the company's
 //     own, added when missing. Never profile.json (the business on screen),
 //     the PIN or the rest of meta.json.
 //   Pictures - those the carried records point at (they are checked by name
@@ -62,6 +63,8 @@ function ownMeta(meta, key) {
   const series = meta?.invoiceNumberSeries?.[key];
   if (series) out.invoiceNumberSeries = { [key]: series };
   if (Array.isArray(meta?.costCentres) && meta.costCentres.length) out.costCentres = meta.costCentres;
+  // v1.10.90 - Your fields: one list for all companies, as clients and products are.
+  if (Array.isArray(meta?.customFieldDefs) && meta.customFieldDefs.length) out.customFieldDefs = meta.customFieldDefs;
   for (const [k, v] of Object.entries(meta || {})) {
     if ((k.startsWith('counter_') && k.endsWith(`@${key}`)) || k.endsWith(`@@${key}`)) out[k] = v;
   }

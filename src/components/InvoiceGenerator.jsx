@@ -3,7 +3,7 @@ import { Maximize2, ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Setting
 import { jsPDF } from 'jspdf';
 import html2canvas from '../utils/invoiceCanvas';
 import { saveBill, saveProduct, deleteBill, applyStockChanges, getNextInvoiceNumber, typedNumberInSeries, raiseInvoiceCounter, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, getLastTermsPreset, setLastTermsPreset, saveTermsTemplate, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, patchInvoiceDefaults, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType, activePriceLevels, saveReceipt, deleteReceipt, reserveReceiptNo, getAllReceipts } from '../store';
-import { trackedStock, clientPaperPrefs, clientPaperOptions, INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TDS_SECTIONS_2025, TCS_SECTIONS_2025, tdsSectionsFor, tcsSectionsFor, movedSection, sectionOptionLabel, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, GST_SPLIT_EXACT, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, customFieldsOf, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, SALES_INVOICE_TYPES, spreadBillDiscount, amountDue, withReceivedNow, receivedNowPayment, printsCopies, ROUND_OFF_MODES, manualRoundOff, pdfFileName } from '../utils';
+import { trackedStock, clientPaperPrefs, clientPaperOptions, INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TDS_SECTIONS_2025, TCS_SECTIONS_2025, tdsSectionsFor, tcsSectionsFor, movedSection, sectionOptionLabel, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, GST_SPLIT_EXACT, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, SALES_INVOICE_TYPES, spreadBillDiscount, amountDue, withReceivedNow, receivedNowPayment, printsCopies, ROUND_OFF_MODES, manualRoundOff, pdfFileName } from '../utils';
 import { receiptForPayment, withNextReceiptNo } from '../utils/bankMatch';
 import { PAID_MODES, lastPaidMode, rememberPaidMode } from './askPaidMode';
 import { restAfter } from '../utils/splitPayment';
@@ -63,6 +63,10 @@ import { orderSummary, salesOrderOf, SO_STATUS_LABELS } from '../utils/salesOrde
 // v1.10.85 - price levels and the credit-limit warning.
 import { priceForLevel, lineDiscountFromProduct } from '../utils/priceLevels';
 import { findSavedClient, paidTowards, clientKey, clientTotalDue, openingDue } from '../utils/clientLedger';
+// v1.10.90 - Your fields (Settings -> Your fields): the invoice details' own boxes.
+import { InvoiceFields } from './CustomFieldInputs';
+import { firstProblem, printSnapshot } from '../utils/customFields';
+import { invoiceValues, invoiceFieldsPatch, oldRowsLeft } from '../utils/customFieldValues';
 import { DEFAULT_OPTIONS, sampleLines, sampleBuyer } from '../utils/invoiceSample';
 import { startTermsOf } from '../utils/termsDefaults';
 import { START_KEY, lastInvoiceType, rememberInvoiceType, startTypeFor, startDueDate, startTaxRate, startPaidMode, startOptionsPatch, htmlLineCount, htmlFirstWords, displayOptionsOf } from '../utils/invoiceStart';
@@ -320,48 +324,8 @@ function SuggestingInput({ item, suggestions, onFieldChange, onSelectProduct, on
   );
 }
 
-// #126 - fields the user names (an optician's R SPH / L SPH, a patient name),
-// printed with the order details when filled. The names are kept for the next
-// invoice, so they are typed once.
-const CUSTOM_LABELS_KEY = 'fgsb_customFieldLabels';
-const savedCustomLabels = () => {
-  try {
-    const v = JSON.parse(localStorage.getItem(CUSTOM_LABELS_KEY) || '[]');
-    return Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.trim()) : [];
-  } catch { return []; }
-};
-function CustomFields({ details, setDetails }) {
-  const rows = Array.isArray(details.customFields)
-    ? details.customFields
-    : savedCustomLabels().map((label) => ({ label, value: '' }));
-  const save = (next) => {
-    setDetails({ ...details, customFields: next });
-    try { localStorage.setItem(CUSTOM_LABELS_KEY, JSON.stringify(next.map((f) => String(f.label || '').trim()).filter(Boolean))); } catch { /* sandboxed */ }
-  };
-  const edit = (i, key, value) => save(rows.map((f, j) => (j === i ? { ...f, [key]: value } : f)));
-  return (
-    <div style={{ marginTop: '0.6rem' }}>
-      <div className="form-label" style={{ fontSize: '0.78rem' }}>
-        Your own fields <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>(printed with these details when filled; the names stay for your next invoice)</span>
-      </div>
-      {rows.map((f, i) => (
-        <div key={i} style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
-          <input className="form-input" style={{ flex: 1 }} placeholder="Field name, e.g. R SPH" value={f.label}
-            onChange={(e) => edit(i, 'label', e.target.value)} />
-          <input className="form-input" style={{ flex: 1.4 }} placeholder="Value" value={f.value}
-            onChange={(e) => edit(i, 'value', e.target.value)} />
-          <button type="button" className="icon-btn" title="Remove this field" onClick={() => save(rows.filter((_, j) => j !== i))}>
-            <Trash2 size={14} />
-          </button>
-        </div>
-      ))}
-      <button title="Add another field of your own to these details" type="button" className="btn btn-secondary" style={{ fontSize: '0.78rem', padding: '0.3rem 0.6rem' }}
-        onClick={() => save([...rows, { label: '', value: '' }])}>
-        <Plus size={14} /> Add a field
-      </button>
-    </div>
-  );
-}
+// #126 - the fields the user named on each invoice are Your fields since
+// v1.10.90 (components/CustomFieldInputs.jsx, InvoiceFields).
 
 // #140 - a Sq.ft line: Length x Width in inches, pieces, round-up step; the
 // square feet are the line's quantity. "Type amount" bills a fixed amount.
@@ -1264,6 +1228,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const lineServices = (invoiceOptions.invoiceMode || 'goods') === 'services';
   const lineDefs = useMemo(() => (lineServices ? [] : fieldsFor(fieldDefs, 'line', { businessKey: businessKeyOf(profile), docType: invoiceType })),
     [fieldDefs, lineServices, profile, invoiceType]);
+  // v1.10.90 - Your fields: the ones for the invoice details of this company and type.
+  const invoiceDefs = fieldsFor(fieldDefs, 'invoice', { businessKey: businessKeyOf(profile), docType: invoiceType });
   // v1.10.83 (#111) - the IRN the portal gave this invoice. A duplicate or a
   // conversion is a new document and starts without one.
   const [einvoice, setEinvoice] = useState(() => (editingBill && !editingBill._isDuplicate ? editingBill.einvoice || null : null));
@@ -2818,6 +2784,16 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // v1.10.90 - the client's Your fields to print under Bill to, taken from the
+  // saved client when the invoice is saved. A saved invoice keeps its own; a
+  // new one (a copy too) takes the client's as they are now.
+  const clientWithPrintFields = (c, clientId, fresh) => {
+    const saved = clientId ? savedClients.find((x) => x.id === clientId) : null;
+    if (Array.isArray(c.printFields) && !(fresh && saved)) return c;
+    const { printFields: _old, ...rest } = c;
+    const printFields = printSnapshot(fieldsFor(fieldDefs, 'client', { businessKey: businessKeyOf(profile) }), saved?.custom);
+    return printFields.length ? { ...rest, printFields } : rest;
+  };
   const saveInvoiceToDBNow = async (skipStockDeduction = false, extraPatch = {}) => {
     if (readOnlyDoc) {
       toast(editingBill.convertedTo
@@ -2825,6 +2801,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
         : 'A cancelled invoice is not changed. Undo the cancel on the Dashboard, or use Duplicate.', 'warning');
       return null;
     }
+    // v1.10.90 - a field of yours that must be filled, or does not fit.
+    const fieldProblem = firstProblem(invoiceDefs, invoiceValues(invoiceDefs, details));
+    if (fieldProblem) { toast(fieldProblem, 'warning'); return null; }
     // Lazy counter reservation: if this is a NEW bill (no editingBill) and
     // the invoice number is still the peeked value, do the atomic increment
     // now. This means a mounted-but-cancelled form doesn't burn a counter
@@ -3059,7 +3038,11 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       ...(ownBill && (serverCopy?.tdsCertificate || editingBill.tdsCertificate) ? { tdsCertificate: true } : {}),
       // v1.10.90 (#303) - GST TDS / TCS recorded on its receipts.
       ...(keptGstCredits ? { gstCredits: keptGstCredits } : {}),
-      data: { profile, client: billClient, details: { ...details, invoiceNumber: finalInvoiceNumber }, items: billItems, totals, invoiceType, customTerms, customNotes, internalNote, extraSections, invoiceOptions: invoiceOptionsWithSnapshot, taxInclusive,
+      // v1.10.90 - what Your fields print is kept (printFields). A new
+      // invoice takes it now; a saved one keeps its own (the boxes renew it
+      // when typed in), so renaming or deleting a field later does not change it.
+      data: { profile, client: clientWithPrintFields(billClient, linkedClient?.id || selectedClientId, isNewDoc),
+        details: { ...details, ...invoiceFieldsPatch(invoiceDefs, details), ...(!isNewDoc && Array.isArray(details.printFields) ? { printFields: details.printFields } : {}), invoiceNumber: finalInvoiceNumber }, items: billItems, totals, invoiceType, customTerms, customNotes, internalNote, extraSections, invoiceOptions: invoiceOptionsWithSnapshot, taxInclusive,
         termsPresetId, termsTemplateId: selectedTermsId,
         // A converted quotation/proforma/challan's stock moved to its invoice:
         // its own record stays empty, or a save would take the stock twice.
@@ -5321,7 +5304,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 <div style={{ display: 'flex', gap: '0.4rem' }}>
                   <input type="text" className="form-input" style={{ flex: 1 }} value={client.name} ref={clientNameRef}
                     onChange={(e) => {
-                      const { drugLicence: _dl, ...rest } = client; // the picked client's own (#277)
+                      const { drugLicence: _dl, printFields: _pf, ...rest } = client; // the picked client's own (#277; v1.10.90 Your fields)
                       setClient({ ...rest, name: e.target.value });
                       setSelectedClientId(null);
                       setShowClientSuggestions(true);
@@ -5908,8 +5891,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                   and purpose code, one fold that says what is filled. */}
               {(() => {
                 const filled = ORDER_DETAIL_FIELDS.filter(f => String(details[f.key] || '').trim()).length
-                  + customFieldsOf(details).filter(f => f.label && f.value).length;
-                const ownFieldNames = savedCustomLabels().length > 0; // #126: open when the user has their own fields
+                  + invoiceDefs.filter(f => String(invoiceValues(invoiceDefs, details)[f.id] ?? '').trim()).length
+                  + oldRowsLeft(invoiceDefs, details).filter(f => f.label && f.value).length;
+                const ownFieldNames = invoiceDefs.length > 0; // #126: open when the user has their own fields
                 const fields = ORDER_DETAIL_FIELDS.filter((f) => detailsAll || detailShown.includes(f.key));
                 const hiddenCount = DETAIL_CHOICES.filter((f) => !detailShown.includes(f.key)).length;
                 const periodBackwards = details.periodFrom && details.periodTo && details.periodTo < details.periodFrom;
@@ -6014,7 +5998,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                           {detailsAll ? 'Show fewer boxes' : `Show ${hiddenCount} more box${hiddenCount === 1 ? '' : 'es'}`}
                         </button>
                       )}
-                      <CustomFields details={details} setDetails={setDetails} />
+                      <InvoiceFields defs={invoiceDefs} details={details} setDetails={setDetails} disabled={readOnlyDoc} />
                       {periodBackwards && (
                         <p style={{ margin: '0.4rem 0 0', fontSize: '0.78rem', color: 'var(--warn-text, #b45309)' }}>
                           ⚠ The service period ends before it starts. Check the two dates.

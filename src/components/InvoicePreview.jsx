@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import SignatureImages from './SignatureImages';
 import DOMPurify from 'dompurify';
 import '../styles/compactGstInvoice.css';
-import { sectionPrint, numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount, splitRowsGst, htmlHasText, splitNumberedTerms, invoiceOptionOn, signatureBlockOn, DEFAULT_DECLARATION, filledOrderDetails, formatShortDate, isModuleEnabled, getStateCode, COUNTRIES, printsCopies, partyLabelFor, freeQtyOf, serialText, lineFieldsText, roundQty } from '../utils';
+import { sectionPrint, numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount, splitRowsGst, htmlHasText, splitNumberedTerms, invoiceOptionOn, signatureBlockOn, DEFAULT_DECLARATION, filledOrderDetails, printFieldsOf, formatShortDate, isModuleEnabled, getStateCode, COUNTRIES, printsCopies, partyLabelFor, freeQtyOf, serialText, lineFieldsText, roundQty } from '../utils';
 import { getEnabledModules } from '../store';
 import { getPrintSettings, getLabel, formatCurrencyEx, formatDate, formatDateTime } from '../utils/printSettings';
 import InvoiceGridLayout, { HsnSummaryTable } from './InvoiceGridLayout';
@@ -411,6 +411,8 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   // v1.10.90 (#321) - an export prints the business's IEC with its export details.
   const exportIec = isExportSupply ? String(profile?.iecCode || '').trim() : '';
   const orderDetails = filledOrderDetails(details || {}, { iec: exportIec }).filter((f) => !(compactPaymentTerms && f.key === 'paymentTerms'));
+  // v1.10.90 - the client's Your fields, kept on the invoice when it was saved; printed under Bill to.
+  const clientFields = printFieldsOf(client);
 
   // Header renderers per style
   const renderModernHeader = () => (
@@ -594,6 +596,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                 {showClientAddress && clientAbroad && <p>{clientCountry}</p>}
                 {showGSTIN && client?.gstin && <p>{clientTaxIdLabel}: <strong>{client.gstin}</strong></p>}
                 {client?.drugLicence && <p>DL No: <strong>{client.drugLicence}</strong></p>}
+                {clientFields.map((f) => <p key={f.label} style={{ fontSize: '0.92em' }}>{f.label}: {f.value}</p>)}
                 {tcsPanText && <p>{tcsPanText}</p>}
                 {showClientEmail && client?.email && <p>{client.email}</p>}
                 {showClientPhone && client?.phone && <p>Ph: {client.phone}</p>}
@@ -636,6 +639,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             {showClientAddress && clientAbroad && <p>{clientCountry}</p>}
             {showGSTIN && client?.gstin && <p>{clientTaxIdLabel}: <strong>{client.gstin}</strong></p>}
             {client?.drugLicence && <p>DL No: <strong>{client.drugLicence}</strong></p>}
+            {clientFields.map((f) => <p key={f.label} style={{ fontSize: '0.92em' }}>{f.label}: {f.value}</p>)}
             {tcsPanText && <p>{tcsPanText}</p>}
             {showClientEmail && client?.email && <p>{client.email}</p>}
             {showClientPhone && client?.phone && <p>Ph: {client.phone}</p>}
@@ -888,8 +892,13 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
           )}
           {client?.gstin && <div>{cap(`${clientTaxIdLabel}: ${client.gstin}`)}</div>}
           {client?.drugLicence && <div>{cap(`DL No: ${client.drugLicence}`)}</div>}
+          {clientFields.map((f) => <div key={f.label}>{cap(`${f.label}: ${f.value}`)}</div>)}
           {tcsPanText && <div>{cap(tcsPanText)}</div>}
           {client?.phone && <div>{cap('Ph: ' + client.phone)}</div>}
+          {/* v1.10.90 - Your fields and the agent: the order details every design prints. */}
+          {orderDetails.filter((f) => f.custom).map((f) => (
+            <div key={f.key}><strong style={{ fontWeight: strongWeight }}>{cap(f.label)}: </strong>{cap(f.value)}</div>
+          ))}
         </div>
 
         {einv && (

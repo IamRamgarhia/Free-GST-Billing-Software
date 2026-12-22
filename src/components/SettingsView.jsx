@@ -29,6 +29,7 @@ import AppearanceSettings from './AppearanceSettings';
 import ReminderSettings from './ReminderSettings';
 import PhoneAccessSettings from './PhoneAccessSettings';
 import CostCentreSettings from './CostCentreSettings';
+import YourFields from './YourFields';
 import { BusinessTypePanel, FeaturesPanel, useFeatureDraft } from './FeatureSettings';
 import { BUSINESS_SETTINGS_EVENT, takeSettingsOf } from '../utils/businessSwitch';
 import { liveBusiness } from '../utils/bizKeys';
@@ -63,7 +64,7 @@ const SETTINGS_TAB_DOCS = {
   'section-stock': 'settings#stock', 'section-region': 'settings#region', 'section-lock': 'settings#lock', 'section-phone': 'phone', 'section-privacy': 'security#offline-mode',
   'section-backups': 'backup#automatic-backups', 'section-books': 'backup#close-books', 'section-cloud': 'settings#google-drive', 'section-data': 'backup#export-import',
   'section-updates': 'settings#updates', 'section-app': 'settings#restart', 'section-backupzip': 'backup#backup-zip', 'section-appearance': 'settings#appearance',
-  'section-reminders': 'settings#reminders',
+  'section-reminders': 'settings#reminders', 'section-yourfields': 'settings#your-fields',
 };
 
 export default function SettingsView({ onSaved, onOpenTrash }) {
@@ -1131,6 +1132,9 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
       <div id="section-reminders" className="glass-panel p-6 mb-6" style={{ order: 6 }}>
         <ReminderSettings />
       </div>
+
+      {/* v1.10.90 - fields the user makes (utils/customFields.js). */}
+      <div id="section-yourfields" className="glass-panel p-6 mb-6" style={{ order: 4 }}><YourFields /></div>
 
       {/* ---- Thermal Printer Settings ---- */}
       <div id="section-print" style={{ order: 4 }}><PrintSettings key={bizTick} /></div>

@@ -5,15 +5,16 @@ export default [
 {
   slug: 'settings',
   title: 'Settings',
-  lead: 'Every tab of Settings, card by card, in the order the tabs appear: Business, Invoices, Print & PDF, Features, Privacy & Security, Data & Backups, Appearance and App & updates. Each card in the app has a ? next to its title that opens the matching part of this page.',
+  lead: 'Every tab of Settings, card by card, in the order the tabs appear: Business, Invoices, Your fields, Print & PDF, Features, Privacy & Security, Data & Backups, Appearance and App & updates. Each card in the app has a ? next to its title that opens the matching part of this page.',
   body: `
 <section id="save-bar">
 <h2>Settings tabs and the Save all changes bar</h2>
-<p>Open ${ui('Settings')} from the sidebar. Settings is split into eight <b>tabs</b>, a row of buttons at the top of the page. Each tab shows its cards one under the other:</p>
+<p>Open ${ui('Settings')} from the sidebar. Settings is split into nine <b>tabs</b>, a row of buttons at the top of the page. Each tab shows its cards one under the other:</p>
 <div class="table-wrap"><table>
   <tr><th>Tab</th><th>Cards in it</th></tr>
   <tr><td>${ui('Business')}</td><td>Business type, <a href="#company-details">Business details</a> (with Region, PAN, payment accounts and branding), <a href="#business-profiles">Your businesses</a></td></tr>
   <tr><td>${ui('Invoices')}</td><td><a href="#invoice-numbers">Invoice Number Format</a> (with the prefix per document type), <a href="#new-invoice">New invoice starts with</a>, <a href="#terms">Terms</a>, <a href="#tax-rates">Your own tax rates</a>, <a href="#round-off">Round off</a></td></tr>
+  <tr><td>${ui('Your fields')}</td><td><a href="#your-fields">Your fields</a>: boxes of your own on clients, suppliers, products, invoices and purchase bills</td></tr>
   <tr><td>${ui('Print &amp; PDF')}</td><td>Print and PDF settings</td></tr>
   <tr><td>${ui('Features')}</td><td>Features, Cost centres (when turned on), Stock alerts, <a href="#reminders">Reminders</a></td></tr>
   <tr><td>${ui('Privacy &amp; Security')}</td><td>App lock (PIN), <a href="phone.html">Use on phone or tablet</a>, Privacy &amp; internet</td></tr>
@@ -397,6 +398,50 @@ export default [
 <h2>Round off</h2>
 <p>On the ${ui('Invoices')} tab (it was on Print &amp; PDF, under Totals, before version 1.10.88). <b>Round off invoice totals</b>: when on, new invoices round the grand total to the nearest rupee and print the difference as a <b>Round-off</b> line, such as −0.40. It is on for new installs and saves as soon as you click. You can still turn it off for one invoice in <a href="invoice-options.html#show-hide">Customise invoice</a>, under Totals. Changing it never alters invoices you have already saved.</p>
 <p><b>Rounding</b> (under the tick box, from version 1.10.90): <b>Nearest rupee</b> (100.21 becomes 100, 100.50 becomes 101), <b>Always up</b> (100.21 becomes 101) or <b>Always down</b> (100.79 becomes 100). New invoices start with it; one invoice can round another way, or take an amount you type, in <a href="invoice-options.html#show-totals">Customise invoice, Totals</a>.</p>
+</section>
+
+<section id="your-fields">
+<h2>Your fields</h2>
+<p>From version 1.10.90. Every business notes something different: a pharmacy the client's FSSAI no., a transporter the vehicle no., an optician the eye readings, a garment shop the size and colour. Instead of a box for every kind of business, you make the boxes you need on the ${ui('Your fields')} tab. Until you make one, every form looks as before.</p>
+<h3>Where a field can go</h3>
+<div class="table-wrap"><table>
+  <tr><th>Place</th><th>Where you fill it in</th><th>Where it shows</th></tr>
+  <tr><td><b>Clients</b></td><td>The <a href="clients.html#client-form">client form</a></td><td>Printed under <b>Bill to</b> on their invoices, small, such as <i>FSSAI no.: 12345678901234</i></td></tr>
+  <tr><td><b>Suppliers</b></td><td>The supplier form (Purchases, Suppliers)</td><td>The Suppliers list, if you choose</td></tr>
+  <tr><td><b>Products</b></td><td>The <a href="products.html#add-product">product form</a></td><td>The Products list, its search, export and import</td></tr>
+  <tr><td><b>Invoice details</b></td><td>New Invoice, <b>More invoice details</b>, once per invoice</td><td>Printed with the order details, in every design and on the thermal receipt</td></tr>
+  <tr><td><b>Invoice lines</b></td><td>Each item line of an invoice</td><td>Printed under the item name (see <a href="invoice.html#line-fields">Fields on invoice lines</a>)</td></tr>
+  <tr><td><b>Purchase bills</b></td><td>The purchase bill form, once per bill</td><td>Kept on the bill only; not printed</td></tr>
+</table></div>
+<h3>Making a field</h3>
+<ol class="steps">
+  <li><strong>Open the tab</strong>${ui('Settings')}, then the ${ui('Your fields')} tab.</li>
+  <li><strong>Pick the place</strong>Click ${ui('Add a field')} next to the place it is for, such as <b>Clients</b>.</li>
+  <li><strong>Name and type</strong>Type the <b>Name</b> (as it prints, up to 40 letters) and pick the <b>Type</b>: Text, Long text, Number, Date, Pick from a list (type the <b>Choices</b> with a comma between them) or Yes / No.</li>
+  <li><strong>Choose what it does</strong>Tick what you need (below), then ${ui('Save')}. It is on the forms straight away.</li>
+</ol>
+<ul>
+  <li><b>Print on invoices</b> (clients, invoice details, invoice lines): printed when filled in. Untick it for a note only you see, such as the accessories received with a repair.</li>
+  <li><b>Required</b>: the form is not saved until it is filled in. The message names the field, such as <i>Fill in Vehicle no.</i></li>
+  <li><b>Show in the list</b> (clients, suppliers, products): its value shows in the list (a column for suppliers and products, on the card for clients).</li>
+  <li><b>From the product</b> (invoice lines only): products get the box too, and picking the product fills the line.</li>
+  <li><b>Only on these invoice types</b> (invoice details and lines): for example only on Delivery Challans. None ticked: every type.</li>
+  <li><b>Only for these businesses</b> (with more than one business): the field shows only while that business is open. None ticked: all of them.</li>
+</ul>
+<p>The arrows move a field up or down; that is the order on the form and on paper. The pencil opens it again to rename it, change it or ${ui('Delete')} it.</p>
+<h3>Ready-made sets</h3>
+<p>The top of the tab has sets for common businesses: Pharma / medical, Optician, Mobile / electronics shop, Garments / footwear, Repair / service, Transport / logistics, Hotel / guest house and Construction / contractor. The ones for your <a href="#business-type">business type</a> come first. ${ui('Add')} puts all of a set's fields in your list; change or delete any of them afterwards. Adding a set again adds nothing twice.</p>
+<h3>Good to know</h3>
+<ul>
+  <li>Your fields only record and print. They never change the GST, the totals or the stock.</li>
+  <li>An invoice keeps what it printed when it was saved: renaming or deleting a field later never changes an invoice already saved. The client's fields are taken from the saved client when a new invoice is saved.</li>
+  <li><b>Deleting a field</b>: what was filled in stays in your records but no longer shows on the forms; invoices already saved still print it.</li>
+  <li>The searches find your values: the Clients and Products search boxes, and the Invoices search (the invoice details and the client's printed fields).</li>
+  <li>The client and product <b>Import CSV</b> sample files get a column for each of your fields, and the import reads them. The Products export has them too.</li>
+  <li>The list is kept in your books, so it is in every backup, export and copy of the books, the one-company backup too. One list serves all your businesses, as clients and products do.</li>
+  <li>Fields you typed on invoices before version 1.10.90 (<b>Your own fields</b> under More invoice details) are moved into the list as invoice details fields the first time the app opens. Old invoices print their own as before.</li>
+  <li>Up to 60 fields in all.</li>
+</ul>
 </section>
 
 <section id="print-settings">

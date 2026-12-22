@@ -177,7 +177,8 @@ export const FIELD_SETS = [
   ] },
   { id: 'garments', label: 'Garments / footwear', types: ['retail_shop', 'wholesale'], fields: [
     { place: 'line', label: 'Size' }, { place: 'line', label: 'Colour' },
-    { place: 'product', label: 'Brand' }, { place: 'product', label: 'Fabric' },
+    // Not Brand: the product form has its own Brand box.
+    { place: 'product', label: 'Style no.' }, { place: 'product', label: 'Fabric' },
   ] },
   { id: 'repair', label: 'Repair / service', types: ['service'], fields: [
     { place: 'invoice', label: 'Device / model' }, { place: 'invoice', label: 'Serial no.' },

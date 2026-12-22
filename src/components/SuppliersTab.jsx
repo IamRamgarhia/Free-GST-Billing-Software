@@ -17,9 +17,15 @@ import AccountPicker from './AccountPicker';
 import { toast } from './Toast';
 import { confirmAction } from './ConfirmModal';
 import { saveSupplier, deleteSupplier } from '../store';
-import { INDIAN_STATES, decodeGstin, formatCurrency, localToday } from '../utils';
+import { INDIAN_STATES, decodeGstin, formatCurrency, localToday, businessKeyOf } from '../utils';
 import { PURCHASE_PAYMENT_MODES, purchasePaymentModeName, newPurchasePaymentId, supplierOpeningOf, supplierOpeningDue, supplierOpeningFields, validateSupplierOpening } from '../utils/purchasePayments';
 import { supplierStatement, balanceWords } from '../utils/supplierStatement';
+// v1.10.90 - Your fields for suppliers: on the form, and "Show in list" ones as columns.
+import CustomFieldInputs from './CustomFieldInputs';
+import { useFieldDefs } from './useFieldDefs';
+import { fieldsFor, firstProblem, formatValue } from '../utils/customFields';
+import { mergeValues } from '../utils/lineFields';
+import { liveBusiness } from '../utils/bizKeys';
 
 const fyStart = () => supplierOpeningFields({ openingBalance: 1 }, localToday()).openingBalanceDate;
 const EMPTY = { name: '', gstin: '', address: '', phone: '', email: '', state: '', drugLicence: '', openingBalance: '', openingBalanceType: 'payable' };
@@ -36,6 +42,8 @@ export const gstinState = (gstin) => {
 export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromBills = 0, onAddFromBills, purchases = [], debitNotes = [], onStatement }) {
   const [form, setForm] = useState(null); // null: closed; else the supplier being added / edited
   const [pay, setPay] = useState(null); // null: closed; else { supplier, amount, date, mode, reference }
+  const fieldDefs = fieldsFor(useFieldDefs(), 'supplier', { businessKey: businessKeyOf(ownerProfile) || liveBusiness() });
+  const listFields = fieldDefs.filter((f) => f.inList);
   const set = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
   const setGstin = (value) => setForm(prev => {
     const gstin = value.toUpperCase();
@@ -54,6 +62,8 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
       toast(`${name} is already saved`, 'warning');
       return;
     }
+    const fieldProblem = firstProblem(fieldDefs, form.custom);
+    if (fieldProblem) { toast(fieldProblem, 'warning'); return; }
     const record = {
       ...form,
       name, gstin, email,
@@ -62,6 +72,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
       drugLicence: form.drugLicence.trim(),
       state: gstinState(gstin) || form.state,
       ...supplierOpeningFields(form, localToday()),
+      custom: mergeValues(fieldDefs, form.custom),
       // A new supplier belongs to this business; an edited one keeps its own.
       ownerGstin: form.id ? (form.ownerGstin || '') : (ownerProfile?.gstin || ''),
       ownerName: form.id ? (form.ownerName || '') : (ownerProfile?.businessName || ''),
@@ -154,7 +165,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
         <div className="table-scroll">
           <table className="data-table" style={{ minWidth: '640px' }}>
             <thead>
-              <tr><th>Name</th><th>GSTIN</th><th>State</th><th>Phone</th><th>Email</th>{hasOpening && <th title="What is left of the opening balance">Opening balance</th>}<th title="What you owe them now: the opening balance and bills, less payments and goods returned">Balance</th><th className="col-center">Actions</th></tr>
+              <tr><th>Name</th><th>GSTIN</th><th>State</th><th>Phone</th><th>Email</th>{listFields.map(f => <th key={f.id}>{f.label}</th>)}{hasOpening && <th title="What is left of the opening balance">Opening balance</th>}<th title="What you owe them now: the opening balance and bills, less payments and goods returned">Balance</th><th className="col-center">Actions</th></tr>
             </thead>
             <tbody>
               {suppliers.map(s => (
@@ -165,6 +176,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
                   <td className="text-muted">{s.state || '-'}</td>
                   <td className="text-muted">{s.phone || '-'}</td>
                   <td className="text-muted" style={{ wordBreak: 'break-all' }}>{s.email || '-'}</td>
+                  {listFields.map(f => <td key={f.id} className="text-muted">{formatValue(f, s.custom?.[f.id]) || '-'}</td>)}
                   {hasOpening && <td style={{ whiteSpace: 'nowrap' }}>{openingText(s)}</td>}
                   <td style={{ whiteSpace: 'nowrap', fontWeight: 600, color: balances.get(s.id) > 0.005 ? 'var(--danger)' : undefined }}>{balanceWords(balances.get(s.id) || 0)}</td>
                   <td>
@@ -246,6 +258,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
                   <option value="receivable">They owe you</option>
                 </select>
               </div>
+              <CustomFieldInputs defs={fieldDefs} values={form.custom} idPrefix="sup-cf" onChange={(custom) => set('custom', custom)} />
             </div>
             <div className="flex gap-2 justify-end mt-4">
               <button className="btn btn-secondary" onClick={() => setForm(null)} title="Close without saving">Cancel</button>

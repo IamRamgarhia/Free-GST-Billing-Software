@@ -17,6 +17,8 @@ export const ADD_BUSINESS_KEY = 'fgsb_addBusiness';
 export const SETTINGS_TABS = [
   ['tab-company',  'Business',           ['section-biztype', 'section-company', 'section-region', 'section-profiles']],
   ['tab-invoices', 'Invoices',           ['section-invnumber', 'section-newinvoice', 'section-terms', 'section-taxrates', 'section-roundoff']],
+  // v1.10.90 - fields the user makes for clients, products, invoices... (YourFields.jsx).
+  ['tab-fields',   'Your fields',        ['section-yourfields']],
   ['tab-print',    'Print & PDF',        ['section-print']],
   ['tab-features', 'Features',           ['section-modules', 'section-costcentres', 'section-stock', 'section-reminders']],
   ['tab-privacy',  'Privacy & Security', ['section-lock', 'section-phone', 'section-privacy']],
@@ -51,6 +53,7 @@ export const SETTINGS_ITEMS = [
   { label: 'Terms & conditions', id: 'section-terms', k: 'terms conditions templates notes footer' },
   { label: 'Tax rates', id: 'section-taxrates', k: 'gst rate custom percent presets' },
   { label: 'Round off', id: 'section-roundoff', k: 'round off totals rupee paise' },
+  { label: 'Your fields', id: 'section-yourfields', k: 'custom fields own fields extra box column vehicle no patient fssai size colour pack ready-made sets optician pharma garments repair transport hotel' },
   { label: 'Print & PDF settings', id: 'section-print', k: 'print pdf thermal paper' },
   { label: 'Invoice design', id: 'section-print', k: 'design template style look colour' },
   { label: 'PDF Style Editor', id: 'section-print', k: 'pdf style colours' },

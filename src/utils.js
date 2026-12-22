@@ -751,6 +751,7 @@ export const formatShortDate = (iso) => {
 // The filled-in order details, ready to print as label / value pairs.
 // v1.10.84 (#126) - plus the fields the user named (details.customFields:
 // [{ label, value }]), e.g. an optician's R SPH / L SPH or a patient name.
+// v1.10.90 - now Your fields' snapshot first (ownPrintedFields below).
 // v1.10.90 (#321) - then the export details (exportField: true) and the
 // business's IEC when `iec` is given (the caller passes it on an export only).
 export const filledOrderDetails = (details = {}, { iec = '' } = {}) => [
@@ -758,8 +759,7 @@ export const filledOrderDetails = (details = {}, { iec = '' } = {}) => [
     .filter((f) => String(details[f.key] || '').trim())
     .map((f) => ({ ...f, value: f.type === 'date' ? formatShortDate(details[f.key]) : String(details[f.key]).trim() })),
   ...(String(iec || '').trim() ? [{ key: 'iec', label: 'IEC', value: String(iec).trim(), exportField: true }] : []),
-  ...customFieldsOf(details)
-    .filter((f) => f.label && f.value)
+  ...ownPrintedFields(details)
     .map((f, i) => ({ key: `custom${i}`, label: f.label, value: f.value, custom: true })),
   // v1.10.90 (#265) - the agent / executive, when set (utils/agents.js); custom
   // so every design prints it. The commission % is never printed.
@@ -775,13 +775,25 @@ export const billMatchesSearch = (bill, query) => {
   if (!q) return true;
   const c = bill?.data?.client || {};
   return [bill?.clientName, bill?.invoiceNumber, c.phone, c.gstin,
-    ...filledOrderDetails(bill?.data?.details || {}).map((f) => f.value),
+    ...filledOrderDetails(bill?.data?.details || {}).map((f) => f.value), // v1.10.90 - with Your fields (details.printFields)
+    ...printFieldsOf(c).map((f) => f.value), // v1.10.90 - the client's Your fields printed on it
     ...(bill?.data?.items || []).map((it) => it?.serialNo), // v1.10.90 (#319) - a serial no. / IMEI sold on it
     ...(bill?.data?.items || []).flatMap((it) => (Array.isArray(it?.printFields) ? it.printFields.map((p) => p?.value) : []))] // v1.10.90 - Your fields on its lines
     .some((v) => String(v || '').toLowerCase().includes(q));
 };
 export const customFieldsOf = (details = {}) => (Array.isArray(details?.customFields) ? details.customFields : [])
   .map((f) => ({ label: String(f?.label || '').trim(), value: String(f?.value || '').trim() }));
+// v1.10.90 - Your fields (utils/customFields.js): what an invoice prints is the
+// snapshot taken when it was saved (details.printFields), then any of its old
+// fields (details.customFields) not named like one of them.
+export const printFieldsOf = (record) => (Array.isArray(record?.printFields) ? record.printFields : [])
+  .map((f) => ({ label: String(f?.label || '').trim(), value: String(f?.value || '').trim() }))
+  .filter((f) => f.label && f.value);
+export const ownPrintedFields = (details = {}) => {
+  const snap = printFieldsOf(details);
+  const names = new Set(snap.map((f) => f.label.toLowerCase()));
+  return [...snap, ...customFieldsOf(details).filter((f) => f.label && f.value && !names.has(f.label.toLowerCase()))];
+};
 
 // v1.10.70 - where a PDF page is allowed to end.
 //

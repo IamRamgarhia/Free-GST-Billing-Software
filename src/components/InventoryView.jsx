@@ -4,7 +4,7 @@ import { getAllProducts, saveProduct, deleteProduct, getProfile, getStockAlertSe
 import { cleanLevelPrices, levelCsvHeaders, levelCsvCells, productDiscountFields, productDiscountProblem, discountCell } from '../utils/priceLevels';
 import { PriceLevelPrices } from './PriceLevelFields';
 import { getAllUnits, getCountryConfig, formatCurrency, isModuleEnabled, isServiceProduct, trackedStock, filterUnitsByMode, getDefaultUnitForMode } from '../utils';
-import { productsCsvToList, PRODUCTS_SAMPLE } from '../utils/listCsv';
+import { productsCsvToList, PRODUCTS_SAMPLE, sampleWithFields } from '../utils/listCsv';
 import CsvListImport from './CsvListImport';
 import { bomError, unitCost, isKit, kitAvailable } from '../utils/manufacturing';
 import { BomEditor, MakeModal, ProductionList } from './Manufacturing';
@@ -42,6 +42,10 @@ import { ProductLineFields } from './LineFields';
 import { useFieldDefs } from './useFieldDefs';
 import { productLineFields } from '../utils/customFields';
 import { mergeValues } from '../utils/lineFields';
+// v1.10.90 - Your fields for products (place 'product'): form, list, search and CSV.
+import CustomFieldInputs from './CustomFieldInputs';
+import { fieldsFor, firstProblem, formatValue, searchText, csvHeaders, csvCells } from '../utils/customFields';
+import { liveBusiness } from '../utils/bizKeys';
 
 // v1.10.29 — reported: "here purchase price and selling price need".
 // Product now carries BOTH: `purchasePrice` (what we paid the supplier) and
@@ -109,6 +113,8 @@ export default function InventoryView({ onOpenPurchases }) {
   const [historyOf, setHistoryOf] = useState(null);
   const moves = useMemo(() => (batchOn && batchDocs ? batchMoves({ ...batchDocs, products }) : null), [batchOn, batchDocs, products]);
   const fieldDefs = useFieldDefs(); // v1.10.90
+  const productFields = fieldsFor(fieldDefs, 'product', { businessKey: liveBusiness() });
+  const listFields = productFields.filter((f) => f.inList);
 
   const loadProducts = async () => {
     try {
@@ -131,7 +137,8 @@ export default function InventoryView({ onOpenPurchases }) {
     ? products.filter(p =>
         (p.name || '').toLowerCase().includes(search.toLowerCase()) ||
         (p.hsn || '').toLowerCase().includes(search.toLowerCase()) ||
-        (barcodesOn && (p.barcode || '').toLowerCase().includes(search.trim().toLowerCase())) // #137
+        (barcodesOn && (p.barcode || '').toLowerCase().includes(search.trim().toLowerCase())) || // #137
+        searchText(productFields, p.custom).toLowerCase().includes(search.trim().toLowerCase()) // v1.10.90
       )
     : products)
     // #142 - category (with its sub-levels) and brand; low stock at the alert level.
@@ -228,6 +235,8 @@ export default function InventoryView({ onOpenPurchases }) {
     if (altProblem) { toast(altProblem, 'warning'); return; }
     const discProblem = productDiscountProblem(form.defaultDiscount, form.defaultDiscountType);
     if (discProblem) { toast(discProblem, 'warning'); return; }
+    const fieldProblem = firstProblem(productFields, form.custom); // v1.10.90
+    if (fieldProblem) { toast(fieldProblem, 'warning'); return; }
     const alt = form.kind !== 'service' && String(form.altUnit || '').trim();
     try {
       // v1.10.29 — Persist both prices. `rate` mirrors sellingPrice so any
@@ -235,7 +244,7 @@ export default function InventoryView({ onOpenPurchases }) {
       const sellingPrice = form.sellingPrice ? parseFloat(form.sellingPrice) : 0;
       const purchasePrice = form.purchasePrice ? parseFloat(form.purchasePrice) : 0;
       const service = form.kind === 'service';
-      const custom = mergeValues(productLineFields(fieldDefs), form.custom);
+      const custom = mergeValues([...productLineFields(fieldDefs), ...productFields], form.custom);
       const product = {
         // Fields this form does not show (cess % from purchase bills, etc.)
         // are kept: the record used to be rebuilt from the form alone.
@@ -363,9 +372,9 @@ export default function InventoryView({ onOpenPurchases }) {
       />
       {showUpdates && <ProductUpdateImport onClose={() => setShowUpdates(false)} onDone={(result) => { setShowUpdates(false); loadProducts(); toast(`${result.updated} products updated`, 'success'); }} />}
       {showImport && (
-        <CsvListImport what="products" sample={PRODUCTS_SAMPLE} sampleName="Products-sample.csv" doc="products#import"
-          intro={`One product or service per row: Name (required), Type (Goods or Service), HSN/SAC, Unit, Purchase Price, Selling Price, MRP (optional), Default Discount (optional: 10% or an amount), GST %, Stock (leave Stock blank for a service), Description, Category, Brand and Barcode (optional).${levels.length ? ` With price levels: ${levelCsvHeaders(levels).join(', ')}.` : ''} For a product already saved, details that are empty on it are filled in from the file; nothing already filled is changed.`}
-          parse={(rows) => { const r = productsCsvToList(rows, products, levels, { barcodes: barcodesOn }); return { list: r.products, updates: r.updates, skipped: r.skipped, errors: r.errors }; }}
+        <CsvListImport what="products" sample={sampleWithFields(PRODUCTS_SAMPLE, productFields)} sampleName="Products-sample.csv" doc="products#import"
+          intro={`One product or service per row: Name (required), Type (Goods or Service), HSN/SAC, Unit, Purchase Price, Selling Price, MRP (optional), Default Discount (optional: 10% or an amount), GST %, Stock (leave Stock blank for a service), Description, Category, Brand and Barcode (optional).${levels.length ? ` With price levels: ${levelCsvHeaders(levels).join(', ')}.` : ''}${productFields.length ? ` Your fields: ${csvHeaders(productFields).join(', ')}.` : ''} For a product already saved, details that are empty on it are filled in from the file; nothing already filled is changed.`}
+          parse={(rows) => { const r = productsCsvToList(rows, products, levels, { barcodes: barcodesOn, defs: productFields }); return { list: r.products, updates: r.updates, skipped: r.skipped, errors: r.errors }; }}
           save={saveProduct} onClose={() => setShowImport(false)} onDone={() => { setShowImport(false); loadProducts(); }} />
       )}
       {adjusting && <StockAdjustModal product={adjusting} onClose={() => setAdjusting(null)} onSaved={() => { setAdjusting(null); loadProducts(); }} />}
@@ -530,6 +539,8 @@ export default function InventoryView({ onOpenPurchases }) {
                 <input type="text" className="form-input" value={form.description}
                   onChange={e => updateField('description', e.target.value)} placeholder="Brief description..." />
               </div>
+              {/* v1.10.90 - Your fields: product fields (Settings -> Your fields, Products). */}
+              <CustomFieldInputs defs={productFields} values={form.custom} idPrefix="product-cf" onChange={(v) => updateField('custom', v)} />
               <ProductLineFields defs={fieldDefs} values={form.custom} onChange={(v) => updateField('custom', v)} />
               {mfgOn && form.kind !== 'service' && (
                 <BomEditor productId={editingId} madeHere={form.madeHere} kit={form.kit} bom={form.bom} products={products} currency={profileCurrency}
@@ -552,8 +563,8 @@ export default function InventoryView({ onOpenPurchases }) {
           <h3>Products & Services <HelpButton title="The product list" doc="products#product-list" size={16} /></h3>
           {!bulkEdit && (
             <TableExport title="Products" filename="Products"
-              headers={['Name', 'Type', 'HSN/SAC', 'Purchase price', 'Selling price', 'MRP', 'Default Discount', 'GST %', 'Unit', 'Stock', ...barcodeCols(barcodesOn), 'Category', 'Brand', ...levelCsvHeaders(levels)]}
-              rows={filtered.map((p) => [p.name, isServiceProduct(p) ? 'Service' : 'Goods', p.hsn || '', Number(p.purchasePrice) || 0, Number(p.sellingPrice ?? p.rate) || 0, Number(p.mrp) > 0 ? Number(p.mrp) : '', discountCell(p), Number(p.taxPercent) || 0, p.unit || 'Nos', trackedStock(p) ?? '', ...(barcodesOn ? [p.barcode || ''] : []), p.category || '', p.brand || '', ...levelCsvCells(p, levels)])} />
+              headers={['Name', 'Type', 'HSN/SAC', 'Purchase price', 'Selling price', 'MRP', 'Default Discount', 'GST %', 'Unit', 'Stock', ...barcodeCols(barcodesOn), 'Category', 'Brand', ...levelCsvHeaders(levels), ...csvHeaders(productFields)]}
+              rows={filtered.map((p) => [p.name, isServiceProduct(p) ? 'Service' : 'Goods', p.hsn || '', Number(p.purchasePrice) || 0, Number(p.sellingPrice ?? p.rate) || 0, Number(p.mrp) > 0 ? Number(p.mrp) : '', discountCell(p), Number(p.taxPercent) || 0, p.unit || 'Nos', trackedStock(p) ?? '', ...(barcodesOn ? [p.barcode || ''] : []), p.category || '', p.brand || '', ...levelCsvCells(p, levels), ...csvCells(productFields, p.custom)])} />
           )}
         </div>
         {bulkEdit && filtered.length > 0 ? (
@@ -597,6 +608,7 @@ export default function InventoryView({ onOpenPurchases }) {
                   <SortTh col="gst" label="GST %" sort={sort} onSort={toggleSort} />
                   <th>Unit</th>
                   <SortTh col="stock" label="Stock" sort={sort} onSort={toggleSort} />
+                  {listFields.map((f) => <th key={f.id}>{f.label}</th>)}
                   <th className="col-center">Actions</th>
                 </tr>
               </thead>
@@ -653,6 +665,7 @@ export default function InventoryView({ onOpenPurchases }) {
                         </div>
                       )}
                     </td>
+                    {listFields.map((f) => <td key={f.id} className="text-muted">{formatValue(f, product.custom?.[f.id]) || '-'}</td>)}
                     <td>
                       <div className="table-actions">
                         <button className="icon-btn icon-btn-blue" onClick={() => openEdit(product)} title="Edit">

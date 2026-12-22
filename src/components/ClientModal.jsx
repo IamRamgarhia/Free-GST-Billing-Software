@@ -8,6 +8,13 @@ import HelpButton from './HelpButton';
 import ComboInput from './ComboInput';
 import { groupOptions } from '../utils/clientGroups';
 import { agentFieldsOf } from '../utils/agents';
+// v1.10.90 - Your fields for clients (Settings -> Your fields).
+import CustomFieldInputs from './CustomFieldInputs';
+import { useFieldDefs } from './useFieldDefs';
+import { fieldsFor, firstProblem } from '../utils/customFields';
+import { mergeValues } from '../utils/lineFields';
+import { liveBusiness } from '../utils/bizKeys';
+import { toast } from './Toast';
 
 // v1.10.88 - how many of the less-used fields (under "Advanced options") are set.
 const advancedCount = (f) => [f.isSEZ, f.isDeemedExport, Number(f.creditLimit) > 0, Number(f.creditDays) > 0, f.priceLevel, f.agentName,
@@ -45,11 +52,13 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
     openingBalanceBusiness: '',
     // v1.10.90 (#265) - optional agent / executive (Settings -> Features -> Agents and commission).
     agentName: '', agentPhone: '', agentCommission: '',
+    custom: {}, // v1.10.90 - Your fields: { [fieldId]: value }
   };
   const [form, setForm] = useState({ ...emptyForm });
   const [taxIdWarning, setTaxIdWarning] = useState('');
   // v1.10.88 - closed for a new client; open when editing one that has any of them set.
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const fieldDefs = fieldsFor(useFieldDefs(), 'client', { businessKey: businessKey || liveBusiness() });
 
   useEffect(() => {
     if (show && client) {
@@ -72,6 +81,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
         openingBalanceType: client.openingBalanceType === 'advance' ? 'advance' : 'receivable',
         openingBalanceBusiness: client.openingBalanceBusiness || '',
         ...agentFieldsOf(client),
+        custom: client.custom || {},
       });
       setAdvancedOpen(advancedCount(client) > 0);
     } else if (show) {
@@ -114,10 +124,12 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
 
   const handleSave = () => {
     if (!form.name.trim()) return;
+    const fieldProblem = firstProblem(fieldDefs, form.custom);
+    if (fieldProblem) { toast(fieldProblem, 'warning'); return; }
     const limit = Number(form.creditLimit);
     const days = Math.floor(Number(form.creditDays));
     onSave({ ...form, ...agentFieldsOf(form), group: form.group.trim().replace(/\s+/g, ' '), creditLimit: Number.isFinite(limit) && limit > 0 ? Math.round(limit * 100) / 100 : '',
-      creditDays: days > 0 ? Math.min(days, 365) : '', ...openingFields(form, businessKey, localToday()) });
+      creditDays: days > 0 ? Math.min(days, 365) : '', ...openingFields(form, businessKey, localToday()), custom: mergeValues(fieldDefs, form.custom) });
   };
   const levels = activePriceLevels();
 
@@ -187,6 +199,8 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
             <label className="form-label">Phone</label>
             <input type="tel" className="form-input" value={form.phone} onChange={e => setForm(prev => ({ ...prev, phone: e.target.value }))} placeholder={abroad ? 'With country code, e.g. +1 415 555 0100' : '+91 98765 43210'} />
           </div>
+          <CustomFieldInputs defs={fieldDefs} values={form.custom} idPrefix="client-cf"
+            onChange={(custom) => setForm(prev => ({ ...prev, custom }))} />
           {abroad && (defaultCountry || 'India') === 'India' && (
             <div className="form-group notice notice-info" style={{ gridColumn: 'span 2', display: 'block', fontSize: '0.78rem', lineHeight: 1.5, padding: '0.5rem 0.75rem', borderRadius: 6 }}>
               Client outside India: no GSTIN or state is needed. Their tax ID (if they have one) and country print on the invoice, and the place of supply prints as &quot;Outside India&quot;. Invoices to them are exports: with a LUT, no IGST is charged.

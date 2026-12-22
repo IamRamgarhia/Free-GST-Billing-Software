@@ -38,7 +38,10 @@ import ClientModal from './ClientModal';
 import { RECEIPTS_CHANGED_EVENT } from '../utils/receiptAlloc';
 import { CLIENTS_CHANGED_EVENT } from './QuickAdd';
 import CsvListImport from './CsvListImport';
-import { clientsCsvToList, CLIENTS_SAMPLE } from '../utils/listCsv';
+import { clientsCsvToList, CLIENTS_SAMPLE, sampleWithFields } from '../utils/listCsv';
+// v1.10.90 - Your fields for clients: in the search, the cards ("Show in list") and the CSV import.
+import { useFieldDefs } from './useFieldDefs';
+import { fieldsFor, formatValue, searchText } from '../utils/customFields';
 import { groupOptions, groupByClientKey } from '../utils/clientGroups';
 // v1.10.86 - the client cards' "Sort by", remembered in this browser.
 import { useListSort, sortRows } from '../utils/listPrefs';
@@ -63,6 +66,7 @@ const STATUS_COLORS = {
 
 export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNewFor, onRecordPayment }) {
   const [clients, setClients] = useState([]);
+  const fieldDefs = useFieldDefs();
   const [bills, setBills] = useState([]);
   const [search, setSearch] = useState('');
   // (#300) - only clients of one group ('' = all), shown once a group exists.
@@ -643,13 +647,15 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
   })();
 
   const groups = groupOptions(clients);
+  const clientFields = fieldsFor(fieldDefs, 'client', { businessKey: businessKeyOf(profileForStatement) });
+  const listFields = clientFields.filter((f) => f.inList);
   const groupByKey = groupByClientKey(clients);
   // A picked group whose last client was edited or removed is no filter at
   // all - never an empty list with no picker left to clear it.
   const activeGroup = groups.some((g) => clientKey(g) === clientKey(groupFilter)) ? groupFilter : '';
   const needle = search.trim().toLowerCase();
   const filteredClients = allClientNames.filter(name =>
-    (!needle || name.toLowerCase().includes(needle))
+    (!needle || name.toLowerCase().includes(needle) || searchText(clientFields, savedFor(name)?.custom).toLowerCase().includes(needle))
     && (!activeGroup || clientKey(groupByKey.get(clientKey(name))) === clientKey(activeGroup)));
 
   // Sort by outstanding amount
@@ -796,10 +802,10 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
       />
 
       {showImport && (
-        <CsvListImport what="clients" sample={CLIENTS_SAMPLE} sampleName="Clients-sample.csv" doc="clients#import-csv"
-          intro="One client per row: Name (required), GSTIN, Phone, Email, Address, State, Group and Opening Balance (optional)."
+        <CsvListImport what="clients" sample={sampleWithFields(CLIENTS_SAMPLE, clientFields)} sampleName="Clients-sample.csv" doc="clients#import-csv"
+          intro={`One client per row: Name (required), GSTIN, Phone, Email, Address, State, Group and Opening Balance (optional)${clientFields.length ? `, and your fields: ${clientFields.map((f) => f.label).join(', ')}` : ''}.`}
           parse={(rows) => {
-            const r = clientsCsvToList(rows, clients, localToday());
+            const r = clientsCsvToList(rows, clients, localToday(), clientFields);
             // v1.10.86 (#214) - an opening balance is with the business you are in.
             const biz = businessKeyOf(profileForStatement);
             return { list: r.clients.map((c) => (c.openingBalance ? { ...c, openingBalanceBusiness: biz } : c)), skipped: r.skipped, errors: r.errors };
@@ -904,6 +910,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
                         {savedClient?.state ? ` | ${savedClient.state}` : ''}
                         {savedClient?.gstin ? ` | ${savedClient.gstin}` : ''}
                         {savedClient?.phone ? ` | ${savedClient.phone}` : ''}
+                        {listFields.map((f) => (formatValue(f, savedClient?.custom?.[f.id]) ? ` | ${f.label}: ${formatValue(f, savedClient.custom[f.id])}` : '')).join('')}
                       </p>
                       {visits.visits > 0 && (
                         <p className="client-card-meta">

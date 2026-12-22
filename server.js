@@ -2024,6 +2024,13 @@ app.post('/api/import', (req, res) => {
         const added = data.meta.costCentres.filter((c) => c?.id && !have.has(c.id));
         if (added.length) meta.costCentres = [...(meta.costCentres || []), ...added];
       }
+      // v1.10.90 - and Your fields this PC does not have (by id), so the
+      // values the records bring in still show. A field here is kept as it is.
+      if (Array.isArray(data.meta.customFieldDefs)) {
+        const have = new Set((Array.isArray(meta.customFieldDefs) ? meta.customFieldDefs : []).map((f) => f?.id));
+        const added = data.meta.customFieldDefs.filter((f) => f && typeof f === 'object' && typeof f.id === 'string' && !have.has(f.id));
+        if (added.length) meta.customFieldDefs = [...(Array.isArray(meta.customFieldDefs) ? meta.customFieldDefs : []), ...added].slice(0, 60);
+      }
       for (const [k, v] of Object.entries(data.meta)) {
         if (k.startsWith('counter_') && Number(v) > (Number(meta[k]) || 0)) meta[k] = Number(v);
         // v1.10.89 (#279) - what each business's new invoices start with.

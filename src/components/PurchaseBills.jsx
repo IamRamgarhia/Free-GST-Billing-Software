@@ -70,6 +70,12 @@ import SuppliersTab, { gstinState } from './SuppliersTab';
 import { batchesOn } from './useBatchStock';
 import { ExpiryInput } from './BatchFields';
 import { batchLineFields, batchNote, tracksBatches } from '../utils/batches';
+// v1.10.90 - Your fields for purchase bills (Settings -> Your fields). Not printed.
+import CustomFieldInputs from './CustomFieldInputs';
+import { useFieldDefs } from './useFieldDefs';
+import { fieldsFor, firstProblem } from '../utils/customFields';
+import { mergeValues } from '../utils/lineFields';
+import { liveBusiness } from '../utils/bizKeys';
 // v1.10.88 - the India quick-pick rates, the old 12% and 28% last.
 const PURCHASE_RATES = orderRates(COUNTRIES[0].taxRates);
 
@@ -132,6 +138,7 @@ const emptyForm = {
   reverseCharge: false, // v1.10.86 - you pay the GST yourself (GSTR-3B 3.1(d)); off for every older bill
   applyRoundOff: false, // off by default — purchase bill totals are usually pre-rounded by the supplier. Users with suppliers that don't pre-round can opt in here.
   note: '',
+  custom: {}, // v1.10.90 - Your fields: { [fieldId]: value }
   // v1.10.83 (#112) - the same form edits purchase orders (kind 'po'): it
   // already knows suppliers, products and the GST split. fromPo links a bill
   // to the order it was made from.
@@ -210,6 +217,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
   const [fyFilter, setFyFilter] = useState('');
   const [centreFilter, setCentreFilter] = useState('');
   const { on: ccOn, centres } = useCostCentres(ownerProfile);
+  const purchaseFieldDefs = fieldsFor(useFieldDefs(), 'purchase', { businessKey: businessKeyOf(ownerProfile) || liveBusiness() });
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState({ ...emptyForm, items: [{ ...emptyItem }] });
@@ -453,6 +461,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
       // just default to off — they won't suddenly change totals on re-save.
       applyRoundOff: !!purchase.applyRoundOff || (typeof purchase.roundOff === 'number' && purchase.roundOff !== 0),
       note: purchase.note || '',
+      custom: purchase.custom || {},
       kind: 'bill',
       poNumber: '',
       expectedDate: '',
@@ -886,6 +895,8 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
     const from2b = !!form.from2b && !editingId; // v1.10.86 - (#175) back to GSTR-2B once saved
     if (!form.supplierName.trim()) { toast('Supplier name is required', 'warning'); return; }
     if (!form.invoiceNumber.trim()) { toast("Supplier bill no. is required (the number on the supplier's bill)", 'warning'); return; }
+    const fieldProblem = firstProblem(purchaseFieldDefs, form.custom); // v1.10.90
+    if (fieldProblem) { toast(fieldProblem, 'warning'); return; }
     // v1.10.58 — reported (#47 item 2, @sangwanmail-eng): "Purchase also
     // save without adding any product." Supplier and invoice number were
     // checked, but nothing verified the bill had any line items, so an
@@ -965,6 +976,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
       })), billDisc, billDiscType);
       const totals = calcPurchaseTotal(items, form.applyRoundOff);
       const before = editingId ? purchases.find(p => p.id === editingId) : null;
+      const purchaseCustom = mergeValues(purchaseFieldDefs, form.custom); // v1.10.90 - Your fields
       const purchaseFields = {
         ...(editingId ? { id: editingId } : {}),
         date: form.date,
@@ -998,6 +1010,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
         // v1.10.86 - written only when ticked, so an unticked bill is saved as before.
         ...(form.reverseCharge ? { reverseCharge: true } : {}),
         note: form.note.trim(),
+        ...(Object.keys(purchaseCustom).length ? { custom: purchaseCustom } : {}),
         ...centreFields(form.costCentre, form.costCentreName),
         ...purchaseTdsFields(form, totals.taxable, purchases, editingId),
       };
@@ -1670,6 +1683,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
               <input type="text" className="form-input" value={form.note}
                 onChange={e => updateField('note', e.target.value)} placeholder="Any note..." />
             </div>
+            <CustomFieldInputs defs={purchaseFieldDefs} values={form.custom} idPrefix="purchase-cf" onChange={(custom) => updateField('custom', custom)} />
             </>)}
             {ccOn && (
               <div className="form-group">

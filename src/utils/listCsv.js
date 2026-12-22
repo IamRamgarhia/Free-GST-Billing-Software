@@ -9,6 +9,21 @@ import { rowsToRecords, toNum, percentPart, norm } from './bulkCsv.js';
 import { barcodeProblem, normaliseBarcode } from './barcode.js';
 import { normaliseCategory, CATEGORY_LEVELS } from './stock.js';
 import { levelCsvFields, levelCsvHeaders, levelPricesFromRecord, parseDiscountCell } from './priceLevels.js';
+import { csvHeaders, valuesFromCsv } from './customFields.js';
+
+// v1.10.90 - Your fields (customFields.js) as columns: each is read by its
+// name. A name the app already uses for a column (Phone, Brand) stays the
+// app's own column.
+const fieldColumns = (defs) => Object.fromEntries((defs || []).map((f) => [`cf:${f.id}`, [f.label]]));
+const fieldValues = (defs, r) => valuesFromCsv(defs, Object.fromEntries((defs || []).map((f) => [f.label, r[`cf:${f.id}`]])));
+const withCustom = (values) => (Object.keys(values).length ? { custom: values } : {});
+// A sample file with the fields' columns added (empty in the example rows).
+export function sampleWithFields(sample, defs) {
+  const heads = csvHeaders(defs);
+  if (!heads.length) return sample;
+  const [first, ...rest] = sample.split('\n');
+  return [`${first},${toCsvLine(heads)}`, ...rest.map((line) => line + ','.repeat(heads.length))].join('\n');
+}
 
 const PRODUCT_FIELDS = {
   name: ['name', 'product', 'product name', 'item', 'item name'],
@@ -82,6 +97,9 @@ export function fillBlanks(saved, fresh) {
   // v1.10.85 - a level price the saved product does not have yet.
   const levelAdd = Object.fromEntries(Object.entries(fresh.levelPrices || {}).filter(([id]) => !(Number(saved.levelPrices?.[id]) > 0)));
   if (Object.keys(levelAdd).length) add.levelPrices = { ...(saved.levelPrices || {}), ...levelAdd };
+  // v1.10.90 - and Your fields the saved product has no value for.
+  const customAdd = Object.fromEntries(Object.entries(fresh.custom || {}).filter(([id]) => blank(saved.custom?.[id])));
+  if (Object.keys(customAdd).length) add.custom = { ...(saved.custom || {}), ...customAdd };
   return Object.keys(add).length ? { ...saved, ...add } : null;
 }
 
@@ -92,8 +110,9 @@ export function fillBlanks(saved, fresh) {
 // added again (importing twice is safe): its empty details are filled in
 // (updates), or it is skipped when there is nothing to fill.
 // v1.10.85 - with Barcodes off (barcodes: false) the Barcode column is ignored.
-export function productsCsvToList(text, existing = [], levels = [], { barcodes = true } = {}) {
-  const fields = { ...PRODUCT_FIELDS, ...levelCsvFields(levels) };
+// v1.10.90 - defs: the product fields of Your fields, read into `custom`.
+export function productsCsvToList(text, existing = [], levels = [], { barcodes = true, defs = [] } = {}) {
+  const fields = { ...PRODUCT_FIELDS, ...levelCsvFields(levels), ...fieldColumns(defs) };
   let { records, unknown } = rowsToRecords(text, fields);
   // With price levels on, a "... price" column that is not one of them (a
   // level renamed since the export, a typo) is named on each row that fills
@@ -164,6 +183,7 @@ export function productsCsvToList(text, existing = [], levels = [], { barcodes =
       ...(r.category ? { category: normaliseCategory(r.category).split(' > ').slice(0, CATEGORY_LEVELS).join(' > ') } : {}),
       ...(String(r.brand || '').trim() ? { brand: String(r.brand).trim() } : {}),
       ...(Object.keys(levelPrices).length ? { levelPrices } : {}),
+      ...withCustom(fieldValues(defs, r)),
     };
     if (!old) { out.products.push(product); continue; }
     const filled = fillBlanks(old, product);
@@ -191,8 +211,9 @@ export function levelNameProblem(names) {
   return dupAt >= 0 ? `Two price levels are both called "${used[first[dupAt]]}".` : '';
 }
 
-export function clientsCsvToList(text, existing = [], today = '') {
-  const { records } = rowsToRecords(text, CLIENT_FIELDS);
+// v1.10.90 - defs: the client fields of Your fields, read into `custom`.
+export function clientsCsvToList(text, existing = [], today = '', defs = []) {
+  const { records } = rowsToRecords(text, { ...CLIENT_FIELDS, ...fieldColumns(defs) });
   const seen = dedupe(existing);
   const out = { clients: [], skipped: 0, errors: [] };
   for (const r of records) {
@@ -205,6 +226,7 @@ export function clientsCsvToList(text, existing = [], today = '') {
       name, address: r.address || '', state: r.state || '', gstin: (r.gstin || '').toUpperCase(), email: r.email || '', phone: r.phone || '',
       ...(String(r.group || '').trim() ? { group: String(r.group).trim().replace(/\s+/g, ' ') } : {}),
       ...(Math.abs(opening) > 0.005 ? openingFields({ openingBalance: Math.abs(opening), openingBalanceType: opening < 0 ? 'advance' : 'receivable' }, '', today || localToday()) : {}),
+      ...withCustom(fieldValues(defs, r)),
     });
   }
   return out;

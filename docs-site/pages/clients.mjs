@@ -58,6 +58,7 @@ export default [
   <li><strong>Address and state</strong>Fill in the address, choose the country (it starts as your own) and the state. The state decides whether GST is CGST + SGST or IGST, so get it right.</li>
   <li><strong>GSTIN</strong>For a registered business, type their 15-character GSTIN. When you click out of the box it is checked (see below).</li>
   <li><strong>Advanced options</strong>The fields most clients never need are folded under ${ui('Advanced options')} at the bottom: SEZ / deemed export, credit limit and credit days, price level, opening balance, PAN, drug licence number, group and print preferences. Click it to open. It is closed for a new client and opens by itself when you edit a client who has any of them filled in. Closed, it says how many are set, for example <b>Advanced options · 2 set</b>.</li>
+  <li><strong>Your fields</strong>Boxes you made yourself for clients in <a href="settings.html#your-fields">Settings → Your fields</a> (an FSSAI no., a client code) show under <b>Phone</b>. One marked with a * must be filled in. Those set to print appear under <b>Bill to</b> on the client's invoices.</li>
   <li><strong>Save</strong>Click ${ui('Save Client')}, or ${ui('Update Client')} when editing. You see "Client added" or "Client updated" and the card appears in the list. ${ui('Cancel')} or the cross at the top closes the form without saving.</li>
 </ol>
 <p>The fields:</p>
@@ -309,6 +310,7 @@ export default [
   <li><strong>Choose the file</strong>Click ${ui('Choose file')}. Nothing is saved yet: the window shows how many clients are new and how many are already in your list (skipped).</li>
   <li><strong>Import</strong>Click ${ui('Import')} (such as <b>Import 12</b>). You see "Imported 12 clients", and the new cards appear.</li>
 </ol>
+<p><b>Your fields:</b> the sample file has a column for each of <a href="settings.html#your-fields">your client fields</a>, named like the field; the import fills them in.</p>
 <p><b>From Excel or Vyapar:</b> you can choose an Excel file (<code>.xlsx</code>) instead of a CSV, such as the party list Vyapar exports. If the file has several sheets, pick the one with your parties under <b>Sheet</b>.</p>
 <p><b>From Tally:</b> in Tally, go to <b>Gateway of Tally → Export → Masters</b>, choose format <b>XML</b> and export. Choose that <code>.xml</code> file here. Your ledgers under <b>Sundry Debtors</b> and <b>Sundry Creditors</b> come in as clients, with GSTIN, state, address, phone and email. Other ledgers (cash, bank, sales, expenses) are left out. Old vouchers stay in Tally.</p>
 <p>The columns (headings in small or capital letters, in any order):</p>
