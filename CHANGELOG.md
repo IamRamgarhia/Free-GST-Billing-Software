@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] - planned for Saturday 26 December 2026 (v1.10.90)
 
 ### Fixed
+- Hindi, Gujarati, Tamil, Punjabi and other Indian-language names, and the ₹
+  sign, now print correctly in the PDF page header, "Page x of y", watermark,
+  Original / Duplicate labels, client / supplier statements, purchase bill /
+  order, debit note and ITR-4 PDFs (they printed as garbage before).
 - On a computer with no internet the app could stay on "Starting... this page
   will open automatically" for ever, because its older Microsoft Edge could not
   run the start-up check (#292). When the app's engine fails to start, the
