@@ -339,6 +339,17 @@ export const FIELD_SETS = [
     { place: 'client', label: 'Village', sample: 'Dhanaula', inList: true },
     { place: 'invoice', label: 'Crop', sample: 'Wheat' },
   ] },
+  // v1.10.90 (#281) - fuel sold to credit (fleet) customers against an indent
+  // slip; the daily nozzle meter sheet is not an invoice, so it is not here.
+  { id: 'petrol', label: 'Petrol pump', hint: 'Vehicle, indent slip and nozzle on each fuel bill', asked: [281], types: ['retail_shop'], fields: [
+    { place: 'invoice', label: 'Vehicle no.', sample: 'PB10 AB 1234', inList: true },
+    { place: 'invoice', label: 'Indent / slip no.', sample: '4512' },
+    { place: 'invoice', label: 'Driver', print: false, sample: 'Gurpreet' },
+    { place: 'invoice', label: 'Odometer (km)', type: 'number', print: false, sample: '48210' },
+    { place: 'invoice', label: 'Nozzle no.', print: false, sample: '3' },
+    { place: 'invoice', label: 'Shift', type: 'choice', options: ['Morning', 'Evening', 'Night'], print: false, sample: 'Morning' },
+    { place: 'client', label: 'Vehicles', type: 'longtext', print: false, sample: 'PB10 AB 1234, PB10 CD 5678' },
+  ] },
 ];
 
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 20);

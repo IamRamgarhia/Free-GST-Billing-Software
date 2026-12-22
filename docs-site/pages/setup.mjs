@@ -452,6 +452,7 @@ export default [
   <tr><td><b>Salon / spa</b></td><td>Stylists and memberships</td><td>Stylist on lines; membership no. on clients</td></tr>
   <tr><td><b>Rental</b></td><td>Things given on rent and taken back</td><td>Deposit, item condition and ID proof on invoices (the rental dates go in Service period from / to, which the app already has)</td></tr>
   <tr><td><b>Agriculture / fertiliser</b></td><td>Farmers, crops and villages</td><td>Farmer ID / Kisan card and village on clients; crop on invoices</td></tr>
+  <tr><td><b>Petrol pump</b></td><td>Vehicle, indent slip and nozzle on each fuel bill</td><td>Vehicle no. and indent / slip no. printed on invoices; driver, odometer, nozzle and shift kept but not printed; the vehicles of a fleet customer on the client</td></tr>
 </table></div>
 <ol class="steps">
   <li><strong>Open a set</strong>Click its card or ${ui('Preview and add')}. A window shows the set on a sample invoice for DiceCodes, with made-up values.</li>

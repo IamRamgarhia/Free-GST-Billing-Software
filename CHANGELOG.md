@@ -76,6 +76,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   due; a fully paid invoice says Total, not Total Due (#318).
 
 ### Added
+- Your fields: a ready-made **Petrol pump** set (vehicle no., indent / slip
+  no., driver, odometer, nozzle, shift; a fleet customer's vehicles). (#281)
 - Invoice PDFs: choose Downloads folder only (the default) or also keep a
   copy in Saved Invoices, by company, year and month
   (Saved Invoices\DiceCodes\2026\12 December\). Asked once, at the first
