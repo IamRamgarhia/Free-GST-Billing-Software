@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased] - planned for Saturday 19 December 2026 (v1.10.90)
+## [Unreleased] - planned for Saturday 26 December 2026 (v1.10.90)
 
 ### Fixed
 - **Back up now** shows a progress bar and the folder it is saving to, then the
@@ -36,6 +36,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Quotations, proformas and sales orders no longer print "Original for
   recipient" or Duplicate/Triplicate copies, and say "Quotation for", "Prepared
   for" or "Customer" instead of "Bill to". A delivery challan says "To" (#308).
+
+- Clients: a receipt on no invoice (on account) now changes the client's
+  Outstanding, with or without an opening balance (#318, #320).
+- Client statement PDF: each payment on its own date, with how it was paid
+  (Cash, UPI, bank), and receipts on account (#320).
+- Invoices: once money is received, they print Paid (Cash / UPI) and Balance
+  due; a fully paid invoice says Total, not Total Due (#318).
+
+### Added
+- Purchases -> Suppliers: a Balance column, a Statement button, and Pay on
+  account for any supplier (#318, #320).
+- New units: CFT, Cu.m, Sq.yd, Quintal, Pkt, Carton, Bundle, Gross, Km (#318).
+- Product history: pick a product and dates to see every purchase, sale,
+  return, production and stock adjustment with running stock, stock value and
+  average cost; from Reports or the History button in Products (#283, #318).
+- Day book: one day's (or a range's) invoices, bills, expenses and money in and
+  out, in time order, with the day's totals; print and CSV (#275).
+- Past prices under a product on an invoice: its last 5 sale prices, this
+  client's first; can be turned off in Settings, Features (#312).
+- Optional Profit column in the Dashboard invoice list (sale before tax minus
+  the purchase price of the goods) (#315).
+- Staff & salary (#298): staff, monthly attendance (present, half day, leave,
+  holiday), salary advances and the salary sheet; salary paid is saved in
+  Expenses. Off until switched on in Settings -> Features. Based on PR #270 by
+  @00Abid.
+- Job work (#297): material sent to vendors and returned, a vendor ledger with
+  paid and unpaid, and material clients give you (in / out). Payments are saved
+  in Expenses. Off until switched on. Based on PR #270 by @00Abid.
 
 ### Changed
 - Daily backups: the last 14 days are kept, plus one copy of each month for a
