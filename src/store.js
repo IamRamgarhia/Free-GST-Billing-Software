@@ -950,15 +950,30 @@ const getAppVersion = async () => {
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const versionNow = () => fetch('/api/version', { cache: 'no-store' }).then((r) => r.json());
 
-export const runUpdateNow = async () => {
+const startOnlineUpdate = () => fetch('/api/control-panel/launch-script', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ action: 'update' }),
+});
+
+export const runUpdateNow = async (start = startOnlineUpdate) => {
   setUpdateProgress({ step: 'Starting the update...', pct: 3 });
-  const result = await updateSteps();
+  const result = await updateSteps(start);
   if (result.hint) setUpdateProgress(null);
   else if (!result.ok) setUpdateProgress({ error: result.error });
   return result;
 };
 
-const updateSteps = async () => {
+// v1.10.90 (#292) - Update from a file: the Setup or ZIP the user picked goes
+// to the server, which checks it again and installs it the online update's
+// way; from there the same steps (progress, restart, reload).
+export const runUpdateFromFile = (file) => runUpdateNow(() => fetch('/api/control-panel/update-from-file', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/octet-stream' },
+  body: file,
+}));
+
+const updateSteps = async (start) => {
   let polling = true;
   const poll = async () => {
     while (polling) {
@@ -972,11 +987,7 @@ const updateSteps = async () => {
   try {
     poll();
     const first = await versionNow().catch(() => ({}));
-    const res = await fetch('/api/control-panel/launch-script', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'update' }),
-    });
+    const res = await start();
     const data = await res.json();
     polling = false;
     if (!data.ok) return { ok: false, hint: !!data.hint, downloadUrl: data.downloadUrl, stdout: data.stdout, stderr: data.stderr, error: data.error || data.stderr || 'The update script did not finish.' };

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
-import { PanelLeftOpen, PanelLeftClose, Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Menu, Heart, Banknote, Truck, Contact, Wrench } from 'lucide-react';
+import { PanelLeftOpen, PanelLeftClose, Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Menu, Heart, Banknote, Truck, Contact, Wrench, Bug } from 'lucide-react';
 import { getAllProfilesWithHidden, getProfile, switchBusiness, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, isOpenedHidden, DATA_SAVED_EVENT } from './store';
 import { slimSavedPictures } from './utils/slimPictures'; // v1.10.90 (ERR-122)
 import { isModuleEnabled, localToday, DOCS_URL, trackedStock } from './utils';
@@ -37,6 +37,7 @@ import UpdateOverlay from './components/UpdateOverlay';
 import { releaseNoteTitles } from './utils/changelog';
 import ErrorBoundary from './components/ErrorBoundary';
 import ApiProblemBanner from './components/ApiProblemBanner';
+import ReportProblemDialog from './components/ReportProblemDialog';
 import ConfirmModalContainer, { promptAction } from './components/ConfirmModal';
 import WelcomeGuide from './components/WelcomeGuide';
 import { WhatsNewAfterUpdate, SEEN_KEY as WHATS_NEW_SEEN_KEY } from './components/WhatsNewSlides';
@@ -405,6 +406,7 @@ function App() {
   // { kind: 'receipt', clientName } or { kind: 'client' }.
   const [quickAdd, setQuickAdd] = useState(null);
   const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
+  const [showReport, setShowReport] = useState(false); // v1.10.90 (support) - Report a problem
 
   // v1.10.69 - see runUpdateNow() in store.js for why this is no longer a link.
   const [updating, setUpdating] = useState(false);
@@ -857,6 +859,10 @@ function App() {
       </button>,
       <button key="keys" type="button" className={row} onClick={() => setShowShortcutsHelp(true)} title="See all keyboard shortcuts (Ctrl+/)">
         <Command size={18} aria-hidden="true" /><span className="pb-label">Keyboard shortcuts</span>
+      </button>,
+      /* v1.10.90 (support) - what happened, with the details that help fix it. */
+      <button key="report" type="button" className={row} onClick={() => setShowReport(true)} title="Tell us what went wrong: the app adds the details that help fix it">
+        <Bug size={18} aria-hidden="true" /><span className="pb-label">Report a problem</span>
       </button>,
     ],
     /* v1.10.86 - the pairing QR code, or why it cannot be shown yet. */
@@ -1486,6 +1492,8 @@ function App() {
           <QuickAdd open={quickAdd} profile={profile} onClose={() => setQuickAdd(null)} />
         </Suspense>
       )}
+
+      {showReport && <ReportProblemDialog onClose={() => setShowReport(false)} />}
 
       {/* Keyboard-shortcuts help — Ctrl/Cmd+/. Single-pane reference. */}
       {showShortcutsHelp && (

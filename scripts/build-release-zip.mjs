@@ -164,8 +164,9 @@ copyFileSync(join(REPO_ROOT, 'src', 'utils', 'expensePayment.js'), join(SYSTEM, 
 // v1.10.86 - productUpdates.js (PR #215 price-update route), termsDefaults.js
 // (seeded terms), pdfClipboard.js (WhatsApp: copy the PDF on the PC).
 // v1.10.88 - transfers.js: Cash & bank transfers, checked on save (#245).
-// v1.10.90 - staffSalary.js (#298), jobWork.js (#297): staff and job work, checked on save.
-for (const f of ['purchasePayments.js', 'purchaseOrders.js', 'appHome.js', 'serverLock.js', 'setupDownload.js', 'makeDir.js', 'phoneAccess.js', 'selfSignedCert.js', 'pairPage.js', 'periodLock.js', 'transfers.js', 'staffSalary.js', 'jobWork.js', 'installKind.js', 'productUpdates.js', 'termsDefaults.js', 'pdfClipboard.js']) {
+// v1.10.90 - staffSalary.js (#298), jobWork.js (#297): staff and job work, checked on save;
+// updateFile.js (Update from a file, #292; imports fflate), reportScrub.js (Report a problem).
+for (const f of ['purchasePayments.js', 'purchaseOrders.js', 'appHome.js', 'serverLock.js', 'setupDownload.js', 'makeDir.js', 'phoneAccess.js', 'selfSignedCert.js', 'pairPage.js', 'periodLock.js', 'transfers.js', 'staffSalary.js', 'jobWork.js', 'installKind.js', 'productUpdates.js', 'termsDefaults.js', 'pdfClipboard.js', 'updateFile.js', 'reportScrub.js']) {
   copyFileSync(join(REPO_ROOT, 'src', 'utils', f), join(SYSTEM, 'src', 'utils', f));
 }
 

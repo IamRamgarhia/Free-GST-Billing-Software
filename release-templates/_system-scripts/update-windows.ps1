@@ -90,6 +90,16 @@ if ($FromFolder) {
   $sourceRoot = $FromFolder
   $newSystem  = Join-Path $FromFolder '_system'
 } else {
+$tmp = Join-Path $env:TEMP "fgstbill-update-$([Guid]::NewGuid().ToString('N').Substring(0,8))"
+New-Item -ItemType Directory -Path $tmp | Out-Null
+$zipPath = Join-Path $tmp 'update.zip'
+# v1.10.90 (#292) - Update from a file (Settings -> App & updates): the app
+# checked the ZIP the user picked (copied from another PC, no internet here)
+# and names it in FGSB_UPDATE_ZIP. No download then; the rest is the same.
+if ($env:FGSB_UPDATE_ZIP) {
+  Write-Host "  Using the local package $($env:FGSB_UPDATE_ZIP)"
+  $zipPath = $env:FGSB_UPDATE_ZIP
+} else {
 # --- Step 2: Find latest release ---
 Write-Host '  Checking latest release from GitHub...'
 try {
@@ -105,16 +115,15 @@ try {
   Write-Host "  Latest: $tag"
 } catch {
   Write-Host "  ERROR: could not reach GitHub. Are you online?" -ForegroundColor Red
+  Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
   Read-Host '  Press Enter to close'
   exit 1
 }
 
 # --- Step 3: Download + extract to a staging folder ---
-$tmp = Join-Path $env:TEMP "fgstbill-update-$([Guid]::NewGuid().ToString('N').Substring(0,8))"
-New-Item -ItemType Directory -Path $tmp | Out-Null
-$zipPath = Join-Path $tmp 'update.zip'
 Write-Host '  Downloading update...'
 Invoke-WebRequest -Uri $zipUrl -OutFile $zipPath -UseBasicParsing
+}
 
 Write-Host '  Extracting...'
 # v1.10.83 - the ZIP now carries about 12,000 package files. Expand-Archive
