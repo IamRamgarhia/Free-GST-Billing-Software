@@ -1,4 +1,4 @@
-// v1.10.91 (#303) - GST TDS and GST TCS taken off a payment. A government
+// v1.10.90 (#303) - GST TDS and GST TCS taken off a payment. A government
 // department deducts 2% GST TDS (CGST Act s.51) from a payment over the
 // contract limit; an e-commerce operator collects GST TCS (s.52) from what it
 // pays out. Either way the client pays less and the rest is credited to your

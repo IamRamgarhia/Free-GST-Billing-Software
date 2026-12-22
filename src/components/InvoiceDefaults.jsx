@@ -107,7 +107,7 @@ export function TaxRatesSetting() {
 // (the invoice default `showRoundOff`), kept where people look for app-wide
 // settings. It writes both stores the invoice screen reads, so the next new
 // invoice follows it. Saved invoices keep their own choice.
-// v1.10.91 (#317) - and how: nearest rupee, always up or always down
+// v1.10.90 (#317) - and how: nearest rupee, always up or always down
 // (roundOffMode, the same default the invoice screen reads).
 const readLocalOptions = () => { try { return JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}') || {}; } catch { return {}; } };
 const modeOf = (o) => (ROUND_OFF_MODES.some(([k]) => k === o?.roundOffMode) ? o.roundOffMode : 'nearest');

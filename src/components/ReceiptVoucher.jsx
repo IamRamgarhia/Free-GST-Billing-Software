@@ -92,7 +92,7 @@ export default function ReceiptVoucher() {
         const fresh = await getAllBills();
         for (const [id, payments] of removed) {
           const bill = (fresh || []).find(b => b.id === id);
-          // v1.10.91 (#303) - with its GST TDS / TCS back on the invoice.
+          // v1.10.90 (#303) - with its GST TDS / TCS back on the invoice.
           const back = bill && rcp.gstCredit && payments.length ? withGstCredit(bill, rcp, { ...rcp.gstCredit, date: rcp.date }) : bill;
           if (back) await saveBillPayments(back, [...(back.payments || []).filter(p => !isThis(p)), ...payments]);
         }

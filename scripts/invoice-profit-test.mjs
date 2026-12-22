@@ -1,4 +1,4 @@
-// v1.10.91 (#315) - profit on each invoice (Dashboard -> Profit column).
+// v1.10.90 (#315) - profit on each invoice (Dashboard -> Profit column).
 // Run: `node scripts/invoice-profit-test.mjs`
 import assert from 'node:assert/strict';
 import { invoiceProfits, costOfGoodsSold } from '../src/utils/products.js';

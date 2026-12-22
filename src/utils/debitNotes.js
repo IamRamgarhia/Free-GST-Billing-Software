@@ -176,7 +176,7 @@ export async function freeDnNumber(nextNumber, debitNotes, tries = 1000) {
   throw new Error('No free debit note number found');
 }
 
-// v1.10.91 (#274, #304) - a debit note on no bill: goods collected over time
+// v1.10.90 (#274, #304) - a debit note on no bill: goods collected over time
 // (damaged, expired) sent back to a supplier without finding the bill they
 // came on. No purchaseId. Same GST, stock and ITC as any debit note (the
 // functions above read its lines); what you owe the supplier: until it is
@@ -231,7 +231,7 @@ export const billsToAdjust = (dn, purchases) => (purchases || []).filter((p) => 
 
 // The bills with `_returned` set (in memory only; savePurchase drops it), so
 // purchaseBalance / purchaseStatus take returns off what is owed.
-// v1.10.91 (#274, #304) - and the debit notes on no bill adjusted on it.
+// v1.10.90 (#274, #304) - and the debit notes on no bill adjusted on it.
 export const withReturns = (purchases, debitNotes) => (purchases || []).map((p) => {
   const returned = r2(returnedOnBill(p, debitNotes) + adjustedOnBill(p, debitNotes));
   if (returned) return { ...p, _returned: returned };

@@ -87,7 +87,7 @@ function entriesOf(purchases, debitNotes, supplierName, saved) {
       out.push({ date: dn.date || date, order: [bi, 1000 + i], kind: 'return', particulars: `Goods returned: debit note${dn.dnNumber ? ` ${dn.dnNumber}` : ''} on ${no}`, debit: amount, credit: 0 });
     });
   });
-  // v1.10.91 (#274, #304) - goods sent back on a debit note on no bill, on
+  // v1.10.90 (#274, #304) - goods sent back on a debit note on no bill, on
   // its own date (after that day's bills), adjusted on a bill or not.
   (debitNotes || []).filter((dn) => isActiveDebitNote(dn) && isWithoutBill(dn) && key(dn.supplierName) === key(supplierName)).forEach((dn, i) => {
     const on = dn.adjustedOn ? bills.find((b) => b.id === dn.adjustedOn) : null;

@@ -63,7 +63,7 @@ export default function TdsTcsReport({ bills, businessName, onBillsChanged }) {
   const tcs = salesTaxRows(bills, 'tcs', range);
   const own = purchaseTdsRows(purchases, range);
   const ca = caSummaryRows(own, purchases); // v1.10.88 (#180 part 2)
-  const gst = gstCreditRows(bills, range); // v1.10.91 (#303) - GST TDS / TCS taken off payments
+  const gst = gstCreditRows(bills, range); // v1.10.90 (#303) - GST TDS / TCS taken off payments
   const sum = (rows) => rows.reduce((s, r) => s + r.amount, 0);
   const certCount = tds.filter((r) => r.certificate).length;
 
@@ -200,7 +200,7 @@ export default function TdsTcsReport({ bills, businessName, onBillsChanged }) {
         </div>
       </div>
 
-      {/* (b2) v1.10.91 (#303) - GST TDS / TCS taken off payments: a GST credit, not income tax. */}
+      {/* (b2) v1.10.90 (#303) - GST TDS / TCS taken off payments: a GST credit, not income tax. */}
       {gst.length > 0 && (
         <div className="glass-panel" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>

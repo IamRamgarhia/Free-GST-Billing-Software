@@ -1,4 +1,4 @@
-// v1.10.91 (#283) - Product history: running stock, value and average cost.
+// v1.10.90 (#283) - Product history: running stock, value and average cost.
 // Run: `node scripts/product-history-test.mjs`
 import assert from 'node:assert/strict';
 import { productHistory } from '../src/utils/productHistory.js';

@@ -1,4 +1,4 @@
-// v1.10.91 (#265) - Reports > By agent: invoices, sales value before GST and
+// v1.10.90 (#265) - Reports > By agent: invoices, sales value before GST and
 // commission for each agent in the period chosen above. The maths is
 // agentSales() in utils/agents.js. Shown with Settings -> Features -> Agents
 // and commission on.

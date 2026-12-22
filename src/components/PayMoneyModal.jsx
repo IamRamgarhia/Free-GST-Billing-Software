@@ -1,4 +1,4 @@
-// v1.10.91 (#298, #297) - "Mark paid" on Staff & salary and Job work: how much,
+// v1.10.90 (#298, #297) - "Mark paid" on Staff & salary and Job work: how much,
 // on what day, and from which account. The page saves it as an expense, so
 // Profit & Loss, Cash & bank and the balance sheet count it.
 import { useState } from 'react';

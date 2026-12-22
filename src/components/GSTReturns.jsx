@@ -685,7 +685,7 @@ export default function GSTReturns({ onOpenPurchases, onOpenInvoice, onOpenProdu
       type: exportWopay(b) ? 'WOPAY' : 'WPAY', rates: rates.join(', '),
       currency: b.fxFrom?.currency || b.currency || 'INR', fxRate: b.fxFrom?.rate || (b.fxMissing ? 0 : 1),
       value: t.total || 0, taxable: getTaxableAmount(t), igst: t.igst || 0, cess: t.cess || 0, missing: !!b.fxMissing,
-      ...shippingBillFields(b.data?.details), // v1.10.91 (#321) - sbpcode / sbnum / sbdt, when complete
+      ...shippingBillFields(b.data?.details), // v1.10.90 (#321) - sbpcode / sbnum / sbdt, when complete
     };
   });
 
@@ -952,7 +952,7 @@ export default function GSTReturns({ onOpenPurchases, onOpenInvoice, onOpenProdu
   if (exportBills.length > 0) {
     const listed = exportBills.slice(0, 3).map(b => b.invoiceNumber).join(', ') + (exportBills.length > 3 ? ', …' : '');
     // v1.10.84 - they are in the JSON file now (Table 6A).
-    // v1.10.91 (#321) - with the shipping bill when the invoice has it.
+    // v1.10.90 (#321) - with the shipping bill when the invoice has it.
     const noSb = exportBills.filter(b => !shippingBillFields(b.data?.details).sbnum).length;
     warnings.unshift({ type: 'warning', msg: `${exportBills.length} export invoice(s) (${listed}) are in Table 6A of the GSTR-1 file.${noSb ? ` ${noSb} of them have no shipping bill: for goods, add its number, date and port code on the invoice (Export details) or on the portal after uploading.` : ''} Their value is in GSTR-3B 3.1(b).` });
   }
@@ -1102,7 +1102,7 @@ export default function GSTReturns({ onOpenPurchases, onOpenInvoice, onOpenProdu
   const exportsTable = () => ({ sheet: 'EXP', file: 'GSTR1_Exports_6A.csv',
     headers: ['Export Type', 'Invoice Number', 'Invoice Date', 'Invoice Value (INR)', 'Rate', 'Taxable Value (INR)', 'IGST (INR)', 'Cess (INR)', 'Client', 'Country', 'Currency', 'Exchange Rate', 'Port Code', 'Shipping Bill Number', 'Shipping Bill Date'],
     // An invoice with no rate has no rupee figures yet: left out (it is listed as an error).
-    rows: exportRows.filter(r => !r.missing).map(r => [r.type, r.invoiceNo, formatDateGST(r.date), r.value.toFixed(2), r.rates, r.taxable.toFixed(2), r.igst.toFixed(2), r.cess.toFixed(2), r.client, r.country, r.currency, r.missing ? 'MISSING' : r.fxRate, r.sbpcode || '', r.sbnum || '', r.sbdt || '']) }); // v1.10.91 (#321)
+    rows: exportRows.filter(r => !r.missing).map(r => [r.type, r.invoiceNo, formatDateGST(r.date), r.value.toFixed(2), r.rates, r.taxable.toFixed(2), r.igst.toFixed(2), r.cess.toFixed(2), r.client, r.country, r.currency, r.missing ? 'MISSING' : r.fxRate, r.sbpcode || '', r.sbnum || '', r.sbdt || '']) }); // v1.10.90 (#321)
   const exportExports = () => {
     if (exportRows.length === 0) { toast('No export invoices', 'warning'); return; }
     const t = exportsTable();

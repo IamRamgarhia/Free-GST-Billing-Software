@@ -1,4 +1,4 @@
-// v1.10.91 (#274, #304) - a debit note on no bill (Purchases -> Returns ->
+// v1.10.90 (#274, #304) - a debit note on no bill (Purchases -> Returns ->
 // New debit note): pick the supplier, add the products going back, and save.
 // Stock goes out and the GST comes off your input tax credit as for a return
 // against a bill; until "Adjust on a bill" it is money the supplier owes you

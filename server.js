@@ -421,7 +421,7 @@ try {
 // number, its date and total before and after.
 const PERIOD_LOCK_KEY = 'periodLock';
 const HISTORY_DIR = path.join(DATA_DIR, 'edit-history');
-// v1.10.91 (#297) - job work and client material: in the edit history (they move no accounts, so the lock lets them be).
+// v1.10.90 (#297) - job work and client material: in the edit history (they move no accounts, so the lock lets them be).
 const DATED_ROUTE = /^\/api\/(bills|expenses|receipts|purchases|debit-notes|cash-book|stock-adjustments|transfers|job-work|client-material)(?:\/([^/]+))?$/i;
 const TRASH_RESTORE_ROUTE = /^\/api\/trash\/([^/]+)\/restore$/i;
 // The path as Express matches it: any case, %-decoded, no doubled or trailing slash.
@@ -1199,7 +1199,7 @@ app.delete('/api/transfers/:id', (req, res) => {
   }
 });
 
-// v1.10.91 (#298, #297) - Staff & salary and Job work (src/utils/staffSalary.js,
+// v1.10.90 (#298, #297) - Staff & salary and Job work (src/utils/staffSalary.js,
 // jobWork.js): one file per record, checked with the screens' own rules; only
 // known fields are stored. `key` is the record list's name in a backup.
 // Money paid to staff or for a job is an expense (/api/expenses), not here.
@@ -1903,7 +1903,7 @@ app.get('/api/export', (req, res) => {
     cashBook: readAllFromDir('cash-book'),
     bankStatements: readAllFromDir('bank-statements'), // v1.10.85 (#175)
     transfers: readAllFromDir('transfers'), // v1.10.88 (#245)
-    // v1.10.91 (#298, #297) - staff, attendance, job work, client material
+    // v1.10.90 (#298, #297) - staff, attendance, job work, client material
     ...Object.fromEntries(Object.entries(WORK_FOLDERS).map(([dir, f]) => [f.key, readAllFromDir(dir)])),
     pictures: pictures.all(), // v1.10.90 (ERR-122) - the records hold only their addresses
     // v1.10.77 - never the PIN hash: a backup file can travel (email, Drive).
@@ -1992,7 +1992,7 @@ app.post('/api/import', (req, res) => {
   (data.bankStatements || []).forEach(b => { if (badBankStatement(b) || !b.id) counts.bankStatementSkipped++; else upsertOne('bank-statements', b, 'bankStatementCount', 'bankStatementSkipped'); });
   // v1.10.88 (#245) - transfers and opening balances; one that fails the checks is skipped.
   (data.transfers || []).forEach(t => { if (validateTransfer(t) || !t.id) counts.transferSkipped++; else upsertOne('transfers', cleanTransfer(t), 'transferCount', 'transferSkipped'); });
-  // v1.10.91 (#298, #297) - staff, attendance, job work, client material; one that fails the checks is skipped.
+  // v1.10.90 (#298, #297) - staff, attendance, job work, client material; one that fails the checks is skipped.
   for (const [dir, { key, check, clean }] of Object.entries(WORK_FOLDERS)) {
     counts[`${key}Count`] = 0; counts[`${key}Skipped`] = 0;
     (Array.isArray(data[key]) ? data[key] : []).forEach(r => { if (check(r) || !r.id) counts[`${key}Skipped`]++; else upsertOne(dir, clean(r), `${key}Count`, `${key}Skipped`); });

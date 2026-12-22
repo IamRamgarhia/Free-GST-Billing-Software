@@ -54,7 +54,7 @@ const CashBook = lazy(() => import('./components/CashBook'));
 const GSTReturns = lazy(() => import('./components/GSTReturns'));
 const IncomeTax = lazy(() => import('./components/IncomeTax'));
 const PurchaseBills = lazy(() => import('./components/PurchaseBills'));
-// v1.10.91 - Staff & salary (#298) and Job work (#297), off until switched on in Settings -> Features.
+// v1.10.90 - Staff & salary (#298) and Job work (#297), off until switched on in Settings -> Features.
 const StaffSalary = lazy(() => import('./components/StaffSalary'));
 const JobWork = lazy(() => import('./components/JobWork'));
 const SupportView = lazy(() => import('./components/SupportView'));

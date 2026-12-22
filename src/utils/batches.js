@@ -95,7 +95,7 @@ export function batchMoves({ products = [], bills = [], purchases = [], debitNot
       // Matched as saving the bill matched it (productId, then name), so the
       // batch lands on the product whose stock the line moved.
       const prod = findLineProduct(products, it);
-      if (prod && ids.has(prod.id)) add(prod.id, it, stockQty(it), true); // v1.10.91 (#276) free units too, as product stock
+      if (prod && ids.has(prod.id)) add(prod.id, it, stockQty(it), true); // v1.10.90 (#276) free units too, as product stock
     }
   }
   // Invoices, challans and credit notes: the sign of the bill's own stock record.

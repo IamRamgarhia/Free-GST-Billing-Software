@@ -1,4 +1,4 @@
-// v1.10.91 (#275) - Reports -> Day book (like Tally): a day's (or a range's)
+// v1.10.90 (#275) - Reports -> Day book (like Tally): a day's (or a range's)
 // invoices, credit notes, purchase bills, debit notes, expenses, receipts,
 // payments, cash book entries and money moved, in time order, with the day's
 // totals. The maths is utils/dayBook.js; the money lines are Cash & bank's

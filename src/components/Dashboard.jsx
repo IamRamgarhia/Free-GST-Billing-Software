@@ -6,7 +6,7 @@ import CurrencyIcon from './CurrencyIcon';
 import { getAllBills, saveBill, getAllProducts, applyStockChanges, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill, syncTakenChallans } from '../store';
 import { formatCurrency, parseLocalDate, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, countsAsSales, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, appliedStock, stockDelta, SALES_INVOICE_TYPES, localToday, amountDue, paymentStatusFor, isModuleEnabled, TDS_SECTIONS, tdsSectionsFor, findLowStock, trackedStock, billMatchesSearch, clientKey } from '../utils';
 import { billInInr, billCurrency as fxBillCurrency, baseCurrencyOf } from '../utils/fx';
-import { invoiceProfits } from '../utils/products'; // v1.10.91 (#315)
+import { invoiceProfits } from '../utils/products'; // v1.10.90 (#315)
 import { withClientTds, tdsEntryAllowed } from '../utils/tdsTcs';
 import { prepareEInvoices, parseIrpResponse, matchIrnEntries, downloadJson, einvoiceFileName } from '../utils/einvoice';
 import { EInvoiceReport } from './EInvoiceModal';
@@ -454,7 +454,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     ...(openingOwed > 0 ? { [baseCur]: (stats.byCurrency[baseCur]?.unpaid || 0) + openingOwed } : {}),
   };
   const [productCount, setProductCount] = useState(null);   // null = not loaded yet
-  const [allProducts, setAllProducts] = useState([]); // v1.10.91 (#315) - the Profit column's purchase prices
+  const [allProducts, setAllProducts] = useState([]); // v1.10.90 (#315) - the Profit column's purchase prices
   const [guideDismissed, setGuideDismissed] = useState(() => {
     try { return localStorage.getItem('freegstbill_startedDismissed') === '1'; } catch { return false; }
   });
@@ -640,7 +640,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // The "scan a return" hint, for a business with marketplace orders (an AWB on file).
   const sellsOnline = useMemo(() => bills.some((b) => String(b.data?.details?.dispatchDocNo || '').trim()), [bills]);
   // v1.10.86 - the rows as shown: sorted by the clicked header, if any.
-  // v1.10.91 (#315) - profit on each invoice (sale before tax - cost of goods,
+  // v1.10.90 (#315) - profit on each invoice (sale before tax - cost of goods,
   // as Profit & Loss), worked out only while the Profit column is on.
   const profitOn = !!visibleColumns.profit;
   const profits = useMemo(() => (profitOn ? invoiceProfits(bills, allProducts, baseCur) : null), [profitOn, bills, allProducts, baseCur]);

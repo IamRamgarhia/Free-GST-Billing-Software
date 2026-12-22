@@ -196,7 +196,7 @@ export function owedByAge(prep, today = new Date()) {
 
 export function owedToSuppliers(prep) {
   const open = prep.purchases.map((p) => purchaseBalance(p)).filter((x) => x > 0.005);
-  // v1.10.91 (#274, #304) - less debit notes on no bill not adjusted yet.
+  // v1.10.90 (#274, #304) - less debit notes on no bill not adjusted yet.
   // ponytail: netted on the total, not supplier by supplier; per supplier if the headline ever needs it.
   const back = sum(pendingCredits(prep.debitNotes, prep.purchases), (c) => c.amount);
   return { amount: Math.max(0, r2(sum(open, (x) => x) - back)), count: open.length };

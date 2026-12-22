@@ -29,7 +29,7 @@ export function lastBilledRate({ bills, clientName, productId, name, unit, curre
   return best;
 }
 
-// v1.10.91 (#312) - past sale prices of the products on an invoice, in one
+// v1.10.90 (#312) - past sale prices of the products on an invoice, in one
 // pass over the bills already loaded: Map(`productId|unit` -> sales, newest
 // first: { date, client, qty, rate, invoiceNumber }). Same rules as
 // lastBilledRate (sales only, this business, same currency and "prices
@@ -72,7 +72,7 @@ export function lineStock({ item, product, products, invoiceType, applied }) {
   let stock = kit ? kitAvailable(product, products) : trackedStock(product);
   if (stock === null || stock === undefined) return null;
   if (!kit) stock = Math.round((stock - (Number(applied?.[product.id]) || 0)) * 1000) / 1000;
-  const need = kit ? (Number(item?.quantity) || 0) + freeQtyOf(item) : stockQty(item); // v1.10.91 (#276) free units leave too
+  const need = kit ? (Number(item?.quantity) || 0) + freeQtyOf(item) : stockQty(item); // v1.10.90 (#276) free units leave too
   return { stock, need, short: TAKES_STOCK.includes(invoiceType || 'tax-invoice') && need > stock + 1e-9, perUnit: lineFactor(item) };
 }
 

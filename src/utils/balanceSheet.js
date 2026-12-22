@@ -97,7 +97,7 @@ function supplierSide(purchases, debitNotes, upTo) {
     const pays = Array.isArray(p.payments) ? p.payments : [];
     const owed = purchaseOwed(p);
     const paid = pays.filter((x) => upTo(x.date || p.date)).reduce((s, x) => s + (Number(x.amount) || 0), 0);
-    // v1.10.91 (#274, #304) - with the debit notes on no bill adjusted on it.
+    // v1.10.90 (#274, #304) - with the debit notes on no bill adjusted on it.
     const returned = notes.filter((dn) => dn.purchaseId === p.id).reduce((s, dn) => s + dnValueOnBill(p, dn), 0) + adjustedOnBill(p, notes);
     const settled = !pays.length && p.paymentStatus === 'Paid';
     const bal = settled ? 0 : owed - paid - returned;

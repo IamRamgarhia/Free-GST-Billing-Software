@@ -1,4 +1,4 @@
-// v1.10.91 (#275) - Day book, like Tally's: everything entered for a day (or
+// v1.10.90 (#275) - Day book, like Tally's: everything entered for a day (or
 // a range of days), in time order: invoices and other sales documents,
 // credit notes, purchase bills, debit notes (purchase returns), expenses,
 // and every money line of Cash & bank (receipts, invoice payments, supplier

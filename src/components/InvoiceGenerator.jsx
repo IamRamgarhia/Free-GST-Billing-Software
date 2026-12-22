@@ -27,7 +27,7 @@ import { centreFields } from '../utils/costCentres';
 import { isExportOrSez, lutCoversDate, normaliseLutArn, fyOf } from '../utils/lut';
 import { PURPOSE_CODE_OPTIONS } from '../utils/purposeCodes';
 import { baseCurrencyOf, currencyForClient, isForeignClient, currencyCountryMismatch } from '../utils/fx';
-import ExportDetailsFields from './ExportDetailsFields'; // v1.10.91 (#321)
+import ExportDetailsFields from './ExportDetailsFields'; // v1.10.90 (#321)
 // v1.10.90 (#311) - IMEI / serial stock: suggestions and warnings on a line's Serial / IMEI box.
 import { useSerialStock } from './useSerialStock';
 import { serialChoicesFor, serialWarning, serialCountsOn, withSerialPicked } from '../utils/serialStock';
@@ -120,7 +120,7 @@ const SIGNATORY_KEYS = ['showSignature', 'showSignatoryText'];
 // the server), so these are taken out whenever options are saved as, or read
 // from, the defaults - as paymentAccountSnapshot already is.
 // v1.10.83 - tdsRecorded (TDS recorded with a payment) is per-invoice too.
-// v1.10.91 (#317) - roundOffManual (a round-off typed on the invoice) too.
+// v1.10.90 (#317) - roundOffManual (a round-off typed on the invoice) too.
 const LUT_OPTION_KEYS = ['isLUT', 'lutArn', 'lutFy', 'lutManual', 'tdsRecorded', 'roundOffManual'];
 // v1.10.83 - order-detail boxes that only goods use (hidden on a services invoice).
 const stripLutOptions = (o) => { LUT_OPTION_KEYS.forEach((k) => { delete o[k]; }); return o; };
@@ -555,7 +555,7 @@ const LineItem = memo(function LineItem({
           </div>
         )}
       </div>
-        {/* v1.10.91 (#312) - the last 5 sale prices of this product, this client's first. */}
+        {/* v1.10.90 (#312) - the last 5 sale prices of this product, this client's first. */}
         {pastPrices?.length > 0 && suggestions.length === 0 && (
           <details className="line-item-past-prices" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2, position: 'relative' }}>
             <summary style={{ cursor: 'pointer' }} title="The last prices this product was sold at, this client's first">Past prices</summary>
@@ -633,7 +633,7 @@ const LineItem = memo(function LineItem({
         )}
       </div>
       )}
-      {/* v1.10.91 (#276, #277) - free units of a scheme (10 + 1): no value, no GST, but they leave stock. */}
+      {/* v1.10.90 (#276, #277) - free units of a scheme (10 + 1): no value, no GST, but they leave stock. */}
       {(freeOn || Number(item.freeQty) > 0) && !item.size && !item.rft && item.unit !== 'NA' && (
         <div className="line-item-field" style={{ flex: 0.6 }}>
           <label className="form-label">Free</label>
@@ -836,7 +836,7 @@ const LineItem = memo(function LineItem({
           </button>
         )}
       </div>
-      {/* v1.10.91 (#319) - serial numbers / IMEI, printed under the item; Reports finds them. */}
+      {/* v1.10.90 (#319) - serial numbers / IMEI, printed under the item; Reports finds them. */}
       {/* v1.10.90 (#311) - also shown when the product has serials in stock: they are offered under the box. */}
       {(serialOn || item.serialNo || item._serialOpen || serialChoices?.length > 0) && (
         <div className={`line-item-description-row line-item-serial-row${item.serialNo || item._serialOpen ? ' line-item-serial-open' : ''}`}>
@@ -907,7 +907,7 @@ const LineItem = memo(function LineItem({
 // #140 - size billing (Settings -> Features) and the rounding step last used,
 // so a glass shop picks 3 or 6 inches once.
 const sizeBillingOn = () => isModuleEnabled('sizeBilling', getEnabledModules());
-// v1.10.91 (#276, #277) - the Free box next to Qty (Settings -> Features -> Free quantity).
+// v1.10.90 (#276, #277) - the Free box next to Qty (Settings -> Features -> Free quantity).
 const freeQtyOn = () => isModuleEnabled('freeQty', getEnabledModules());
 const SIZE_STEP_KEY = 'fgsb_sizeStep';
 const lastSizeStep = () => {
@@ -1120,7 +1120,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const openedPaidMode = useRef(receivedNow.mode);
   const receivedPay = useRef(null);
   const receivedReceipt = useRef('');
-  // v1.10.91 (#284) - "Received now" split two ways (e.g. part cash, part
+  // v1.10.90 (#284) - "Received now" split two ways (e.g. part cash, part
   // UPI): the second part is its own payment and receipt, kept like the first.
   const [splitNow, setSplitNow] = useState(() => ({ amount: '', mode: 'upi', shown: false }));
   const splitPay = useRef(null);
@@ -1826,7 +1826,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           // v1.10.88 - nor the signature default (Print & PDF): a bill that never
           // stored these printed the signatory block and no note.
           // v1.10.89 - nor the item text: a bill made before it existed keeps its look.
-          // v1.10.91 (#317) - nor the round-off mode: one saved before it rounded to the nearest rupee.
+          // v1.10.90 (#317) - nor the round-off mode: one saved before it rounded to the nearest rupee.
           mergedOpts = { ...DEFAULT_OPTIONS, ...persisted, showRoundOff: false, roundOffMode: 'nearest', invoiceDiscountBeforeGst: false, showSignature: true, showSystemGeneratedNote: false, signatureWithNote: true, ...NO_ITEM_TEXT, ...d.invoiceOptions };
         } catch { mergedOpts = { ...DEFAULT_OPTIONS, showRoundOff: false, ...d.invoiceOptions }; }
         // Backfilling only happens if the bill genuinely has no snapshot.
@@ -2138,7 +2138,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const paidWhenOpened = editingBill && !editingBill._isDuplicate ? (editingBill.payments || []) : [];
   const paidSoFar = Math.round(paidWhenOpened.reduce((sum, p) => sum + (Number(p.amount) || 0), 0) * 100) / 100;
   const canReceiveNow = SALES_INVOICE_TYPES.includes(invoiceType) && !readOnlyDoc && paidWhenOpened.length === 0;
-  const printedPayments = canReceiveNow ? [receivedNow, ...(splitNow.shown ? [splitNow] : [])] : paidWhenOpened; // v1.10.89 (#271) - "Paid by" on a thermal receipt; v1.10.91 (#284) - and the QR's amount
+  const printedPayments = canReceiveNow ? [receivedNow, ...(splitNow.shown ? [splitNow] : [])] : paidWhenOpened; // v1.10.89 (#271) - "Paid by" on a thermal receipt; v1.10.90 (#284) - and the QR's amount
   const receivableNow = Math.max(0, Math.round((amountDue({ totalAmount: totals.total, data: { totals } }) - (editingBill ? 0 : creditToApply)) * 100) / 100);
   // v1.10.85 (#189, #147) - profit on this bill: value before GST less what the
   // goods cost (each product's Purchase price, see costOfGoodsSold). Sales in
@@ -2276,7 +2276,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     }
     return out;
   }, [lastBilledKey, allBillsForCredit, client?.name, readOnlyDoc, invoiceOptions.currency, baseCurrency, taxInclusive, editingSaved, editingBill, profile]);
-  // v1.10.91 (#312) - the past sale prices of the picked products: one pass
+  // v1.10.90 (#312) - the past sale prices of the picked products: one pass
   // over the bills already loaded when a product or unit changes (not per
   // keystroke), then this client's first. Off-switch: Settings, Features.
   const pastPricesOn = isModuleEnabled('pastPrices', getEnabledModules());
@@ -2432,9 +2432,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const extrasUsed = useMemo(() => usedLineExtras(allBillsForCredit), [allBillsForCredit]);
   const showsExtra = (key) => lineExtraShown(key, { own: invoiceOptions.lineExtras, typeId: getBusinessType(), services: servicesMode, used: extrasUsed });
   const anyLineDiscount = items.some((i) => Number(i.discount) > 0);
-  // v1.10.91 (#276) - not on a sales order: its challans and invoice split the quantities.
+  // v1.10.90 (#276) - not on a sales order: its challans and invoice split the quantities.
   const freeOnLines = freeQtyOn() && !servicesMode && invoiceType !== 'sales-order';
-  const serialOnLines = showsExtra('serial'); // v1.10.91 (#319)
+  const serialOnLines = showsExtra('serial'); // v1.10.90 (#319)
   // v1.10.90 (#311) - IMEI / serial stock for the lines (not on a credit note
   // or a saved bill only viewed): this bill itself is left out.
   const serialIdx = useSerialStock(allBillsForCredit, savedId, invoiceType !== 'credit-note' && !readOnlyDoc && !servicesMode);
@@ -2622,7 +2622,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     setDetails((prev) => ({ ...prev, dueDate: startDueDate(prev.invoiceDate || localToday(), { dueDays: days }) }));
   };
 
-  // v1.10.91 (#265) - a new invoice takes the client's agent (none: cleared).
+  // v1.10.90 (#265) - a new invoice takes the client's agent (none: cleared).
   const applyAgent = (cli) => {
     if (editingSaved || !isModuleEnabled('agents', getEnabledModules())) return;
     setDetails((prev) => ({ ...prev, ...agentFieldsOf(cli) }));
@@ -2919,7 +2919,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // v1.10.85 (#185) - the "Received now" payment saved before is left out
     // here and added back below as it is now (or not at all, once cleared).
     const ownNowId = receivedPay.current?.id || null;
-    const ownSplitId = splitPay.current?.id || null; // v1.10.91 (#284)
+    const ownSplitId = splitPay.current?.id || null; // v1.10.90 (#284)
     const seedPayments = withReceivedNow(withReceivedNow(ownBill ? editingBill.payments : [], ownNowId, null), ownSplitId, null);
     // Also for a NEW bill once it is saved: its stored copy holds the client
     // credit applied on the first save (and any payment recorded since). A
@@ -2954,7 +2954,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       : ownNowId ? (receivedPay.current?.receiptNo ? { ...nowBase, receiptNo: receivedPay.current.receiptNo } : nowBase)
         : await withNextReceiptNo(nowBase, () => reserveReceiptNo(profile));
     if (nowPayment) seedPayments.push(nowPayment);
-    // v1.10.91 (#284) - the second part of a split, the same way.
+    // v1.10.90 (#284) - the second part of a split, the same way.
     const splitBase = canReceiveNow && splitNow.shown
       ? receivedNowPayment({ id: ownSplitId, amount: splitNow.amount, mode: splitNow.mode, date: details.invoiceDate, recordedAt: splitPay.current?.recordedAt })
       : null;
@@ -2986,7 +2986,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // back as Unpaid: into totals and GST returns again, and now stock too.
     const keepCancelled = isIssued && (serverCopy?.status || editingBill.status) === 'cancelled';
     // Paid once the payments cover the total less any TDS the client deducts.
-    // v1.10.91 (#303) - less the GST TDS / TCS recorded on its receipts.
+    // v1.10.90 (#303) - less the GST TDS / TCS recorded on its receipts.
     const keptGstCredits = ownBill ? (serverCopy?.gstCredits || editingBill.gstCredits) : undefined;
     const computedStatus = paymentStatusFor({ totalAmount: totals.total, data: { totals }, gstCredits: keptGstCredits }, seedPaidAmount);
     // Preserve 'overdue' when nothing is paid — otherwise trust the
@@ -3034,7 +3034,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       ...((serverCopy?.einvoice || einvoice) ? { einvoice: serverCopy?.einvoice || einvoice } : {}),
       // v1.10.83 - the "TDS certificate received" tick from Reports › TDS & TCS.
       ...(ownBill && (serverCopy?.tdsCertificate || editingBill.tdsCertificate) ? { tdsCertificate: true } : {}),
-      // v1.10.91 (#303) - GST TDS / TCS recorded on its receipts.
+      // v1.10.90 (#303) - GST TDS / TCS recorded on its receipts.
       ...(keptGstCredits ? { gstCredits: keptGstCredits } : {}),
       data: { profile, client: billClient, details: { ...details, invoiceNumber: finalInvoiceNumber }, items: billItems, totals, invoiceType, customTerms, customNotes, internalNote, extraSections, invoiceOptions: invoiceOptionsWithSnapshot, taxInclusive,
         termsPresetId, termsTemplateId: selectedTermsId,
@@ -3209,7 +3209,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // has thrown before this, leaving nothing half-saved.
     receivedPay.current = nowPayment ? { id: nowPayment.id, recordedAt: nowPayment.recordedAt, receiptNo: nowPayment.receiptNo } : null;
     splitPay.current = splitPayment ? { id: splitPayment.id, recordedAt: splitPayment.recordedAt, receiptNo: splitPayment.receiptNo } : null;
-    // v1.10.91 (#284) - each part of "Received now" (one, or two when split).
+    // v1.10.90 (#284) - each part of "Received now" (one, or two when split).
     for (const [removeId, payment, lastSig] of [[removeNowReceipt, nowPayment, receivedReceipt], [removeSplitReceipt, splitPayment, splitReceipt]]) {
       if (removeId) {
         try { await deleteReceipt(removeId); } catch (err) {
@@ -4591,7 +4591,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const tdsTcsOn = isModuleEnabled('tdsTcs', getEnabledModules());
   const ewayOn = isModuleEnabled('ewayBill', getEnabledModules());
   const phoneFirstOn = isModuleEnabled('phoneFirst', getEnabledModules());
-  const agentsOn = isModuleEnabled('agents', getEnabledModules()); // v1.10.91 (#265)
+  const agentsOn = isModuleEnabled('agents', getEnabledModules()); // v1.10.90 (#265)
   const orderInfo = isIssuedInvoice && invoiceType === 'sales-order' ? orderSummary(editingBill, allBillsForCredit) : null;
   // v1.10.86 (#147, #189) - the totals while typing, beside Save: the same
   // `totals` the preview prints and Save stores. Received is "Received now"
@@ -4648,7 +4648,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     }
   };
 
-  // v1.10.91 (#317) - under "Round-off line": how this invoice rounds (nearest,
+  // v1.10.90 (#317) - under "Round-off line": how this invoice rounds (nearest,
   // up, down) or a round-off typed by hand. The default is in Settings.
   const manualRound = manualRoundOff(invoiceOptions);
   const roundOffControls = invoiceOptionOn(invoiceOptions, 'showRoundOff') && (
@@ -4738,7 +4738,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           ['showSubtotal', 'Subtotal row'],
           ['showAmountWords', 'Amount in words'],
           ['showRoundOff', 'Round-off line'],
-          // v1.10.91 (#314) - idea from PR #314 by @00Abid; the Tally and Boxed designs only (InvoiceGridLayout.jsx).
+          // v1.10.90 (#314) - idea from PR #314 by @00Abid; the Tally and Boxed designs only (InvoiceGridLayout.jsx).
           ...(showGST ? [['chargesBelowTaxes', 'Show 0% charges below the taxes (Tally / Boxed grid)', 'Tally and Boxed designs: 0% lines with no HSN/SAC (packing, freight) and the delivery charges line at 0% print under CGST / SGST instead of in the item table. The total does not change.']] : []),
           ['showHsnSummary', 'HSN/SAC tax summary table'],
           ['showTaxInWords', 'Tax amount in words'],
@@ -5660,7 +5660,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                   style={{ width: 150 }}>
                   {PAID_MODES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
                 </select>
-                {/* v1.10.91 (#284) - paid two ways: part cash, part UPI. */}
+                {/* v1.10.90 (#284) - paid two ways: part cash, part UPI. */}
                 {!splitNow.shown && (
                   <button type="button" className="btn btn-secondary" title="Paid two ways, for example part cash and part UPI"
                     onClick={() => setSplitNow(prev => ({ ...prev, shown: true, amount: String(restAfter(receivableNow, receivedNow.amount)) }))}
@@ -5875,7 +5875,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 </div>
               )}
 
-              {/* v1.10.91 (#321) - shipping bill, ports, Incoterms and packing on an export. */}
+              {/* v1.10.90 (#321) - shipping bill, ports, Incoterms and packing on an export. */}
               <ExportDetailsFields details={details} setDetails={setDetails} disabled={readOnlyDoc}
                 isExport={(profile?.country || 'India') === 'India' && isForeignClient(client, profile)} iec={String(profile?.iecCode || '').trim()} />
               {/* v1.10.73 - order, dispatch and reference details: the boxes on a
@@ -5905,7 +5905,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                       help={<HelpButton title="Order, dispatch and reference details" doc="invoices#order-details" size={16} />}
                       summary={said || DETAIL_CHOICES.filter((f) => detailShown.includes(f.key)).slice(0, 3).map((f) => f.label).join(', ')}>
                       <div className="grid grid-cols-2 gap-3">
-                        {/* v1.10.91 (#265) - agent / executive, from the client; printed when set. */}
+                        {/* v1.10.90 (#265) - agent / executive, from the client; printed when set. */}
                         {(agentsOn || details.agentName) && (
                           <>
                             <div className="form-group">

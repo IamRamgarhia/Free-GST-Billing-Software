@@ -63,7 +63,7 @@ export function partyOutstanding(bills, months, currency = 'INR') {
 // (total less TDS less payments), in the month of the bill. Rupees only.
 // v1.10.88 (#238) - and what is left of a saved supplier's opening balance
 // (`saved`), in the month of its "as on" date.
-// v1.10.91 (#274, #304) - less `credits` ([{ name, amount }]: debit notes on
+// v1.10.90 (#274, #304) - less `credits` ([{ name, amount }]: debit notes on
 // no bill not adjusted yet, pendingCredits in utils/debitNotes.js), taken off
 // that supplier's oldest amounts first; a supplier left owing nothing drops out.
 export const supplierOutstanding = (purchases, months, saved = [], credits = []) =>

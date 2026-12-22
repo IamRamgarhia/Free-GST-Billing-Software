@@ -265,7 +265,7 @@ const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 // gets the half rounded up and SGST / UTGST the rest (see below).
 export const GST_SPLIT_EXACT = 2;
 
-// v1.10.91 (#317) - how the total is rounded (with the Round-off line on):
+// v1.10.90 (#317) - how the total is rounded (with the Round-off line on):
 // invoiceOptions.roundOffMode 'nearest' (blank: every invoice made before),
 // 'up' or 'down' to a whole rupee; or roundOffManual, an amount typed on this
 // invoice (+ or -), which wins (a blank box is 0). A typed amount never takes
@@ -506,7 +506,7 @@ export function computeInvoiceTotals(opts) {
     : Math.min(preInvDiscTotal, r2(invDiscValue));
 
   const totalBeforeRound = preInvDiscTotal - invoiceDiscountAmount;
-  const roundOff = invoiceOptions.showRoundOff ? roundOffFor(totalBeforeRound, invoiceOptions) : 0; // v1.10.91 (#317)
+  const roundOff = invoiceOptions.showRoundOff ? roundOffFor(totalBeforeRound, invoiceOptions) : 0; // v1.10.90 (#317)
   const total = r2(totalBeforeRound + roundOff);
 
   // Under RCM, portal-facing tax breakdown still shows on the PDF
@@ -700,7 +700,7 @@ export const ORDER_DETAIL_FIELDS = [
   { key: 'paymentTerms', label: 'Mode / Terms of payment', placeholder: 'e.g. 30 days, NEFT' },
   { key: 'deliveryTerms', label: 'Terms of delivery', wide: true },
 ];
-// v1.10.91 (#321) - an export invoice's shipping bill, ports, Incoterms and
+// v1.10.90 (#321) - an export invoice's shipping bill, ports, Incoterms and
 // packing. New Invoice shows them for a client abroad (or once one is filled);
 // they print with the order details, and the shipping bill number, date and
 // port code go into GSTR-1 Table 6A (utils/gstr1Json.js shippingBillFields).
@@ -725,7 +725,7 @@ export const EXPORT_DETAIL_FIELDS = [
 // click always flips what you see - it used to take two clicks for options
 // that had never been saved).
 // v1.10.86 - (#189, #192) showMRP: the MRP column, off unless chosen.
-export const OPTIONS_OFF_BY_DEFAULT = ['showRoundOff', 'showAccountLabel', 'showCess', 'reverseCharge', 'showSystemGeneratedNote', 'showMRP', 'showTime', 'showTotalInclGst', 'chargesBelowTaxes']; // v1.10.87 (#230) showTime; v1.10.88 (#253) showTotalInclGst; v1.10.91 (#314) chargesBelowTaxes
+export const OPTIONS_OFF_BY_DEFAULT = ['showRoundOff', 'showAccountLabel', 'showCess', 'reverseCharge', 'showSystemGeneratedNote', 'showMRP', 'showTime', 'showTotalInclGst', 'chargesBelowTaxes']; // v1.10.87 (#230) showTime; v1.10.88 (#253) showTotalInclGst; v1.10.90 (#314) chargesBelowTaxes
 export const OPTIONS_ON_FOR_TALLY = ['showHsnSummary', 'showTaxInWords', 'showDeclaration', 'showCustomerSeal'];
 export const invoiceOptionOn = (options, key, style = options?.pdfStyle) => {
   const v = options?.[key];
@@ -751,7 +751,7 @@ export const formatShortDate = (iso) => {
 // The filled-in order details, ready to print as label / value pairs.
 // v1.10.84 (#126) - plus the fields the user named (details.customFields:
 // [{ label, value }]), e.g. an optician's R SPH / L SPH or a patient name.
-// v1.10.91 (#321) - then the export details (exportField: true) and the
+// v1.10.90 (#321) - then the export details (exportField: true) and the
 // business's IEC when `iec` is given (the caller passes it on an export only).
 export const filledOrderDetails = (details = {}, { iec = '' } = {}) => [
   ...[...ORDER_DETAIL_FIELDS, ...EXPORT_DETAIL_FIELDS.map((f) => ({ ...f, exportField: true }))]
@@ -761,7 +761,7 @@ export const filledOrderDetails = (details = {}, { iec = '' } = {}) => [
   ...customFieldsOf(details)
     .filter((f) => f.label && f.value)
     .map((f, i) => ({ key: `custom${i}`, label: f.label, value: f.value, custom: true })),
-  // v1.10.91 (#265) - the agent / executive, when set (utils/agents.js); custom
+  // v1.10.90 (#265) - the agent / executive, when set (utils/agents.js); custom
   // so every design prints it. The commission % is never printed.
   ...(String(details?.agentName || '').trim()
     ? [{ key: 'agent', label: 'Agent', value: [details.agentName, details.agentPhone].map((v) => String(v || '').trim()).filter(Boolean).join(', '), custom: true }]
@@ -776,7 +776,7 @@ export const billMatchesSearch = (bill, query) => {
   const c = bill?.data?.client || {};
   return [bill?.clientName, bill?.invoiceNumber, c.phone, c.gstin,
     ...filledOrderDetails(bill?.data?.details || {}).map((f) => f.value),
-    ...(bill?.data?.items || []).map((it) => it?.serialNo)] // v1.10.91 (#319) - a serial no. / IMEI sold on it
+    ...(bill?.data?.items || []).map((it) => it?.serialNo)] // v1.10.90 (#319) - a serial no. / IMEI sold on it
     .some((v) => String(v || '').toLowerCase().includes(q));
 };
 export const customFieldsOf = (details = {}) => (Array.isArray(details?.customFields) ? details.customFields : [])
@@ -909,14 +909,14 @@ export const lineFactor = (it) => (Number(it?.unitFactor) > 0 ? Number(it.unitFa
 // A line without a factor gives its quantity exactly as before (no rounding).
 export const baseQty = (it) => (lineFactor(it) === 1 ? (Number(it?.quantity) || 0)
   : Math.round((Number(it?.quantity) || 0) * lineFactor(it) * 1000) / 1000);
-// v1.10.91 (#276, #277) - free units on a line ("10 + 1" schemes), kept as
+// v1.10.90 (#276, #277) - free units on a line ("10 + 1" schemes), kept as
 // freeQty. They have no value and no GST (the totals never read freeQty), but
 // they move stock: stock counts billed + free units, in the base unit.
 export const freeQtyOf = (it) => finiteNonNeg(it?.freeQty);
 export const stockQty = (it) => (freeQtyOf(it)
   ? baseQty({ ...it, quantity: Math.round(((Number(it?.quantity) || 0) + freeQtyOf(it)) * 1000) / 1000 })
   : baseQty(it));
-// v1.10.91 (#319) - a sales line's serial numbers / IMEI (serialNo, as typed:
+// v1.10.90 (#319) - a sales line's serial numbers / IMEI (serialNo, as typed:
 // comma or new line between them) as printed under the item: "A1, A2".
 export const serialText = (it) => String(it?.serialNo ?? '').split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).join(', ');
 // The alternate-unit fields a copied line keeps (none for a plain line). The
@@ -931,7 +931,7 @@ export const altLineFields = (it) => (lineFactor(it) !== 1
 // bill's stockApplied record, so all of them follow and undo it exactly.
 // [[productId, quantity in the base unit]] a line moves.
 export const lineStockParts = (it) => {
-  const q = stockQty(it); // #148 - in the product's base unit; v1.10.91 (#276) free units too
+  const q = stockQty(it); // #148 - in the product's base unit; v1.10.90 (#276) free units too
   if (!it?.productId || !q) return [];
   const kit = Array.isArray(it.kitItems) ? it.kitItems.filter((k) => k?.productId && Number(k.qty) > 0) : [];
   return kit.length ? kit.map((k) => [k.productId, Math.round(q * Number(k.qty) * 1000) / 1000]) : [[it.productId, q]];
@@ -1439,7 +1439,7 @@ export const generateEWayBillJSON = (profile, client, details, items, totals, in
       productName: item.name || '',
       productDesc: item.name || '',
       hsnCode: Number(item.hsn) || 0,
-      quantity: (Number(item.quantity) || 0) + freeQtyOf(item), // v1.10.91 (#276) - free units travel too
+      quantity: (Number(item.quantity) || 0) + freeQtyOf(item), // v1.10.90 (#276) - free units travel too
       qtyUnit: getUnitUQC(item.unit) === 'NA' ? 'OTH' : getUnitUQC(item.unit), // NA is not an e-way bill unit
       taxableAmount: Math.round(taxable * 100) / 100,
       cgstRate: isInterstate ? 0 : taxRate / 2,
@@ -2279,11 +2279,11 @@ export const MENU_ITEMS = [
   // switch (the Features list has one switch per module), so it shows when
   // Purchases is on.
   { id: 'suppliers', label: 'Suppliers', module: 'purchases', section: 'main', help: 'Your saved suppliers, their bills and what you owe them. Shown when Purchases is on.' },
-  // v1.10.91 (#297) - off until wanted (utils/jobWork.js).
+  // v1.10.90 (#297) - off until wanted (utils/jobWork.js).
   { id: 'jobwork', label: 'Job work', module: 'jobWork', defaultOn: false, section: 'main', help: 'Material sent to a vendor for processing and what came back, with a ledger for each vendor; material clients give you for job work.' },
   // v1.10.88 - in Money & reports now (utils/menuGroups.js), before Cash & bank.
   { id: 'expenses', label: 'Expenses', module: 'expenses', section: 'main', help: 'Rent, salaries and other running costs.' },
-  // v1.10.91 (#298) - off until wanted (utils/staffSalary.js).
+  // v1.10.90 (#298) - off until wanted (utils/staffSalary.js).
   { id: 'staff', label: 'Staff & salary', module: 'staff', defaultOn: false, section: 'main', help: 'Your staff, their attendance each month, salary advances and the salary sheet. Salary paid goes into Expenses.' },
   { id: 'cashbook', label: 'Cash & bank', module: 'cashBook', section: 'main', help: 'Cash in hand and bank accounts: cash in and out, money moved to and from the bank, and the ledger of each account.' },
   { id: 'reports', label: 'Reports', module: 'reports', section: 'main', help: 'Sales, profit and loss, dues and stock reports.' },
@@ -2329,16 +2329,16 @@ export const FEATURE_GROUPS = [
       { id: 'salesOrders', label: 'Sales orders', help: "Take the customer's order (or turn a quotation into one), send it in parts with delivery challans and invoice it. A Sales orders tab on the Dashboard shows Open, Partly dispatched, Dispatched or Invoiced.", defaultOn: false },
       // v1.10.88 (#239) - for online sellers; off until wanted (utils/returns.js).
       { id: 'returnsRto', label: 'Online orders: returns and RTO', help: 'For Amazon, Flipkart, Meesho and courier orders: scan a returned parcel, mark it RTO or Customer return with the quantity and condition of each item, track claims for damaged or lost items, and see the Returns tab on the Dashboard with the loss.', defaultOn: false },
-      // v1.10.91 (#312) - under a product on an invoice: a "Past prices" link.
+      // v1.10.90 (#312) - under a product on an invoice: a "Past prices" link.
       { id: 'pastPrices', label: 'Past sale prices', help: 'Under a product on an invoice: a Past prices link with its last 5 sale prices (date, client, quantity, rate), this client\'s first.', defaultOn: true },
       { id: 'upiQr', label: 'UPI QR code', help: 'Print a UPI QR code so customers can pay by scanning.', defaultOn: true, indiaOnly: true },
       // v1.10.85 (#147) - counter shops: a new invoice starts with the customer "Cash Sale".
       { id: 'cashSaleDefault', label: 'Start with "Cash Sale"', help: 'New invoices start with the customer "Cash Sale", for walk-in counter sales. Type or pick a name to bill someone else.', defaultOn: false },
       // v1.10.84 (#140) - glass, mirror, flex, tile shops; off until wanted.
       { id: 'sizeBilling', label: 'Size billing (Sq.ft)', help: 'For glass, mirror, flex and tile shops: an item line can be "Sq.ft" - type Length x Width in inches and the pieces, pick 3 or 6 inch rounding, and the square feet and amount are worked out. An "Rft" line (polish, channel) takes the square feet or the edges of the glass lines. The invoice prints Size and SQFT columns.', defaultOn: false },
-      // v1.10.91 (#276, #277) - "10 + 1" schemes; off until wanted (freeQty on a line).
+      // v1.10.90 (#276, #277) - "10 + 1" schemes; off until wanted (freeQty on a line).
       { id: 'freeQty', label: 'Free quantity (schemes)', help: 'A Free box next to Qty on invoices and purchase bills, for schemes like 10 + 1. Free units have no value and no GST, but they leave or enter stock. The invoice prints a Free column only when a line has free units.', defaultOn: false },
-      // v1.10.91 (#265) - off until wanted (utils/agents.js).
+      // v1.10.90 (#265) - off until wanted (utils/agents.js).
       { id: 'agents', label: 'Agents and commission', help: 'An agent or sales executive (name, phone and commission %) on a client and on their invoices. The invoice prints the agent when set, and Reports shows Sales by agent with the commission.', defaultOn: false },
       // v1.10.85 - off until wanted; the level names are set below the switch.
       { id: 'priceLevels', label: 'Price levels', help: 'Up to 3 price lists (for example Retail, Wholesale, Dealer). A product can have a price for each level and a client can be given a level; their invoices then take that price.', defaultOn: false },
@@ -2803,7 +2803,7 @@ export const CURRENCY_NAMES = {
 
 // v1.10.79 (#94) - where the editor keeps an invoice's PDF in Saved Invoices:
 // <client>/<month>/<TYPE>_<number>.pdf (see saveToInvoicesFolder).
-// v1.10.91 (PR #295 by @00Abid) - a PDF's name: <TYPE>_<number>.pdf, slashes as
+// v1.10.90 (PR #295 by @00Abid) - a PDF's name: <TYPE>_<number>.pdf, slashes as
 // dashes, without the type a second time when the number already starts with
 // it (INV/26-27/001 -> INV-26-27-001.pdf, not INV_INV-26-27-001.pdf).
 export const pdfFileName = (prefix, number) => {
@@ -2974,7 +2974,7 @@ export const parseLocalDate = (value) => {
 // What the client still has to pay to settle a bill: the total less any TDS
 // the client deducts (they pay "Net Receivable" and deposit the TDS with the
 // government). Without this an invoice with TDS could never become Paid.
-// v1.10.91 (#303) - and less the GST TDS / TCS recorded on its receipts
+// v1.10.90 (#303) - and less the GST TDS / TCS recorded on its receipts
 // (bill.gstCredits, utils/gstTdsCredit.js), kept apart from income-tax TDS.
 export const amountDue = (bill) => {
   const total = Number(bill?.totalAmount) || 0;

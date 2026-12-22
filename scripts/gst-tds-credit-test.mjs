@@ -1,4 +1,4 @@
-// v1.10.91 (#303) - GST TDS / TCS taken off a payment: on the invoice as
+// v1.10.90 (#303) - GST TDS / TCS taken off a payment: on the invoice as
 // bill.gstCredits, one entry per receipt, kept apart from income-tax TDS.
 // Run: `node scripts/gst-tds-credit-test.mjs`
 import { amountDue, paymentStatusFor } from '../src/utils.js';

@@ -1,4 +1,4 @@
-// v1.10.91 (#265) - agents / executives (Settings -> Features -> Agents and
+// v1.10.90 (#265) - agents / executives (Settings -> Features -> Agents and
 // commission, off by default): an optional agent (name, phone) and
 // commission % on a client and on an invoice. A new invoice takes its
 // client's agent; the agent prints on the invoice only when set

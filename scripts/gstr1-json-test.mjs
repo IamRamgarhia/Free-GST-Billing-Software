@@ -73,7 +73,7 @@ eq(exportNote({ nt_num: 'CN/1', nt_dt: '09-10-2026', val: 11800, wopay: false, l
   'an export credit note: cdnur typ EXPWP, no place of supply');
 eq(exportNote({ nt_num: 'CN/2', nt_dt: '09-10-2026', val: 100, wopay: true, lines: [{ rt: 18, txval: 100 }] }).typ, 'EXPWOP', '...EXPWOP under a LUT');
 
-console.log('\n[v1.10.91 #321] Shipping bill in Table 6A');
+console.log('\n[v1.10.90 #321] Shipping bill in Table 6A');
 eq(shippingBillFields({ shippingBillNo: ' 1234567 ', shippingBillDate: '2026-10-16', portCode: 'innsa 1' }),
   { sbpcode: 'INNSA1', sbnum: '1234567', sbdt: '16-10-2026' }, 'port code in capitals, number trimmed, date as dd-mm-yyyy');
 eq(shippingBillFields({ shippingBillNo: '1234567', portCode: 'INNSA1' }), {}, 'no date: none of the three (never a half-filled row)');

@@ -28,7 +28,7 @@ export function findLineProduct(products, line) {
 
 const stocked = (it) => it?.name && !isTwoBPlaceholder(it.name); // #175 - a 2B placeholder is no product
 
-// v1.10.91 (#276, #277) - what one unit in stock cost: the line's cost spread
+// v1.10.90 (#276, #277) - what one unit in stock cost: the line's cost spread
 // over the billed and the free units (10 + 1 at 100 each = 90.9091 a unit), per
 // base unit (#148). A line bought all free costs nothing: null, the product's
 // purchase price stays as it was.
@@ -65,7 +65,7 @@ export function purchaseStockPlan(products, lines, priorLines = [], newId) {
   const created = new Map(); // key -> new product
   const items = (lines || []).map((it) => {
     if (!stocked(it)) return it;
-    const qty = stockQty(it); // v1.10.91 (#276) free units come into stock too
+    const qty = stockQty(it); // v1.10.90 (#276) free units come into stock too
     const prod = findLineProduct(products, it);
     if (prod) {
       add(prod.id, qty);
@@ -74,7 +74,7 @@ export function purchaseStockPlan(products, lines, priorLines = [], newId) {
       if (newMrp) mrpUpdated.set(prod.id, prod.name);
       updates.set(prod.id, {
         ...(updates.get(prod.id) || prod),
-        // v1.10.85 (#171) after its discount; #148 per base unit; v1.10.91 (#276) spread over free units
+        // v1.10.85 (#171) after its discount; #148 per base unit; v1.10.90 (#276) spread over free units
         purchasePrice: stockUnitCost(it) ?? (updates.get(prod.id) || prod).purchasePrice,
         hsn: prod.hsn || it.hsn,
         taxPercent: prod.taxPercent || it.taxPercent,

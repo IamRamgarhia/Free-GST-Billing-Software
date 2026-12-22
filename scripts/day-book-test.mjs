@@ -1,4 +1,4 @@
-// v1.10.91 (#275) - Day book: one day's documents and money, in time order, with totals.
+// v1.10.90 (#275) - Day book: one day's documents and money, in time order, with totals.
 // Run: `node scripts/day-book-test.mjs`
 import assert from 'node:assert/strict';
 import { dayBook } from '../src/utils/dayBook.js';

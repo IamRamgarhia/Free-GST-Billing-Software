@@ -1,4 +1,4 @@
-// v1.10.91 (#284) - part payments: "Received now" can be split two ways at
+// v1.10.90 (#284) - part payments: "Received now" can be split two ways at
 // billing (e.g. Rs 50 cash + Rs 50 UPI), each its own payment and receipt,
 // and the UPI QR asks only for what is still due, never the whole total.
 // Pure: no React, no storage (tested in scripts/split-payment-test.mjs).

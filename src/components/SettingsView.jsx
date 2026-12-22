@@ -1425,7 +1425,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                       This LUT is for FY {profile.lutFy}; today is in FY {fyOf(localToday())}. File a fresh LUT for the current year before your next export.
                     </p>
                   )}
-                  {/* v1.10.91 (#321) - the Import Export Code (DGFT), printed on export invoices. */}
+                  {/* v1.10.90 (#321) - the Import Export Code (DGFT), printed on export invoices. */}
                   <div style={{ marginTop: '0.6rem', maxWidth: 260 }}>
                     <label className="form-label" htmlFor="iec-code" style={{ fontSize: '0.72rem' }}>IEC (Import Export Code, optional)</label>
                     <input id="iec-code" type="text" name="iecCode" className="form-input" maxLength={10}

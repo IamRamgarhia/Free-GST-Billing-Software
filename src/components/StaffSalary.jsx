@@ -1,4 +1,4 @@
-// v1.10.91 (#298) - Money & reports -> Staff & salary: staff, attendance for the
+// v1.10.90 (#298) - Money & reports -> Staff & salary: staff, attendance for the
 // month, salary advances and the salary sheet. Based on PR #270 by @00Abid
 // (its attendance colours, "Mark today present", "Mark whole month present"
 // and salary sheet), kept on the server: data/staff, data/attendance. Money

@@ -32,7 +32,7 @@ export default function PartyOutstandingReport({ bills, businessName }) {
         setSavedSuppliers((sups || []).filter((r) => belongsToProfile(r, prof)));
         const mine = (rows || []).filter((r) => belongsToProfile(r, prof));
         const myNotes = (dns || []).filter((r) => belongsToProfile(r, prof));
-        setCredits(pendingCredits(myNotes, mine)); // v1.10.91 (#274, #304) - debit notes on no bill
+        setCredits(pendingCredits(myNotes, mine)); // v1.10.90 (#274, #304) - debit notes on no bill
         setPurchases(withReturns(mine, myNotes));
       })
       .catch(() => setPurchases([]));

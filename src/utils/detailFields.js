@@ -34,7 +34,7 @@ export const detailFieldsForType = (typeId, services = false) => {
 // Line Items: what can be added under the lines. A freelancer delivers no goods
 // and is paid later; a repair shop has no delivery either. `own` (Settings on
 // the card) wins, then the type; one used on an earlier bill stays.
-// v1.10.91 (#319) - serial: "+ Serial / IMEI" under each line, off for every
+// v1.10.90 (#319) - serial: "+ Serial / IMEI" under each line, off for every
 // type until ticked here (or used on an earlier bill).
 export const LINE_EXTRAS = [['delivery', 'Delivery charges button'], ['receivedNow', 'Received now box'], ['serial', 'Serial no. / IMEI on each line']];
 const LINE_HIDDEN = { freelancer: ['delivery', 'receivedNow', 'taxInclusive'], service: ['delivery'] };

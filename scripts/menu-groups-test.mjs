@@ -34,7 +34,7 @@ const old = ['reports', 'dashboard', 'expenses', 'inventory', 'clients', 'settin
 eq(items(old, 'sales').slice(0, 2), ['dashboard', 'clients'], 'items keep their saved order inside their default group');
 eq(items(old, 'stock'), ['inventory', 'purchases', 'suppliers', 'jobwork'], 'saved order first, the rest after');
 // v1.10.88 - Expenses is in Money & reports now; there it keeps its saved place.
-// v1.10.91 - Staff & salary (#298) goes after Expenses, Job work (#297) after Suppliers.
+// v1.10.90 - Staff & salary (#298) goes after Expenses, Job work (#297) after Suppliers.
 eq(items(old, 'money'), ['reports', 'expenses', 'staff', 'cashbook', 'filing', 'incometax'], 'Expenses joins Money & reports in its saved order');
 eq(items(old, 'money')[0], 'reports', 'Reports first in Money & reports, as saved');
 eq(orderedMenu(old).filter(m => m.section === 'bottom').map(m => m.id), ['settings', 'support'], 'bottom part keeps its saved order');

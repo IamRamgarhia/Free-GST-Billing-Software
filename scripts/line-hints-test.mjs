@@ -37,7 +37,7 @@ test('last billed: other unit, currency, tax-inclusive mode and the invoice bein
   assert.equal(lastBilledRate({ bills, clientName: '', productId: 'p1', unit: 'Nos' }), null);
 });
 
-// v1.10.91 (#312)
+// v1.10.90 (#312)
 test('past sale prices: newest first, this client first, up to 5', () => {
   const bills = [
     bill('A', '2026-10-01', [pen(10)]),

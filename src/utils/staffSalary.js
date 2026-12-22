@@ -1,5 +1,5 @@
 /*
- * v1.10.91 (#298) - Staff & salary (Money & reports -> Staff & salary).
+ * v1.10.90 (#298) - Staff & salary (Money & reports -> Staff & salary).
  * Based on PR #270 by @00Abid, kept on the server instead of the browser:
  *   data/staff       one file per person (name, role, phone, monthly salary,
  *                    joining date, active), per business (ownerGstin / ownerName);

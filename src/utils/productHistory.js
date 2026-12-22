@@ -1,4 +1,4 @@
-// v1.10.91 (#283, #318 point 6) - Product history: every stock move of one
+// v1.10.90 (#283, #318 point 6) - Product history: every stock move of one
 // product over a period (purchases, sales, sale returns, challans, purchase
 // returns, production and stock adjustments), oldest first, with the stock
 // after each, its value and the average cost of one unit.

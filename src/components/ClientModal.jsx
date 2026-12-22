@@ -43,7 +43,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
     openingBalanceDate: fyStartDate(localToday()),
     openingBalanceType: 'receivable',
     openingBalanceBusiness: '',
-    // v1.10.91 (#265) - optional agent / executive (Settings -> Features -> Agents and commission).
+    // v1.10.90 (#265) - optional agent / executive (Settings -> Features -> Agents and commission).
     agentName: '', agentPhone: '', agentCommission: '',
   };
   const [form, setForm] = useState({ ...emptyForm });
@@ -243,7 +243,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
                 <PriceLevelSelect levels={levels} value={form.priceLevel} onChange={(v) => setForm(prev => ({ ...prev, priceLevel: v }))} />
               </div>
 
-              {/* v1.10.91 (#265) - agent / executive: with the feature on, or when already set. */}
+              {/* v1.10.90 (#265) - agent / executive: with the feature on, or when already set. */}
               {(form.agentName || isModuleEnabled('agents', getEnabledModules())) && (
                 <div className="form-group" style={{ gridColumn: 'span 2', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', alignItems: 'end', gap: '0.6rem', marginTop: 0 }}>
                   <div>
@@ -319,7 +319,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
               )}
 
               {/* (#300) - the client's group, typed freely with the ones already used.
-                  v1.10.91 (#300) - under Advanced options: most clients have none. */}
+                  v1.10.90 (#300) - under Advanced options: most clients have none. */}
               <div className="form-group" style={{ maxWidth: 360 }}>
                 <label className="form-label" htmlFor="client-group">Group (optional)</label>
                 <ComboInput id="client-group" type="text" className="form-input" options={groupOptions(clients)} listLabel="Groups used before"

@@ -1,4 +1,4 @@
-// v1.10.91 (#274, #304) - a debit note on no bill: its totals, stock, GSTR-3B
+// v1.10.90 (#274, #304) - a debit note on no bill: its totals, stock, GSTR-3B
 // ITC, what the supplier owes back until it is adjusted, and adjusting it on a bill.
 //
 // Run: `node scripts/debit-note-no-bill-test.mjs`

@@ -23,7 +23,7 @@ import MonthItemExport from './MonthItemExport';
 import CashFlowReport from './CashFlowReport';
 import BalanceSheetReport from './BalanceSheetReport';
 import CheckBooks from './CheckBooks';
-// v1.10.91 (#275, #283) - Day book and Product history.
+// v1.10.90 (#275, #283) - Day book and Product history.
 import DayBook from './DayBook';
 import ProductHistory from './ProductHistory';
 // v1.10.90 (#311) - IMEI / serial stock.
@@ -80,7 +80,7 @@ export default function ReportsView({ onOpenView } = {}) {
   // v1.10.83 (#112) - the By cost centre tab needs the business itself.
   const [ownerProfile, setOwnerProfile] = useState(null);
   const [ccOn] = useState(costCentresOn);
-  const [agentsOn] = useState(() => isModuleEnabled('agents', getEnabledModules())); // v1.10.91 (#265)
+  const [agentsOn] = useState(() => isModuleEnabled('agents', getEnabledModules())); // v1.10.90 (#265)
   // v1.10.85 (#142) - Product Performance filters, and the purchases a serial
   // number is looked up in (every business's: products are shared).
   const [prodFilter, setProdFilter] = useState({ item: '', category: '', brand: '', serial: '' });

@@ -1,4 +1,4 @@
-// v1.10.91 (#298) - Staff & salary: the salary maths and checks
+// v1.10.90 (#298) - Staff & salary: the salary maths and checks
 // (src/utils/staffSalary.js), then the routes on a throw-away server: staff and
 // attendance saved and checked, salary paid as an expense, export and import.
 //

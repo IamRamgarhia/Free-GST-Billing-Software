@@ -23,12 +23,12 @@ import { expiryText } from '../utils/batches'; // v1.10.88 (#229)
 
 // #140 - the size of a glass / mirror line, under its name in the grid designs.
 const sizeLine = (item) => `Size ${sizeLabel(item.size)} in, ${sizePieces(item)} pcs = ${lineSqft(item).toFixed(2)} sq.ft`;
-// v1.10.91 (#276) - a line's free units, in the Free column.
+// v1.10.90 (#276) - a line's free units, in the Free column.
 const freeCell = (item) => (freeQtyOf(item) > 0 ? roundQty(freeQtyOf(item)) : '');
-// v1.10.91 (#319) - serial numbers / IMEI under the item, like its description.
+// v1.10.90 (#319) - serial numbers / IMEI under the item, like its description.
 const SerialLine = ({ item }) => (serialText(item) ? <div style={{ ...small, wordBreak: 'break-word' }}>S/N: {serialText(item)}</div> : null);
 
-// v1.10.91 (#314) - idea from PR #314 by @00Abid. With "Show 0% charges below
+// v1.10.90 (#314) - idea from PR #314 by @00Abid. With "Show 0% charges below
 // the taxes" ticked, a GST invoice prints its 0% charge lines (the delivery
 // line, or any 0% line with no HSN/SAC: packing, freight, a reimbursement)
 // under the tax rows instead of in the item table, as Tally prints other
@@ -130,7 +130,7 @@ function taxRows(ctx, charges = []) {
   }
   if (totals.cess > 0) rows.push(['Cess', totals.cess]);
   if (totals.tcsAmount > 0) rows.push([`TCS${sectionPrint(options.tcsSection, options.tcsRate)}`, totals.tcsAmount]);
-  rows.push(...charges); // v1.10.91 (#314) - before the discount on total and the round-off, which work on everything
+  rows.push(...charges); // v1.10.90 (#314) - before the discount on total and the round-off, which work on everything
   if (totals.invoiceDiscountAmount > 0) rows.push(['Less : Discount on total', -totals.invoiceDiscountAmount]);
   if (totals.roundOff) rows.push([totals.roundOff < 0 ? 'Less : Round Off' : 'Round Off', totals.roundOff]);
   return rows;
@@ -294,7 +294,7 @@ function TallyLayout({ ctx }) {
     t.dueDate && details?.dueDate && ['Due Date', ctx.shortDate(details.dueDate)],
     ctx.showReverseChargeLine && ['Reverse Charge', ctx.reverseChargeText],
     t.placeOfSupply && ctx.placeOfSupply && ['Place of Supply', stateWithCode(ctx.placeOfSupply)],
-    ...filledOrderDetails(details, { iec: ctx.exportIec }).filter((f) => f.custom || f.exportField).map((f) => [f.label, f.value]), // #126; v1.10.91 (#321) export details
+    ...filledOrderDetails(details, { iec: ctx.exportIec }).filter((f) => f.custom || f.exportField).map((f) => [f.label, f.value]), // #126; v1.10.90 (#321) export details
   ].filter(Boolean);
   const refCell = (k, v) => (
     <td style={{ ...cell, width: '25%', height: 34 }}>
@@ -314,7 +314,7 @@ function TallyLayout({ ctx }) {
   const perCol = t.rate && t.itemUnit;
   // v1.10.86 - (#189, #192) MRP column (Customize), off unless chosen.
   // v1.10.88 (#229) - Batch and Exp. (two columns) when a line has a batch.
-  // v1.10.91 (#276) - Free beside Quantity when a line has free units.
+  // v1.10.90 (#276) - Free beside Quantity when a line has free units.
   const colCount = 3 + (t.hsn ? 1 : 0) + (t.batch ? 2 : 0) + (t.itemQty ? 1 : 0) + (t.free ? 1 : 0) + (t.mrp ? 1 : 0) + (t.rate ? 1 : 0) + (perCol ? 1 : 0) + (ctx.hasAnyDiscount ? 1 : 0);
   const rowH = rowHeight(ctx);
   const spacer = Math.max(0, 10 * rowH - shown.length * rowH - rows.length * 20);
@@ -490,7 +490,7 @@ const BOXED_MIN_ROWS = 8;
 
 function BoxedLayout({ ctx }) {
   const { details, client, totals, fmt, lineCalc, t, invoiceTitle, accent, profile } = ctx;
-  const order = filledOrderDetails(details, { iec: ctx.exportIec }); // v1.10.91 (#321) - with the export details
+  const order = filledOrderDetails(details, { iec: ctx.exportIec }); // v1.10.90 (#321) - with the export details
   const workDetails = order.find((f) => f.key === 'workDetails');
   const metaRows = [
     t.invoiceDate && ['Date', ctx.shortDate(details?.invoiceDate)],
@@ -501,7 +501,7 @@ function BoxedLayout({ ctx }) {
     details?.originalInvoiceRef && ['Against Invoice', details.originalInvoiceRef],
     ...order.filter((f) => f.key !== 'workDetails').map((f) => [f.label, f.value]),
   ].filter(Boolean);
-  const { shown, charges } = splitCharges(ctx); // v1.10.91 (#314)
+  const { shown, charges } = splitCharges(ctx); // v1.10.90 (#314)
   const rows = taxRows(ctx, charges);
   const filler = Math.max(0, BOXED_MIN_ROWS - shown.length);
   // v1.10.83 - the UNIT column goes with the unit option.

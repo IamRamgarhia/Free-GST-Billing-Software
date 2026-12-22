@@ -396,7 +396,7 @@ export default [
 <section id="round-off">
 <h2>Round off</h2>
 <p>On the ${ui('Invoices')} tab (it was on Print &amp; PDF, under Totals, before version 1.10.88). <b>Round off invoice totals</b>: when on, new invoices round the grand total to the nearest rupee and print the difference as a <b>Round-off</b> line, such as −0.40. It is on for new installs and saves as soon as you click. You can still turn it off for one invoice in <a href="invoice-options.html#show-hide">Customise invoice</a>, under Totals. Changing it never alters invoices you have already saved.</p>
-<p><b>Rounding</b> (under the tick box, from version 1.10.91): <b>Nearest rupee</b> (100.21 becomes 100, 100.50 becomes 101), <b>Always up</b> (100.21 becomes 101) or <b>Always down</b> (100.79 becomes 100). New invoices start with it; one invoice can round another way, or take an amount you type, in <a href="invoice-options.html#show-totals">Customise invoice, Totals</a>.</p>
+<p><b>Rounding</b> (under the tick box, from version 1.10.90): <b>Nearest rupee</b> (100.21 becomes 100, 100.50 becomes 101), <b>Always up</b> (100.21 becomes 101) or <b>Always down</b> (100.79 becomes 100). New invoices start with it; one invoice can round another way, or take an amount you type, in <a href="invoice-options.html#show-totals">Customise invoice, Totals</a>.</p>
 </section>
 
 <section id="print-settings">

@@ -685,7 +685,7 @@ export const getAllTransfers = () => apiFetch(`${API}/transfers`);
 export const saveTransfer = async (entry) => (await apiFetch(`${API}/transfers`, { method: 'POST', body: JSON.stringify(entry) })).entry;
 export const deleteTransfer = (id) => apiFetch(`${API}/transfers/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
-// ---- v1.10.91 (#298, #297) Staff & salary, Job work: one file per record ----
+// ---- v1.10.90 (#298, #297) Staff & salary, Job work: one file per record ----
 // all() lists them, save(rec) returns the record as stored (with its id).
 const records = (dir) => ({
   all: () => apiFetch(`${API}/${dir}`),
@@ -1043,14 +1043,14 @@ export const exportAllData = async (selection) => {
   if (sel.expenses)       data.cashBook = all.cashBook; // v1.10.83 - the cash book travels with expenses
   if (sel.expenses)       data.bankStatements = all.bankStatements; // v1.10.85 (#175) - so do bank statements
   if (sel.expenses)       data.transfers = all.transfers; // v1.10.88 (#245) - and Cash & bank transfers
-  if (sel.expenses)       Object.assign(data, { staff: all.staff, attendance: all.attendance }); // v1.10.91 (#298) - salaries are expenses
+  if (sel.expenses)       Object.assign(data, { staff: all.staff, attendance: all.attendance }); // v1.10.90 (#298) - salaries are expenses
   if (sel.recurring)      data.recurring = all.recurring;
   if (sel.receipts)       data.receipts = all.receipts;
   if (sel.purchases)      data.purchases = all.purchases;
   if (sel.purchases)      data.purchaseOrders = all.purchaseOrders; // v1.10.83 (#112) - travel with purchase bills
   if (sel.purchases)      data.debitNotes = all.debitNotes; // v1.10.85 (#168) - so do purchase returns
   if (sel.purchases)      data.suppliers = all.suppliers; // v1.10.87 (#194) - and saved suppliers
-  if (sel.purchases)      Object.assign(data, { jobWork: all.jobWork, clientMaterial: all.clientMaterial }); // v1.10.91 (#297)
+  if (sel.purchases)      Object.assign(data, { jobWork: all.jobWork, clientMaterial: all.clientMaterial }); // v1.10.90 (#297)
   if (sel.meta)           data.meta = all.meta; // includes regionMode, enabledModules, etc. on server
   if (sel.localStorage) {
     // v1.10.89 (#279) - with each business's own settings, kept in the data folder.
@@ -1110,7 +1110,7 @@ export const importData = async (jsonString, selection) => {
   if (sel.expenses && data.cashBook)             payload.cashBook = data.cashBook;
   if (sel.expenses && data.bankStatements)       payload.bankStatements = data.bankStatements;
   if (sel.expenses && data.transfers)            payload.transfers = data.transfers;
-  if (sel.expenses && data.staff)                payload.staff = data.staff; // v1.10.91 (#298)
+  if (sel.expenses && data.staff)                payload.staff = data.staff; // v1.10.90 (#298)
   if (sel.expenses && data.attendance)           payload.attendance = data.attendance;
   if (sel.recurring && data.recurring)           payload.recurring = data.recurring;
   if (sel.receipts && data.receipts)             payload.receipts = data.receipts;
@@ -1118,7 +1118,7 @@ export const importData = async (jsonString, selection) => {
   if (sel.purchases && data.purchaseOrders)      payload.purchaseOrders = data.purchaseOrders;
   if (sel.purchases && data.debitNotes)          payload.debitNotes = data.debitNotes;
   if (sel.purchases && data.suppliers)           payload.suppliers = data.suppliers;
-  if (sel.purchases && data.jobWork)             payload.jobWork = data.jobWork; // v1.10.91 (#297)
+  if (sel.purchases && data.jobWork)             payload.jobWork = data.jobWork; // v1.10.90 (#297)
   if (sel.purchases && data.clientMaterial)      payload.clientMaterial = data.clientMaterial;
   if (sel.meta && data.meta)                     payload.meta = data.meta;
   if (data.pictures)                             payload.pictures = data.pictures; // v1.10.90 (ERR-122)

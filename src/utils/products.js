@@ -62,7 +62,7 @@ export const closingStock = (products, bills, purchases, asOf, productions = [],
     if (!pur?.date || pur.date <= asOf) continue;
     for (const it of pur.items || []) {
       const id = it.productId || byName.get(String(it.name || '').trim().toLowerCase());
-      if (id && qty.has(id)) qty.set(id, qty.get(id) - stockQty(it)); // v1.10.91 (#276) free units came in too
+      if (id && qty.has(id)) qty.set(id, qty.get(id) - stockQty(it)); // v1.10.90 (#276) free units came in too
     }
   }
   for (const b of bills || []) {
@@ -97,7 +97,7 @@ export const stockValueOf = (product, quantity) => {
 // charge lines (delivery) and SAC lines (99...) cost nothing. A goods line
 // whose product has no purchase price, or that is not a product at all, counts
 // 0 and its name is listed in `missing` so the report can ask for the price.
-// v1.10.91 (#315) - the product lookup is made once and shared by every bill.
+// v1.10.90 (#315) - the product lookup is made once and shared by every bill.
 const productLookup = (products) => ({
   products,
   byId: new Map((products || []).map((p) => [p.id, p])),
@@ -109,7 +109,7 @@ const billCost = (bill, { products, byId, byName }, missing) => {
   let cost = 0;
   if (!sign) return 0;
   for (const it of bill.data?.items || []) {
-    const qty = stockQty(it); // #148 - the purchase price is per base unit; v1.10.91 (#276) free units sold cost too
+    const qty = stockQty(it); // #148 - the purchase price is per base unit; v1.10.90 (#276) free units sold cost too
     if (!qty || it.isCharge || /^99/.test(String(it.hsn || '').trim())) continue;
     const p = (it.productId && byId.get(it.productId)) || byName.get(String(it.name || '').trim().toLowerCase());
     if (isServiceProduct(p)) continue;
@@ -128,7 +128,7 @@ export const costOfGoodsSold = (bills, products) => {
   return { cost: Math.round(cost * 100) / 100, missing: [...missing] };
 };
 
-// v1.10.91 (#315) - the profit on each invoice, for the Dashboard's Profit
+// v1.10.90 (#315) - the profit on each invoice, for the Dashboard's Profit
 // column: its sale value before tax (total - GST - TCS, as Profit & Loss
 // counts revenue) minus the cost of its goods (as costOfGoodsSold, so the
 // column adds up to the Profit & Loss gross profit). In the invoice's own

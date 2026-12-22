@@ -1,4 +1,4 @@
-// v1.10.91 (#297) - Stock & buying -> Job work: material sent to a vendor for
+// v1.10.90 (#297) - Stock & buying -> Job work: material sent to a vendor for
 // processing (data/job-work), a ledger for each vendor, and material clients
 // give you for job work (data/client-material). Based on PR #270 by @00Abid
 // (its job list, vendor ledger and client material in / out), kept on the

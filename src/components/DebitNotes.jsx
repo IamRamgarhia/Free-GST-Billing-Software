@@ -61,7 +61,7 @@ async function buildDnPdf(dn, profile) {
     .forEach(line => { doc.text(line, L, ly); ly += 4.5; });
   let ry = y + 8;
   doc.setFontSize(10); doc.setTextColor(0);
-  // v1.10.91 (#274, #304) - a debit note on no bill has no bill rows.
+  // v1.10.90 (#274, #304) - a debit note on no bill has no bill rows.
   [['Debit note No', dn.dnNumber || '-'], ['Date', showDate(dn.date) || '-'], ...(isWithoutBill(dn) ? [] : [['Against bill No', dn.billNumber || '-'], ['Bill date', showDate(dn.billDate) || '-']])]
     .forEach(([k, v]) => { doc.setFont('helvetica', 'normal'); doc.text(`${k}:`, R - 62, ry); doc.setFont('helvetica', 'bold'); doc.text(String(v), R, ry, { align: 'right' }); ry += 5; });
   y = Math.max(ly, ry) + 3;
@@ -230,7 +230,7 @@ export function ReturnToSupplierModal({ bill, debitNotes, ownerProfile, onClose,
 }
 
 // The Returns tab: every debit note, with PDF, Print, Cancel / Undo and Delete.
-// v1.10.91 (#274, #304) - New debit note (on no bill), and Adjust on a bill for
+// v1.10.90 (#274, #304) - New debit note (on no bill), and Adjust on a bill for
 // one; `suppliers` and `products` are for the New debit note form.
 export default function DebitNotesList({ notes, purchases = [], ownerProfile, onChanged, suppliers = [], products = [] }) {
   const [creating, setCreating] = useState(false);

@@ -1,4 +1,4 @@
-// v1.10.91 (#265) - agents: the client's agent on a new invoice, printing
+// v1.10.90 (#265) - agents: the client's agent on a new invoice, printing
 // only when set, and the Sales by agent report with commission.
 // Run: `node scripts/agent-commission-test.mjs`
 import assert from 'node:assert/strict';

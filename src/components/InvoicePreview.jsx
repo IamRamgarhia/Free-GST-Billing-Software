@@ -90,7 +90,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   // v1.10.84 (#140) - size lines (glass, mirror) add Size and SQFT columns; the
   // Qty column then shows their pieces. NA lines (#143) print "-".
   const hasSize = (items || []).some((i) => i.size);
-  // v1.10.91 (#276, #277) - a Free column next to Qty, only when a line has free units.
+  // v1.10.90 (#276, #277) - a Free column next to Qty, only when a line has free units.
   const hasFree = (items || []).some((i) => freeQtyOf(i) > 0);
   const freeText = (item) => (freeQtyOf(item) > 0 ? roundQty(freeQtyOf(item)) : '-');
   const printedQty = (item) => (item.size ? sizePieces(item)
@@ -261,7 +261,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   const upiId = account?.upiId || profile?.upiId || '';
   // The QR asks for what the client actually pays: the total less any TDS
   // they deduct (Net Receivable), not the full total.
-  // v1.10.91 (#284) - less what is already paid (a part in cash at billing,
+  // v1.10.90 (#284) - less what is already paid (a part in cash at billing,
   // earlier part payments): the QR asks only for the rest; none once paid.
   const upiAmount = amountStillDue(totals, payments);
   useEffect(() => {
@@ -408,7 +408,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   const showCustomerSeal = invoiceOptionOn(options, 'showCustomerSeal', pdfStyleForOptions);
   const declarationText = options.declarationText ?? DEFAULT_DECLARATION;
   const totalTax = Number(totals.totalTaxAmount) || ((totals.cgst || 0) + (totals.sgst || 0) + (totals.utgst || 0) + (totals.igst || 0) + (totals.cess || 0));
-  // v1.10.91 (#321) - an export prints the business's IEC with its export details.
+  // v1.10.90 (#321) - an export prints the business's IEC with its export details.
   const exportIec = isExportSupply ? String(profile?.iecCode || '').trim() : '';
   const orderDetails = filledOrderDetails(details || {}, { iec: exportIec }).filter((f) => !(compactPaymentTerms && f.key === 'paymentTerms'));
 
@@ -938,7 +938,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                 const qtyBit = item.size
                   ? `${sizeHasDims(item.size) ? `${sizeLabel(item.size)} x ${sizePieces(item)} = ` : ''}${lineSqft(item)} sqft`
                   : item.rft ? rftLabel(item)
-                  : item.unit === 'NA' ? '' : `${qty}${unitBit}${freeQtyOf(item) > 0 ? ` + ${roundQty(freeQtyOf(item))} free` : ''}`; // v1.10.91 (#276)
+                  : item.unit === 'NA' ? '' : `${qty}${unitBit}${freeQtyOf(item) > 0 ? ` + ${roundQty(freeQtyOf(item))} free` : ''}`; // v1.10.90 (#276)
                 const showLineRate = showRate && !item.size?.manual;
                 return (
                   <div key={idx} style={{ marginBottom: 5, fontSize: '0.95em' }}>
@@ -1322,7 +1322,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
     partyLabel, // v1.10.90 (#308) - '' on bills
     docLabel: ({ quotation: 'Quotation', proforma: 'Proforma', 'credit-note': 'Credit Note', 'delivery-challan': 'Challan', 'sales-order': 'Sales Order' })[invoiceType] || 'Invoice',
     placeOfSupply: placeOfSupplyText, clientAbroad, clientCountry, clientTaxIdLabel, paymentLink, purposeCode,
-    exportIec, // v1.10.91 (#321)
+    exportIec, // v1.10.90 (#321)
     shipTo: shipToParty,
     sig: gridSig,
     notices: gridNotices,
@@ -1337,9 +1337,9 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
       hsn: showHSN, itemQty: showItemQty, itemUnit: showItemUnit, rate: showRateColumn, mrp: showMRP,
       inclGst: showTotalInclGst, // v1.10.88 (#253) - Total incl. GST column
       batch: showBatch, // v1.10.88 (#229) - Batch and Exp. columns
-      free: hasFree, // v1.10.91 (#276) - Free column
+      free: hasFree, // v1.10.90 (#276) - Free column
     },
-    // v1.10.91 (#314) - 0% charge lines printed below the taxes (Tally / Boxed).
+    // v1.10.90 (#314) - 0% charge lines printed below the taxes (Tally / Boxed).
     chargesBelowTaxes: opt('chargesBelowTaxes', false),
   } : null;
 
@@ -1542,7 +1542,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                       {item.description}
                     </div>
                   )}
-                  {/* v1.10.91 (#319) - serial numbers / IMEI, only on a line that has them. */}
+                  {/* v1.10.90 (#319) - serial numbers / IMEI, only on a line that has them. */}
                   {serialText(item) && (
                     <div className="inv-serial" style={{ fontSize: '0.78em', color: '#475569', marginTop: 2, wordBreak: 'break-word' }}>S/N: {serialText(item)}</div>
                   )}

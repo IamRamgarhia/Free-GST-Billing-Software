@@ -1,5 +1,5 @@
 /*
- * v1.10.91 (#297) - Job work (Stock & buying -> Job work).
+ * v1.10.90 (#297) - Job work (Stock & buying -> Job work).
  * Based on PR #270 by @00Abid, kept on the server instead of the browser:
  *   data/job-work         material you send to a vendor (supplier) for
  *                         processing: date, challan no., material, qty, unit,

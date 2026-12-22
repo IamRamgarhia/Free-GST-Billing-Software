@@ -1,4 +1,4 @@
-// v1.10.91 (#283, #318 point 6) - Product history: pick a product and dates;
+// v1.10.90 (#283, #318 point 6) - Product history: pick a product and dates;
 // every purchase, sale, return, production and stock adjustment of it in date
 // order, with the stock after each, its value and the average cost per unit.
 // The maths is utils/productHistory.js. Shown in Reports and from the History

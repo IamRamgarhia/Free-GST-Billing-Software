@@ -169,7 +169,7 @@ const billDiscLabel = (p) => `Less: discount on bill${p?.billDiscountType === 'p
 // v1.10.85 (#171, #160) - the small print under a line's name: its discount
 // and its serial numbers / IMEI.
 const lineNote = (it) => [
-  freeQtyOf(it) > 0 ? `Free ${roundQty(freeQtyOf(it))}` : '', // v1.10.91 (#277) - units of a scheme, no value
+  freeQtyOf(it) > 0 ? `Free ${roundQty(freeQtyOf(it))}` : '', // v1.10.90 (#277) - units of a scheme, no value
   (Number(it?.discount) || 0) > 0 ? `Discount ${it.discountType === 'percent' ? `${it.discount}%` : formatCurrency(it.discount)}` : '',
   String(it?.serialNo || '').trim() ? `S/N: ${String(it.serialNo).trim()}` : '',
   batchesOn() ? batchNote(it) : '', // v1.10.88 (#229) - "Batch B12 · Exp 03/2027", while the switch is on
@@ -945,7 +945,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
         ...(i.productId ? { productId: i.productId } : {}),
         hsn: (i.hsn || '').trim(),
         quantity: parseFloat(i.quantity) || 0,
-        // v1.10.91 (#277) - free units, only when given (stock counts them; totals do not).
+        // v1.10.90 (#277) - free units, only when given (stock counts them; totals do not).
         ...(parseFloat(i.freeQty) > 0 ? { freeQty: parseFloat(i.freeQty) } : {}),
         rate: parseFloat(i.rate) || 0,
         taxPercent: parseFloat(i.taxPercent) || 0,
@@ -1534,7 +1534,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
 
   const isPo = form.kind === 'po';
   const batchOn = batchesOn(); // v1.10.88 (#229)
-  // v1.10.91 (#277) - the Free box (Settings -> Features -> Free quantity), or a bill that has free units.
+  // v1.10.90 (#277) - the Free box (Settings -> Features -> Free quantity), or a bill that has free units.
   const freeOn = !isPo && (isModuleEnabled('freeQty', getEnabledModules()) || form.items.some(i => Number(i.freeQty) > 0));
   const editingBill = !isPo && editingId ? purchases.find(p => p.id === editingId) : null;
   const fromPoNumber = form.fromPo ? orders.find(o => o.id === form.fromPo)?.poNumber : '';
@@ -1784,7 +1784,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
                         onFocus={e => e.target.select()}
                         onChange={e => updateItem(idx, 'quantity', e.target.value)} />
                     </div>
-                    {/* v1.10.91 (#277) - free units of a scheme (10 + 1): no value, no GST; they come into stock and lower the cost per unit. */}
+                    {/* v1.10.90 (#277) - free units of a scheme (10 + 1): no value, no GST; they come into stock and lower the cost per unit. */}
                     {freeOn && (
                       <div className="form-group pi-free">
                         <label className="form-label" htmlFor={`free-${idx}`}>Free</label>

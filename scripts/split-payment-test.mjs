@@ -1,4 +1,4 @@
-// v1.10.91 (#284) - a split payment at billing and the UPI QR amount.
+// v1.10.90 (#284) - a split payment at billing and the UPI QR amount.
 // Run: `node scripts/split-payment-test.mjs`
 import assert from 'node:assert/strict';
 import { amountStillDue, restAfter } from '../src/utils/splitPayment.js';

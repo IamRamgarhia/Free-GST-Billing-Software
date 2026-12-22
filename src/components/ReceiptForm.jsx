@@ -41,7 +41,7 @@ const emptyForm = {
   // as the Dashboard's Record payment does; not saved on the receipt.
   // tdsBy: which box was typed in last, the rate or the amount.
   tdsOn: false, tdsSection: '', tdsRate: '10', tdsAmt: '', tdsBy: 'rate',
-  // v1.10.91 (#303) - GST TDS / TCS taken off this payment (one invoice):
+  // v1.10.90 (#303) - GST TDS / TCS taken off this payment (one invoice):
   // saved on the receipt as gstCredit { kind, amount } and on the invoice.
   gstOn: false, gstKind: 'tds', gstAmt: '',
 };
@@ -81,7 +81,7 @@ export async function saveBillPayments(bill, payments) {
 
 // The receipt's payment taken off the bill (all of them: a split receipt's
 // part too). The payments taken off, [] when it had none.
-// v1.10.91 (#303) - its GST TDS / TCS comes off the bill with it.
+// v1.10.90 (#303) - its GST TDS / TCS comes off the bill with it.
 export async function stripReceiptFromBill(bill, receipt) {
   if (!bill) return [];
   const isThis = isReceiptsPayment(receipt);
@@ -95,7 +95,7 @@ export async function stripReceiptFromBill(bill, receipt) {
 
 // The client's invoices still owed money (in the business's currency), as if
 // this receipt were not saved yet: { id, invoiceNumber, invoiceDate, due }.
-// v1.10.91 (#303) - thisRef: the receipt, whose GST TDS / TCS is left out too.
+// v1.10.90 (#303) - thisRef: the receipt, whose GST TDS / TCS is left out too.
 function clientDues(bills, clientName, isThis, base, thisRef) {
   const who = clientKey(clientName);
   if (!who) return [];
@@ -202,7 +202,7 @@ export default function ReceiptForm({ receipt = null, clientName = '', onClose, 
   // that does not show TDS yet (tdsEntryAllowed, as on the Dashboard).
   const oneRef = form.againstInvoice.trim();
   const oneFound = !settleOn && oneRef ? bills.find((b) => b.invoiceNumber === oneRef || b.id === oneRef) : null;
-  // v1.10.91 (#303) - as it is without this receipt's GST TDS / TCS.
+  // v1.10.90 (#303) - as it is without this receipt's GST TDS / TCS.
   const oneBill = oneFound ? withoutGstCredit(oneFound, thisRef) : null;
   const canTds = tdsEntryAllowed(oneBill) && !isCancelledBill(oneBill);
   const tdsSections = canTds ? tdsSectionsFor(oneBill.invoiceDate) : [];
@@ -224,7 +224,7 @@ export default function ReceiptForm({ receipt = null, clientName = '', onClose, 
     return prev.amount === from ? { ...next, amount: to } : next;
   });
 
-  // v1.10.91 (#303) - GST TDS / TCS taken off this payment (kept apart from income-tax TDS).
+  // v1.10.90 (#303) - GST TDS / TCS taken off this payment (kept apart from income-tax TDS).
   const canGst = gstCreditAllowed(oneBill) && !isCancelledBill(oneBill);
   const gstOnNow = canGst && form.gstOn;
   const gstAmount = gstOnNow ? r2(form.gstAmt) : 0;
@@ -282,7 +282,7 @@ export default function ReceiptForm({ receipt = null, clientName = '', onClose, 
         ownerName: existing ? (existing.ownerName || '') : (profile?.businessName || ''),
         // v1.10.88 - Settle oldest first: the part on each invoice.
         ...(plan?.allocations.length ? { allocations: plan.allocations, againstInvoice: '' } : {}),
-        // v1.10.91 (#303) - the GST TDS / TCS taken off, also put on the invoice below.
+        // v1.10.90 (#303) - the GST TDS / TCS taken off, also put on the invoice below.
         ...(gstOnNow && !plan ? { gstCredit: { kind: form.gstKind === 'tcs' ? 'tcs' : 'tds', amount: gstAmount } } : {}),
       };
       if (editingId) saved.id = editingId;
@@ -335,7 +335,7 @@ export default function ReceiptForm({ receipt = null, clientName = '', onClose, 
           // v1.10.88 (#258) - with the TDS the client deducted put on it
           // first (withClientTds, the Dashboard's data), so it is owed less.
           const withTds = tdsBill && tdsBill.id === target.id ? tdsBill : target;
-          // v1.10.91 (#303) - and this receipt's GST TDS / TCS set (or taken off).
+          // v1.10.90 (#303) - and this receipt's GST TDS / TCS set (or taken off).
           const onto = gstOnNow && oneBill?.id === target.id
             ? withGstCredit(withTds, thisReceipt, { kind: form.gstKind, amount: gstAmount, date: form.date })
             : withoutGstCredit(withTds, thisReceipt);
@@ -497,7 +497,7 @@ export default function ReceiptForm({ receipt = null, clientName = '', onClose, 
                     value={form.tdsBy === 'amount' ? form.tdsAmt : String(tdsAmount)}
                     onChange={(e) => setForm((prev) => ({ ...prev, tdsAmt: e.target.value, tdsBy: 'amount' }))} />
                 </div>
-                {/* v1.10.91 (#303) - with GST TDS / TCS too, its own box says what is settled. */}
+                {/* v1.10.90 (#303) - with GST TDS / TCS too, its own box says what is settled. */}
                 {!gstOnNow && <p style={{ margin: '0.4rem 0 0', fontSize: '0.8rem' }}>
                   Received {formatCurrency(parseFloat(form.amount) || 0)} + TDS {formatCurrency(tdsAmount)} = <strong>{formatCurrency(r2((parseFloat(form.amount) || 0) + tdsAmount))}</strong>
                   {r2((parseFloat(form.amount) || 0) + tdsAmount) >= oneDue - 0.005

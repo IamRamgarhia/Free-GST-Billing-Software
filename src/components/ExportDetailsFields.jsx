@@ -1,4 +1,4 @@
-// v1.10.91 (#321) - New Invoice -> Export details: shipping bill, ports,
+// v1.10.90 (#321) - New Invoice -> Export details: shipping bill, ports,
 // Incoterms and packing for an export invoice. Shown for a client abroad, or
 // once a box is filled (a filled box always shows, prints and is saved). The
 // fields are EXPORT_DETAIL_FIELDS (utils.js), printed with the order details.

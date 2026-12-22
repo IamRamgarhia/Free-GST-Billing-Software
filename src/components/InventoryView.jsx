@@ -35,7 +35,7 @@ import { CategoryBrandFields, AltUnitFields, ProductFilters, StockAdjustModal } 
 // v1.10.88 (#229) - Batch and expiry (Settings -> Features); nothing shows while it is off.
 import { useBatchDocs } from './useBatchStock';
 import { BatchListModal } from './BatchFields';
-import ProductHistory from './ProductHistory'; // v1.10.91 (#283)
+import ProductHistory from './ProductHistory'; // v1.10.90 (#283)
 import { batchMoves, productBatches, tracksBatches } from '../utils/batches';
 
 // v1.10.29 — reported: "here purchase price and selling price need".
@@ -99,7 +99,7 @@ export default function InventoryView({ onOpenPurchases }) {
   // v1.10.88 (#229) - stock by batch, worked out from the bills (utils/batches.js).
   const { on: batchOn, docs: batchDocs } = useBatchDocs();
   const [batchesOf, setBatchesOf] = useState(null);
-  // v1.10.91 (#283) - the product whose history is open.
+  // v1.10.90 (#283) - the product whose history is open.
   const [historyOf, setHistoryOf] = useState(null);
   const moves = useMemo(() => (batchOn && batchDocs ? batchMoves({ ...batchDocs, products }) : null), [batchOn, batchDocs, products]);
 
