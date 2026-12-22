@@ -85,6 +85,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GST TDS and GST TCS: record them on a receipt so the invoice is settled;
   Reports -> TDS & TCS lists them to claim on the GST portal (#303).
 
+- Debit note without a purchase bill: Purchases -> Returns -> New debit note,
+  for damaged or expired goods sent back to a supplier. Stock and input tax
+  credit go down; the supplier owes you the amount until you use "Adjust on a
+  bill" on their next bill (#274, #304).
+- Split payment when billing: Received now -> Split (for example Rs 50 cash +
+  Rs 50 UPI), each part with its own receipt. The UPI QR asks only for what is
+  still due (#284).
+- Agents and commission (Settings -> Features, off by default): agent name,
+  phone and commission % on clients and invoices, printed when set; Reports ->
+  By agent (#265).
+
 ### Changed
 - Daily backups: the last 14 days are kept, plus one copy of each month for a
   year (was the last 30 days).
