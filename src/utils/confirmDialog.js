@@ -13,17 +13,21 @@
 
 export const CONFIRM_TITLE = 'Free GST Billing - update from a file';
 
-// The file name is the sender's: shown only, never used as a path.
-const shownName = (name) => [...String(name || '')].filter((c) => c >= ' ' && c !== '\u007f').join('').trim().slice(0, 80) || '(no name)';
+// The file name and the version come from the sender: shown only, never used
+// as a path, and cut down to plain letters, digits and . _ - and spaces, so they
+// cannot add lines, markup (kdialog reads HTML) or escapes (zenity reads \n)
+// to the question. The warning goes last, after everything the sender chose.
+const shownName = (name) => String(name || '').replace(/[^A-Za-z0-9._ -]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) || '(no name)';
+const shownVersion = (v) => (/^\d{1,4}(\.\d{1,4}){0,3}$/.test(String(v || '').trim()) ? String(v).trim() : '(unknown)');
 
 export function confirmText({ version, name, sha256 }) {
   return [
-    `Install Free GST Billing version ${version} from the file you picked?`,
-    '',
-    'Only say Yes if you just chose this file in the app.',
+    `Install Free GST Billing version ${shownVersion(version)} from the file you picked?`,
     '',
     `File: ${shownName(name)}`,
-    `SHA-256: ${String(sha256 || '').slice(0, 16)}...`,
+    `SHA-256: ${String(sha256 || '').replace(/[^a-f0-9]/gi, '').slice(0, 16)}...`,
+    '',
+    'Only say Yes if you just chose this file in the app.',
   ].join('\n');
 }
 

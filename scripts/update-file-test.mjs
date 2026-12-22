@@ -150,6 +150,11 @@ test('the sender\'s file name is cleaned: no control characters, at most 80, nev
   assert.match(confirmText({ version: '1', name: 'a\r\nYes\u0007b', sha256: SHA }), /File: aYesb\n/);
   assert.match(confirmText({ version: '1', name: 'x'.repeat(500), sha256: SHA }), new RegExp(`File: x{80}\\n`));
   assert.match(confirmText({ version: '1', name: '', sha256: SHA }), /File: \(no name\)/);
+  // markup, escapes and odd versions never reach the question
+  const t = confirmText({ version: '1.10.91<b>Yes</b>', name: '<a href=x>ok</a>\\n&amp;.exe', sha256: SHA });
+  assert.ok(!/[<>&\\]/.test(t), t);
+  assert.match(t, /version \(unknown\)/);
+  assert.match(t, /Only say Yes if you just chose this file in the app\.$/, 'the warning is last');
 });
 
 test('Windows and macOS read the text from the environment, never from the script', () => {
