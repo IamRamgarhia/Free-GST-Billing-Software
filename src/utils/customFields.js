@@ -155,60 +155,113 @@ export function valuesFromCsv(defs, row) {
 }
 
 // ---- Ready-made sets ---------------------------------------------------
-// Ids are fixed (set_<set>_<name>), so adding a set twice adds nothing twice.
-// `types`: the business types (businessTypes.js) it is offered first for.
+// Built from what users asked for on GitHub (`asked`), leaving out what the app
+// already has (MRP, batch and expiry, vehicle no., e-way bill, transport, L.R.
+// no., drug licence no., IEC, shipping bill, serial no. / IMEI, agent, ship to).
+// Ids are fixed (set_<set>_<place>_<name>), so adding a set twice adds nothing
+// twice. `types`: the business types (businessTypes.js) it is shown first for.
+// `sample`: what the preview fills in (never saved).
 export const FIELD_SETS = [
-  { id: 'pharma', label: 'Pharma / medical', types: ['wholesale', 'retail_shop'], fields: [
-    { place: 'client', label: 'FSSAI no.' }, { place: 'client', label: 'Client code' },
-    { place: 'supplier', label: 'FSSAI no.' }, { place: 'supplier', label: 'CIN' },
-    { place: 'line', label: 'Pack', fromProduct: true },
-    { place: 'invoice', label: 'No. of cases', type: 'number' }, { place: 'invoice', label: 'Weight (kg)', type: 'number' },
-    { place: 'invoice', label: 'Billed by' },
+  { id: 'pharma', label: 'Pharma / medical', hint: 'Medicine wholesale and chemists', asked: [310, 192, 277], types: ['wholesale', 'retail_shop'], fields: [
+    { place: 'client', label: 'FSSAI no.', sample: '10019022004567' },
+    { place: 'client', label: 'Client code', sample: 'C-0142', inList: true },
+    { place: 'client', label: 'Narcotics licence no.', print: false, sample: 'NDPS/PB/0231' },
+    { place: 'supplier', label: 'FSSAI no.', sample: '10019022009876' },
+    { place: 'supplier', label: 'CIN', sample: 'U24230PB2015PTC039123' },
+    { place: 'product', label: 'Manufacturer', sample: 'DiceCodes Pharma', inList: true },
+    { place: 'product', label: 'Marketed by', sample: 'DiceCodes Life' },
+    { place: 'product', label: 'Composition', sample: 'Paracetamol 650 mg' },
+    { place: 'product', label: 'PTR', type: 'number', print: false, sample: '18.50' },
+    { place: 'product', label: 'PTS', type: 'number', print: false, sample: '16.20' },
+    { place: 'line', label: 'Pack', fromProduct: true, sample: '10 x 15' },
+    { place: 'invoice', label: 'No. of cases', type: 'number', sample: '4' },
+    { place: 'invoice', label: 'Weight (kg)', type: 'number', sample: '12.5' },
+    { place: 'invoice', label: 'Billed by', sample: 'Ravi' },
   ] },
-  { id: 'optician', label: 'Optician', types: ['retail_shop'], fields: [
-    { place: 'invoice', label: 'Patient name' },
-    { place: 'invoice', label: 'R SPH' }, { place: 'invoice', label: 'R CYL' }, { place: 'invoice', label: 'R AXIS' },
-    { place: 'invoice', label: 'L SPH' }, { place: 'invoice', label: 'L CYL' }, { place: 'invoice', label: 'L AXIS' },
-    { place: 'invoice', label: 'ADD' }, { place: 'invoice', label: 'Delivery date', type: 'date' },
+  { id: 'optician', label: 'Optician', hint: 'Spectacles and lenses with the prescription', asked: [126], types: ['retail_shop'], fields: [
+    { place: 'invoice', label: 'Patient name', sample: 'Asha Verma' },
+    { place: 'invoice', label: 'Age', type: 'number', sample: '42' },
+    { place: 'invoice', label: 'Doctor', sample: 'Dr. Mehta' },
+    { place: 'invoice', label: 'R SPH', sample: '-1.25' }, { place: 'invoice', label: 'R CYL', sample: '-0.50' },
+    { place: 'invoice', label: 'R AXIS', sample: '180' }, { place: 'invoice', label: 'L SPH', sample: '-1.00' },
+    { place: 'invoice', label: 'L CYL', sample: '-0.25' }, { place: 'invoice', label: 'L AXIS', sample: '170' },
+    { place: 'invoice', label: 'ADD', sample: '+1.50' }, { place: 'invoice', label: 'PD', sample: '62' },
+    { place: 'invoice', label: 'Delivery date', type: 'date', sample: '2026-12-30' },
+    { place: 'line', label: 'Lens type', type: 'choice', options: ['Single vision', 'Bifocal', 'Progressive'], sample: 'Progressive' },
   ] },
-  { id: 'mobile', label: 'Mobile / electronics shop', types: ['retail_shop'], fields: [
-    { place: 'line', label: 'Colour', fromProduct: true }, { place: 'line', label: 'Storage', fromProduct: true },
-    { place: 'line', label: 'Warranty (months)', type: 'number', fromProduct: true },
+  { id: 'mobile', label: 'Mobile / electronics', hint: 'Phones, laptops, appliances with warranty', asked: [311, 122], types: ['retail_shop'], fields: [
+    { place: 'product', label: 'Model', sample: 'DC-X12', inList: true },
+    { place: 'line', label: 'Colour', fromProduct: true, sample: 'Black' },
+    { place: 'line', label: 'Storage', fromProduct: true, sample: '128 GB' },
+    { place: 'line', label: 'Warranty (months)', type: 'number', fromProduct: true, sample: '12' },
+    { place: 'line', label: 'Seal', type: 'choice', options: ['Intact', 'Broken'], print: false, sample: 'Intact' },
   ] },
-  { id: 'garments', label: 'Garments / footwear', types: ['retail_shop', 'wholesale'], fields: [
-    { place: 'line', label: 'Size' }, { place: 'line', label: 'Colour' },
-    // Not Brand: the product form has its own Brand box.
-    { place: 'product', label: 'Style no.' }, { place: 'product', label: 'Fabric' },
+  { id: 'garments', label: 'Garments / footwear', hint: 'Size and colour on each line', asked: [158], types: ['retail_shop', 'wholesale'], fields: [
+    { place: 'line', label: 'Size', sample: 'M' },
+    { place: 'line', label: 'Colour', sample: 'Navy' },
+    { place: 'product', label: 'Style no.', sample: 'ST-2207', inList: true },
+    { place: 'product', label: 'Fabric', sample: 'Cotton' },
   ] },
-  { id: 'repair', label: 'Repair / service', types: ['service'], fields: [
-    { place: 'invoice', label: 'Device / model' }, { place: 'invoice', label: 'Serial no.' },
-    { place: 'invoice', label: 'Accessories received', type: 'longtext', print: false },
-    { place: 'invoice', label: 'Problem reported', type: 'longtext' },
-    { place: 'invoice', label: 'Job status', type: 'choice', options: ['Received', 'In progress', 'Ready', 'Delivered'], print: false },
+  { id: 'repair', label: 'Repair / service', hint: 'A job card from device received to billed', asked: [286], types: ['service'], fields: [
+    { place: 'invoice', label: 'Device / model', sample: 'DiceBook 14' },
+    { place: 'invoice', label: 'Serial no.', sample: 'DB14-88213' },
+    { place: 'invoice', label: 'Charger received', type: 'yesno', print: false, sample: 'yes' },
+    { place: 'invoice', label: 'Accessories received', type: 'longtext', print: false, sample: 'Bag, mouse' },
+    { place: 'invoice', label: 'Problem reported', type: 'longtext', sample: 'Does not start' },
+    { place: 'invoice', label: 'Technician', print: false, sample: 'Imran' },
+    { place: 'invoice', label: 'Job status', type: 'choice', options: ['Received', 'In progress', 'Ready', 'Delivered'], print: false, sample: 'Ready' },
+    { place: 'invoice', label: 'Delivery date', type: 'date', sample: '2026-12-28' },
   ] },
-  { id: 'transport', label: 'Transport / logistics', types: ['service', 'wholesale', 'manufacturer'], fields: [
-    { place: 'invoice', label: 'Vehicle no.' }, { place: 'invoice', label: 'Driver name' }, { place: 'invoice', label: 'Driver phone' },
-    { place: 'invoice', label: 'From' }, { place: 'invoice', label: 'To' },
+  { id: 'ecommerce', label: 'E-commerce seller', hint: 'Marketplace orders and couriers', asked: [172, 179, 181], types: ['retail_shop', 'wholesale'], fields: [
+    { place: 'invoice', label: 'Marketplace', type: 'choice', options: ['Amazon', 'Flipkart', 'Meesho', 'Myntra', 'JioMart', 'Website', 'Other'], sample: 'Flipkart' },
+    { place: 'invoice', label: 'Order ID', sample: 'OD4312987654' },
+    { place: 'invoice', label: 'AWB / tracking no.', sample: 'FMPC2345678' },
+    { place: 'invoice', label: 'Courier', sample: 'Ekart' },
   ] },
-  { id: 'hotel', label: 'Hotel / guest house', types: ['service', 'restaurant'], fields: [
-    { place: 'invoice', label: 'Room no.' }, { place: 'invoice', label: 'Check-in', type: 'date' },
-    { place: 'invoice', label: 'Check-out', type: 'date' }, { place: 'invoice', label: 'Guests', type: 'number' },
+  { id: 'cha', label: 'Clearing agent (CHA)', hint: 'Customs clearing and forwarding', asked: [193], types: ['service'], fields: [
+    { place: 'client', label: 'Extended name', sample: 'DiceCodes Exports' },
+    { place: 'client', label: 'Exporter type', type: 'choice', options: ['Merchant exporter', 'Manufacturer exporter'], sample: 'Merchant exporter' },
+    { place: 'client', label: 'IEC no.', sample: '0315012345' },
+    { place: 'client', label: 'Constitution', type: 'choice', options: ['Proprietorship', 'Partnership', 'LLP', 'Private limited', 'Public limited'], print: false, sample: 'Private limited' },
+    { place: 'invoice', label: 'Job no.', sample: 'JOB/26/0412' },
+    { place: 'invoice', label: 'B/E or S/B no.', sample: '7712345' },
+    { place: 'invoice', label: 'Container no.', sample: 'MSKU1234567' },
+    { place: 'invoice', label: 'BL / AWB no.', sample: 'MAEU2401234' },
   ] },
-  { id: 'construction', label: 'Construction / contractor', types: ['service', 'manufacturer'], fields: [
-    { place: 'invoice', label: 'Site / project' }, { place: 'invoice', label: 'Work order no.' },
-    { place: 'invoice', label: 'Running bill no.' }, { place: 'client', label: 'Site address', type: 'longtext' },
+  { id: 'transport', label: 'Transport / logistics', hint: 'Trips, drivers and routes', asked: [310], types: ['service', 'wholesale', 'manufacturer'], fields: [
+    { place: 'invoice', label: 'Driver name', sample: 'Gurpreet' },
+    { place: 'invoice', label: 'Driver phone', sample: '98xxxxxx10' },
+    { place: 'invoice', label: 'From', sample: 'Ludhiana' },
+    { place: 'invoice', label: 'To', sample: 'Delhi' },
+  ] },
+  { id: 'hotel', label: 'Hotel / guest house', hint: 'Rooms and stay dates', asked: [], types: ['service', 'restaurant'], fields: [
+    { place: 'invoice', label: 'Room no.', sample: '204' },
+    { place: 'invoice', label: 'Check-in', type: 'date', sample: '2026-12-24' },
+    { place: 'invoice', label: 'Check-out', type: 'date', sample: '2026-12-26' },
+    { place: 'invoice', label: 'Guests', type: 'number', sample: '2' },
+  ] },
+  { id: 'construction', label: 'Construction / contractor', hint: 'Sites and running bills', asked: [], types: ['service', 'manufacturer'], fields: [
+    { place: 'invoice', label: 'Site / project', sample: 'Block C, Sector 9' },
+    { place: 'invoice', label: 'Work order no.', sample: 'WO-118' },
+    { place: 'invoice', label: 'Running bill no.', sample: 'RA-3' },
+    { place: 'client', label: 'Site address', type: 'longtext', sample: 'Plot 14, Sector 9' },
   ] },
 ];
 
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 20);
-export const setFields = (set) => set.fields.map((f) => cleanField({ ...f, id: `set_${set.id}_${f.place}_${slug(f.label)}` }));
-// The list with a set's fields added (the ones already there are kept as they are).
-export function addSet(defs, setId) {
+// A set's fields, cleaned, each with its preview `sample` (dropped on save).
+export const setFields = (set) => set.fields.map((f) => ({ ...cleanField({ ...f, id: `set_${set.id}_${f.place}_${slug(f.label)}` }), sample: f.sample ?? '' }));
+// The list with a set's fields added (all, or only the ids in `only`); the
+// ones already there are kept as they are.
+export function addSet(defs, setId, only = null) {
   const set = FIELD_SETS.find((s) => s.id === setId);
   if (!set) return cleanFields(defs);
   const have = new Set((defs || []).map((f) => f.id));
-  return cleanFields([...(defs || []), ...setFields(set).filter((f) => !have.has(f.id))]);
+  const pick = only ? new Set(only) : null;
+  return cleanFields([...(defs || []), ...setFields(set).filter((f) => !have.has(f.id) && (!pick || pick.has(f.id)))]);
 }
+// A sample value for a field the user is making (for the preview).
+export const sampleValue = (f) => ({ number: '12', date: '2026-12-26', yesno: 'yes', choice: f.options?.[0] || 'Option', longtext: 'A longer note' }[f.type] || 'Sample');
 
 // v1.10.84 (#126) invoice "Your own fields" names (fgsb_customFieldLabels) as
 // invoice fields: added once, the first time the list is opened.
