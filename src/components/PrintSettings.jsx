@@ -7,6 +7,7 @@ import { getProfile, getBusinessType, getInvoiceDisplayOptions } from '../store'
 import { DEFAULT_PRINT_SETTINGS, getPrintSettings, savePrintSettings, buildSampleInvoice, BUSINESS_PRESETS, applyBusinessPreset, LABEL_PRESETS, PRINT_SETTINGS_EVENT } from '../utils/printSettings';
 import HelpButton from './HelpButton';
 import { addCanvasAsA4Pages } from '../utils/billPdf';
+import { shrinkPicture } from '../utils/shrinkPicture';
 import { patchInvoiceDefaults, saveProfile, saveBusinessProfile, getAllProfilesWithHidden, visibleProfiles } from '../store';
 import { businessKeyOf, invoiceOptionOn } from '../utils';
 
@@ -224,7 +225,8 @@ export default function PrintSettings() {
   const set = (patch) => {
     const next = { ...settings, ...patch };
     setSettings(next);
-    savePrintSettings(next);
+    // v1.10.90 (#322) - the browser's storage full (a big letterhead): say so.
+    if (!savePrintSettings(next)) toast('This setting could not be saved: the browser storage is full. Remove the letterhead and pick it again.', 'error', 8000);
   };
 
   // v1.10.36 — Business-type awareness for "Recommended for" tags AND
@@ -793,17 +795,18 @@ export default function PrintSettings() {
                          does nothing at render time. Warn the user
                          instead of letting them think it's on. */}
                     <div style={{ padding: '0.5rem 0.75rem', background: 'var(--warn-bg)', border: '1px solid var(--warn-border)', color: 'var(--warn-text)', borderRadius: 6, fontSize: '0.78rem', marginBottom: '0.6rem' }}>
-                      ⚠ Letterhead is enabled but no image is uploaded yet. Upload a PNG or JPG below (A4 recommended, max 3 MB) — the toggle does nothing until an image is set.
+                      ⚠ Letterhead is enabled but no image is uploaded yet. Upload a PNG or JPG below (A4 recommended) — the toggle does nothing until an image is set.
                     </div>
                     <label style={{ fontSize: '0.78rem', display: 'block', marginBottom: 3 }}>Upload letterhead (PNG / JPG, A4 recommended)</label>
                     <input type="file" accept="image/png,image/jpeg,image/webp"
                       onChange={e => {
                         const file = e.target.files?.[0];
+                        e.target.value = '';
                         if (!file) return;
-                        if (file.size > 3 * 1024 * 1024) { toast('Image too large (max 3MB)', 'warning'); return; }
-                        const reader = new FileReader();
-                        reader.onload = (ev) => set({ letterheadImage: ev.target.result });
-                        reader.readAsDataURL(file);
+                        // v1.10.90 (#322) - any size: made small enough here (1600 px JPEG).
+                        shrinkPicture(file, 'letterhead')
+                          .then((dataUrl) => set({ letterheadImage: dataUrl }))
+                          .catch(() => toast('Could not read this picture. Try a PNG or JPG.', 'warning'));
                       }}
                       style={{ fontSize: '0.78rem' }} />
                   </>

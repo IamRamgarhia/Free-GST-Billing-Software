@@ -518,7 +518,13 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
       markProfileSaved(profile);
       toast('Business details saved!', 'success');
       return true;
-    } catch { toast('Could not save the business details', 'error'); return false; }
+    } catch (err) {
+      // v1.10.90 (#322) - too big for the server: the pictures, so say which.
+      toast(err?.status === 413
+        ? 'Could not save: the logo, signature or stamp is too big. Remove it and pick it again; the app makes it smaller.'
+        : `Could not save the business details${err?.message ? ` (${err.message})` : ''}.`, 'error', 10000);
+      return false;
+    }
     finally { setSaving(false); }
   };
 

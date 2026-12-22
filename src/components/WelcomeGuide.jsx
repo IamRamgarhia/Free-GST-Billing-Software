@@ -100,8 +100,9 @@ export default function WelcomeGuide({ onComplete }) {
       localStorage.setItem('freegstbill_onboarded', 'true');
       toast('Setup complete! Start creating invoices.', 'success');
       onComplete(profileToSave);
-    } catch {
-      toast('Failed to save. Try again.', 'error');
+    } catch (err) {
+      // v1.10.90 (#322) - the server refuses a body over 5 MB: the pictures.
+      toast(err?.status === 413 ? 'Could not save: the logo, signature or stamp is too big. Remove it and pick it again.' : 'Failed to save. Try again.', 'error', 8000);
     }
     setSaving(false);
   };

@@ -3,9 +3,11 @@
 // and no 4 MB stamp printed at 3 cm. A small SVG stays as it is (sharp at any
 // size); anything else becomes a PNG (signature, stamp: see-through kept) or
 // a JPEG (logo) no wider or taller than `max`, smaller still if it is heavy.
-export const PICTURE_MAX = { logo: 800, signature: 600, stamp: 600 };
+// v1.10.90 (#322) - and the letterhead (Print & PDF): a whole A4 page, so larger.
+export const PICTURE_MAX = { logo: 800, signature: 600, stamp: 600, letterhead: 1600 };
 const SMALL_SVG = 150 * 1024;
 const TARGET = 300 * 1024; // characters of data URL
+const TARGET_OF = { letterhead: 900 * 1024 };
 
 const readAsDataUrl = (file) => new Promise((resolve, reject) => {
   const r = new FileReader();
@@ -41,10 +43,11 @@ export async function shrinkPicture(file, field) {
   const url = URL.createObjectURL(file);
   try {
     const img = await decode(url);
-    const keepAlpha = field !== 'logo';
+    const keepAlpha = field !== 'logo' && field !== 'letterhead';
     let longest = PICTURE_MAX[field] || 800;
     let out = draw(img, longest, keepAlpha);
-    while (out.length > TARGET && longest > 200) {
+    const target = TARGET_OF[field] || TARGET;
+    while (out.length > target && longest > 200) {
       longest = Math.round(longest * 0.75);
       out = draw(img, longest, keepAlpha);
     }
