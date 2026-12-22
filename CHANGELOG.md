@@ -95,6 +95,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Agents and commission (Settings -> Features, off by default): agent name,
   phone and commission % on clients and invoices, printed when set; Reports ->
   By agent (#265).
+- A backup for each company (#294). With more than one company, Settings ->
+  Data & Backups -> Backups -> One company: "Back up this company" saves a file
+  of that company only, named after it; "Restore one company..." brings it back
+  into that company alone, after downloading a full backup. Other companies are
+  never changed.
 
 ### Changed
 - Daily backups: the last 14 days are kept, plus one copy of each month for a
