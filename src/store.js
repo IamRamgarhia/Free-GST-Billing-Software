@@ -12,6 +12,7 @@ import { setUpdateProgress } from './utils/updateNotice';
 import { defaultTermsFor, termsForType, isStockTerms } from './utils/termsDefaults';
 import { flushPrefs, readPrefs, writePrefs } from './utils/prefsMirror';
 import { BIZ_MARK, copyKey, isBizCopy, liveBusiness } from './utils/bizKeys';
+import { pickCompany, planCompanyRestore } from './utils/companyBackup';
 
 const API = '/api';
 
@@ -1108,4 +1109,30 @@ export const importData = async (jsonString, selection) => {
   }
 
   return result;
+};
+
+// v1.10.90 (#294) - a backup of one company, and its restore into that company
+// alone. What goes in the file and what a restore may change: companyBackup.js.
+export const exportCompanyData = async (company) => {
+  await flushPrefs();
+  const [all, version, prefs] = await Promise.all([apiFetch(`${API}/export`), getAppVersion(), readPrefs().catch(() => ({}))]);
+  return JSON.stringify(pickCompany(all, company, prefs, { exportedAt: new Date().toISOString(), version }), null, 2);
+};
+
+// file: the parsed backup (readCompanyBackup). Two imports: the company's own
+// records with the overwrite choice, then the shared lists and settings
+// without it, so they only ever add what is missing.
+export const importCompanyData = async (file, overwrite) => {
+  const plan = planCompanyRestore(file, await apiFetch(`${API}/export`), overwrite);
+  const post = (q, body) => apiFetch(`${API}/import${q}`, { method: 'POST', body: JSON.stringify(body) });
+  const own = await post(overwrite ? '?overwrite=1' : '', plan.own);
+  const shared = await post('', plan.shared);
+  // The company's own settings copies, only those missing here, and not while
+  // it is the business on screen (the browser holds its live settings then).
+  if (Object.keys(plan.settings).length && liveBusiness() !== plan.key) {
+    const here = await readPrefs().catch(() => null);
+    const add = here ? Object.fromEntries(Object.entries(plan.settings).filter(([k]) => here[k] == null)) : {};
+    if (Object.keys(add).length) await writePrefs(add).catch(() => {});
+  }
+  return { own, shared, dropped: plan.dropped, company: plan.company };
 };

@@ -38,6 +38,7 @@ import InvoiceStartSettings from './InvoiceStartSettings';
 import SignatureImages, { SIGN_LAYOUTS } from './SignatureImages';
 import { PURPOSE_CODE_OPTIONS } from '../utils/purposeCodes';
 import DailyBackups from './DailyBackups';
+import CompanyBackup from './CompanyBackup';
 import { AppAndUpdates, BackupFiles, useAppStatus } from './AppSettings';
 import { QUICK_TERMS } from '../utils/termsDefaults';
 import { batchesOn } from './useBatchStock'; // v1.10.88 (#229)
@@ -1164,6 +1165,8 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
             <input ref={fileInputRef} type="file" accept=".json" onChange={handleImportPick} style={{ display: 'none' }} />
           </div>
         </div>
+        {/* v1.10.90 (#294) - a backup of one company; shown with more than one. */}
+        <CompanyBackup companies={businessProfiles} active={activeBusiness} onRestored={loadBusinessProfiles} />
       </div>
 
       {/* v1.10.85 - close the books up to a date; the edit history. */}
