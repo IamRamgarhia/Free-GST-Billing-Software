@@ -60,7 +60,7 @@ import { RETURN_CONDITIONS, RETURN_CONDITION_TIP } from '../utils/returns';
 import CreditLimitWarning from './CreditLimitWarning';
 import ClientDues from './ClientDues';
 import SaveLineProduct from './SaveLineProduct';
-import { lastBilledRate, lineStock, hsnSuggestions } from '../utils/lineHints';
+import { lastBilledRate, lineStock, hsnSuggestions, salePriceHistory, recentPrices } from '../utils/lineHints';
 import { useInvoiceCards, InvoiceCard, useLineDrag } from './InvoiceCards';
 import { placeAt } from '../utils/invoiceCards';
 
@@ -451,7 +451,7 @@ const LineItem = memo(function LineItem({
   onFieldChange, onSelectProduct, onSetProductSearch,
   onAddCustomUnit, onRemoveCustomUnit, onRemove, clampNonNeg,
   isLastRow, onAddRow, isOnlyRow, onSizeChange, sizeLines, onRftChange, notInProducts, onSaveAsProduct,
-  lineAmount, lineTax, batchRows, batchAll, onBatchPick, batchWarn, rateNote, showCondition, lastBilled, stockInfo,
+  lineAmount, lineTax, batchRows, batchAll, onBatchPick, batchWarn, rateNote, showCondition, lastBilled, pastPrices, stockInfo,
   lineNo, grip, onMoveBy, dragMark, anyDiscount,
 }) {
   const [discountOpen, setDiscountOpen] = useState(false);
@@ -548,6 +548,29 @@ const LineItem = memo(function LineItem({
           </div>
         )}
       </div>
+        {/* v1.10.91 (#312) - the last 5 sale prices of this product, this client's first. */}
+        {pastPrices?.length > 0 && suggestions.length === 0 && (
+          <details className="line-item-past-prices" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2, position: 'relative' }}>
+            <summary style={{ cursor: 'pointer' }} title="The last prices this product was sold at, this client's first">Past prices</summary>
+            <div style={{ position: 'absolute', top: '100%', left: 0, zIndex: 20, background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,0.15)', padding: '0.35rem 0.5rem', whiteSpace: 'nowrap' }}>
+              <table style={{ borderCollapse: 'collapse', fontSize: '0.72rem' }} aria-label="Past sale prices">
+                <tbody>
+                  {pastPrices.map((p) => (
+                    <tr key={`${p.invoiceNumber}-${p.rate}-${p.qty}`} style={{ fontWeight: p.theirs ? 600 : undefined }} title={`Invoice ${p.invoiceNumber}`}>
+                      <td style={{ padding: '1px 6px 1px 0' }}>{shortDay(p.date)}</td>
+                      <td style={{ padding: '1px 6px', maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.client}</td>
+                      <td style={{ padding: '1px 6px', textAlign: 'right' }}>{p.qty} x</td>
+                      <td style={{ padding: '1px 6px', textAlign: 'right' }}>{formatCurrency(p.rate, currency || 'INR')}</td>
+                      <td style={{ padding: '1px 0 1px 6px' }}>
+                        {Number(item.rate) !== p.rate && <button type="button" className="link-btn" title="Put this rate on the line" style={LINK_STYLE} onClick={() => onFieldChange(item.id, 'rate', p.rate)}>Use</button>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        )}
       {invoiceOptions.showHSN && (
         <div className="line-item-field" style={{ flex: 1, position: 'relative' }}>
           <label className="form-label">{invoiceMode === 'services' ? 'SAC' : 'HSN/SAC'}</label>
@@ -2192,6 +2215,18 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     }
     return out;
   }, [lastBilledKey, allBillsForCredit, client?.name, readOnlyDoc, invoiceOptions.currency, baseCurrency, taxInclusive, editingSaved, editingBill, profile]);
+  // v1.10.91 (#312) - the past sale prices of the picked products: one pass
+  // over the bills already loaded when a product or unit changes (not per
+  // keystroke), then this client's first. Off-switch: Settings, Features.
+  const pastPricesOn = isModuleEnabled('pastPrices', getEnabledModules());
+  const priceHistory = useMemo(() => (pastPricesOn && !readOnlyDoc ? salePriceHistory({ bills: allBillsForCredit, keys: lastBilledKey.split('\n').filter(Boolean),
+    currency: invoiceOptions.currency || baseCurrency, taxInclusive, excludeId: editingSaved ? editingBill.id : null, profile }) : null),
+  [pastPricesOn, readOnlyDoc, allBillsForCredit, lastBilledKey, invoiceOptions.currency, baseCurrency, taxInclusive, editingSaved, editingBill, profile]);
+  const pastPricesMap = useMemo(() => {
+    const out = {};
+    for (const [key, sales] of priceHistory || []) if (sales.length) out[key] = recentPrices(sales, client.name);
+    return out;
+  }, [priceHistory, client.name]);
   // ...and the stock left: what the saved invoice being edited took out is put back.
   const appliedOnOpen = useMemo(() => (editingSaved ? appliedStock(editingBill) : null), [editingSaved, editingBill]);
 
@@ -5434,6 +5469,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 batchWarn={batchWarnings[item.id] || ''}
                 showCondition={invoiceType === 'credit-note' && !item.isCharge && !!item.productId}
                 lastBilled={item.productId ? lastBilledMap[`${item.productId}|${item.unit || ''}`] || null : null}
+                pastPrices={item.productId ? pastPricesMap[`${item.productId}|${item.unit || ''}`] || null : null}
                 stockInfo={item.productId && !readOnlyDoc ? lineStock({ item, product: products.find((p) => p.id === item.productId), products, invoiceType, applied: appliedOnOpen }) : null}
                 lineNo={idx + 1}
                 grip={lineDrag.grip}

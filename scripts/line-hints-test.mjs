@@ -3,7 +3,7 @@
 // Run: node --test scripts/line-hints-test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lastBilledRate, lineStock, hsnSuggestions } from '../src/utils/lineHints.js';
+import { lastBilledRate, lineStock, hsnSuggestions, salePriceHistory, recentPrices } from '../src/utils/lineHints.js';
 import { unpaidInvoices } from '../src/utils/clientLedger.js';
 
 const bill = (id, date, items, extra = {}) => ({
@@ -35,6 +35,30 @@ test('last billed: other unit, currency, tax-inclusive mode and the invoice bein
   const hit = lastBilledRate({ bills, clientName: 'Ravi Traders', productId: 'p1', unit: 'Nos', currency: 'INR', excludeId: 'E' });
   assert.equal(hit.rate, 10);
   assert.equal(lastBilledRate({ bills, clientName: '', productId: 'p1', unit: 'Nos' }), null);
+});
+
+// v1.10.91 (#312)
+test('past sale prices: newest first, this client first, up to 5', () => {
+  const bills = [
+    bill('A', '2026-10-01', [pen(10)]),
+    bill('B', '2026-11-12', [pen(12, { quantity: 3 })]),
+    bill('C', '2026-11-20', [pen(15)], { clientName: 'Someone Else' }),
+    bill('D', '2026-11-25', [pen(9)], { status: 'cancelled' }),
+    bill('E', '2026-11-26', [pen(8)], { invoiceType: 'quotation' }),
+    bill('F', '2026-11-27', [pen(120, { unit: 'Box' })]),
+    bill('G', '2026-11-28', [pen(14), { name: 'Ink', productId: 'p2', unit: 'Nos', quantity: 1, rate: 50 }], { clientName: 'Asha' }),
+    bill('H', '2026-11-29', [pen(16)], { clientName: 'Asha' }),
+    bill('I', '2026-11-30', [pen(17)], { clientName: 'Asha' }),
+    bill('J', '2026-12-01', [pen(18)], { clientName: 'Asha' }),
+  ];
+  const map = salePriceHistory({ bills, keys: ['p1|Nos', 'p1|Nos', 'p2|Nos'], currency: 'INR' });
+  assert.deepEqual(map.get('p1|Nos').map((s) => s.invoiceNumber), ['J', 'I', 'H', 'G', 'C', 'B', 'A'], 'sales only, same unit, newest first');
+  assert.equal(map.get('p2|Nos').length, 1);
+  const top = recentPrices(map.get('p1|Nos'), 'ravi traders');
+  assert.deepEqual(top.map((s) => [s.invoiceNumber, s.theirs]), [['B', true], ['A', true], ['J', false], ['I', false], ['H', false]]);
+  assert.deepEqual(top[0], { date: '2026-11-12', client: 'Ravi Traders', qty: 3, rate: 12, invoiceNumber: 'B', theirs: true });
+  assert.deepEqual(recentPrices(map.get('p1|Nos'), '').map((s) => s.rate), [18, 17, 16, 14, 15], 'no client: the latest sales');
+  assert.equal(salePriceHistory({ bills, keys: [] }).size, 0);
 });
 
 test('stock: base quantity of a box line, short only on a sale', () => {

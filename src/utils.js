@@ -2244,6 +2244,8 @@ export const FEATURE_GROUPS = [
       { id: 'salesOrders', label: 'Sales orders', help: "Take the customer's order (or turn a quotation into one), send it in parts with delivery challans and invoice it. A Sales orders tab on the Dashboard shows Open, Partly dispatched, Dispatched or Invoiced.", defaultOn: false },
       // v1.10.88 (#239) - for online sellers; off until wanted (utils/returns.js).
       { id: 'returnsRto', label: 'Online orders: returns and RTO', help: 'For Amazon, Flipkart, Meesho and courier orders: scan a returned parcel, mark it RTO or Customer return with the quantity and condition of each item, track claims for damaged or lost items, and see the Returns tab on the Dashboard with the loss.', defaultOn: false },
+      // v1.10.91 (#312) - under a product on an invoice: a "Past prices" link.
+      { id: 'pastPrices', label: 'Past sale prices', help: 'Under a product on an invoice: a Past prices link with its last 5 sale prices (date, client, quantity, rate), this client\'s first.', defaultOn: true },
       { id: 'upiQr', label: 'UPI QR code', help: 'Print a UPI QR code so customers can pay by scanning.', defaultOn: true, indiaOnly: true },
       // v1.10.85 (#147) - counter shops: a new invoice starts with the customer "Cash Sale".
       { id: 'cashSaleDefault', label: 'Start with "Cash Sale"', help: 'New invoices start with the customer "Cash Sale", for walk-in counter sales. Type or pick a name to bill someone else.', defaultOn: false },

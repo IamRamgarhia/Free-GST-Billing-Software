@@ -29,6 +29,35 @@ export function lastBilledRate({ bills, clientName, productId, name, unit, curre
   return best;
 }
 
+// v1.10.91 (#312) - past sale prices of the products on an invoice, in one
+// pass over the bills already loaded: Map(`productId|unit` -> sales, newest
+// first: { date, client, qty, rate, invoiceNumber }). Same rules as
+// lastBilledRate (sales only, this business, same currency and "prices
+// include tax", same unit). `keys`: the `productId|unit` keys on the invoice.
+export function salePriceHistory({ bills, keys, currency, taxInclusive, excludeId, profile }) {
+  const out = new Map([...new Set(keys || [])].map((k) => [k, []]));
+  if (!out.size) return out;
+  for (const b of bills || []) {
+    if (b.id === excludeId || !countsAsSales(b) || !belongsToProfile(b, profile)) continue;
+    if (billCurrency(b) !== (currency || 'INR') || !!b.data?.taxInclusive !== !!taxInclusive) continue;
+    const date = String(b.invoiceDate || b.data?.details?.invoiceDate || '');
+    for (const it of b.data?.items || []) {
+      const list = it.productId && Number(it.rate) > 0 && out.get(`${it.productId}|${it.unit || ''}`);
+      if (list) list.push({ date, client: b.clientName || '', qty: Number(it.quantity) || 0, rate: Number(it.rate), invoiceNumber: b.invoiceNumber || b.id || '' });
+    }
+  }
+  for (const list of out.values()) list.sort((a, b) => b.date.localeCompare(a.date));
+  return out;
+}
+
+// The last `max` of those sales, this client's first (each part newest first).
+export function recentPrices(sales, clientName, max = 5) {
+  const who = clientKey(clientName);
+  const theirs = who ? (sales || []).filter((s) => clientKey(s.client) === who) : [];
+  const others = (sales || []).filter((s) => !theirs.includes(s));
+  return [...theirs, ...others].slice(0, max).map((s) => ({ ...s, theirs: theirs.includes(s) }));
+}
+
 // Document types that take stock out: sales and delivery challans (as STOCK_SIGN in utils.js).
 const TAKES_STOCK = ['tax-invoice', 'bill-of-supply', 'composition', 'delivery-challan'];
 
