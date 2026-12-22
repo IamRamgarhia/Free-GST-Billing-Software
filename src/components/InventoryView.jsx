@@ -37,6 +37,11 @@ import { useBatchDocs } from './useBatchStock';
 import { BatchListModal } from './BatchFields';
 import ProductHistory from './ProductHistory'; // v1.10.90 (#283)
 import { batchMoves, productBatches, tracksBatches } from '../utils/batches';
+// v1.10.90 - Your fields on invoice lines that products carry (size, pack, ...).
+import { ProductLineFields } from './LineFields';
+import { useFieldDefs } from './useFieldDefs';
+import { productLineFields } from '../utils/customFields';
+import { mergeValues } from '../utils/lineFields';
 
 // v1.10.29 — reported: "here purchase price and selling price need".
 // Product now carries BOTH: `purchasePrice` (what we paid the supplier) and
@@ -58,6 +63,7 @@ const emptyForm = {
   // v1.10.85 (#142, #148) - category path, brand, and a second unit (Box = 12 Pcs).
   category: '', brand: '', altUnit: '', altFactor: '', altPrice: '',
   trackBatches: false, // v1.10.88 (#229) - only shown with Batch and expiry on
+  custom: {}, // v1.10.90 - Your fields values, { [fieldId]: value }
 };
 
 export default function InventoryView({ onOpenPurchases }) {
@@ -102,6 +108,7 @@ export default function InventoryView({ onOpenPurchases }) {
   // v1.10.90 (#283) - the product whose history is open.
   const [historyOf, setHistoryOf] = useState(null);
   const moves = useMemo(() => (batchOn && batchDocs ? batchMoves({ ...batchDocs, products }) : null), [batchOn, batchDocs, products]);
+  const fieldDefs = useFieldDefs(); // v1.10.90
 
   const loadProducts = async () => {
     try {
@@ -175,6 +182,7 @@ export default function InventoryView({ onOpenPurchases }) {
       altFactor: product.altFactor ?? '',
       altPrice: product.altPrice ?? '',
       trackBatches: !!product.trackBatches,
+      custom: product.custom || {},
     });
     setEditingId(product.id);
     setShowForm(true);
@@ -227,6 +235,7 @@ export default function InventoryView({ onOpenPurchases }) {
       const sellingPrice = form.sellingPrice ? parseFloat(form.sellingPrice) : 0;
       const purchasePrice = form.purchasePrice ? parseFloat(form.purchasePrice) : 0;
       const service = form.kind === 'service';
+      const custom = mergeValues(productLineFields(fieldDefs), form.custom);
       const product = {
         // Fields this form does not show (cess % from purchase bills, etc.)
         // are kept: the record used to be rebuilt from the form alone.
@@ -264,6 +273,8 @@ export default function InventoryView({ onOpenPurchases }) {
         altPrice: alt && String(form.altPrice ?? '').trim() !== '' ? Number(form.altPrice) : undefined,
         // v1.10.88 (#229) - written only while Batch and expiry is on.
         ...(batchOn ? { trackBatches: !service && form.trackBatches ? true : undefined } : {}),
+        // v1.10.90 - the line fields' values cleaned; values of other fields kept.
+        custom: Object.keys(custom).length ? custom : undefined,
       };
       await saveProduct(product);
       toast(editingId ? 'Product updated' : 'Product added', 'success');
@@ -519,6 +530,7 @@ export default function InventoryView({ onOpenPurchases }) {
                 <input type="text" className="form-input" value={form.description}
                   onChange={e => updateField('description', e.target.value)} placeholder="Brief description..." />
               </div>
+              <ProductLineFields defs={fieldDefs} values={form.custom} onChange={(v) => updateField('custom', v)} />
               {mfgOn && form.kind !== 'service' && (
                 <BomEditor productId={editingId} madeHere={form.madeHere} kit={form.kit} bom={form.bom} products={products} currency={profileCurrency}
                   onChange={({ madeHere, kit, bom }) => setForm((prev) => ({ ...prev, madeHere, kit, bom }))} />

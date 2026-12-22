@@ -776,7 +776,8 @@ export const billMatchesSearch = (bill, query) => {
   const c = bill?.data?.client || {};
   return [bill?.clientName, bill?.invoiceNumber, c.phone, c.gstin,
     ...filledOrderDetails(bill?.data?.details || {}).map((f) => f.value),
-    ...(bill?.data?.items || []).map((it) => it?.serialNo)] // v1.10.90 (#319) - a serial no. / IMEI sold on it
+    ...(bill?.data?.items || []).map((it) => it?.serialNo), // v1.10.90 (#319) - a serial no. / IMEI sold on it
+    ...(bill?.data?.items || []).flatMap((it) => (Array.isArray(it?.printFields) ? it.printFields.map((p) => p?.value) : []))] // v1.10.90 - Your fields on its lines
     .some((v) => String(v || '').toLowerCase().includes(q));
 };
 export const customFieldsOf = (details = {}) => (Array.isArray(details?.customFields) ? details.customFields : [])
@@ -919,6 +920,12 @@ export const stockQty = (it) => (freeQtyOf(it)
 // v1.10.90 (#319) - a sales line's serial numbers / IMEI (serialNo, as typed:
 // comma or new line between them) as printed under the item: "A1, A2".
 export const serialText = (it) => String(it?.serialNo ?? '').split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).join(', ');
+// v1.10.90 - Your fields on a line, as saved with it (printFields, see
+// utils/lineFields.js), printed under the item: "Size: M · Colour: Red".
+// An invoice saved without them prints nothing new.
+export const lineFieldsText = (it) => (Array.isArray(it?.printFields) ? it.printFields : [])
+  .map((p) => [String(p?.label ?? '').trim(), String(p?.value ?? '').trim()])
+  .filter(([, v]) => v).map(([l, v]) => (l ? `${l}: ${v}` : v)).join(' · ');
 // The alternate-unit fields a copied line keeps (none for a plain line). The
 // base unit is never blank: GSTR-1 reads its UQC.
 export const altLineFields = (it) => (lineFactor(it) !== 1

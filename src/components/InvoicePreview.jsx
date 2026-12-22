@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import SignatureImages from './SignatureImages';
 import DOMPurify from 'dompurify';
 import '../styles/compactGstInvoice.css';
-import { sectionPrint, numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount, splitRowsGst, htmlHasText, splitNumberedTerms, invoiceOptionOn, signatureBlockOn, DEFAULT_DECLARATION, filledOrderDetails, formatShortDate, isModuleEnabled, getStateCode, COUNTRIES, printsCopies, partyLabelFor, freeQtyOf, serialText, roundQty } from '../utils';
+import { sectionPrint, numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount, splitRowsGst, htmlHasText, splitNumberedTerms, invoiceOptionOn, signatureBlockOn, DEFAULT_DECLARATION, filledOrderDetails, formatShortDate, isModuleEnabled, getStateCode, COUNTRIES, printsCopies, partyLabelFor, freeQtyOf, serialText, lineFieldsText, roundQty } from '../utils';
 import { getEnabledModules } from '../store';
 import { getPrintSettings, getLabel, formatCurrencyEx, formatDate, formatDateTime } from '../utils/printSettings';
 import InvoiceGridLayout, { HsnSummaryTable } from './InvoiceGridLayout';
@@ -959,6 +959,10 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                     {serialText(item) && (
                       <div style={{ fontSize: '0.85em', paddingLeft: thermalCompact ? 0 : 8, wordBreak: 'break-word' }}>{cap(`S/N: ${serialText(item)}`)}</div>
                     )}
+                    {/* v1.10.90 - Your fields on the line, as saved with the invoice. */}
+                    {lineFieldsText(item) && (
+                      <div className="inv-line-fields" style={{ fontSize: '0.85em', paddingLeft: thermalCompact ? 0 : 8, wordBreak: 'break-word' }}>{cap(lineFieldsText(item))}</div>
+                    )}
                   </div>
                 );
               })}
@@ -1545,6 +1549,10 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                   {/* v1.10.90 (#319) - serial numbers / IMEI, only on a line that has them. */}
                   {serialText(item) && (
                     <div className="inv-serial" style={{ fontSize: '0.78em', color: '#475569', marginTop: 2, wordBreak: 'break-word' }}>S/N: {serialText(item)}</div>
+                  )}
+                  {/* v1.10.90 - Your fields on the line ("Size: M · Colour: Red"), as saved with the invoice. */}
+                  {lineFieldsText(item) && (
+                    <div className="inv-line-fields" style={{ fontSize: '0.78em', color: '#475569', marginTop: 2, wordBreak: 'break-word' }}>{lineFieldsText(item)}</div>
                   )}
                 </td>
                 {showHSN && <td className={`inv-td inv-td-center inv-td-muted${isCompactGst ? ' inv-td-hsn' : ''}`}>{item.hsn || '-'}</td>}

@@ -31,6 +31,11 @@ import ExportDetailsFields from './ExportDetailsFields'; // v1.10.90 (#321)
 // v1.10.90 (#311) - IMEI / serial stock: suggestions and warnings on a line's Serial / IMEI box.
 import { useSerialStock } from './useSerialStock';
 import { serialChoicesFor, serialWarning, serialCountsOn, withSerialPicked } from '../utils/serialStock';
+// v1.10.90 - Your fields on invoice lines (size, colour, ...): boxes under each line, printed under the item.
+import { LineFieldInputs } from './LineFields';
+import { useFieldDefs } from './useFieldDefs';
+import { fieldsFor } from '../utils/customFields';
+import { withLineFields, fillFromProduct, linesProblem } from '../utils/lineFields';
 import { costOfGoodsSold } from '../utils/products';
 import InvoiceCurrency from './InvoiceCurrency';
 import PrintPreviewModal from './PrintPreviewModal';
@@ -459,7 +464,7 @@ const LineItem = memo(function LineItem({
   onAddCustomUnit, onRemoveCustomUnit, onRemove, clampNonNeg,
   isLastRow, onAddRow, isOnlyRow, onSizeChange, sizeLines, onRftChange, notInProducts, onSaveAsProduct,
   lineAmount, lineTax, batchRows, batchAll, onBatchPick, batchWarn, rateNote, showCondition, lastBilled, pastPrices, stockInfo,
-  lineNo, grip, onMoveBy, dragMark, anyDiscount, freeOn, serialOn, serialChoices, serialWarn,
+  lineNo, grip, onMoveBy, dragMark, anyDiscount, freeOn, serialOn, serialChoices, serialWarn, lineFields,
 }) {
   const [discountOpen, setDiscountOpen] = useState(false);
   const discountRef = useRef(null);
@@ -814,6 +819,8 @@ const LineItem = memo(function LineItem({
           total and the delete button lined up at the right of every row (the
           delete button used to wrap onto a line of its own). */}
       <div className={`line-item-foot${item.description || item._descOpen ? ' line-item-foot-desc' : ''}`}>
+      {/* v1.10.90 - Your fields on invoice lines: a row of small boxes, only when there are any. */}
+      <LineFieldInputs defs={lineFields} item={item} onFieldChange={onFieldChange} />
       {/* v1.10.22 — inline expandable description per row. Reported: "add
           option so user can directly enter product description into
           invoice directly". Hidden by default; expands on click. Persists
@@ -1251,6 +1258,12 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // why); Download and Print still work. Duplicate it to make a new one.
   const [readOnlyDoc] = useState(() => !!editingBill && !editingBill._isDuplicate && !editingBill._convertToType
     && (editingBill.status === 'cancelled' || !!editingBill.convertedTo));
+  // v1.10.90 - Your fields on invoice lines that apply to this company and
+  // document type (none on a services invoice).
+  const fieldDefs = useFieldDefs();
+  const lineServices = (invoiceOptions.invoiceMode || 'goods') === 'services';
+  const lineDefs = useMemo(() => (lineServices ? [] : fieldsFor(fieldDefs, 'line', { businessKey: businessKeyOf(profile), docType: invoiceType })),
+    [fieldDefs, lineServices, profile, invoiceType]);
   // v1.10.83 (#111) - the IRN the portal gave this invoice. A duplicate or a
   // conversion is a new document and starts without one.
   const [einvoice, setEinvoice] = useState(() => (editingBill && !editingBill._isDuplicate ? editingBill.einvoice || null : null));
@@ -1570,6 +1583,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // reason, so the user is told which field is missing rather than just
   // being refused.
   const validateForSave = useCallback(() => {
+    // v1.10.90 - a required line field left empty (new documents, duplicates
+    // and conversions; a saved invoice is not held back by a field made later).
+    const lineProblem = !editingBill || editingBill._isDuplicate ? linesProblem(lineDefs, items) : '';
+    if (lineProblem) return lineProblem;
     if (editingBill) return null; // an existing bill is already a real record
     if (!client?.name?.trim()) {
       return 'Add a client name before saving.';
@@ -1581,7 +1598,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       return 'Add at least one item with a quantity and rate before saving.';
     }
     return null;
-  }, [client?.name, items, editingBill]);
+  }, [client?.name, items, editingBill, lineDefs]);
 
   // v1.10.86 - what keeps a new invoice from being saved: its card is opened
   // (it may be closed) and the box focused. The client name first, then the
@@ -2158,8 +2175,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   }, [invoiceType, invoiceOptions.currency, baseCurrency, items, products, totals.taxableAmount]);
   const billItems = useMemo(
     // (review) only while GST is charged, as in computeInvoiceTotals.
-    () => spreadBillDiscount(items, { invoiceDiscountBeforeGst: !!discBeforeGst && showGST, invoiceDiscountValue: discValue, invoiceDiscountType: discType }, !showGST || taxInclusive),
-    [items, discBeforeGst, discValue, discType, showGST, taxInclusive],
+    // v1.10.90 - with each line's Your fields cleaned and its print snapshot (lineFields.js).
+    () => withLineFields(spreadBillDiscount(items, { invoiceDiscountBeforeGst: !!discBeforeGst && showGST, invoiceDiscountValue: discValue, invoiceDiscountType: discType }, !showGST || taxInclusive), lineDefs),
+    [items, discBeforeGst, discValue, discType, showGST, taxInclusive, lineDefs],
   );
 
   // v1.10.83 - exports and SEZ supplies under a LUT (Settings › Company).
@@ -2336,6 +2354,11 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     ...lineDiscountFromProduct(item, product),
     // v1.10.88 (#229) - the batch that expires first (FEFO); its MRP if it has one.
     ...(batchRows ? (tracksBatches(product) ? lineWithBatch({}, pickBatch(batchRows.get(product.id))) : { batch: undefined, expiry: undefined }) : {}),
+    // v1.10.90 - the product's values fill the line's empty Your fields (a new snapshot prints).
+    ...(lineDefs.some((f) => f.fromProduct) ? {
+      custom: fillFromProduct(lineDefs, item.custom, product, item.productId ? products.find((p) => p.id === item.productId) : null),
+      printFields: undefined,
+    } : {}),
   });
   // v1.10.87 (#219) - a default discount must be seen: the Discount column comes on.
   const showDiscountFor = (product) => {
@@ -2345,7 +2368,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     setItems(prev => prev.map(item => item.id === itemId ? productLine(item, product) : item));
     setProductSearch({ itemId: null, query: '' });
     showDiscountFor(product);
-  }, [countryTaxRates, clientLevel, batchRows]);
+  }, [countryTaxRates, clientLevel, batchRows, lineDefs, products]);
   // v1.10.88 - "Only N left in batch X." under a sale or challan line that
   // takes more than its batch has (this bill counted back). Never blocks.
   const batchWarnings = useMemo(() => (batchRows && [...SALES_INVOICE_TYPES, 'delivery-challan'].includes(invoiceType)
@@ -3299,7 +3322,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           invoiceType,
           profileId: profile?.id || null,
           profileBusinessName: profile?.businessName || null,
-          items: items.map(i => ({ ...i })),
+          items: withLineFields(items, lineDefs).map(i => ({ ...i })), // v1.10.90 - with their Your fields to print
           customTerms,
           customNotes,
           extraSections,
@@ -5579,6 +5602,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 serialOn={serialOnLines && !item.isCharge}
                 serialChoices={serialIdx && !item.isCharge ? serialChoicesFor(serialIdx, item, serialCounts) : null}
                 serialWarn={serialIdx && !item.isCharge ? serialWarning(serialIdx, item, serialCounts) : ''}
+                lineFields={item.isCharge ? null : lineDefs}
               />
             ))}
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>

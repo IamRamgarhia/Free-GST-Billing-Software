@@ -14,7 +14,7 @@
 // Every block and every table row here carries data-pdf-page-boundary, so a
 // page can end between rows or blocks but never cuts through one.
 import React from 'react';
-import { filledOrderDetails, getStateCode, printedSubtotal, roundQty, sectionPrint, freeQtyOf, serialText } from '../utils';
+import { filledOrderDetails, getStateCode, printedSubtotal, roundQty, sectionPrint, freeQtyOf, serialText, lineFieldsText } from '../utils';
 import SignatureImages from './SignatureImages';
 import { purposeCodeText } from '../utils/purposeCodes';
 import { itemTextStyle } from '../utils/itemText';
@@ -27,6 +27,8 @@ const sizeLine = (item) => `Size ${sizeLabel(item.size)} in, ${sizePieces(item)}
 const freeCell = (item) => (freeQtyOf(item) > 0 ? roundQty(freeQtyOf(item)) : '');
 // v1.10.90 (#319) - serial numbers / IMEI under the item, like its description.
 const SerialLine = ({ item }) => (serialText(item) ? <div style={{ ...small, wordBreak: 'break-word' }}>S/N: {serialText(item)}</div> : null);
+// v1.10.90 - Your fields on the line, as saved with the invoice ("Size: M · Colour: Red").
+const FieldsLine = ({ item }) => (lineFieldsText(item) ? <div className="inv-line-fields" style={{ ...small, wordBreak: 'break-word' }}>{lineFieldsText(item)}</div> : null);
 
 // v1.10.90 (#314) - idea from PR #314 by @00Abid. With "Show 0% charges below
 // the taxes" ticked, a GST invoice prints its 0% charge lines (the delivery
@@ -385,6 +387,7 @@ function TallyLayout({ ctx }) {
                   <strong style={itemTextStyle(ctx.options, 'Name')}>{item.name || '-'}</strong>
                   {item.description && <div style={{ ...small, whiteSpace: 'pre-wrap', ...itemTextStyle(ctx.options, 'Desc', { baseEm: 0.92 }) }}>{item.description}</div>}
                   <SerialLine item={item} />
+                  <FieldsLine item={item} />
                   {item.size && sizeHasDims(item.size) && <div style={small}>{sizeLine(item)}</div>}
                 </td>
                 {t.hsn && <td style={{ ...vc, ...center }}>{item.hsn || ''}</td>}
@@ -575,6 +578,7 @@ function BoxedLayout({ ctx }) {
                     <span style={itemTextStyle(ctx.options, 'Name')}>{item.name || '-'}</span>
                     {item.description && <div style={{ ...small, whiteSpace: 'pre-wrap', ...itemTextStyle(ctx.options, 'Desc', { baseEm: 0.92 }) }}>{item.description}</div>}
                     <SerialLine item={item} />
+                    <FieldsLine item={item} />
                   {item.size && sizeHasDims(item.size) && <div style={small}>{sizeLine(item)}</div>}
                   </td>
                   {t.hsn && <td style={{ ...cell, ...center }}>{item.hsn || ''}</td>}
