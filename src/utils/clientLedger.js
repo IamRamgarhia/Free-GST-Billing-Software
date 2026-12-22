@@ -56,28 +56,59 @@ export function invoicePaidLine(payments, totals) {
 // v1.10.86 (#214) - the client's receipts that are on no invoice (an
 // advance, a payment on their opening balance): not one of the payments on
 // their invoices (same id, or same receipt number).
-export function onAccountReceipts(clientName, bills, receipts = []) {
-  const ids = new Set();
-  const receiptNos = new Set();
-  for (const b of bills || []) {
-    if (!sameName(b.clientName, clientName)) continue;
+// v1.10.90 (speed) - worked out once per list and kept while the screen
+// passes the same array (the lists are replaced, never changed in place, when
+// they reload): the Clients list asks this for every client, the balance
+// sheet and Dashboard for every opening balance, and each used to read every
+// bill and receipt again (23 s with 800 clients, scripts/scale-check.mjs).
+const onceFor = (cache, list, build) => {
+  if (!Array.isArray(list)) return build(list || []);
+  if (!cache.has(list)) cache.set(list, build(list));
+  return cache.get(list);
+};
+const RECEIPTS_BY_CLIENT = new WeakMap();
+const PAID_BY_CLIENT = new WeakMap();
+const PARTS = new WeakMap();
+// Map(client key -> receipts, in their order).
+const receiptsByClient = (receipts) => onceFor(RECEIPTS_BY_CLIENT, receipts, (list) => {
+  const by = new Map();
+  for (const r of list) {
+    const k = clientKey(r.clientName);
+    if (by.has(k)) by.get(k).push(r); else by.set(k, [r]);
+  }
+  return by;
+});
+// Map(client key -> { ids, receiptNos }) of the payments on their invoices.
+const paidByClient = (bills) => onceFor(PAID_BY_CLIENT, bills, (list) => {
+  const by = new Map();
+  for (const b of list) {
+    const k = clientKey(b.clientName);
+    if (!by.has(k)) by.set(k, { ids: new Set(), receiptNos: new Set() });
+    const { ids, receiptNos } = by.get(k);
     for (const p of b.payments || []) {
       if (p.id) ids.add(p.id);
       if (p.receiptNo) receiptNos.add(p.receiptNo);
     }
   }
+  return by;
+});
+const NO_PAYMENTS = { ids: new Set(), receiptNos: new Set() };
+
+export function onAccountReceipts(clientName, bills, receipts = []) {
+  const who = clientKey(clientName);
+  const { ids, receiptNos } = paidByClient(bills).get(who) || NO_PAYMENTS;
   // v1.10.88 - a split receipt (Settle oldest first): only what is on no invoice.
-  const parts = allocatedByReceipt(bills);
-  return (receipts || []).filter((r) => sameName(r.clientName, clientName)).flatMap((r) => {
-    if (isSplitReceipt(r)) { const rest = onAccountPart(r, parts); return rest ? [rest] : []; }
+  return (receiptsByClient(receipts).get(who) || []).flatMap((r) => {
+    if (isSplitReceipt(r)) { const rest = onAccountPart(r, onceFor(PARTS, bills, allocatedByReceipt)); return rest ? [rest] : []; }
     return !ids.has(r.id) && !(r.receiptNo && receiptNos.has(r.receiptNo)) && (Number(r.amount) || 0) > 0 ? [r] : [];
   });
 }
 
 export function clientPaymentHistory(clientName, bills, receipts = []) {
   const rows = [];
+  const who = clientKey(clientName);
   for (const b of bills || []) {
-    if (!sameName(b.clientName, clientName)) continue;
+    if (clientKey(b.clientName) !== who) continue;
     for (const p of b.payments || []) {
       if (!isReceived(p)) continue;
       rows.push({
@@ -126,8 +157,9 @@ export function clientAccount(clientName, bills, profile, excludeId = null, open
   const out = { owed: Math.max(0, open), credit: Math.max(0, -open), missing: [] };
   if (!String(clientName || '').trim()) return { ...out, owed: r2(out.owed), credit: r2(out.credit) };
   const base = baseCurrencyOf(profile);
+  const who = clientKey(clientName);
   for (const raw of bills || []) {
-    if (raw.id === excludeId || !sameName(raw.clientName, clientName) || !belongsToProfile(raw, profile)) continue;
+    if (raw.id === excludeId || clientKey(raw.clientName) !== who || !belongsToProfile(raw, profile)) continue;
     const b = billInInr(raw, base);
     if (!b) { if (salesSign(raw)) out.missing.push(billCurrency(raw)); continue; }
     const sign = salesSign(b);
@@ -152,8 +184,9 @@ export const clientOutstanding = (clientName, bills, profile, excludeId = null, 
 export function unpaidInvoices(clientName, bills, profile, excludeId = null) {
   if (!String(clientName || '').trim()) return [];
   const out = [];
+  const who = clientKey(clientName);
   for (const b of bills || []) {
-    if (b.id === excludeId || salesSign(b) !== 1 || !sameName(b.clientName, clientName) || !belongsToProfile(b, profile)) continue;
+    if (b.id === excludeId || salesSign(b) !== 1 || clientKey(b.clientName) !== who || !belongsToProfile(b, profile)) continue;
     const paid = paidOn(b);
     if (paymentStatusFor(b, paid) === 'paid') continue;
     const balance = r2(amountDue(b) - paid);
@@ -177,9 +210,10 @@ export function clientTotalDue(bill, bills, profile, opening = 0) {
   const cur = billCurrency(bill);
   const thisDue = r2(Math.max(0, amountDue(bill) - paidOn(bill)));
   let earlier = cur === baseCurrencyOf(profile) ? Math.max(0, Number(opening) || 0) : 0;
+  const who = clientKey(bill.clientName);
   for (const b of bills || []) {
     if ((bill.id && b.id === bill.id) || (bill.invoiceNumber && b.invoiceNumber === bill.invoiceNumber)) continue;
-    if (!sameName(b.clientName, bill.clientName) || !belongsToProfile(b, profile) || billCurrency(b) !== cur) continue;
+    if (clientKey(b.clientName) !== who || !belongsToProfile(b, profile) || billCurrency(b) !== cur) continue;
     const sign = salesSign(b);
     if (!sign) continue;
     const paid = paidOn(b);
