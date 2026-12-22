@@ -4,6 +4,7 @@ import { getAllRecurring, saveRecurring, deleteRecurring, getAllClients, getProf
 // v1.10.88 - Generate all due, then Print or WhatsApp each one made.
 import { invoiceShareMessage, sendPdfOnWhatsApp } from '../utils/share';
 import { billPdfBlob, billPdfName } from '../utils/billPdf';
+import { keepPdfCopy } from './PdfCopies';
 import { formatCurrency, INVOICE_TYPES, belongsToProfile, isUnassignedToBusiness, templateTotals, localToday, toLocalIsoDate, parseLocalDate } from '../utils';
 import UnassignedBanner from './UnassignedBanner';
 import { toast } from './Toast';
@@ -262,7 +263,10 @@ export default function RecurringInvoices() {
     if (!w) { toast('Allow pop-ups for this page to print the invoice', 'error'); return; }
     w.document.write('<p style="font:14px sans-serif">Making the PDF…</p>');
     try {
-      const url = URL.createObjectURL(await billPdfBlob(await madeBill(m)));
+      const bill = await madeBill(m);
+      const blob = await billPdfBlob(bill);
+      keepPdfCopy(blob, bill, { ask: false });
+      const url = URL.createObjectURL(blob);
       w.location.href = url;
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (err) {
@@ -276,7 +280,9 @@ export default function RecurringInvoices() {
       phone: saved?.phone || '', toast,
       prepare: async () => {
         const bill = await madeBill(m);
-        return { blob: await billPdfBlob(bill), fileName: billPdfName(bill), message: invoiceShareMessage(bill, ownerProfile) };
+        const blob = await billPdfBlob(bill);
+        keepPdfCopy(blob, bill); // v1.10.90 - a copy in Saved Invoices, if Invoice PDFs says so
+        return { blob, fileName: billPdfName(bill), message: invoiceShareMessage(bill, ownerProfile) };
       },
     });
   };

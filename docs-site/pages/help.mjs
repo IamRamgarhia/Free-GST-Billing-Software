@@ -504,12 +504,12 @@ export default [
 </section>
 
 <section id="pdf-file-in-use">
-<h3>"A saved PDF could not be marked CANCELLED"</h3>
-<p>You may see: <strong>"A saved PDF could not be marked CANCELLED. Close the PDF if it is open, then cancel again."</strong></p>
-<p>The invoice itself is cancelled. Only its old PDF copy in the <code>Saved Invoices</code> folder could not be changed, usually because that PDF is open in a PDF reader.</p>
+<h3>"A saved PDF could not be marked CANCELLED" or "could not be saved"</h3>
+<p>You may see: <strong>"A saved PDF could not be marked CANCELLED. Close the PDF if it is open, then cancel again."</strong>, <strong>"A copy in Saved Invoices could not be saved."</strong> or <strong>"Invoice saved, but its PDF in Saved Invoices could not be updated. Use Download PDF."</strong></p>
+<p>The invoice itself is cancelled or saved, and the PDF you downloaded is fine. Only its copy in the <code>Saved Invoices</code> folder (<a href="invoices.html#pdf-copies">Keeping a copy of every PDF</a>) could not be changed, usually because that PDF is open in a PDF reader.</p>
 <ol>
   <li>Close the PDF in Adobe Reader, Edge or your browser.</li>
-  <li>Repeat the cancel or undo.</li>
+  <li>Repeat the cancel or undo, or download the PDF again.</li>
 </ol>
 </section>
 

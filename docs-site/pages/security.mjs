@@ -20,7 +20,7 @@ export default [
 <section id="your-data-stays">
 <h2>Your data stays on your computer</h2>
 <ul>
-  <li><strong>Saved as files on your PC.</strong> Every invoice, client, product, payment and setting is a file in the <code>_system\\data</code> folder inside the app's folder. Invoice PDFs you download go to your Downloads folder.</li>
+  <li><strong>Saved as files on your PC.</strong> Every invoice, client, product, payment and setting is a file in the <code>_system\\data</code> folder inside the app's folder. Invoice PDFs you download go to your Downloads folder, and to the <b>Saved Invoices</b> folder next to your books too if you <a href="invoices.html#pdf-copies">keep a copy</a>.</li>
   <li><strong>No account, no login, no signup.</strong> The app never asks for an email address or a password to use it.</li>
   <li><strong>No cloud server.</strong> We do not run a server that holds your books. There is nothing of yours on our side to leak or to lose.</li>
   <li><strong>Google Drive only if you set it up.</strong> If you choose to connect your own Google Drive (Settings → Data &amp; Backups → Google Drive), copies of your invoice PDFs and backups go to <i>your</i> Drive. Nothing goes there until you do. See <a href="settings.html#google-drive">Google Drive</a>.</li>

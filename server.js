@@ -41,7 +41,7 @@ import {
   guidePortFor,
 } from './src/utils/phoneAccess.js';
 import { makeSelfSignedCert, certStillGood } from './src/utils/selfSignedCert.js';
-import { backupsToDelete } from './src/utils/backupKeep.js';
+import { backupsToDelete, yearMonthFolders, datedFiles } from './src/utils/backupKeep.js';
 import { PICTURE_DIRS, PICTURE_NAME, PICTURE_TYPE, pullPictures, pictureShelf, movePicturesOut } from './src/utils/pictureStore.js';
 import { pairPageHtml, pairPageCsp, guidePageHtml, guidePageCsp } from './src/utils/pairPage.js';
 // v1.10.90 - the data folders: temporary folders, Browse, a backup folder per company.
@@ -2109,6 +2109,17 @@ app.post('/api/import', (req, res) => {
 const INVOICES_DIR = path.join(APP_HOME, 'Saved Invoices');
 if (!fs.existsSync(INVOICES_DIR)) makeDir(INVOICES_DIR);
 
+// v1.10.90 - copies kept when Settings -> Print & PDF -> Invoice PDFs says so:
+// Saved Invoices\<Company>\<YYYY>\<MM Month>\<name>. { company, year, month }
+// come from the page; each is made one safe folder name. null: no company.
+function companyPdfFolder({ company, year, month } = {}) {
+  if (!company || typeof company !== 'string') return null;
+  const [thisYear, thisMonth] = yearMonthFolders('');
+  const y = /^\d{4}$/.test(String(year || '')) ? String(year) : thisYear;
+  const dir = path.join(INVOICES_DIR, safePathSegment(companySafeName(company), 'Company'), y, safePathSegment(month, thisMonth));
+  return isPathInside(dir, INVOICES_DIR) ? dir : null;
+}
+
 app.post('/api/save-pdf', express.raw({ type: 'application/pdf', limit: '20mb' }), (req, res) => {
   try {
     // v1.10.0 — Path traversal fix. Previous filter stripped
@@ -2118,12 +2129,16 @@ app.post('/api/save-pdf', express.raw({ type: 'application/pdf', limit: '20mb' }
     // chars; the resolved-path guard below rejects anything that still
     // escapes INVOICES_DIR.
     const rawName = req.query.name || `invoice-${Date.now()}.pdf`;
-    const safeClient = safePathSegment(req.query.client, 'General');
-    const safeMonth = safePathSegment(req.query.month, new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' }));
     let safeName = safePathSegment(rawName, `invoice-${Date.now()}.pdf`);
     if (!safeName.toLowerCase().endsWith('.pdf')) safeName += '.pdf';
 
-    const folderPath = path.join(INVOICES_DIR, safeClient, safeMonth);
+    // v1.10.90 - by company, year and month; without a company, the old
+    // <client>\<Month Year> folders (older pages and the tests).
+    const folderPath = req.query.company
+      ? companyPdfFolder(req.query)
+      : path.join(INVOICES_DIR, safePathSegment(req.query.client, 'General'),
+        safePathSegment(req.query.month, new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' })));
+    if (!folderPath) return errRes(res, 400, 'invalid-path');
     const filePath = path.join(folderPath, safeName);
     if (!isPathInside(filePath, INVOICES_DIR)) return errRes(res, 400, 'invalid-path');
 
@@ -2178,12 +2193,16 @@ app.post('/api/number-series/rename', (req, res) => {
 // kept under data/ (so backups carry it), never in the folder people browse.
 const PDF_ORIGINALS_DIR = path.join(DATA_DIR, 'cancelled-pdf-originals');
 
-// The copies of one invoice's PDF in Saved Invoices: <client>/<month>/<name>,
-// or loose in the folder. Same lookup as Move saved PDF to Trash below.
-function findSavedPdfs(fileName, clientName) {
+// The copies of one invoice's PDF in Saved Invoices: <company>/<YYYY>/<MM Month>/<name>
+// (v1.10.90, `where` = { company, year, month }), <client>/<month>/<name>, or
+// loose in the folder.
+function findSavedPdfs(fileName, clientName, where) {
   const safeClient = safePathSegment(clientName, 'General');
   const safeName = safePathSegment(fileName, 'Untitled.pdf');
   const out = [];
+  const companyDir = companyPdfFolder(where);
+  const byCompany = companyDir && path.join(companyDir, safeName);
+  if (byCompany && isPathInside(byCompany, INVOICES_DIR) && fs.existsSync(byCompany)) out.push(byCompany);
   const clientDir = path.join(INVOICES_DIR, safeClient);
   if (isPathInside(clientDir, INVOICES_DIR) && fs.existsSync(clientDir)) {
     for (const month of fs.readdirSync(clientDir)) {
@@ -2224,7 +2243,7 @@ app.post('/api/saved-pdf/cancel-mark', express.json(), async (req, res) => {
     if (!fileName || typeof cancelled !== 'boolean') return errRes(res, 400, 'bad-request');
     let updated = 0;
     let failed = 0;
-    for (const file of findSavedPdfs(fileName, clientName)) {
+    for (const file of findSavedPdfs(fileName, clientName, req.body)) {
       const original = path.join(PDF_ORIGINALS_DIR, path.relative(INVOICES_DIR, file));
       if (!isPathInside(original, PDF_ORIGINALS_DIR)) continue;
       // One copy that cannot be written (open in a PDF reader) never stops the rest.
@@ -2273,7 +2292,22 @@ app.post('/api/trash-pdf', express.json(), (req, res) => {
     if (!isPathInside(clientDir, INVOICES_DIR)) return errRes(res, 400, 'invalid-path');
     let found = false;
 
-    if (fs.existsSync(clientDir)) {
+    // v1.10.90 - a copy filed by company, year and month goes to the same folders in Trash.
+    const companyDir = companyPdfFolder(req.body);
+    const byCompany = companyDir && path.join(companyDir, safeName);
+    const byCompanyTrash = byCompany && path.join(TRASH_DIR, path.relative(INVOICES_DIR, byCompany));
+    if (byCompany && isPathInside(byCompany, INVOICES_DIR) && isPathInside(byCompanyTrash, TRASH_DIR) && fs.existsSync(byCompany)) {
+      makeDir(path.dirname(byCompanyTrash));
+      try {
+        fs.renameSync(byCompany, byCompanyTrash);
+      } catch {
+        fs.copyFileSync(byCompany, byCompanyTrash);
+        fs.unlinkSync(byCompany);
+      }
+      found = true;
+    }
+
+    if (!found && fs.existsSync(clientDir)) {
       const months = fs.readdirSync(clientDir).filter(f => {
         try { return fs.statSync(path.join(clientDir, f)).isDirectory(); } catch { return false; }
       });
@@ -3475,13 +3509,9 @@ const allCompanies = () => {
 const companyName = (c) => c?.businessName || c?.gstin || 'Company';
 // "<folder>\<Company name>": the company's own folder inside the one chosen.
 const companyDirOf = (folder, company) => path.join(folder, companySafeName(companyName(company)));
-// The dates of the company's backup files in its folder.
-const companyBackupDates = async (dir, company) => {
-  const head = `${companySafeName(companyName(company))} backup `;
-  return (await fs.promises.readdir(dir).catch(() => []))
-    .map((n) => (n.startsWith(head) && n.endsWith('.json') ? n.slice(head.length, -5) : ''))
-    .filter((d) => DATE_DIR.test(d));
-};
+// The company's backup files in its folder: Map date -> [paths]. Filed in
+// <YYYY>\<MM Month> folders from v1.10.90; files written loose before are found too.
+const companyBackupFiles = (dir, company) => datedFiles(dir, `${companySafeName(companyName(company))} backup `, fs.promises.readdir, path.join);
 
 // The last run for each company: { at, error } (shown in Where your data is).
 const companyResults = new Map();
@@ -3491,20 +3521,27 @@ async function backUpOneCompany(key, folder, company, today, made) {
   if (!company) throw Object.assign(new Error('This company is no longer in Your businesses, so it is not backed up.'), { plain: true });
   if (typeof folder !== 'string' || !path.isAbsolute(folder)) throw Object.assign(new Error('The folder is not a full path. Choose it again.'), { plain: true });
   const dir = companyDirOf(folder, company);
-  const file = path.join(dir, companyFileName(companyName(company), today));
-  if (await exists(file)) return;
+  const file = path.join(dir, ...yearMonthFolders(today), companyFileName(companyName(company), today));
+  if ((await companyBackupFiles(dir, company)).has(today)) return;
   // Read once for all companies, and only when one needs a new file.
   made.all ||= exportAll();
   made.prefs ||= readJSON(LOCAL_PREFS_PATH, {});
   const body = JSON.stringify(pickCompany(made.all, company, made.prefs, { exportedAt: new Date().toISOString(), version: pkg.version }), null, 2);
-  await makeDirAsync(dir);
+  await makeDirAsync(path.dirname(file));
   // Written under a temporary name and renamed: a half-written file (disk
   // removed) never looks like a backup.
   const tmp = `${file}.partial`;
   await fs.promises.writeFile(tmp, body);
   await fs.promises.rename(tmp, file);
-  for (const old of backupsToDelete(await companyBackupDates(dir, company))) {
-    await fs.promises.rm(path.join(dir, companyFileName(companyName(company), old)), { force: true });
+  const files = await companyBackupFiles(dir, company);
+  for (const old of backupsToDelete([...files.keys()])) {
+    for (const f of files.get(old)) {
+      await fs.promises.rm(f, { force: true });
+      // A month folder, then its year folder, left empty goes too (rmdir refuses a full one).
+      for (const d of [path.dirname(f), path.dirname(path.dirname(f))]) {
+        if (d !== dir && isPathInside(d, dir)) await fs.promises.rmdir(d).catch(() => {});
+      }
+    }
   }
   console.log(`[backup] Company backup saved: ${file}`);
 }
@@ -3561,6 +3598,7 @@ app.post('/api/control-panel/company-backup-folder', async (req, res) => {
 const knownFolder = async (which, key) => {
   if (which === 'books') return DATA_DIR;
   if (which === 'daily') return BACKUPS_DIR;
+  if (which === 'invoices') return INVOICES_DIR;
   if (which === 'extra') {
     const dir = extraBackupsDir();
     return dir && (await exists(dir)) ? dir : readJSON(META_PATH, {})[BACKUP_FOLDER_KEY] || '';
@@ -3619,12 +3657,13 @@ app.get('/api/control-panel/data-folders', async (req, res) => {
       const key = businessKeyOf(c);
       const folder = typeof folders[key] === 'string' ? folders[key] : '';
       const dir = folder ? companyDirOf(folder, c) : '';
-      const dates = dir ? await companyBackupDates(dir, c) : [];
+      const dates = dir ? [...(await companyBackupFiles(dir, c)).keys()] : [];
       return { key, name: companyName(c), hidden: !!c.hidden, path: folder, copiesIn: dir, lastDate: dates.sort().pop() || '', error: companyResults.get(key)?.error || '', problem: problemOf(folder) };
     }));
     res.json({
       books: { path: DATA_DIR, sizeBytes: books, problem: booksReason() ? UNSAFE_TEXT[booksReason()] : '' },
       daily: { path: BACKUPS_DIR, sizeBytes: daily, count: dailyCount },
+      invoices: { path: INVOICES_DIR },
       extra: extra ? { path: extra, copiesIn: extraBackupsDir(), error: lastExtraBackupError, problem: problemOf(extra) } : null,
       companies,
       suggested: path.join(os.homedir(), 'Documents', 'Free GST Billing Backups'),

@@ -13,6 +13,7 @@ import { EInvoiceReport } from './EInvoiceModal';
 import { downloadBlob, openWhatsAppShare, invoiceShareMessage, sendPdfOnWhatsApp } from '../utils/share';
 // v1.10.86 - the single-invoice PDF moved to utils/billPdf.js (Clients uses it too).
 import { addCanvasAsA4Pages, safeBreaks, billPdfBlob, billPdfName } from '../utils/billPdf';
+import { keepPdfCopy, keepPdfCopies } from './PdfCopies';
 import PageHeader, { BarButton } from './PageHeader';
 import ActionsMenu from './ActionsMenu';
 import BulkCsvImport from './BulkCsvImport';
@@ -1363,6 +1364,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       const html2canvas = (await import('../utils/invoiceCanvas')).default;
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
       const files = {};
+      const copies = []; // v1.10.90 - [{ blob, bill }] for Saved Invoices (Invoice PDFs setting)
       // Build each bill in a hidden container, snap it, add as a page.
       // Reuses InvoicePreview via a dynamic import so its CSS + fonts
       // are hydrated once, then reused for each iteration.
@@ -1399,7 +1401,9 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             const base = String(bill.invoiceNumber || `invoice-${i + 1}`).replace(/[\\/:*?"<>|]+/g, '-');
             let name = `${base}.pdf`;
             for (let n = 2; files[name]; n++) name = `${base} (${n}).pdf`;
-            files[name] = new Uint8Array(await (await billPdfBlob(bill)).arrayBuffer());
+            const blob = await billPdfBlob(bill);
+            files[name] = new Uint8Array(await blob.arrayBuffer());
+            copies.push({ blob, bill });
             ok++;
           } catch { /* skip broken bill silently */ }
           continue;
@@ -1443,6 +1447,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         a.href = url; a.download = `invoices-${ok}-${localToday()}.zip`;
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
+        keepPdfCopies(copies);
       } else {
         doc.save(`freegstbill-invoices-${ok}-${localToday()}.pdf`);
       }
@@ -1494,15 +1499,21 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // v1.10.81 (#117) - the client's saved number is used.
   const shareWhatsApp = (bill) => sendPdfOnWhatsApp({
     phone: getClientPhone(bill), toast,
-    prepare: async () => ({ blob: await billPdfBlob(bill), fileName: billPdfName(bill), message: buildShareMessage(bill) }),
+    prepare: async () => {
+      const blob = await billPdfBlob(bill);
+      keepPdfCopy(blob, bill); // v1.10.90 - a copy in Saved Invoices, if Invoice PDFs says so
+      return { blob, fileName: billPdfName(bill), message: buildShareMessage(bill) };
+    },
   });
 
   // v1.10.89 - one invoice as its own PDF: the row's menu, and the bar when one row is ticked.
   const downloadBill = async (bill) => {
     setBulkBusy(true);
     try {
-      downloadBlob(await billPdfBlob(bill), billPdfName(bill));
+      const blob = await billPdfBlob(bill);
+      downloadBlob(blob, billPdfName(bill));
       toast(`${bill.invoiceNumber} downloaded`, 'success');
+      keepPdfCopy(blob, bill);
     } catch (err) {
       console.error('Invoice download failed:', err);
       toast('The PDF could not be made. Open the invoice and use Save PDF.', 'error');

@@ -582,6 +582,13 @@ export default function PrintSettings() {
               hint="Send to your default printer immediately after Save PDF. Perfect for POS counters — no manual click needed." />
           </SettingGroup>
 
+          {/* v1.10.90 - INVOICE PDFS: a copy in Saved Invoices too, or not (components/PdfCopies.jsx). */}
+          <SettingGroup title="Invoice PDFs" doc="invoices#pdf-copies">
+            <SelectRow label="Where invoice PDFs go" value={settings.pdfCopies === 'copy' ? 'copy' : 'downloads'} onChange={v => set({ pdfCopies: v })}
+              options={[['downloads', 'Downloads folder only'], ['copy', 'Also keep a copy in my books folder']]}
+              hint="A copy goes in Saved Invoices in your books folder, by company, year and month. Daily backups leave that folder out." />
+          </SettingGroup>
+
           {/* WATERMARK */}
           {/* v1.10.36 — Merged custom-watermark controls (previously in
               their own section ~450 lines below) into this master group.
