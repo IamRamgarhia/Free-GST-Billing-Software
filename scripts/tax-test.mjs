@@ -952,8 +952,8 @@ console.log('\n[V79] GST 16-character numbers, short year, portal state names, s
   eq(/12345/.test(numberFormatProblem({}, { fyLabel: fy, nextInvoice: 12345 })), true, 'Past 9999 the number grows to 17 characters and is flagged');
   eq(numberFormatProblem({ brandPrefix: 'KS' }, { fyLabel: fy, own: true, customPrefixes: { 'tax-invoice': 'VERYLONGPREFIX' } }).includes('VERYLONG'), false, 'An own series ignores Print Settings per-type prefixes');
   eq([placeOfSupplyLabel('01'), placeOfSupplyLabel('26'), placeOfSupplyLabel('97')], ['01-Jammu & Kashmir', '26-Dadra & Nagar Haveli & Daman & Diu', '97-Other Territory'], 'Places of supply spelt as on the GST portal');
-  eq(savedPdfNameFor({ invoiceNumber: 'INV/2026-27/0007', invoiceType: 'tax-invoice', data: { client: { name: 'Meera' } } }), { fileName: 'INV_INV-2026-27-0007.pdf', clientName: 'Meera' }, 'Saved PDF found under the name the editor saves it with');
-  eq(savedPdfNameFor({ invoiceNumber: 'CN/2026-27/0002', invoiceType: 'credit-note', data: {} }), { fileName: 'CN_CN-2026-27-0002.pdf', clientName: 'General' }, 'A credit note, no client: the General folder');
+  eq(savedPdfNameFor({ invoiceNumber: 'INV/2026-27/0007', invoiceType: 'tax-invoice', data: { client: { name: 'Meera' } } }), { fileName: 'INV-2026-27-0007.pdf', clientName: 'Meera' }, 'Saved PDF found under the name the editor saves it with');
+  eq(savedPdfNameFor({ invoiceNumber: 'CN/2026-27/0002', invoiceType: 'credit-note', data: {} }), { fileName: 'CN-2026-27-0002.pdf', clientName: 'General' }, 'A credit note, no client: the General folder');
 }
 
 console.log('\n[Audit 2026-10] Math and wiring fixes');

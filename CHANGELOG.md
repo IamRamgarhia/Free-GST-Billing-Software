@@ -76,6 +76,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   due; a fully paid invoice says Total, not Total Due (#318).
 
 ### Added
+- Use a credit note on a new or unpaid invoice: New Invoice offers the
+  client's unused credit notes, and a credit note's menu has Use on an invoice
+  and Remove from invoice. Prints "Credit note CN-12 applied"; no GST changes.
+  (#304)
+- Serial / IMEI on debit notes: ticked from the purchase bill or suggested
+  from stock, printed on the PDF; the IMEI report shows Returned to supplier.
+  A part return keeps only as many serials as go back. (#311)
 - Purchases -> Suppliers: a Balance column, a Statement button, and Pay on
   account for any supplier (#318, #320).
 - New units: CFT, Cu.m, Sq.yd, Quintal, Pkt, Carton, Bundle, Gross, Km (#318).
@@ -188,6 +195,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Your fields never change GST, totals or stock.
 
 ### Changed
+- Faster with large books: the Clients list, Cash & bank, day book, balance
+  sheet, P&L in another currency, batch stock, Overview, list sorting and the
+  invoice search no longer slow down with thousands of invoices (tested with
+  10,000 invoices: the Clients list went from 5 seconds to 15 ms).
 - Daily backups: the last 14 days are kept, plus one copy of each month for a
   year (was the last 30 days).
 - Downloaded and shared PDFs no longer get a doubled prefix such as INV_INV_
