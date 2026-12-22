@@ -74,10 +74,10 @@ export function dayBook({ bills = [], purchases = [], debitNotes = [], expenses 
   // Same day: in the order entered; rows with no time saved last.
   rows.sort((a, b) => a.date.localeCompare(b.date) || (a.at ? 0 : 1) - (b.at ? 0 : 1) || String(a.at).localeCompare(String(b.at)) || a.key.localeCompare(b.key));
   const sum = (list, f) => r2(list.reduce((s, r) => s + (Number(r[f]) || 0), 0));
-  const days = [...new Set(rows.map((r) => r.date))].map((date) => {
-    const list = rows.filter((r) => r.date === date);
-    return { date, rows: list, in: sum(list, 'in'), out: sum(list, 'out') };
-  });
+  // v1.10.90 (speed) - the rows of each day in one pass (sorted, so in date order).
+  const byDay = new Map();
+  for (const r of rows) { if (byDay.has(r.date)) byDay.get(r.date).push(r); else byDay.set(r.date, [r]); }
+  const days = [...byDay].map(([date, list]) => ({ date, rows: list, in: sum(list, 'in'), out: sum(list, 'out') }));
   const totals = {
     in: sum(rows, 'in'),
     out: sum(rows, 'out'),

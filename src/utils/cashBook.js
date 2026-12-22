@@ -100,9 +100,29 @@ const weakMatch = (p, r, bill) => linkedTo(r, bill)
 const noMoney = (mode) => /^credit-/.test(String(mode || ''));
 export function linkedMoneyLines({ bills = [], receipts = [], expenses = [], purchases = [], suppliers = [] } = {}) {
   const paired = new Map(); // receipt -> the invoice whose payment it records
+  // v1.10.90 (speed) - the receipts a payment can match, looked up by id,
+  // receipt no. and invoice instead of read one by one for every payment
+  // (10 s with 6,000 payments and 3,000 receipts). The first that matches in
+  // the receipts' own order is taken, as before.
+  const at = new Map(receipts.map((r, i) => [r, i]));
+  const index = (keysOf) => {
+    const m = new Map();
+    for (const r of receipts) for (const k of keysOf(r)) if (k) { if (m.has(k)) m.get(k).push(r); else m.set(k, [r]); }
+    return m;
+  };
+  const byId = index((r) => [r.id]);
+  const byNo = index((r) => [r.receiptNo]);
+  const byRef = index((r) => [r.billId || r.againstInvoice]);
+  // strongMatch needs the same id or receipt no.; weakMatch a receipt against this invoice.
+  const candidates = (match, p, bill) => (match === strongMatch
+    ? [...(byId.get(p.id) || []), ...(byNo.get(p.receiptNo) || [])]
+    : [...(byRef.get(bill.id) || []), ...(bill.invoiceNumber !== bill.id ? byRef.get(bill.invoiceNumber) || [] : [])]);
   // Pairs a payment with a receipt not yet taken; false when there is none.
   const pair = (match) => ([bill, p]) => {
-    const r = receipts.find((x) => !paired.has(x) && match(p, x, bill));
+    let r = null;
+    for (const x of candidates(match, p, bill)) {
+      if ((!r || at.get(x) < at.get(r)) && !paired.has(x) && match(p, x, bill)) r = x;
+    }
     if (r) paired.set(r, bill);
     return !!r;
   };

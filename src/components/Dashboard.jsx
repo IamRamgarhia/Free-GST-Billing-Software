@@ -26,7 +26,7 @@ import { confirmAction } from './ConfirmModal';
 import { useCostCentres } from './useCostCentres';
 import { CostCentreFilter } from './CostCentrePicker';
 import { matchesCentre, centreFields, centreLabel, UNTAGGED } from '../utils/costCentres';
-import { isSalesOrder, orderSummary, dispatchDraft, SO_STATUS_LABELS } from '../utils/salesOrders';
+import { isSalesOrder, orderSummaries, dispatchDraft, SO_STATUS_LABELS } from '../utils/salesOrders';
 import { periodRange, inPeriod } from '../utils/period';
 import { openingOf, openingDue, clientTotalDue, remindersByClient } from '../utils/clientLedger';
 import { paymentReceiptNo, withNextReceiptNo } from '../utils/bankMatch';
@@ -385,7 +385,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // among the invoices, as any document type does.
   const soOn = isModuleEnabled('salesOrders', getEnabledModules());
   const orderCount = useMemo(() => bills.filter((b) => isSalesOrder(b) && !isCancelledBill(b)).length, [bills]);
-  const orderInfo = useMemo(() => new Map(bills.filter(isSalesOrder).map((o) => [o.id, orderSummary(o, bills)])), [bills]);
+  const orderInfo = useMemo(() => orderSummaries(bills), [bills]);
   // v1.10.88 (#239) - with Online orders: returns and RTO on, a Returns tab
   // (ReturnsView) and the scan card's RTO / return window (ReturnDialog).
   const rtoOn = isModuleEnabled('returnsRto', getEnabledModules());

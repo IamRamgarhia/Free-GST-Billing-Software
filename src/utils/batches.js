@@ -14,7 +14,7 @@
 // on the pack); a purchase line may keep `mrp` too. Pure: no React, no
 // storage (tested in scripts/batch-stock-test.mjs).
 import { appliedStock, baseQty, stockQty, lineFactor, roundQty, toLocalIsoDate } from '../utils.js';
-import { findLineProduct } from './purchaseStock.js';
+import { lineFinder } from './purchaseStock.js';
 
 export const BATCH_MODULE = 'batches';
 export const UNBATCHED = 'Unbatched';
@@ -89,12 +89,13 @@ export function batchMoves({ products = [], bills = [], purchases = [], debitNot
     map.set(key, { ...row, expiry, mrp, qty: roundQty(row.qty + qty) });
   };
   if (!ids.size) return { byProduct, held };
+  const findLine = lineFinder(products); // v1.10.90 (speed) - the lookups made once
   for (const pur of purchases || []) {
     if (after(pur?.date)) continue;
     for (const it of pur?.items || []) {
       // Matched as saving the bill matched it (productId, then name), so the
       // batch lands on the product whose stock the line moved.
-      const prod = findLineProduct(products, it);
+      const prod = findLine(it);
       if (prod && ids.has(prod.id)) add(prod.id, it, stockQty(it), true); // v1.10.90 (#276) free units too, as product stock
     }
   }
@@ -122,7 +123,7 @@ export function batchMoves({ products = [], bills = [], purchases = [], debitNot
     if (!dn || dn.cancelled || after(dn.date)) continue;
     const applied = dn.stockApplied || {};
     for (const it of dn.items || []) {
-      const prod = findLineProduct(products, it);
+      const prod = findLine(it);
       if (prod && ids.has(prod.id) && Number(applied[prod.id])) add(prod.id, it, Math.sign(Number(applied[prod.id])) * stockQty(it), false);
     }
   }

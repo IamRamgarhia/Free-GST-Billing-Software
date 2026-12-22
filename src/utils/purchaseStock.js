@@ -26,6 +26,27 @@ export function findLineProduct(products, line) {
     || findByBarcode(list, line?.barcode) || findByBarcode(list, line?.name) || null;
 }
 
+// v1.10.90 (speed) - findLineProduct for many lines against one list: the id
+// and name lookups are made once (batch stock read 1,500 products for every
+// purchase line). Same answer; the list must not change while it is used.
+export function lineFinder(products) {
+  const list = products || [];
+  const byId = new Map();
+  const byKey = new Map();
+  for (const p of list) {
+    if (!byId.has(p.id)) byId.set(p.id, p);
+    const k = productKey(p.name);
+    if (!byKey.has(k)) byKey.set(k, p);
+  }
+  return (line) => {
+    const hit = line?.productId && byId.get(line.productId);
+    if (hit) return hit;
+    const key = productKey(line?.name);
+    if (!key) return null;
+    return byKey.get(key) || findByBarcode(list, line?.barcode) || findByBarcode(list, line?.name) || null;
+  };
+}
+
 const stocked = (it) => it?.name && !isTwoBPlaceholder(it.name); // #175 - a 2B placeholder is no product
 
 // v1.10.90 (#276, #277) - what one unit in stock cost: the line's cost spread

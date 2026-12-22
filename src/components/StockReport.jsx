@@ -2,7 +2,7 @@
 // Calculation lives in utils/products.js (unit-tested); this file only shows
 // and exports it. Products and stock are shared by all your businesses, so
 // this report reads every invoice and purchase, not just the open company's.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Package, Trash2 } from 'lucide-react';
 import { getAllBills, getAllProducts, getAllPurchases, getAllProductions, getAllDebitNotes, getAllStockAdjustments, deleteStockAdjustment } from '../store';
 import { localToday } from '../utils';
@@ -49,17 +49,21 @@ export default function StockReport({ businessName }) {
       .catch(() => toast('Failed to load stock', 'error'));
   }, [reload]);
 
+  // v1.10.90 (speed) - worked out when the books or the month change, not on
+  // every letter typed in the item filter.
+  const asOf = monthEnd(month);
+  const batchOn = batchesOn();
+  const qty = useMemo(() => (data ? closingStock(data.products, data.bills, data.purchases, asOf, data.productions, data.debitNotes, data.adjustments) : null), [data, asOf]);
+  const moves = useMemo(() => (data && batchOn ? batchMoves({ ...data, asOf }) : null), [data, asOf, batchOn]);
+
   if (!data) return <div className="glass-panel" style={{ padding: '1.25rem' }}>Loading stock…</div>;
 
-  const asOf = monthEnd(month);
-  const qty = closingStock(data.products, data.bills, data.purchases, asOf, data.productions, data.debitNotes, data.adjustments);
   const rows = data.products
     .filter((p) => qty.has(p.id) && productMatches(p, filter)) // services have no stock (#121)
     .map((p) => ({ p, q: qty.get(p.id) ?? 0, ...stockValueOf(p, qty.get(p.id)) }))
     .sort((a, b) => String(a.p.name || '').localeCompare(String(b.p.name || '')));
   const total = rows.reduce((s, r) => s + (r.q > 0 ? r.value : 0), 0);
   // The batches of each product as on that day; they add up to its closing qty.
-  const moves = batchesOn() ? batchMoves({ ...data, asOf }) : null;
   const batchesOfRow = (r) => (moves && tracksBatches(r.p) ? productBatches(r.p, moves, r.q) : []);
   const batchLabel = (b) => (b.unbatched ? b.batch : `Batch ${b.batch}${b.expiry ? ` (Exp ${expiryText(b.expiry)})` : ''}`);
   const asOfLabel = new Date(`${asOf}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });

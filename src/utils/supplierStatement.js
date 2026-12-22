@@ -120,6 +120,18 @@ export function supplierStatement(purchases, debitNotes, supplierName, { from = 
   return { opening, rows, closing: balance, totals: Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, r2(v)])) };
 }
 
+// v1.10.90 (speed) - every saved supplier's closing balance (the Suppliers
+// tab), the bills sorted out by supplier once instead of read again for each.
+// Map(supplier id -> closing).
+export function supplierBalances(purchases, debitNotes, suppliers) {
+  const bySupplier = new Map();
+  for (const p of purchases || []) {
+    const k = key(p.supplierName);
+    if (bySupplier.has(k)) bySupplier.get(k).push(p); else bySupplier.set(k, [p]);
+  }
+  return new Map((suppliers || []).map((s) => [s.id, supplierStatement(bySupplier.get(key(s.name)) || [], debitNotes, s.name, { saved: s }).closing]));
+}
+
 // "Rs. 1,200.00 owed" / "... they owe you" / "Nil", for the screen and the PDF.
 export const balanceWords = (n, fmt = (v) => formatCurrency(v)) => (n > 0.005 ? `${fmt(n)} you owe` : n < -0.005 ? `${fmt(-n)} they owe you` : 'Nil');
 

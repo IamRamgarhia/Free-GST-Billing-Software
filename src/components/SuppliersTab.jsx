@@ -22,7 +22,7 @@ import { confirmAction } from './ConfirmModal';
 import { saveSupplier, deleteSupplier } from '../store';
 import { INDIAN_STATES, decodeGstin, formatCurrency, localToday, businessKeyOf } from '../utils';
 import { PURCHASE_PAYMENT_MODES, purchasePaymentModeName, newPurchasePaymentId, supplierOpeningOf, supplierOpeningDue, supplierOpeningFields, validateSupplierOpening } from '../utils/purchasePayments';
-import { supplierStatement, balanceWords } from '../utils/supplierStatement';
+import { supplierBalances, balanceWords } from '../utils/supplierStatement';
 // v1.10.90 - Your fields for suppliers: on the form, and "Show in list" ones as columns.
 import CustomFieldInputs from './CustomFieldInputs';
 import { useFieldDefs } from './useFieldDefs';
@@ -119,7 +119,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
   const gstinLocked = !!gstinState(form?.gstin);
   const hasOpening = suppliers.some(s => supplierOpeningOf(s) !== 0);
   // What you owe each supplier now, all dates (minus: they owe you).
-  const balances = useMemo(() => new Map(suppliers.map(s => [s.id, supplierStatement(purchases, debitNotes, s.name, { saved: s }).closing])), [suppliers, purchases, debitNotes]);
+  const balances = useMemo(() => supplierBalances(purchases, debitNotes, suppliers), [suppliers, purchases, debitNotes]);
 
   // Pay opening balance: a payment on no bill, saved on the supplier.
   const openPay = (s) => setPay({ supplier: s, amount: supplierOpeningDue(s) > 0 ? String(supplierOpeningDue(s)) : '', date: localToday(), mode: 'cash', reference: '', accountId: '' });
