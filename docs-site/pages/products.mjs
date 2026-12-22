@@ -155,6 +155,7 @@ export default [
 <section id="stock">
 <h2>How stock is counted</h2>
 <p>Stock is counted for a line only when it is linked to a product: picked from your products on the invoice or bill, not just typed in.</p>
+<p>To see every purchase, sale and stock move of one product, with the stock after each, click the clock button (History) on its row. See <a href="reports.html#product-history">Product history</a>.</p>
 <ul>
   <li><strong>Selling</strong>: saving a Tax Invoice, Bill of Supply, Composition bill or Delivery Challan takes the quantity out. Change the quantity later and save, and only the difference moves.</li>
   <li><strong>Returns</strong>: a Credit Note puts the quantity back.</li>

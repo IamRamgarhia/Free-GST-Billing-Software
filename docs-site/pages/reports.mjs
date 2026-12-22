@@ -21,6 +21,8 @@ export default [
   <tr><td>${ui('Client Analytics')}</td><td>Who are my best customers, and who pays slowest?</td><td>The period you choose</td></tr>
   <tr><td>${ui('Product Performance')}</td><td>What sells most, by money and by quantity?</td><td>The period you choose</td></tr>
   <tr><td>${ui('Stock')}</td><td>How much of each product did I have at the end of a month, and what was it worth?</td><td>The month you choose</td></tr>
+  <tr><td>${ui('Product history')}</td><td>Every purchase, sale and stock move of one product, with the stock after each. See <a href="#product-history">Product history</a>.</td><td>The dates you choose</td></tr>
+  <tr><td>${ui('Day book')}</td><td>What was entered on a day: invoices, bills, expenses, money in and out. See <a href="#day-book">Day book</a>.</td><td>Today, or the dates you choose</td></tr>
   <tr><td>${ui('TDS & TCS')}</td><td>Which clients deducted TDS from my sales, have their certificates come, what TCS did I collect, and what TDS did I deduct from suppliers?</td><td>A financial year, a quarter or your own dates</td></tr>
   <tr><td>${ui('Cash flow')}</td><td>Where did my money come from and go, in cash and in each bank account?</td><td>The dates you choose on the tab</td></tr>
   <tr><td>${ui('Balance sheet')}</td><td>What does the business own and owe on a date, and what is the owner's capital?</td><td>The date you choose</td></tr>
@@ -352,6 +354,32 @@ export default [
 <p>Under the table, <b>Stock adjustments this month</b> lists the month's adjustments with their reason and note; the bin deletes one and puts its stock back. Stock you typed in by hand on the Products screen has no date, so it counts as if it changed today. Products are shared by all your businesses, so this report covers every business. ${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')} export it, "valued at purchase price".</p>
 <figure><img src="${img('app-stock-report.png')}" alt="Reports, Stock: closing quantity, rate and value of each product, with the total stock value." loading="lazy"><figcaption>Closing stock and its value at the end of a month.</figcaption></figure>
 <div class="note tip"><strong>Something wrong?</strong><p>A red (negative) quantity means more was sold than was bought: a purchase bill is missing, or opening stock was never entered. Add the purchase, or correct the stock on the <a href="products.html#stock">Products</a> screen. Values marked * use the selling price: add a purchase price to the product for a true value. "No products yet." means the product list is empty; stock is tracked only for items in it. See also <a href="limitations.html#stock-limits">what stock does not do</a>.</p></div>
+</section>
+
+<section id="product-history">
+<h2>Product history</h2>
+<p>Everything that moved one product's stock between two dates, oldest first. Open ${ui('Reports')}, click ${ui('Product history')}, choose the product and the dates (this financial year to start). Or click the clock button on a product's row on the <a href="products.html">Products</a> screen.</p>
+<div class="table-wrap"><table>
+  <tr><th>Column</th><th>Meaning</th></tr>
+  <tr><td><b>Type</b></td><td>Purchase, Sale, Sale return, Delivery challan, Purchase return, Made, Used to make, or Adjustment with its reason.</td></tr>
+  <tr><td><b>No.</b>, <b>Party</b></td><td>The bill or invoice number, and the supplier or client.</td></tr>
+  <tr><td><b>In</b>, <b>Out</b></td><td>The quantity, in the product's unit (2 boxes of 12 count as 24).</td></tr>
+  <tr><td><b>Price</b></td><td>Per unit, before tax: the purchase price on a purchase, the rate on a sale.</td></tr>
+  <tr><td><b>Stock</b>, <b>Stock value</b></td><td>The stock after this row, and that stock at the average cost.</td></tr>
+  <tr><td><b>Average cost</b></td><td>Each purchase mixes its price into the average; sales and other moves keep it. It starts at the product's purchase price.</td></tr>
+</table></div>
+<p>The first row is the opening stock, the last row the totals and closing stock (the same as the <a href="#stock">Stock</a> report on that day). Stock typed in by hand on Products has no date, so it is part of the opening stock. ${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')} export it.</p>
+</section>
+
+<section id="day-book">
+<h2>Day book</h2>
+<p>Everything entered for a day, in the order it was entered, like Tally's day book. Open ${ui('Reports')} and click ${ui('Day book')}. It opens on today; choose Yesterday, This month or your own dates. With more than one day, each day has its own heading and total.</p>
+<ul>
+  <li><b>Amount</b>: the value of a document: invoices, quotations, challans, credit notes, purchase bills, debit notes and expenses.</li>
+  <li><b>Money in</b> and <b>Money out</b>: receipts, payments on invoices, payments to suppliers, expenses paid and cash book entries. They match <a href="money.html">Cash &amp; bank</a>.</li>
+  <li>Money moved between your own accounts shows once, with no money in or out. Cancelled invoices are left out.</li>
+</ul>
+<p>Under the table: the total of each kind of document. ${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')} export it. It covers the business that is open.</p>
 </section>
 
 <section id="tds-tcs">

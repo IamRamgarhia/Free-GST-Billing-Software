@@ -255,6 +255,7 @@ export default [
   <tr><td>Status</td><td>The status dropdown (see <a href="#status">Status</a>)</td><td>Shown</td></tr>
   <tr><td>Due date</td><td>The due date, or —</td><td>Hidden</td></tr>
   <tr><td>Print count</td><td>How many times it was printed or downloaded, such as 2×</td><td>Hidden</td></tr>
+  <tr><td>Profit</td><td>Sale before tax minus the purchase price of the goods, the same way Profit &amp; Loss counts it. A dash means a product on it has no purchase price, or it is not a sale (quotation, challan, cancelled). Credit notes show a minus. Click the heading to sort by it. Not in any export.</td><td>Hidden</td></tr>
   <tr><td>Actions</td><td>The buttons for each invoice (see <a href="#row-actions">What you can do with an invoice</a>)</td><td>Shown</td></tr>
 </table>
 <p>The <b>Paid</b> column and the tick boxes are always shown. Your choice is remembered on this computer and browser. Click the columns button again to close the list. On a narrow screen, hiding a few columns saves sideways scrolling.</p>

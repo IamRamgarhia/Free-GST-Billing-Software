@@ -292,6 +292,7 @@ export default [
 <h3 id="line-hints">Hints under a row</h3>
 <ul>
   <li><b>Last billed to them at ₹Y on 12 Nov · Use</b>: under a product you picked, when you have sold it to this client before (same unit and currency). Click ${ui('Use')} to put that rate on the row. Your latest sale to them counts; cancelled invoices and quotations do not.</li>
+  <li><b>Past prices</b>: under a product you picked, click it to see its last 5 sale prices (date, client, quantity, rate). This client's sales come first, in bold. Click ${ui('Use')} to put that rate on the row. To hide the link, turn off <b>Past sale prices</b> in ${ui('Settings')}, Features, Invoice screen.</li>
   <li><b>Stock N</b> under Qty, red when the row takes more (see Qty above).</li>
   <li><b>Maybe 9401</b> under a blank HSN box: codes to click (see HSN/SAC above).</li>
   <li><b>Not in your Products. Save it to Products</b>: under a name that is none of your products. Click it and a small window opens with the name, HSN, selling price, GST % and unit from the row; add the <b>Stock in hand</b> and the <b>Purchase price</b> if you like (both optional; a SAC code saves a service, with no stock), then ${ui('Save product')}. This row is not linked to the new product, so this invoice does not take it out of stock.</li>
