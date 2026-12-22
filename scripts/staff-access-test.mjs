@@ -126,12 +126,17 @@ test('clientBalanceEdited: opening balance and credit limit only', () => {
   const c = { id: 'c1', name: 'A', phone: '1', openingBalance: 500, openingBalanceDate: '2026-04-01', openingBalanceType: 'receivable', creditLimit: 1000 };
   assert.ok(!clientBalanceEdited(null, { id: 'c2', name: 'B', openingBalance: '', creditLimit: '' }), 'a new client without balances');
   assert.ok(clientBalanceEdited(null, { id: 'c2', name: 'B', openingBalance: 100, openingBalanceDate: '2026-04-01' }), 'a new client with one');
-  assert.ok(!clientBalanceEdited(c, { ...c, phone: '2', openingBalanceBusiness: 'biz1' }), 'other details, business filled in');
+  assert.ok(!clientBalanceEdited(c, { ...c, phone: '2', openingBalanceBusiness: 'biz1' }, 'biz1'), 'other details, business filled in');
   assert.ok(!clientBalanceEdited({ ...c, openingBalanceType: '' }, c), 'blank type is owed to you');
   assert.ok(clientBalanceEdited(c, { ...c, openingBalance: 400 }));
   assert.ok(clientBalanceEdited(c, { ...c, openingBalanceType: 'advance' }));
   assert.ok(clientBalanceEdited(c, { ...c, creditLimit: '' }));
   assert.ok(clientBalanceEdited(c, { ...c, creditDays: 30 }));
+  const set = { ...c, openingBalanceBusiness: 'biz1' };
+  assert.ok(clientBalanceEdited(set, { ...set, openingBalanceBusiness: 'biz2' }), 'moved to another business');
+  assert.ok(clientBalanceEdited(set, { ...set, openingBalanceBusiness: '' }), 'business cleared');
+  assert.ok(!clientBalanceEdited(c, { ...c, openingBalanceBusiness: 'biz1' }, 'biz1'), 'blank filled with the one in use');
+  assert.ok(clientBalanceEdited(c, { ...c, openingBalanceBusiness: 'biz2' }, 'biz1'), 'blank filled with another');
 });
 
 test('sameDetails: switching business writes the same details', () => {

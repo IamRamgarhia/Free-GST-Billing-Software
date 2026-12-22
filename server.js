@@ -780,7 +780,10 @@ app.post('/api/clients', (req, res) => {
   const filePath = path.join(DATA_DIR, 'clients', safeFileName(client.id) + '.json');
   // v1.10.90 (#288, review) - a client's opening balance and credit limit are
   // the Clients' balances tick; billing may add and edit the rest.
-  if (req.staff && !can(req.staff, 'balances') && clientBalanceEdited(readJSON(filePath, null), client)) {
+  // Fail closed: a saved client that can't be read counts as a change.
+  const clientBefore = req.staff && !can(req.staff, 'balances') ? readJSON(filePath, null) : null;
+  if (req.staff && !can(req.staff, 'balances') && ((!clientBefore && fs.existsSync(filePath))
+    || clientBalanceEdited(clientBefore, client, businessKeyOf(readJSON(PROFILE_PATH, null) || {})))) {
     return staffRefuse(res, "Your login can't set a client's opening balance or credit limit.");
   }
   writeJSON(filePath, client);
