@@ -1,9 +1,9 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { FileText, Trash2, Plus, IndianRupee, Receipt, Edit3, TrendingUp, Search, Copy, X, CheckCircle, Clock, AlertTriangle, MessageCircle, Mail, StickyNote, Send, Package, Download, Printer, Ban, Undo2, Eye, QrCode, Upload, ClipboardList, Truck } from 'lucide-react';
+import { FileText, Trash2, Plus, IndianRupee, Receipt, Edit3, TrendingUp, Search, Copy, X, CheckCircle, Clock, AlertTriangle, MessageCircle, Mail, StickyNote, Send, Package, Download, Printer, Ban, Undo2, Eye, QrCode, Upload, ClipboardList, Truck, Link2, Unlink } from 'lucide-react';
 import HelpButton from './HelpButton';
 import AccountPicker from './AccountPicker';
 import CurrencyIcon from './CurrencyIcon';
-import { getAllBills, saveBill, getAllProducts, applyStockChanges, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill, syncTakenChallans } from '../store';
+import { getAllBills, saveBill, getAllProducts, applyStockChanges, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill, syncTakenChallans, releaseCreditNote } from '../store';
 import { formatCurrency, parseLocalDate, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, countsAsSales, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, appliedStock, stockDelta, SALES_INVOICE_TYPES, localToday, amountDue, paymentStatusFor, isModuleEnabled, TDS_SECTIONS, tdsSectionsFor, findLowStock, trackedStock, billMatchesSearch, clientKey } from '../utils';
 import { billInInr, billCurrency as fxBillCurrency, baseCurrencyOf } from '../utils/fx';
 import { invoiceProfits } from '../utils/products'; // v1.10.90 (#315)
@@ -40,6 +40,8 @@ import { findScannedInvoice, creditNoteDraft } from '../utils/scanReturn';
 import ScanReturnCard from './ScanReturnCard';
 import ReturnDialog from './ReturnDialog';
 import ReturnsView from './ReturnsView';
+import CreditNoteApplyModal from './CreditNoteApply';
+import { creditNoteLeft, creditNoteUses } from '../utils/creditNoteApply';
 import { returnLines, isReturnNote } from '../utils/returns';
 import { putReorderDraft } from '../utils/reorderDraft';
 // v1.10.88 - Getting started: cash and bank opening balances.
@@ -682,7 +684,28 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     const results = await Promise.allSettled(patched.map((b) => saveBill(b, { overwrite: true })));
     await moveStock(plans.filter((_, i) => results[i].status === 'fulfilled'));
     await syncChallans(plans.map((p, i) => [p.bill, patched[i]]).filter((_, i) => results[i].status === 'fulfilled'));
+    // v1.10.90 (#304) - a credit note cancelled comes off the invoices it was used on.
+    for (const [i, p] of plans.entries()) {
+      if (results[i].status !== 'fulfilled' || isCancelledBill(p.bill) || !isCancelledBill(patched[i])) continue;
+      const n = await releaseCreditNote(patched[i]).catch(() => -1);
+      if (n < 0) toast(`${p.bill.invoiceNumber} is cancelled, but it is still used on an invoice. Remove it from that invoice's payments.`, 'warning', 10000);
+    }
     return results;
+  };
+  // v1.10.90 (#304) - "Remove from invoice" on a credit note's menu.
+  const [applyCn, setApplyCn] = useState(null);
+  const removeCreditNoteUses = async (cn) => {
+    const uses = creditNoteUses(cn, bills);
+    if (!await confirmAction({
+      title: `Remove ${cn.invoiceNumber} from ${uses.length === 1 ? uses[0].invoiceNumber : `${uses.length} invoices`}?`,
+      message: `${formatCurrency(uses.reduce((s, u) => s + u.amount, 0), fxBillCurrency(cn))} goes back on the balance due of ${uses.map((u) => u.invoiceNumber).join(', ')}, and the credit note is free to use again.`,
+      confirmLabel: 'Remove',
+    })) return;
+    try {
+      const n = await releaseCreditNote(cn);
+      toast(`${cn.invoiceNumber} removed from ${n} invoice${n === 1 ? '' : 's'}`, 'success');
+    } catch { toast('Could not remove the credit note from the invoice', 'error'); }
+    loadBills();
   };
   // v1.10.85 - an invoice that took over a sales order's challans, cancelled
   // or brought back: its challans are released or taken in again
@@ -736,8 +759,9 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       tone: 'danger',
     }))) return;
     try {
-      const { stockWarning } = await trashBill(bill);
-      if (stockWarning) toast('Invoice moved to Trash, but its stock could not be put back. Check Products.', 'warning');
+      const { stockWarning, creditWarning } = await trashBill(bill);
+      if (creditWarning) toast(`${bill.invoiceNumber} moved to Trash, but it is still used on an invoice. Remove it from that invoice's payments.`, 'warning', 10000);
+      else if (stockWarning) toast('Invoice moved to Trash, but its stock could not be put back. Check Products.', 'warning');
       else toast('Invoice moved to Trash (30 days)', 'success');
       loadBills();
     } catch { toast('Failed to delete', 'error'); }
@@ -2167,11 +2191,17 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                               </span>
                             )}
                           </span>
-                        ) : !tracksPayment ? (
+                        ) : !tracksPayment ? (<>
                           <span className="type-badge" title={bill.convertedTo ? `Converted to ${bill.convertedTo}` : ''}>
                             {bill.convertedTo ? 'Converted' : bill.invoiceType === 'credit-note' ? 'Issued' : 'Open'}
                           </span>
-                        ) : <>
+                          {/* v1.10.90 (#304) - where a credit note is used. */}
+                          {bill.invoiceType === 'credit-note' && creditNoteUses(bill, bills).length > 0 && (
+                            <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                              Used on {creditNoteUses(bill, bills).map((u) => u.invoiceNumber).join(', ')}
+                            </span>
+                          )}
+                        </>) : <>
                         <select className="status-select" value={isOverdue && status !== 'overdue' ? 'overdue' : status}
                           style={{ background: sc.bg, color: sc.color, borderColor: sc.color + '44' }}
                           onChange={e => changeStatus(bill, e.target.value)}>
@@ -2237,6 +2267,13 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                             { label: status === 'partial' ? 'Reminder (partial pending)' : 'Send reminder', icon: Send, onClick: () => sendReminder({ ...bill, clientPhone: getClientPhone(bill) }),
                               hidden: readOnly || !tracksPayment || isCancelledBill(bill) || !(isOverdue || status === 'overdue' || status === 'unpaid' || status === 'partial') || !(amountDue(bill) - (bill.paidAmount || 0) > 0.01) },
                             { label: 'Email', icon: Mail, onClick: () => shareEmail(bill), hidden: readOnly },
+                            // v1.10.90 (#304) - a credit note on a client's unpaid invoice, and back off it.
+                            { label: 'Use on an invoice', icon: Link2, onClick: () => setApplyCn(bill),
+                              hidden: readOnly || bill.invoiceType !== 'credit-note' || creditNoteLeft(bill, bills) <= 0.005,
+                              title: "Take this credit note off one of the client's unpaid invoices" },
+                            { label: 'Remove from invoice', icon: Unlink, onClick: () => removeCreditNoteUses(bill),
+                              hidden: bill.invoiceType !== 'credit-note' || !creditNoteUses(bill, bills).length,
+                              title: 'Put the amount used back on the invoice, and free the credit note' },
                             { label: order ? 'Cancel order' : 'Cancel invoice', icon: Ban, tone: 'danger', onClick: () => handleCancelInvoice(bill), hidden: readOnly,
                               title: 'Cancel invoice — keeps the number; undo it with the Undo cancel arrow on the row' },
                             // Also on a cancelled invoice: cancel it, then delete it if it should go.
@@ -2255,6 +2292,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       </div>}
 
       {einvReport && <EInvoiceReport {...einvReport} onClose={() => setEinvReport(null)} />}
+      {applyCn && <CreditNoteApplyModal cn={applyCn} bills={bills} profile={profile} onClose={() => setApplyCn(null)} onSaved={() => { setApplyCn(null); loadBills(); }} />}
 
       {/* v1.10.80 (#100) - View: the invoice as it prints, without opening the editor. */}
       {viewBill?.data && (

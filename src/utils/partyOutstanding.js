@@ -12,7 +12,8 @@
  * period that is still unpaid is money still owed, so it goes in an "Earlier"
  * column instead of disappearing.
  */
-import { countsAsSales, amountDue, clientKey } from '../utils.js';
+import { countsAsSales, amountDue, clientKey, isCreditNote } from '../utils.js';
+import { creditNoteLeft } from './creditNoteApply.js';
 import { purchaseBalance, supplierOpeningDue } from './purchasePayments.js';
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -52,11 +53,16 @@ function byParty(entries, months) {
 }
 
 // What clients owe you.
+// v1.10.90 (#304) - less their credit notes not refunded or used on an
+// invoice (creditNoteLeft), off their oldest amounts first, as debit notes
+// come off what you owe a supplier. One used on an invoice is in its paidAmount.
 export function partyOutstanding(bills, months, currency = 'INR') {
-  return byParty(bills
+  const credits = bills.filter((b) => isCreditNote(b) && billCurrency(b) === currency)
+    .map((b) => ({ name: b.clientName, amount: creditNoteLeft(b, bills) }));
+  return lessCredits(byParty(bills
     .filter((b) => countsAsSales(b) && b.status !== 'paid' && billCurrency(b) === currency)
     // Less TDS the client deducts (they pay Net Receivable), as everywhere else.
-    .map((b) => ({ name: b.clientName, date: b.invoiceDate, due: Math.round((amountDue(b) - (Number(b.paidAmount) || 0)) * 100) / 100 })), months);
+    .map((b) => ({ name: b.clientName, date: b.invoiceDate, due: Math.round((amountDue(b) - (Number(b.paidAmount) || 0)) * 100) / 100 })), months), credits, months);
 }
 
 // v1.10.83 (#123) - what you owe suppliers: the balance of each purchase bill

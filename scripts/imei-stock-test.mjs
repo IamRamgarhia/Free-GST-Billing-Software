@@ -45,10 +45,10 @@ assert.equal(by.ch9.status, 'sold');
 const twice = serialStock({ purchases, bills: [...bills, inv('INV-9', '2026-12-12', [{ name: 'DiceCodes Phone X', quantity: 1, rate: 1, serialNo: 'IMEI111' }])],
   debitNotes: [{ id: 'd1', dnNumber: 'DN-1', date: '2026-12-12', items: [{ name: 'DiceCodes Phone Y', serialNo: 'Y2' }] }] });
 assert.ok(twice.find((r) => r.key === 'imei111').notes.includes('Sold twice'));
-assert.equal(twice.find((r) => r.key === 'y2').status, 'returned');
+assert.equal(twice.find((r) => r.key === 'y2').status, 'supplier', 'v1.10.90: returned to the supplier, apart from client returns');
 
 const counts = serialCounts(rows);
-assert.deepEqual(counts.find((c) => c.product === 'DiceCodes Phone X'), { product: 'DiceCodes Phone X', in: 2, sold: 1, returned: 0, total: 3 });
+assert.deepEqual(counts.find((c) => c.product === 'DiceCodes Phone X'), { product: 'DiceCodes Phone X', in: 2, sold: 1, returned: 0, supplier: 0, total: 3 });
 assert.ok(serialRowMatches(by.imei111, 'asha'));
 assert.ok(serialRowMatches(by.imei111, 'DC-101'));
 assert.ok(!serialRowMatches(by.y2, 'asha'));

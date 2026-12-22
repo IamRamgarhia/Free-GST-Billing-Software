@@ -13,6 +13,7 @@ import { billInInr, baseCurrencyOf } from '../utils/fx';
 import { toast } from './Toast';
 import { clientVisits } from '../utils/phoneClients';
 // v1.10.85 (#157, #148) - PDF preview, payment history, items, credit limit.
+import { isCreditNoteEntry } from '../utils/creditNoteApply';
 import { clientPaymentHistory, latestPaymentDate, statementItems, itemLabel, clientAccount, statementShareMessage, agingShareMessage, balanceReminderMessage, clientKey, openingDue, clientTotalDue, openingAndAdvance, onAccountReceipts, statementRows } from '../utils/clientLedger';
 import PdfPreviewModal from './PdfPreviewModal';
 import ClientPaymentHistory from './ClientPaymentHistory';
@@ -460,8 +461,9 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
       const total = inBase.reduce((s, b) => s + salesSign(b) * (b.totalAmount || 0), 0);
       const paid = inBase.reduce((s, b) => {
         if (salesSign(b) !== 1) return s;
-        const fromPayments = (b.payments || []).reduce((ps, p) => ps + (Number(p.amount) || 0), 0);
-        if (fromPayments > 0) return s + fromPayments;
+        // v1.10.90 (#304) - a credit note used on it is no payment: the credit note already came off Total.
+        const fromPayments = (b.payments || []).reduce((ps, p) => ps + (isCreditNoteEntry(p) ? 0 : Number(p.amount) || 0), 0);
+        if (fromPayments > 0 || (b.payments || []).length) return s + fromPayments;
         if (typeof b.paidAmount === 'number' && b.paidAmount > 0) return s + b.paidAmount;
         if (b.status === 'paid') return s + (b.totalAmount || 0);
         return s;

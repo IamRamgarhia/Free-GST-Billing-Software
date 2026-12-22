@@ -7,6 +7,7 @@
 import { amountDue, paymentStatusFor, salesSign, belongsToProfile, calculateLineItemTax, formatCurrency, isCancelledBill, clientKey, businessKeyOf } from '../utils.js';
 import { billInInr, billRate, billCurrency, baseCurrencyOf } from './fx.js';
 import { allocatedByReceipt, onAccountPart, isSplitReceipt } from './receiptAlloc.js';
+import { creditNoteUsed, creditNotesOn, isCreditNoteEntry } from './creditNoteApply.js';
 
 const PAYMENT_MODES = {
   'bank-transfer': 'Bank Transfer', upi: 'UPI', cash: 'Cash', cheque: 'Cheque', card: 'Card', other: 'Other',
@@ -41,11 +42,15 @@ export function paidByText(payments) {
 // received (a cash sale printed "Total Due" as if nothing was paid):
 // { paid, by: 'Cash' or 'Cash 200.00, UPI 300.00', balance } - balance is the
 // amount due (less TDS) still to pay. null when nothing was received.
+// v1.10.90 (#304) - credit notes used on it print as their own lines
+// ("Credit note CN-12 applied"): `credits` [{ no, amount }], left out of paid.
 export function invoicePaidLine(payments, totals) {
-  const paid = r2((payments || []).reduce((s, p) => s + (Number(p?.amount) || 0), 0));
-  if (!(paid > 0.005)) return null;
+  const credits = creditNotesOn(payments);
+  const all = r2((payments || []).reduce((s, p) => s + (Number(p?.amount) || 0), 0));
+  const paid = r2(all - credits.reduce((s, c) => s + c.amount, 0));
+  if (!(all > 0.005)) return null;
   const due = amountDue({ totalAmount: totals?.total, data: { totals } });
-  return { paid, by: paidByText(payments), balance: r2(Math.max(0, due - paid)) };
+  return { paid, by: paidByText(payments), balance: r2(Math.max(0, due - all)), ...(credits.length ? { credits } : {}) };
 }
 
 // Every payment the client made, newest first: the payments recorded on their
@@ -140,6 +145,10 @@ const paidOn = (bill) => {
   return bill.status === 'paid' ? amountDue(bill) : 0;
 };
 const r2 = (n) => Math.round(n * 100) / 100;
+// v1.10.90 (#304) - what of a credit note is used on invoices (it is then no
+// longer owed back), in the bill's currency as counted (`shown`, at its rate).
+const usedOf = (raw, bills, shown = raw) => (raw?.invoiceType === 'credit-note'
+  ? creditNoteUsed(raw, bills) * (Number(shown?.fxFrom?.rate) || 1) : 0);
 
 // A client's account with the active business, in its own currency
 // (baseCurrencyOf): `owed` - each sale's amount due less what was paid on it,
@@ -167,7 +176,7 @@ export function clientAccount(clientName, bills, profile, excludeId = null, open
     const cash = (b.payments || []).reduce((s, p) => s + (p.mode === 'credit-applied' ? 0 : Number(p.amount) || 0), 0);
     if (cash - owes > 0.005 && sign >= 0 && !isCancelledBill(b)) out.credit += cash - owes;
     if (!sign) continue;
-    const paid = paidOn(b);
+    const paid = paidOn(b) + usedOf(raw, bills, b);
     if (paymentStatusFor(b, paid) === 'paid') continue;
     out.owed += sign * Math.max(0, owes - paid);
   }
@@ -216,7 +225,7 @@ export function clientTotalDue(bill, bills, profile, opening = 0) {
     if (clientKey(b.clientName) !== who || !belongsToProfile(b, profile) || billCurrency(b) !== cur) continue;
     const sign = salesSign(b);
     if (!sign) continue;
-    const paid = paidOn(b);
+    const paid = paidOn(b) + usedOf(b, bills);
     if (paymentStatusFor(b, paid) === 'paid') continue;
     earlier += sign * Math.max(0, amountDue(b) - paid);
   }
@@ -371,6 +380,11 @@ export function statementRows(bills, onAccount = [], opening = { owed: 0, date: 
     const pays = (b.payments || []).filter((p) => Math.abs(Number(p.amount) || 0) > 0.005);
     pays.forEach((p, i) => {
       const n = Number(p.amount);
+      // v1.10.90 (#304) - the credit note's own row already took it off: no money here.
+      if (isCreditNoteEntry(p)) {
+        rows.push({ date: p.date || date, order: [bi, 1 + i], kind: 'payment', particulars: `Credit note ${p.creditNoteNo || ''} applied to ${no}`, debit: 0, credit: 0 });
+        return;
+      }
       const particulars = p.mode === 'credit-applied' ? `Credit from an earlier payment used on ${no}`
         : p.mode === 'credit-transferred-out' ? `Extra paid on ${no} moved to another invoice`
           : `Received${by(p.mode)} for ${no}`;

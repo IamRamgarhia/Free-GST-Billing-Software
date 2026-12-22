@@ -138,8 +138,10 @@ const clientOf = (b) => String(b.clientName || b.data?.client?.name || '').trim(
 
 // Money received: invoice payments (a refund on a credit note counts minus)
 // and receipts against no invoice. { date, amount, mode }.
+// v1.10.90 (#304) - client credit or a credit note used on an invoice
+// (credit-applied) is no money, as in the cash book.
 export function moneyIn(prep) {
-  const fromBills = prep.sales.flatMap((b) => (b.payments || []).filter((p) => Number(p?.amount) > 0).map((p) => ({
+  const fromBills = prep.sales.flatMap((b) => (b.payments || []).filter((p) => Number(p?.amount) > 0 && !/^credit-/.test(String(p.mode || ''))).map((p) => ({
     date: day(p.date || b.invoiceDate), amount: (isCreditNote(b) ? -1 : 1) * Number(p.amount), mode: p.mode,
   })));
   const fromReceipts = prep.receipts.filter((r) => Number(r.amount) > 0)

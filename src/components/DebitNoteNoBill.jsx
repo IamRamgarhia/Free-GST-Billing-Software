@@ -4,7 +4,7 @@
 // against a bill; until "Adjust on a bill" it is money the supplier owes you
 // back. The maths is in utils/debitNotes.js (debitNoteWithoutBill,
 // billsToAdjust); saving is DebitNotes.jsx's saveDebitNoteWithStock.
-import { useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Plus, Trash2, X, Save } from 'lucide-react';
 import ComboInput from './ComboInput';
 import HelpButton from './HelpButton';
@@ -13,15 +13,16 @@ import { formatCurrency, localToday, businessKeyOf, isInterstateSupply } from '.
 import { debitNoteWithoutBill, withoutBillProblem, debitNoteTotals, freeDnNumber, billsToAdjust } from '../utils/debitNotes';
 import { purchaseLineTax } from '../utils/purchaseOrders';
 import { purchasePaymentDue } from '../utils/purchasePayments';
-import { saveDebitNote, getNextDnNumber } from '../store';
+import { saveDebitNote, getNextDnNumber, getAllPurchases, getAllBills } from '../store';
+import { serialStock, serialIndex, serialChoicesFor, serialCountsOn, withSerialPicked } from '../utils/serialStock';
 
 const REASONS = ['Damaged goods', 'Expired / near expiry', 'Wrong item sent', 'Excess quantity', 'Quality not as ordered'];
-const blankLine = () => ({ name: '', hsn: '', unit: '', productId: '', quantity: '', rate: '', taxPercent: '', cessPercent: 0 });
+const blankLine = () => ({ name: '', hsn: '', unit: '', productId: '', quantity: '', rate: '', taxPercent: '', cessPercent: 0, serialNo: '' });
 const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 
 // `suppliers`: [{ name, gstin, address, interstate }] (saved first, then from
 // bills); `products`: the product list (purchase price, GST, HSN, unit).
-export function NewDebitNoteModal({ suppliers = [], products = [], debitNotes = [], ownerProfile, onClose, onSaved, saveWithStock }) {
+export function NewDebitNoteModal({ suppliers = [], products = [], debitNotes, ownerProfile, onClose, onSaved, saveWithStock }) {
   const [supplier, setSupplier] = useState({ name: '', gstin: '', address: '' });
   const [interstate, setInterstate] = useState(false);
   const [lines, setLines] = useState([blankLine()]);
@@ -30,6 +31,16 @@ export function NewDebitNoteModal({ suppliers = [], products = [], debitNotes = 
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const owner = { gstin: ownerProfile?.gstin || '', name: ownerProfile?.businessName || '' };
+  // v1.10.90 (#311) - serials in stock, offered under a line of that product.
+  const [serialIdx, setSerialIdx] = useState(null);
+  useEffect(() => {
+    let live = true;
+    Promise.all([getAllPurchases(), getAllBills()])
+      .then(([purchases, bills]) => { if (live) setSerialIdx(serialIndex(serialStock({ purchases: purchases || [], bills: bills || [], debitNotes }))); })
+      .catch(() => { /* no suggestions; the form works without them */ });
+    return () => { live = false; };
+  }, [debitNotes]);
+  const serialsUsed = serialCountsOn(lines);
   const draft = debitNoteWithoutBill({ supplier, items: lines, date, interstate, reason, note, owner });
   const t = debitNoteTotals(draft);
 
@@ -96,8 +107,11 @@ export function NewDebitNoteModal({ suppliers = [], products = [], debitNotes = 
           <table className="data-table" style={{ fontSize: '0.82rem', minWidth: 680 }}>
             <thead><tr><th>Item</th><th>HSN</th><th style={{ textAlign: 'right' }}>Qty</th><th style={{ textAlign: 'right' }}>Rate</th><th style={{ textAlign: 'right' }}>GST %</th><th style={{ textAlign: 'right' }}>Taxable</th><th /></tr></thead>
             <tbody>
-              {lines.map((l, i) => (
-                <tr key={i}>
+              {lines.map((l, i) => {
+                const choices = serialIdx ? serialChoicesFor(serialIdx, l, serialsUsed) : [];
+                return (
+                <Fragment key={i}>
+                <tr>
                   <td style={{ minWidth: 200 }}><ComboInput className="form-input" options={productNames} listLabel="Products" value={l.name} aria-label={`Item ${i + 1}`}
                     onChange={(e) => pickItem(i, e.target.value)} placeholder="Type or pick a product" maxLength={200} /></td>
                   <td><input className="form-input" style={{ width: 90 }} value={l.hsn} maxLength={8} aria-label={`HSN of item ${i + 1}`} onChange={(e) => setLine(i, { hsn: e.target.value })} /></td>
@@ -108,7 +122,30 @@ export function NewDebitNoteModal({ suppliers = [], products = [], debitNotes = 
                   <td><button type="button" className="icon-btn" title="Remove this line" aria-label={`Remove item ${i + 1}`} disabled={lines.length === 1}
                     onClick={() => setLines((prev) => prev.filter((_, j) => j !== i))}><Trash2 size={15} /></button></td>
                 </tr>
-              ))}
+                {(l.serialNo || l.serialOpen || choices.length > 0) && (
+                  <tr><td colSpan={7} style={{ paddingTop: 0 }}>
+                    {l.serialNo || l.serialOpen ? (
+                      <input className="form-input" style={{ fontSize: '0.8rem' }} value={l.serialNo} maxLength={2000} aria-label={`Serial numbers of item ${i + 1}`}
+                        placeholder="Serial no. / IMEI going back (comma between them)" onChange={(e) => setLine(i, { serialNo: e.target.value })} />
+                    ) : (
+                      <button type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem' }} onClick={() => setLine(i, { serialOpen: true })}
+                        title="Add the serial numbers or IMEI going back. They print under the item.">+ Serial / IMEI ({choices.length} in stock)</button>
+                    )}
+                    {(l.serialNo || l.serialOpen) && choices.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem', alignItems: 'center', marginTop: '0.25rem', fontSize: '0.72rem' }}>
+                        <span className="text-muted">In stock:</span>
+                        {choices.slice(0, 8).map((s) => (
+                          <button key={s} type="button" className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.1rem 0.4rem' }}
+                            title="Add this serial no. / IMEI" onClick={() => setLine(i, { serialNo: withSerialPicked(l.serialNo, s) })}>{s}</button>
+                        ))}
+                        {choices.length > 8 && <span className="text-muted">and {choices.length - 8} more: type a few digits to find one</span>}
+                      </div>
+                    )}
+                  </td></tr>
+                )}
+                </Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>
