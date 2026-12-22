@@ -19,6 +19,11 @@ import FieldEditor from './FieldEditor';
 import FieldSetPreview, { FormsPreview } from './FieldSetPreview';
 import InvoiceMock from './InvoiceMock';
 
+// The sets most businesses of a type look for first (the rest keep their order).
+const TOP_SETS = ['repair', 'transport', 'clinic', 'school', 'hotel', 'construction', 'pharma', 'garments', 'mobile', 'ecommerce', 'hardware', 'jewellery', 'restaurant', 'freelancer'];
+const MAX_MINE = 6;
+// The set named after the type (Restaurant, Freelancer) first, then TOP_SETS.
+const rank = (set, type) => (set.id === type ? 0 : TOP_SETS.indexOf(set.id) + 1 || 99);
 const typeName = (id) => FIELD_TYPES.find((t) => t.id === id)?.label || id;
 
 // The small badges on a field's row.
@@ -130,9 +135,13 @@ export default function YourFields() {
   // The sets for the business type first; the rest under More sets, with a
   // search (name, who it is for, field names). No type, or Everything: one list.
   const type = getBusinessType();
-  const mine = FIELD_SETS.filter((st) => st.types.includes(type));
+  // v1.10.90 (easy settings) - at most 6 for the business type, the most used
+  // first (14 sets fit Services); the others lead More sets.
+  const forType = FIELD_SETS.filter((st) => st.types.includes(type))
+    .sort((x, y) => rank(x, type) - rank(y, type));
+  const mine = forType.slice(0, MAX_MINE);
   const q = find.trim().toLowerCase();
-  const more = FIELD_SETS.filter((st) => !mine.includes(st)
+  const more = [...forType, ...FIELD_SETS].filter((st, i, all) => !mine.includes(st) && all.indexOf(st) === i
     && (!q || [st.label, st.hint, ...st.fields.map((f) => f.label)].join(' ').toLowerCase().includes(q)));
   const have = new Set(defs.map((f) => f.id));
   const withSamples = defs.map((f) => ({ ...f, sample: sampleOf(f) }));

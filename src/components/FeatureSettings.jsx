@@ -11,6 +11,7 @@ import { PriceLevelNames } from './PriceLevelFields';
 import { levelNameProblem } from '../utils/listCsv';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
+import SettingsFold from './SettingsFold';
 
 // v1.10.83 - Settings → Business type and Settings → Features.
 // Both only change what is shown; nothing is ever deleted.
@@ -143,6 +144,17 @@ export function BusinessTypePanel({ features }) {
   );
 }
 
+// v1.10.90 (easy settings) - the Features tab's groups, by what a switch is
+// for. A module not listed here (a new one) goes in the last group, Extras.
+const PURPOSES = [
+  { id: 'billing', label: 'Billing', lead: 'Documents and extra boxes on your invoices.', mods: ['receipts', 'recurring', 'phoneFirst', 'cashSaleDefault', 'upiQr', 'pastPrices', 'salesOrders', 'priceLevels', 'freeQty', 'sizeBilling'] },
+  { id: 'stock', label: 'Stock', lead: 'Products, buying from suppliers and what is in stock.', mods: ['inventory', 'purchases', 'purchaseOrders', 'barcodes', 'batches', 'manufacturing', 'returnsRto'] },
+  { id: 'money', label: 'Money', lead: 'Expenses, cash and bank, and reports.', mods: ['expenses', 'cashBook', 'reports', 'costCentres'] },
+  { id: 'staff', label: 'Staff and work', lead: 'People who work for you, agents, and work done by others.', mods: ['staff', 'agents', 'jobWork'] },
+  { id: 'gst', label: 'GST and tax', lead: 'GST returns, e-way bills, e-invoices, TDS and income tax.', mods: ['gstReturns', 'gstr2b', 'ewayBill', 'einvoice', 'tdsTcs', 'incomeTax'] },
+  { id: 'extras', label: 'Extras', lead: 'Buttons at the top right, the help and Google Drive.', mods: ['notifications', 'darkMode', 'phoneButton', 'offlineButton', 'guide', 'googleDrive'] },
+];
+
 function Check({ id, label, help, modules, onToggle, note }) {
   const on = isModuleEnabled(id, modules);
   return (
@@ -240,15 +252,23 @@ export function FeaturesPanel({ features, regionMode }) {
     );
   }
 
+  // v1.10.90 (easy settings) - every switch once, grouped by what it is for,
+  // with which are on at the top. The menu order is in a fold below.
+  const switches = FEATURE_GROUPS.flatMap((g) => g.modules
+    .filter((m) => !m.core && !(g.id !== 'menu' && m.indiaOnly && regionMode === 'international'))
+    .map((m) => ({ ...m, inMenu: g.id === 'menu' })));
+  const purposeOf = (id) => (PURPOSES.find((p) => p.mods.includes(id)) || PURPOSES[PURPOSES.length - 1]).id;
+  const onNow = switches.filter((m) => isModuleEnabled(m.id, draft.modules));
+
   return (
     <div id="section-modules" className="glass-panel p-6 mb-6" style={{ order: 5 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-        <div>
+        <div style={{ flex: '1 1 320px', minWidth: 0 }}>
           <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>Features <HelpButton title="Features" doc="settings#features" size={16} style={{ marginLeft: 6 }} /></h3>
-          <p className="save-note">Click Save all changes at the bottom. Customise menu… saves at once.</p>
-          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 }}>
-            Tick what you want to see, untick what you don't, then click <strong>Save all changes</strong>. Unticked things disappear from the menu and screens; your data stays untouched.
+          <p className="settings-lead" style={{ marginBottom: '0.35rem' }}>
+            Turn on what you use, turn off what you never use, then click <strong>Save all changes</strong>. What is off leaves the menu and the screens; your data stays.
           </p>
+          <p className="save-note">Click Save all changes at the bottom. Customise menu… saves at once.</p>
         </div>
         <button title="Tick and untick features back to the usual set" type="button" className="btn btn-secondary" onClick={reset} style={{ fontSize: '0.78rem', padding: '0.35rem 0.7rem' }}>
           {type ? 'Reset to my business type' : 'Reset to default'}
@@ -256,35 +276,28 @@ export function FeaturesPanel({ features, regionMode }) {
       </div>
       <PendingChanges features={features} />
 
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', margin: '1.1rem 0 0.5rem' }}>
-        <h4 style={{ margin: 0, fontSize: '0.92rem' }}>Menu <HelpButton title="Menu: show, hide and order" doc="settings#features-menu" size={16} style={{ marginLeft: 6 }} /></h4>
-        <span style={muted}>
-          {/* v1.10.86 - groups; Customise menu changes this same order. */}
-          Use the arrows to change the order and the groups.{' '}
-          {draft.order.length > 0 && <button title="Put the menu back in its usual order" type="button" onClick={() => setDraft({ ...draft, order: [] })} style={{ fontSize: '0.72rem', background: 'none', border: 0, color: 'var(--primary)', cursor: 'pointer', padding: 0 }}>Reset menu</button>}
-        </span>
-        {/* v1.10.86 - the same window as the pencil at the top of the menu: open / closed groups and items out of the menu. */}
-        <button title="Open the window to group, order and hide menu items" type="button" className="btn btn-secondary" onClick={openCustomiseMenu} style={{ fontSize: '0.78rem', padding: '0.35rem 0.7rem', marginLeft: 'auto' }}>Customise menu…</button>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.75rem' }}>
-        {renderSection('main', 'Top of the menu')}
-        {renderSection('bottom', 'Bottom of the menu')}
-        {renderSection('top', 'The bell and the gear menu (top right)')}
+      <div className="surface-card" data-testid="features-on-now" style={{ margin: '0.85rem 0 1rem' }}>
+        <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>On now: {onNow.length} of {switches.length}</div>
+        <div className="feature-on-list">
+          {onNow.map((m) => <span key={m.id} className="feature-on-chip">{m.label}</span>)}
+          {!onNow.length && <span style={muted}>Nothing extra is on.</span>}
+        </div>
       </div>
 
-      <h4 style={{ margin: '1.25rem 0 0.5rem', fontSize: '0.92rem' }}>Features inside screens <HelpButton title="Features inside screens" doc="settings#features-inside-screens" size={16} style={{ marginLeft: 6 }} /></h4>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.75rem' }}>
-        {FEATURE_GROUPS.filter(g => g.id !== 'menu').map(group => {
-          // India-only switches do nothing outside India, so they are not listed.
-          const mods = group.modules.filter(m => !m.core && !(m.indiaOnly && regionMode === 'international'));
+      <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.92rem' }}>Switches <HelpButton title="Features inside screens" doc="settings#features-inside-screens" size={16} style={{ marginLeft: 6 }} /></h4>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '0.75rem' }}>
+        {PURPOSES.map((group) => {
+          const mods = switches.filter((m) => purposeOf(m.id) === group.id)
+            .sort((x, y) => (group.mods.indexOf(x.id) + 1 || 99) - (group.mods.indexOf(y.id) + 1 || 99));
           if (!mods.length) return null;
           return (
-            <div key={group.id} className="surface-card">
-              <div style={{ fontWeight: 600, fontSize: '0.82rem', marginBottom: '0.5rem' }}>{group.label}</div>
+            <div key={group.id} className="surface-card" data-feature-group={group.id}>
+              <div style={{ fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.35rem' }}>{group.label}</div>
+              <p className="feature-group-lead">{group.lead}</p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                 {mods.map(mod => (
                   <Fragment key={mod.id}>
-                    <Check id={mod.id} label={mod.label} help={mod.help} modules={draft.modules} onToggle={toggle} note={notes[mod.id]} />
+                    <Check id={mod.id} label={mod.label} help={mod.inMenu ? `In the menu. ${mod.help || ''}` : mod.help} modules={draft.modules} onToggle={toggle} note={notes[mod.id]} />
                     {mod.id === 'priceLevels' && isModuleEnabled(mod.id, draft.modules) && (
                       <PriceLevelNames names={draft.levels} problem={levelNameProblem(draft.levels)} onChange={(levels) => setDraft({ ...draft, levels })} />
                     )}
@@ -295,6 +308,24 @@ export function FeaturesPanel({ features, regionMode }) {
           );
         })}
       </div>
+
+      <SettingsFold id="features-menu" title="Order of the menu" hint="Move screens up or down in the menu and its groups">
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', margin: '0.5rem 0' }}>
+          <h4 style={{ margin: 0, fontSize: '0.92rem' }}>Menu <HelpButton title="Menu: show, hide and order" doc="settings#features-menu" size={16} style={{ marginLeft: 6 }} /></h4>
+          <span style={muted}>
+            {/* v1.10.86 - groups; Customise menu changes this same order. */}
+            Use the arrows to change the order and the groups.{' '}
+            {draft.order.length > 0 && <button title="Put the menu back in its usual order" type="button" onClick={() => setDraft({ ...draft, order: [] })} style={{ fontSize: '0.72rem', background: 'none', border: 0, color: 'var(--primary)', cursor: 'pointer', padding: 0 }}>Reset menu</button>}
+          </span>
+          {/* v1.10.86 - the same window as the pencil at the top of the menu: open / closed groups and items out of the menu. */}
+          <button title="Open the window to group, order and hide menu items" type="button" className="btn btn-secondary" onClick={openCustomiseMenu} style={{ fontSize: '0.78rem', padding: '0.35rem 0.7rem', marginLeft: 'auto' }}>Customise menu…</button>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '0.75rem' }}>
+          {renderSection('main', 'Top of the menu')}
+          {renderSection('bottom', 'Bottom of the menu')}
+          {renderSection('top', 'The bell and the gear menu (top right)')}
+        </div>
+      </SettingsFold>
     </div>
   );
 }

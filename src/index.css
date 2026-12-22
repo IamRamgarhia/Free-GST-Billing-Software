@@ -2355,8 +2355,10 @@ th[aria-sort="descending"] .th-sort::after { content: "\25BC"; opacity: 1; font-
 
 /* v1.9.8 — Print Settings split layout. Sticky preview on the right;
    collapses to stacked on narrow screens so mobile users don't get a
-   tiny preview crushed to 100px wide. */
-@media (max-width: 900px) {
+   tiny preview crushed to 100px wide.
+   v1.10.90 (easy settings) - 1100px: with the sidebar, a 1000px screen left
+   the settings column under 200px next to the preview. */
+@media (max-width: 1100px) {
   .print-settings-layout {
     grid-template-columns: 1fr !important;
   }
