@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] - planned for Saturday 26 December 2026 (v1.10.90)
 
 ### Fixed
+- The release ZIP now ships every file the app's server needs (two were
+  missing and would have stopped the ZIP copy from starting).
 - Hindi, Gujarati, Tamil, Punjabi and other Indian-language names, and the ₹
   sign, now print correctly in the PDF page header, "Page x of y", watermark,
   Original / Duplicate labels, client / supplier statements, purchase bill /
@@ -151,6 +153,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Invoice CSV import fills your invoice and line fields (the template and the
   export have their columns); a matched product fills its line fields. CSV
   imports check Required fields and list choices, and list each row that fails.
+- Settings -> Data & Backups -> Where your data is: the books folder and its
+  size, the daily backups, the backup copy folder and each company's backup
+  folder with its last backup, each with Open folder.
+- A backup folder for each company: a one-company backup file there every day
+  (the last 14 days and one a month kept), offered when a business is added.
+- A Browse button next to folder boxes opens the computer's folder window.
+- A red warning on every screen when the books are in a temporary folder that
+  Windows can empty (for example a ZIP opened without extracting it), with how
+  to move them; such folders are refused for backups.
 - Your fields on invoice lines: make fields such as Size, Colour or Pack once,
   and each item line gets a box for them. They print under the item name in
   every design and the Invoices search finds them. A line field marked From the
