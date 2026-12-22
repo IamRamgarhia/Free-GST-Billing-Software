@@ -568,15 +568,14 @@ export default [
 <ol>
   <li>Saves the invoice, giving a new invoice its number, and counts it as printed once more.</li>
   <li>Downloads the PDF, showing that saved number, named after the type and number, such as <code>INV_INV-2026-27-0001.pdf</code>.</li>
-  <li>Keeps a copy of the PDF in the app's <code>Saved Invoices</code> folder, in a folder for that client and month.</li>
   <li>Uploads it to Google Drive, if you have connected Drive in <a href="settings.html#google-drive">Settings</a>.</li>
   <li>Prints it, if auto-print is on in <a href="print-settings.html#auto-print">Print Settings</a> or for this client.</li>
 </ol>
 <p>Saving takes the items out of stock, for rows picked from your products; saving again after changing a quantity moves only the difference, a credit note puts stock back, and a quotation or proforma moves none (see <a href="products.html#stock">How stock is counted</a>). If stock runs low (5 or fewer) or out, you are told.</p>
-<p>If you change an invoice you have already downloaded or printed, a plain ${ui('Save')} also updates its PDF in the <code>Saved Invoices</code> folder, without downloading it again.</p>
+<p>The PDF goes only to your Downloads folder (wherever your browser saves downloads). The app no longer keeps its own copy: PDFs it kept in the <code>Saved Invoices</code> folder before stay there. If you change an invoice after downloading it, download it again. To download many at once, tick them on the Dashboard and use ${ui('One merged PDF')} or ${ui('Separate PDFs (ZIP)')} (see <a href="dashboard.html#bulk">Ticking several invoices</a>).</p>
 <p>Long invoices are split between rows, never through a row, and the signature and stamp are never cut across a page break: if they would be, the whole footer moves to the next page.</p>
 <div class="note tip"><strong>Something wrong?</strong>
-<p><b>"Failed to generate PDF."</b> See <a href="troubleshooting.html#print-blocked">Print does nothing, or "Print failed"</a>. <b>"Its PDF in Saved Invoices could not be updated"</b>: close that PDF if it is open, see <a href="troubleshooting.html#pdf-file-in-use">this fix</a>.</p></div>
+<p><b>"Failed to generate PDF."</b> See <a href="troubleshooting.html#print-blocked">Print does nothing, or "Print failed"</a>.</p></div>
 </section>
 
 <section id="print">

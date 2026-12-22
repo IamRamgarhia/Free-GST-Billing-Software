@@ -558,11 +558,11 @@ export default [
 <ol class="steps">
   <li><strong>Install Google Drive</strong>Click ${ui('Download Google Drive for Desktop')} on the card (free, from Google) and install it.</li>
   <li><strong>Sign in</strong>With your Google account. A <b>Google Drive (G:)</b> drive appears on your computer.</li>
-  <li><strong>Sync the PDFs</strong>Move the app's <code>Saved Invoices</code> folder into Google Drive, or set Google Drive to back up that folder.</li>
+  <li><strong>Sync the PDFs</strong>Set your browser to save downloads in a folder in Google Drive, or set Google Drive to back up your Downloads folder.</li>
   <li><strong>Done</strong>Every PDF you download is now in your Drive too, at drive.google.com.</li>
 </ol>
 <div class="note warn"><strong>PDFs only, not your data folder</strong>
-<p>Sync the <code>Saved Invoices</code> folder, never the app's data folder: two computers writing the same data files can damage them. For your data, use <a href="backup.html#backup-copy">a backup folder</a> or <a href="backup.html#export-backup">Export Backup</a>.</p></div>
+<p>Sync the folder your PDFs download to, never the app's data folder: two computers writing the same data files can damage them. For your data, use <a href="backup.html#backup-copy">a backup folder</a> or <a href="backup.html#export-backup">Export Backup</a>.</p></div>
 <h3>Something wrong?</h3>
 <ul>
   <li><b>PDFs do not appear in Drive</b>: check Google Drive for Desktop is running (its icon near the clock) and signed in, and that you moved the right folder.</li>
@@ -727,7 +727,7 @@ export default [
 <section id="where-data-lives">
 <h2>Where your data is</h2>
 <p>Everything is in the <code>_system\\data</code> folder inside the app's folder. The installer hides <code>_system</code> to keep things tidy; in File Explorer, turn on <b>View, Show, Hidden items</b> to see it. ${ui('Open Data Folder')} in the <a href="#backup-zip">Backup file (ZIP)</a> row of the Backups card (Settings, Data &amp; Backups tab) opens it for you.</p>
-<p>Downloaded PDFs are also kept in the app's <code>Saved Invoices</code> folder, one folder per client.</p>
+<p>Invoice PDFs you download go to your Downloads folder. PDFs older versions kept in the app's <code>Saved Invoices</code> folder, one folder per client, stay there.</p>
 </section>
 
 <section id="automatic-backups">

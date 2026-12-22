@@ -1150,7 +1150,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
               <strong>your own</strong> Google Drive (<em>Save to Drive</em> below, or
               with each PDF once Drive is set up). See Privacy &amp; internet for
               everything the app uses the internet for.
-              Files live under <code>data/</code> and <code>Saved Invoices/</code> next to the app.
+              Your books live under <code>data/</code> next to the app; invoice PDFs go to your Downloads folder.
             </div>
           </div>
 
@@ -1837,7 +1837,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
               </a> (free from Google) and install it
             </li>
             <li>Sign in with your Google account — a <strong>Google Drive (G:)</strong> folder appears on your PC</li>
-            <li>Move your app's <strong>Saved Invoices</strong> folder into Google Drive, or set Windows to sync it</li>
+            <li>Set your browser to save downloads in a folder in Google Drive, or set Google Drive to back up your Downloads folder</li>
             <li>Done! All PDFs automatically sync to your Google Drive cloud</li>
           </ol>
           <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.75rem', marginBottom: 0 }}>

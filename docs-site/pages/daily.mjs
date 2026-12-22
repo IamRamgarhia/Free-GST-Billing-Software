@@ -425,7 +425,7 @@ export default [
   <li><strong>Confirm</strong>The window <b>Cancel this invoice?</b> explains what happens, and that you can undo it with the ${ui('Undo cancel')} arrow among the row's actions. Click ${ui('Cancel invoice')} to go ahead, or close it to keep the invoice.</li>
   <li><strong>Done</strong>You see "Invoice cancelled &amp; stock restored". The row shows <b>Cancelled</b> in grey.</li>
 </ol>
-<p>A cancelled invoice keeps its number but no longer counts in totals, reports or GST returns, and any stock it used goes back. If you saved or printed its PDF, the copy in the <code>Saved Invoices</code> folder gets <b>CANCELLED</b> across every page. It is never shown as overdue, and cannot take a payment.</p>
+<p>A cancelled invoice keeps its number but no longer counts in totals, reports or GST returns, and any stock it used goes back. If an older version of the app kept its PDF in the <code>Saved Invoices</code> folder, that copy gets <b>CANCELLED</b> across every page. A PDF you downloaded is not changed: download it again to get one marked CANCELLED. It is never shown as overdue, and cannot take a payment.</p>
 <p><b>To undo it</b>, click the ${ui('Undo cancel')} arrow among the row's actions and answer <b>Yes, undo</b>. It goes back to Unpaid, Partial or Paid, from its payments, the stock is taken out again, and its saved PDF is put back exactly as it was.</p>
 <div class="note tip"><strong>Something wrong?</strong>
 <p>"A saved PDF could not be marked CANCELLED": that PDF is open in a PDF reader. Close it and cancel (or undo) again; see <a href="troubleshooting.html#pdf-file-in-use">Its PDF could not be updated</a>. "Failed to cancel": nothing was changed; try again.</p></div>
