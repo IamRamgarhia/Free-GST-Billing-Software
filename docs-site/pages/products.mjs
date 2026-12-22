@@ -252,13 +252,14 @@ export default [
   <tr><td><code>GST %</code> (or <code>GST Rate</code>, <code>Tax %</code>)</td><td>GST rate, such as 18. 0 to 100.</td></tr>
   <tr><td><code>Stock</code> (or <code>Quantity</code>, <code>Opening Stock</code>)</td><td>Opening stock of goods. Leave it blank for a service, or for goods you do not count.</td></tr>
   <tr><td><code>Description</code></td><td>Optional</td></tr>
+  <tr><td><code>Category</code>, <code>Brand</code></td><td>Optional. See <a href="#categories">Categories and brands</a>; write sub-levels with <code>&gt;</code>, such as <code>Stationery &gt; Paper</code>.</td></tr>
   <tr><td><code>Barcode</code> (or <code>Bar code</code>, <code>EAN</code>, <code>UPC</code>)</td><td>Optional. The product's <a href="#barcodes">barcode</a>. A code another product already has is refused, with its row.</td></tr>
   <tr><td><code>Wholesale price</code> (the level's name + <code>price</code>, or <code>Level 2 price</code>)</td><td>Only read when <a href="settings.html#price-levels">Price levels</a> is on: the product's price for that level. One column per level. The Products export writes them the same way.</td></tr>
 </table></div>
 <p>The sample file looks like this:</p>
-<pre><code>Name,Type,HSN/SAC,Unit,Purchase Price,Selling Price,MRP,Default Discount,GST %,Stock,Description,Barcode
-Demo A4 Paper Ream 75 GSM,Goods,4802,Nos,220,280,340,5%,18,50,Sample goods row - replace with your own,
-Demo Printing service,Service,998912,Page,,5,,,18,,Sample service row - a service has no stock,</code></pre>
+<pre><code>Name,Type,HSN/SAC,Unit,Purchase Price,Selling Price,MRP,Default Discount,GST %,Stock,Description,Category,Brand,Barcode
+Demo A4 Paper Ream 75 GSM,Goods,4802,Nos,220,280,340,5%,18,50,Sample goods row - replace with your own,Stationery > Paper,Demo Brand,
+Demo Printing service,Service,998912,Page,,5,,,18,,Sample service row - a service has no stock,Services,,</code></pre>
 <p>Products you already have (same name, any capitals) are skipped, and so are repeats inside the file, so importing the same file twice is safe. The CSV saved by the ${ui('CSV')} button above the list uses the same columns, so you can export, edit in Excel and import into another copy of the app.</p>
 <div class="note info"><p><b>Old invoices</b> are imported somewhere else: on the Dashboard, with ${ui('Import / export CSV')}, which has its own template. See <a href="dashboard.html#csv">Importing and exporting invoices as CSV</a>. The link at the bottom of the import window goes there too.</p></div>
 <div class="note tip"><strong>Something wrong?</strong><p>A row is listed as a problem, such as "Row 4 (Tea): GST % must be 0 to 100" or "Type must be Goods or Service": fix that row in the file and choose it again (the rows already imported are skipped). Nothing is read: the file is not a plain CSV, or the headings are not in the first row. An <code>.xlsx</code> file renamed to <code>.csv</code> does not work. See <a href="troubleshooting.html#csv-import">A CSV import did not work</a>.</p></div>

@@ -275,6 +275,7 @@ export default [
 <section id="clients">
 <h2>Client Analytics</h2>
 <p>Who buys the most, and who owes the most, in the period chosen at the top. Revenue here includes GST (it is what the client was billed), less their credit notes.</p>
+<p>Once a saved client has a <a href="clients.html#client-groups">group</a>, a box at the top picks one group (<b>All client groups</b> shows everyone), and the breakdown gets a <b>Group</b> column. Invoices to names that are not saved clients drop out while a group is chosen.</p>
 </section>
 
 <section id="top-clients">
@@ -302,7 +303,7 @@ export default [
 
 <section id="product-filters">
 <h3>Filtering by item, category, brand or serial number</h3>
-<p>The boxes above the tables narrow every table on the tab: <b>Item name</b> (part of it), a <a href="products.html#categories">category</a> (with everything under it) and a brand. The category and brand lists appear once a product has one; lines that are not linked to a product drop out while either is chosen.</p>
+<p>The boxes above the tables narrow every table on the tab: <b>Item name</b> (part of it), a <a href="products.html#categories">category</a> (with everything under it) and a brand. The category and brand lists appear once a product has one; lines that are not linked to a product drop out while either is chosen. Once a saved client has a <a href="clients.html#client-groups">group</a>, a client group box shows only the sales to that group's clients.</p>
 <p><b>Serial no. / IMEI</b>: type 3 characters or more. A card shows the purchase bill it was bought on (date, supplier, bill number), from the serial numbers written on <a href="purchases.html">purchase bill</a> lines, and any invoice whose line names it (in its <a href="invoice.html#serial">Serial / IMEI</a> box, the item name or the description).</p>
 </section>
 
@@ -414,6 +415,11 @@ export default [
 <section id="tcs-collected">
 <h3>TCS you collected</h3>
 <p>One row per sales invoice with TCS: the same columns as above, with the <b>TCS</b> amount, and totals <b>By client</b> and <b>By quarter</b>. A buyer without a valid PAN shows <b>No PAN</b> in red: TCS on that invoice is at the higher rate (section 397(2), old 206CC). This is money you collected for the government: deposit it and report it in your TCS return (Form 27EQ for income-tax TCS; GSTR-8 for GST TCS under CGST section 52). Since 10 July 2024 the section 52 rate is 0.5% (it was 1%); new invoices start at 0.5%, older ones keep the rate they were made with. See <a href="gst-basics.html#gst-tds-tcs">GST TDS and GST TCS</a>.</p>
+</section>
+
+<section id="gst-tds-credit">
+<h3>GST TDS and TCS credit</h3>
+<p>Shown once a receipt has <a href="receipts.html#gst-tds">GST TDS or GST TCS taken off</a>. One row per receipt in the period: date, <b>GST TDS</b> or <b>GST TCS</b>, the client or operator and their GSTIN, the invoice and receipt numbers, and the amount, with totals by kind and month and by client. On the GST portal it shows under <b>Services → Returns → TDS and TCS Credit Received</b> once they file their return: accept it there and it goes to your electronic cash ledger. Check the portal's list against this one. ${ui('Excel')}, ${ui('CSV')} and ${ui('Print / PDF')} export it.</p>
 </section>
 
 <section id="tds-on-purchases">

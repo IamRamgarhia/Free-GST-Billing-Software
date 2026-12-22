@@ -22,6 +22,7 @@ export default [
 </table></div>
 <p><b>Search clients...</b> finds a client by any part of the name, in small or capital letters. The cross clears the search. If nothing matches, or you have no clients yet, you see <b>No clients found.</b> and a ${ui('Add Your First Client')} button.</p>
 <p><b>Sort by</b> beside the search orders the cards: <b>Most owed first</b> (the usual order), <b>Name (A-Z)</b>, <b>Most billed first</b> or <b>Latest invoice first</b>. Your choice is remembered on this computer and browser.</p>
+<p id="client-groups"><b>Group</b> appears beside it once a saved client has a <a href="#client-form">group</a> (for example Dealer / Retail, or the brand they are a dealer for). Pick one to see only that group's clients; <b>All groups</b> shows everyone again.</p>
 <p>Your client list is shared by all your businesses, since the same customer may buy from each. The figures on the cards, their invoices, statements and payment history are for the business you are working in; switch business to see another's.</p>
 </section>
 
@@ -31,7 +32,7 @@ export default [
   <tr><th>On the card</th><th>Meaning</th></tr>
   <tr><td>Letter in a circle</td><td>The first letter of the name.</td></tr>
   <tr><td>Name</td><td>The client's name, exactly as written on the invoices.</td></tr>
-  <tr><td><b>N invoices</b> | state | GSTIN</td><td>How many sales and credit notes they have, then the state and GSTIN of a saved client.</td></tr>
+  <tr><td><b>N invoices</b> | group | state | GSTIN</td><td>How many sales and credit notes they have, then the group, state and GSTIN of a saved client.</td></tr>
   <tr><td><b>Total</b></td><td>Everything you have billed them, less credit notes.</td></tr>
   <tr><td><b>Paid</b> (green)</td><td>What they have paid you on those invoices.</td></tr>
   <tr><td><b>Outstanding</b> (red)</td><td>What they still owe, less any advance or overpayment they have with you. An invoice in another currency counts at the exchange rate saved on it. TDS that the client deducted is not counted as owed, since they pay it to the government for you. Green ₹0 means all settled.</td></tr>
@@ -56,7 +57,7 @@ export default [
   <li><strong>Fill in the name</strong><b>Client / Business Name</b> is the only required field. Use the name you want printed on the invoice.</li>
   <li><strong>Address and state</strong>Fill in the address, choose the country (it starts as your own) and the state. The state decides whether GST is CGST + SGST or IGST, so get it right.</li>
   <li><strong>GSTIN</strong>For a registered business, type their 15-character GSTIN. When you click out of the box it is checked (see below).</li>
-  <li><strong>Advanced options</strong>The fields most clients never need are folded under ${ui('Advanced options')} at the bottom: SEZ / deemed export, credit limit and credit days, price level, opening balance, PAN, drug licence number and print preferences. Click it to open. It is closed for a new client and opens by itself when you edit a client who has any of them filled in. Closed, it says how many are set, for example <b>Advanced options · 2 set</b>.</li>
+  <li><strong>Advanced options</strong>The fields most clients never need are folded under ${ui('Advanced options')} at the bottom: SEZ / deemed export, credit limit and credit days, price level, opening balance, PAN, drug licence number, group and print preferences. Click it to open. It is closed for a new client and opens by itself when you edit a client who has any of them filled in. Closed, it says how many are set, for example <b>Advanced options · 2 set</b>.</li>
   <li><strong>Save</strong>Click ${ui('Save Client')}, or ${ui('Update Client')} when editing. You see "Client added" or "Client updated" and the card appears in the list. ${ui('Cancel')} or the cross at the top closes the form without saving.</li>
 </ol>
 <p>The fields:</p>
@@ -73,6 +74,7 @@ export default [
   <tr><td>Phone</td><td>Used for WhatsApp. Write it with the country code, such as +91 98765 43210.</td></tr>
   <tr><td>PAN (optional)</td><td>Under Advanced options. Shown for a client in India when <a href="settings.html#features">TDS &amp; TCS</a> is on. Only needed when you collect TCS from a buyer without a GSTIN (a GSTIN already holds the PAN): without a PAN the TCS rate is higher. See <a href="invoices.html#tcs">TCS</a>.</td></tr>
   <tr><td>Drug licence no. (optional)</td><td>Under Advanced options, for a client in India. For medicine buyers, such as <code>20B/1234, 21B/1235</code>. When filled in, it prints under their GSTIN as <b>DL No</b> on new invoices.</td></tr>
+  <tr><td>Group (optional)</td><td>Under Advanced options. Any name you like, such as <b>Dealer</b>, <b>Retail</b> or a brand; groups already used are offered as you type, and small or capital letters do not matter. Clients with a group can be filtered in the <a href="#client-groups">client list</a>, <a href="reports.html#clients">Client Analytics</a> and <a href="reports.html#product-filters">Product Performance</a>.</td></tr>
   <tr><td>SEZ unit / Developer, Deemed export</td><td>Under Advanced options. India only. See <a href="#client-sez">SEZ clients</a>.</td></tr>
   <tr><td>Credit limit</td><td>Under Advanced options; optional. The most they should owe you. See <a href="#credit-limit">Credit limit</a>.</td></tr>
   <tr><td>Credit days</td><td>Under Advanced options; optional. How many days they get to pay. See <a href="#credit-days">Credit days</a>.</td></tr>
@@ -306,12 +308,13 @@ export default [
   <tr><td><code>Phone</code> (or <code>Mobile</code>), <code>Email</code></td><td>Optional</td></tr>
   <tr><td><code>Address</code></td><td>Optional</td></tr>
   <tr><td><code>State</code></td><td>Optional. Write it in full, as in the app's list (Punjab, not PB).</td></tr>
+  <tr><td><code>Group</code> (or <code>Tag</code>)</td><td>Optional. The client's <a href="#client-groups">group</a>, such as Dealer or Retail.</td></tr>
   <tr><td><code>Opening Balance</code></td><td>Optional. What they owed you when you started, as on 1 April of this financial year (a minus amount: their advance). See <a href="#opening-balance">Opening balance</a>.</td></tr>
 </table></div>
 <p>The sample file looks like this:</p>
-<pre><code>Name,GSTIN,Phone,Email,Address,State
-Demo Traders,27AAAAA0000A1Z5,9800000001,accounts@demo-traders.example,"Shop 4, Demo Market, Pune",Maharashtra
-Sample Studio,,9800000002,hello@sample-studio.example,"12 Sample Street, Kolkata",West Bengal</code></pre>
+<pre><code>Name,GSTIN,Phone,Email,Address,State,Group
+Demo Traders,27AAAAA0000A1Z5,9800000001,accounts@demo-traders.example,"Shop 4, Demo Market, Pune",Maharashtra,Dealer
+Sample Studio,,9800000002,hello@sample-studio.example,"12 Sample Street, Kolkata",West Bengal,Retail</code></pre>
 <p>Clients you already have (same name, any capitals) are skipped, and so are repeats inside the file, so importing the same file twice is safe. Other columns, such as city or PIN, are ignored: add them later with ${ui('Edit Client')}. Imported GSTINs are not checked; open the client and click into the GSTIN box and out again to check one.</p>
 <div class="note info"><p><b>Old invoices</b> are imported on the Dashboard, with ${ui('Import / export CSV')}: it can add their clients to this list at the same time. See <a href="dashboard.html#csv">Importing and exporting invoices as CSV</a>.</p></div>
 <div class="note tip"><strong>Something wrong?</strong><p>Nothing is read: the file is not a plain CSV, or the headings are not in the first row. An <code>.xlsx</code> file renamed to <code>.csv</code> does not work. See <a href="troubleshooting.html#csv-import">A CSV import did not work</a>.</p><p>An address with a comma in it must be inside double quotes, <code>"12, MG Road"</code>. Excel does this for you when it saves as CSV.</p></div>
