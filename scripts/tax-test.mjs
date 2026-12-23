@@ -982,6 +982,8 @@ console.log('\n[Audit 2026-10] Math and wiring fixes');
   eq(due(new Date(2026, 5, 10), 'ITR filing (non-audit)'), '2026-07-31', 'In June the ITR due this 31 July shows (not next year)');
   eq(due(new Date(2026, 3, 5), 'Form 26Q'), '2026-05-31', 'Form 26Q for January-March is due 31 May');
   eq(due(new Date(2026, 3, 5), 'Form 27EQ'), '2026-05-15', 'Form 27EQ for January-March is due 15 May');
+  eq([due(new Date(2026, 4, 1), 'Form 27EQ'), due(new Date(2026, 4, 15), 'Form 27EQ')], ['2026-05-15', '2026-05-15'], 'Form 27EQ for January-March still shows in May, up to its due date');
+  eq(due(new Date(2026, 4, 31), 'Form 26Q'), '2026-05-31', 'Form 26Q for January-March still shows on 31 May');
 
   eq(parseLocalDate('2026-04-01').getMonth(), 3, 'A YYYY-MM-DD date is read as a local date');
   eq(formatDateGST('2026-04-01'), '01-04-2026', 'GST date format from a local date');

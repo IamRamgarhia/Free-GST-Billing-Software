@@ -1548,8 +1548,9 @@ export const getUpcomingFilings = (today = new Date()) => {
   };
   // From LAST month: its returns fall due this month (GSTR-3B for September
   // is due 20 October) and are the most urgent ones. Starting at this month
-  // left them out of the list entirely.
-  for (let i = -1; i < 3; i++) {
+  // left them out of the list entirely. And from the month BEFORE it in May:
+  // the January-March TCS and TDS returns are due on 15 and 31 May.
+  for (let i = -2; i < 3; i++) {
     const nextMonth = new Date(t.getFullYear(), t.getMonth() + i, 1);
     const m = nextMonth.getMonth();
     const y = nextMonth.getFullYear();
