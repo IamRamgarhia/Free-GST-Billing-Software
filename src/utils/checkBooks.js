@@ -3,7 +3,8 @@
 // Pure: no React, no storage (tested in scripts/check-books-test.mjs).
 //
 // Pass this business's invoices, purchase bills, money lines and accounts;
-// clients and products are shared by every business, so pass them all.
+// clients and products too: each business keeps its own (with 2+ businesses
+// the server lists only the open one's).
 import { countsAsSales, belongsToProfile, trackedStock } from '../utils.js';
 import { liveLines, NO_BANK } from './accounts.js';
 import { purchaseTotals } from './purchaseOrders.js';

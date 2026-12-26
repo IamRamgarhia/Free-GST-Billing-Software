@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { shrinkPicture } from '../utils/shrinkPicture';
-import { getProfile, saveProfile, exportAllData, importData, inspectBackup, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, getLastTermsPreset, saveTermsTemplate, deleteTermsTemplate, getAllProfiles, saveBusinessProfile, deleteBusinessProfile, getRegionMode, setRegionMode, getStockAlertSettings, saveStockAlertSettings, renameNumberSeries, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getCostCentres, saveCostCentres, setCompanyHidePin, keepOpened, switchBusiness } from '../store';
+import { getProfile, saveProfile, exportAllData, importData, inspectBackup, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, getLastTermsPreset, saveTermsTemplate, deleteTermsTemplate, getAllProfiles, saveBusinessProfile, deleteBusinessProfile, getRegionMode, setRegionMode, getStockAlertSettings, saveStockAlertSettings, renameNumberSeries, renameBusinessOwner, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getCostCentres, saveCostCentres, setCompanyHidePin, keepOpened, switchBusiness } from '../store';
 import RichEditor from './RichEditor';
 import { htmlLines } from '../utils/invoiceStart';
 import { ensureToken, findOrCreateFolder, uploadJSON } from '../services/googleDrive';
@@ -483,6 +483,9 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
         const list = await getAllProfiles().catch(() => []);
         const entry = copyOfBusiness(list, activeBusiness);
         if (entry && !copyOfBusiness(list, profile)) await saveBusinessProfile({ ...profile, id: entry.id });
+        // v1.10.90 (#326) - its own clients, products and suppliers go along
+        // (after its entry above: the server refuses while the old one is saved).
+        await renameBusinessOwner(activeBusiness, profile).catch(() => {});
         loadBusinessProfiles();
       }
       // v1.10.83 (#112) - and its cost centres.

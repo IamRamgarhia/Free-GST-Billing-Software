@@ -2,8 +2,8 @@
 // every purchase, sale, return, production and stock adjustment of it in date
 // order, with the stock after each, its value and the average cost per unit.
 // The maths is utils/productHistory.js. Shown in Reports and from the History
-// button on each product (Products). Reads every business's records: products
-// and their stock are shared.
+// button on each product (Products). Only the open business's moves count:
+// each business keeps its own products and stock.
 import { useEffect, useMemo, useState } from 'react';
 import { History } from 'lucide-react';
 import { getAllBills, getAllProducts, getAllPurchases, getAllProductions, getAllDebitNotes, getAllStockAdjustments, getProfile } from '../store';
@@ -28,13 +28,14 @@ export default function ProductHistory({ productId = '', businessName = '' }) {
       .then(([products, bills, purchases, productions, debitNotes, adjustments, profile]) => setData({
         records: { products: products || [], bills: bills || [], purchases: purchases || [], productions: productions || [], debitNotes: debitNotes || [], adjustments: adjustments || [] },
         currency: baseCurrencyOf(profile),
+        profile,
       }))
       .catch(() => toast('Could not load the product history', 'error'));
   }, []);
 
   const goods = useMemo(() => (data ? data.records.products.filter((p) => !isServiceProduct(p) && !p.kit)
     .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))) : []), [data]);
-  const h = useMemo(() => (data && picked ? productHistory(data.records, picked, { ...range, base: data.currency }) : null), [data, picked, range]);
+  const h = useMemo(() => (data && picked ? productHistory(data.records, picked, { ...range, base: data.currency, profile: data.profile }) : null), [data, picked, range]);
 
   if (!data) return <div className="glass-panel" style={{ padding: '1.25rem' }}>Loading product history…</div>;
 

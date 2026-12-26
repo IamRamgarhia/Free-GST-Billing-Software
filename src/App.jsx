@@ -3,14 +3,14 @@ import { PanelLeftOpen, PanelLeftClose, Home, FileText, Settings, Plus, Users, P
 import { getAllProfilesWithHidden, getProfile, switchBusiness, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, isOpenedHidden, DATA_SAVED_EVENT, getBusinessType, setEnabledModules } from './store';
 import { counterSwitchPatch, isCounterType } from './utils/counter'; // v1.10.90 (#288 counter)
 import { slimSavedPictures } from './utils/slimPictures'; // v1.10.90 (ERR-122)
-import { isModuleEnabled, localToday, DOCS_URL, trackedStock } from './utils';
+import { isModuleEnabled, localToday, DOCS_URL, trackedStock, businessKeyOf } from './utils';
 import { orderedMenu } from './utils/businessTypes';
 import SidebarMenu, { NavDot } from './components/SidebarMenu';
 import MenuCustomise, { onOpenCustomiseMenu } from './components/MenuCustomise';
 import { hiddenItems } from './utils/menuGroups';
 import { findAttention, menuDots, rollupDot, readFiledMarks, readNewSeen, markNewSeen, NEW_IN } from './utils/attention';
 // v1.10.88 (#229) - expiry reminders, only with Settings -> Features -> Batch and expiry on.
-import { getAllPurchases, getAllDebitNotes } from './store';
+import { getAllPurchases, getAllDebitNotes, getMeta } from './store';
 import { batchesOn } from './components/useBatchStock';
 import { ExpiryNotices } from './components/BatchFields';
 import { getPrintSettings } from './utils/printSettings';
@@ -617,6 +617,19 @@ function App() {
     setProfile(await getProfile());
     setSwitches((n) => n + 1);
   }), []);
+  // v1.10.90 (#326) - a business given its own invoice numbering by the
+  // update (server.js assignOwnSeries) is told once, the first time it opens.
+  useEffect(() => {
+    const key = businessKeyOf(profile);
+    const seen = `fgsb.autoPrefixSeen.${key}`;
+    if (!key || localStorage.getItem(seen)) return;
+    getMeta('autoPrefixNotice').then((notice) => {
+      const prefix = notice?.[key];
+      if (!prefix) return;
+      localStorage.setItem(seen, '1');
+      toast(`${profile.businessName || 'This business'} now numbers its invoices on its own, starting ${prefix}, so they never mix with your other business. Change the prefix in Settings, Invoice number format.`, 'info', 12000);
+    }).catch(() => {});
+  }, [profile]);
   const handleSwitchProfile = async (bp) => {
     setShowProfileMenu(false);
     try {

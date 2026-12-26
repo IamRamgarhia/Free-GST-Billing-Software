@@ -29,7 +29,7 @@ const all = {
 };
 const prefs = { [`gst_printSettings@@${DICE.gstin}`]: '{}', [`gst_printSettings@@${OTHER.gstin}`]: '{}', gst_theme: 'dark' };
 
-test('a company backup holds that company only, with the shared things it uses', () => {
+test('a company backup holds that company only, with the old unowned clients and products it uses', () => {
   const f = pickCompany(all, DICE, prefs);
   assert.equal(f[COMPANY_MARK].key, DICE.gstin);
   assert.deepEqual(f.bills.map((b) => b.id), ['b1']);
@@ -56,8 +56,38 @@ test('a restore lets through only the company\'s records, and never replaces ano
   assert.ok(replace.dropped >= 2);
   assert.equal(replace.own.profiles, undefined); // the company's entry goes with the add-only lists
   assert.deepEqual(replace.shared.profiles.map((p) => p.id), ['p1']);
-  assert.deepEqual(replace.shared.clients.map((c) => c.id), ['c1']);
+  assert.equal(replace.shared.clients, undefined); // clients are the company's own now
+  assert.deepEqual(merge.own.clients.map((c) => [c.id, c.ownerGstin]), [['c1', DICE.gstin]]); // stamped
+  assert.deepEqual(merge.own.products.map((p) => p.ownerGstin), [DICE.gstin, DICE.gstin]);
+  assert.deepEqual(replace.own.clients, []); // never replaces the unowned c1 here
   assert.equal(replace.shared.meta.appLock, undefined);
+});
+
+// v1.10.90 - every company has its own clients, products and stock adjustments.
+test('clients, products and stock adjustments are each company\'s own', () => {
+  const books = {
+    ...all,
+    bills: [{ id: 'b1', clientName: 'Asha Stores', data: { profile: { gstin: DICE.gstin } }, items: [] }],
+    clients: [{ id: 'c1', name: 'Asha Stores', ownerGstin: DICE.gstin }, { id: 'c9', name: 'Asha Stores', ownerGstin: OTHER.gstin }, { id: 'c5', name: 'Walk In', ownerGstin: DICE.gstin }],
+    products: [{ id: 'pd', name: 'Pen', ownerGstin: DICE.gstin }, { id: 'po', name: 'Pen', ownerGstin: OTHER.gstin }, { id: 'old', name: 'Old' }],
+    stockAdjustments: [{ id: 'a1', productId: 'pd', ownerGstin: DICE.gstin }, { id: 'a2', productId: 'po', ownerGstin: OTHER.gstin }, { id: 'a3', productId: 'old' }],
+  };
+  const f = pickCompany(books, DICE, prefs);
+  // Its own ones even when no record uses them (c5); another company's never, even with the same name.
+  assert.deepEqual(f.clients.map((c) => c.id), ['c1', 'c5']);
+  assert.deepEqual(f.products.map((p) => p.id), ['pd']); // 'old' is used by nothing here
+  assert.deepEqual(f.stockAdjustments.map((a) => a.id), ['a1']);
+
+  const file = readCompanyBackup(JSON.stringify(f));
+  // A changed file: Other Traders' client, and a DiceCodes product whose id Other Traders has here.
+  file.clients.push({ id: 'c9', name: 'Zed', ownerGstin: OTHER.gstin });
+  file.products.push({ id: 'po', name: 'Pen', ownerGstin: DICE.gstin, stock: 999 });
+  file.stockAdjustments.push({ id: 'a9', productId: 'pd' }); // no owner: stamped
+  const replace = planCompanyRestore(file, books, true);
+  assert.deepEqual(replace.own.clients.map((c) => c.id), ['c1', 'c5']);
+  assert.deepEqual(replace.own.products.map((p) => p.id), ['pd']); // never replaces Other Traders' 'po'
+  assert.deepEqual(replace.own.stockAdjustments.map((a) => [a.id, a.ownerGstin]), [['a1', DICE.gstin], ['a9', DICE.gstin]]);
+  assert.ok(replace.dropped >= 2);
 });
 
 test('the file name and the wrong file', () => {

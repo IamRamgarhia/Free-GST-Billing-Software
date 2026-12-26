@@ -1,0 +1,210 @@
+// v1.10.90 (#326) - each business its own books, against a real server: a copy
+// of server.js in a throw-away folder, its books in another (FGSB_HOME), on
+// test port 47476.
+//   1. one business: the update reads and writes nothing (files byte for byte);
+//   2. two businesses selling the same product: the other business gets its own
+//      copy, the stock of the two adds up to today's, today's backup is made
+//      first, the business with fewer invoices numbers on its own, and each
+//      business sees only its own products.
+//
+// Run: `node scripts/separate-books-server-test.mjs`
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { spawn } from 'child_process';
+import { fileURLToPath } from 'url';
+
+const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..');
+const PORT = 47476;
+const BASE = `http://127.0.0.1:${PORT}/api`;
+let passed = 0, failed = 0;
+const ok = (cond, label, extra = '') => { if (cond) { passed++; console.log(`  ok ${label}`); } else { failed++; console.log(`  FAIL ${label} ${extra}`); } };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const A = { businessName: 'DiceCodes', gstin: '29ABCDE1234F1ZW' };
+const B = { businessName: 'DiceCodes Retail', gstin: '29ABCDE1234F2ZV' };
+const T = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsb-separate-test-'));
+const APP = path.join(T, 'app');
+for (const f of ['server.js', 'package.json', 'src/utils.js', ...fs.readdirSync(path.join(ROOT, 'src', 'utils')).filter((n) => n.endsWith('.js')).map((n) => `src/utils/${n}`)]) {
+  fs.mkdirSync(path.dirname(path.join(APP, f)), { recursive: true });
+  fs.copyFileSync(path.join(ROOT, f), path.join(APP, f));
+}
+fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(APP, 'node_modules'), 'junction');
+
+const put = (data, rel, value) => {
+  fs.mkdirSync(path.dirname(path.join(data, rel)), { recursive: true });
+  fs.writeFileSync(path.join(data, rel), JSON.stringify(value, null, 2));
+};
+const bill = (id, profile, qty) => ({
+  id, invoiceNumber: id, invoiceType: 'tax-invoice', invoiceDate: '2026-12-01', clientName: 'DiceCodes Labs', clientId: 'c1', status: 'unpaid', totalAmount: 118 * qty,
+  data: { profile, items: [{ productId: 'p1', name: 'DiceCodes Pen', quantity: qty, rate: 100, taxPercent: 18 }], stockApplied: { p1: -qty } },
+});
+const seed = (name, businesses) => {
+  const data = path.join(T, name, 'data');
+  fs.mkdirSync(data, { recursive: true });
+  fs.writeFileSync(path.join(data, 'port.txt'), String(PORT));
+  put(data, 'profile.json', A);
+  businesses.forEach((b, i) => put(data, `profiles/biz_${i}.json`, { ...b, id: `biz_${i}` }));
+  put(data, 'products/p1.json', { id: 'p1', name: 'DiceCodes Pen', rate: 100, taxPercent: 18, stock: 4 });
+  put(data, 'clients/c1.json', { id: 'c1', name: 'DiceCodes Labs' });
+  put(data, 'meta.json', { invoiceNumberSettings: { format: 'branded', brandPrefix: 'INV', separator: '-', padDigits: 4, showFinYear: true, fyStyle: 'short' } });
+  put(data, 'bills/A-1.json', bill('A-1', A, 2));
+  if (businesses.length > 1) { put(data, 'bills/B-1.json', bill('B-1', B, 2)); put(data, 'bills/B-2.json', bill('B-2', B, 0)); }
+  return data;
+};
+const snapshot = (dir) => Object.fromEntries(fs.readdirSync(dir, { recursive: true, withFileTypes: true })
+  .filter((d) => d.isFile() && !/port\.txt|server\.lock|backups|logs?[\\/]|\.log$/i.test(path.join(d.parentPath, d.name)))
+  .map((d) => [path.relative(dir, path.join(d.parentPath, d.name)), fs.readFileSync(path.join(d.parentPath, d.name), 'utf8')]));
+
+const call = async (method, url, body) => {
+  const res = await fetch(BASE + url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  let json = null;
+  try { json = await res.json(); } catch { /* none */ }
+  return { status: res.status, json };
+};
+const withServer = async (books, run) => {
+  const child = spawn(process.execPath, [path.join(APP, 'server.js')], {
+    cwd: APP, env: { ...process.env, FGSB_HOME: books, FGSB_PHONE_ACCESS: '', FGSB_PIN: '', FGSB_NO_BROWSER: '1' }, stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let out = '';
+  child.stdout.on('data', (d) => { out += d; });
+  child.stderr.on('data', (d) => { out += d; });
+  const exited = new Promise((r) => child.on('exit', r));
+  try {
+    let up = false;
+    for (const end = Date.now() + 20000; Date.now() < end && !up; await sleep(250)) {
+      try { up = (await fetch(`${BASE}/version`)).ok; } catch { /* starting */ }
+    }
+    if (!up) throw new Error(`server did not start:\n${out}`);
+    await run(() => out);
+  } finally {
+    child.kill();
+    await Promise.race([exited, sleep(3000)]);
+  }
+};
+
+try {
+  // 1. One business.
+  const one = seed('one', [A]);
+  const before = snapshot(one);
+  await withServer(path.join(T, 'one'), async () => {
+    ok((await call('GET', '/products')).json?.length === 1, 'one business: its product is there');
+    await sleep(500);
+    const after = snapshot(one);
+    const changed = Object.keys(before).filter((k) => before[k] !== after[k]);
+    ok(!changed.length, 'one business: no file changed', changed.join(', '));
+    ok(!fs.existsSync(path.join(one, 'separate-books-report.json')), 'one business: no report');
+    await call('POST', '/products', { id: 'p5', name: 'Stapler', rate: 90 });
+    await call('POST', '/clients', { id: 'c1', name: 'DiceCodes Labs', phone: '9000000000' });
+    const p5 = JSON.parse(fs.readFileSync(path.join(one, 'products', 'p5.json'), 'utf8'));
+    const c1 = JSON.parse(fs.readFileSync(path.join(one, 'clients', 'c1.json'), 'utf8'));
+    ok(!p5.ownerGstin && !p5.ownerName && !c1.ownerGstin && !c1.ownerName, 'one business: saves add no owner');
+    // Settings corrects the GSTIN, in the order it saves: details, its entry, then the series.
+    const A2 = { ...A, gstin: '29ABCDE1234F9ZQ' };
+    await call('POST', '/profile', A2);
+    await call('POST', '/profiles', { ...A2, id: 'biz_0' });
+    await call('POST', '/business-owner/rename', { from: A, to: A2 });
+    await call('POST', '/number-series/rename', { from: A.gstin, to: A2.gstin });
+    await sleep(300);
+    ok(((await call('GET', '/products')).json || []).length === 2, 'one business: after a corrected GSTIN its products all show');
+    const meta = JSON.parse(fs.readFileSync(path.join(one, 'meta.json'), 'utf8'));
+    ok(!meta.invoiceNumberSeries?.[A2.gstin] && !meta.autoPrefixNotice, 'one business: a corrected GSTIN keeps its numbering', JSON.stringify(meta.invoiceNumberSeries));
+  });
+
+  // 2. Two businesses, both selling DiceCodes Pen.
+  const two = seed('two', [A, B]);
+  await withServer(path.join(T, 'two'), async (log) => {
+    // The business that sold the pen more keeps it (DiceCodes Retail, 2 invoices); the other gets a copy.
+    const files = fs.readdirSync(path.join(two, 'products')).map((f) => JSON.parse(fs.readFileSync(path.join(two, 'products', f), 'utf8')));
+    const pa = files.find((p) => p.ownerGstin === A.gstin);
+    const pb = files.find((p) => p.ownerGstin === B.gstin);
+    ok(files.length === 2 && !!pa && !!pb && [pa, pb].filter((p) => p.copiedFrom === 'p1').length === 1, 'each business has its own pen, one of them a copy', JSON.stringify(files));
+    ok(Number(pa?.stock) + Number(pb?.stock) === 4, 'the two stocks add up to today\'s 4', `${pa?.stock} + ${pb?.stock}`);
+    const mine = (await call('GET', '/products')).json || [];
+    ok(mine.length === 1 && mine[0].id === pa?.id, 'DiceCodes sees only its own pen', JSON.stringify(mine));
+    const a1 = JSON.parse(fs.readFileSync(path.join(two, 'bills', 'A-1.json'), 'utf8'));
+    const b1 = JSON.parse(fs.readFileSync(path.join(two, 'bills', 'B-1.json'), 'utf8'));
+    ok(a1.data.items[0].productId === pa?.id && b1.data.items[0].productId === pb?.id, 'each invoice points at its own business\'s pen');
+    const report = JSON.parse(fs.readFileSync(path.join(two, 'separate-books-report.json'), 'utf8'));
+    ok(report.ok === true && !!report.before, 'the report says it worked and where the files before are', JSON.stringify(report).slice(0, 300));
+    const was = JSON.parse(fs.readFileSync(path.join(two, 'backups', report.before, 'products', 'p1.json'), 'utf8'));
+    ok(was.stock === 4 && !was.ownerGstin, 'the pen as it was before is kept in the backups folder');
+    const meta = JSON.parse(fs.readFileSync(path.join(two, 'meta.json'), 'utf8'));
+    const series = meta.invoiceNumberSeries || {};
+    const owner = meta.numberSeriesOwner;
+    ok(owner === B.gstin && series[A.gstin]?.brandPrefix === 'DI' && !series[B.gstin], 'DiceCodes Retail (more invoices) keeps the shared numbering; DiceCodes numbers on its own as DI', JSON.stringify({ owner, series }));
+
+    // Open DiceCodes Retail: it sees its copy, and a save there stays its own.
+    ok((await call('POST', '/profile', B)).status === 200, 'open DiceCodes Retail');
+    const theirs = (await call('GET', '/products')).json || [];
+    ok(theirs.length === 1 && theirs[0].id === pb?.id, 'DiceCodes Retail sees only its own pen', JSON.stringify(theirs));
+    ok((await call('POST', '/products', { ...pa, rate: 1 })).status === 404, 'it cannot change DiceCodes\'s pen');
+    ok((await call('POST', '/products', { id: 'p2', name: 'Notebook', rate: 50 })).status === 200, 'a new product saves');
+    const p2 = JSON.parse(fs.readFileSync(path.join(two, 'products', 'p2.json'), 'utf8'));
+    ok(p2.ownerGstin === B.gstin, 'and belongs to DiceCodes Retail');
+    ok(/each business now has its own/.test(log()), 'the server log says what it did');
+
+    // Correcting DiceCodes Retail's GSTIN the way Settings does it: its own
+    // records and its numbering go along; nothing is re-numbered.
+    const metaBefore = JSON.parse(fs.readFileSync(path.join(two, 'meta.json'), 'utf8'));
+    const B3 = { ...B, gstin: '29ABCDE1234F8ZR' };
+    await call('POST', '/profile', B3);
+    await call('POST', '/profiles', { ...B3, id: 'biz_1' });
+    await call('POST', '/business-owner/rename', { from: B, to: B3 });
+    await call('POST', '/number-series/rename', { from: B.gstin, to: B3.gstin });
+    await sleep(300);
+    const afterFix = (await call('GET', '/products')).json || [];
+    ok(afterFix.length === 2 && afterFix.some((p) => p.id === pb?.id) && afterFix.every((p) => p.ownerGstin === B3.gstin), 'after a corrected GSTIN its pen and notebook still show', JSON.stringify(afterFix));
+    const metaAfter = JSON.parse(fs.readFileSync(path.join(two, 'meta.json'), 'utf8'));
+    ok(metaAfter.numberSeriesOwner === B3.gstin && !metaAfter.invoiceNumberSeries?.[B3.gstin]
+      && JSON.stringify(metaAfter.invoiceNumberSeries?.[A.gstin]) === JSON.stringify(metaBefore.invoiceNumberSeries?.[A.gstin]),
+      'and it keeps the shared numbering; DiceCodes keeps DI', JSON.stringify({ o: metaAfter.numberSeriesOwner, s: metaAfter.invoiceNumberSeries }));
+    await call('POST', '/profile', B);
+    await call('POST', '/profiles', { ...B, id: 'biz_1' });
+    await call('POST', '/business-owner/rename', { from: B3, to: B });
+    await call('POST', '/number-series/rename', { from: B3.gstin, to: B.gstin });
+
+    // DiceCodes hidden behind a PIN (not opened): its GSTIN is not in the
+    // numbering settings, and a save from the screen keeps its numbering.
+    const bizA = path.join(two, 'profiles', 'biz_0.json');
+    const plainA = fs.readFileSync(bizA, 'utf8');
+    fs.writeFileSync(bizA, JSON.stringify({ ...JSON.parse(plainA), hideLock: { salt: 'x', hash: 'y' } }));
+    await sleep(5200); // written behind the server's back: past its 5-second list cache
+    const shown = (await call('GET', '/meta/invoiceNumberSeries')).json?.value || {};
+    const code = Object.keys(shown).find((k) => k.startsWith('hidden-'));
+    ok(!(A.gstin in shown) && !!code && shown[code]?.brandPrefix === 'DI', 'a hidden business shows under a code, with its prefix', JSON.stringify(Object.keys(shown)));
+    await call('POST', '/meta/invoiceNumberSeries', { value: { ...shown, [code]: { brandPrefix: 'ZZ' } } });
+    await call('POST', '/meta/invoiceNumberSeries', { value: {} });
+    const kept = JSON.parse(fs.readFileSync(path.join(two, 'meta.json'), 'utf8')).invoiceNumberSeries || {};
+    ok(kept[A.gstin]?.brandPrefix === 'DI' && !Object.keys(kept).some((k) => k.startsWith('hidden-')), 'saving from the screen never changes or drops its numbering', JSON.stringify(kept));
+    fs.writeFileSync(bizA, plainA);
+    await sleep(5200);
+
+    // A record sent with another business in data.profile still belongs to the one open.
+    await call('POST', '/clients', { id: 'c9', name: 'Walk-in', data: { profile: A } });
+    ok(((await call('GET', '/clients')).json || []).some((c) => c.id === 'c9'), 'a client sent with another business inside stays with the open one');
+
+    // Renaming moves only this business's own records, never another saved one's.
+    ok((await call('POST', '/business-owner/rename', { from: A, to: B })).status === 409, 'another saved business\'s records cannot be pulled in');
+    const B2 = { ...B, gstin: '29ABCDE1234F3ZU' }; // a mistyped GSTIN corrected
+    await call('POST', '/profile', B2);
+    await call('POST', '/profiles', { ...B2, id: 'biz_1' });
+    const renamed = await call('POST', '/business-owner/rename', { from: B, to: B2 });
+    ok(renamed.status === 200 && renamed.json?.moved >= 2, 'a corrected GSTIN takes its own records along', JSON.stringify(renamed.json));
+    ok(((await call('GET', '/products')).json || []).length === 2, 'and they still show');
+  });
+  // A restart writes nothing more.
+  const settled = snapshot(two);
+  await withServer(path.join(T, 'two'), async () => { await call('GET', '/products'); await sleep(500); });
+  const again = snapshot(two);
+  const moved = Object.keys(again).filter((k) => settled[k] !== again[k] && !/separate-books-report|meta\.json/.test(k));
+  ok(!moved.length, 'starting again changes nothing', moved.join(', '));
+} catch (e) {
+  failed++;
+  console.log(`  FAIL the test could not finish: ${e.message}`);
+} finally {
+  try { fs.rmSync(T, { recursive: true, force: true }); } catch { /* Windows may hold a file a moment */ }
+}
+
+console.log(`\nseparate-books-server-test: ${passed} passed, ${failed} failed`);
+if (failed) process.exit(1);

@@ -8,18 +8,19 @@
 //     data.profile, everything else by ownerGstin / ownerName (stamped since
 //     v1.10.65): invoices, receipts, expenses, purchase bills, purchase orders,
 //     purchase returns, suppliers, recurring invoices, production entries,
-//     cash book, bank statements, transfers. In the file only when they belong
-//     to the company for sure. Old records that name no seller show under
-//     every company, so they are no one company's: they stay in the full
-//     backup (and Assign to a business) only.
+//     cash book, bank statements, transfers, and (v1.10.90, every business
+//     fully separate) clients, products (with their stock) and stock
+//     adjustments. In the file only when they belong to the company for sure.
+//     Old records that name no seller show under every company, so they are
+//     no one company's: they stay in the full backup (and Assign to a
+//     business) only. Except old clients, products and stock adjustments
+//     with no owner yet (before each business got its own copy): the file
+//     carries the ones the company's records use, and a restore stamps the
+//     company on them (ownerGstin / ownerName).
 //   The company itself - its own entry in data/profiles (never its hide PIN).
 //     A restore adds it when it is missing here (a company deleted since) and
-//     otherwise leaves the business details as they are.
-//   Shared - clients and products (with their stock): one list for every
-//     company (maintainer: receipts per company, clients shared). The file
-//     carries the ones the company's records use, and a restore only ADDS the
-//     ones missing here: a shared client or product is never changed. Terms
-//     templates and stock adjustments are left to the full backup.
+//     otherwise leaves the business details as they are. Terms templates are
+//     left to the full backup.
 //   Settings - from meta.json only what is the company's own: its number
 //     series, its counters (counter_X@<business>) and its own invoice settings
 //     (<setting>@@<business>), plus the shared cost-centre list; merged the way
@@ -34,7 +35,9 @@ import { belongsToProfile, isUnassignedToBusiness, businessKeyOf, clientKey } fr
 import { isBizCopy } from './bizKeys.js';
 
 export const COMPANY_MARK = '__freegstbill_company_backup';
-export const OWN_LISTS = ['bills', 'receipts', 'expenses', 'purchases', 'purchaseOrders', 'debitNotes', 'suppliers', 'recurring', 'productions', 'cashBook', 'bankStatements', 'transfers'];
+// v1.10.90 - the lists that were shared by every company until each got its own.
+const ONCE_SHARED = ['clients', 'products', 'stockAdjustments'];
+export const OWN_LISTS = ['bills', 'receipts', 'expenses', 'purchases', 'purchaseOrders', 'debitNotes', 'suppliers', 'recurring', 'productions', 'cashBook', 'bankStatements', 'transfers', ...ONCE_SHARED];
 const PICTURE_URL = '/api/pictures/'; // as utils/pictureStore.js (server only)
 
 export const ownedBy = (record, company) => !!record && !isUnassignedToBusiness(record) && belongsToProfile(record, company);
@@ -63,7 +66,7 @@ function ownMeta(meta, key) {
   const series = meta?.invoiceNumberSeries?.[key];
   if (series) out.invoiceNumberSeries = { [key]: series };
   if (Array.isArray(meta?.costCentres) && meta.costCentres.length) out.costCentres = meta.costCentres;
-  // v1.10.90 - Your fields: one list for all companies, as clients and products are.
+  // v1.10.90 - Your fields: one list for all companies (a field can be limited to some).
   if (Array.isArray(meta?.customFieldDefs) && meta.customFieldDefs.length) out.customFieldDefs = meta.customFieldDefs;
   for (const [k, v] of Object.entries(meta || {})) {
     if ((k.startsWith('counter_') && k.endsWith(`@${key}`)) || k.endsWith(`@@${key}`)) out[k] = v;
@@ -81,11 +84,21 @@ export function pickCompany(all, company, prefs = {}, stamp = {}) {
   if (!key) throw new Error('This company has no name or GSTIN yet.');
   const own = Object.fromEntries(OWN_LISTS.map((k) => [k, (all?.[k] || []).filter((r) => ownedBy(r, company))]));
   const profile = (all?.profiles || []).find((p) => p?.id && p.id === company.id) || company;
+  // Old clients / products / stock adjustments with no owner yet: the ones this
+  // company's records use (kits: their parts too).
+  const loose = (k) => (all?.[k] || []).filter((r) => r && isUnassignedToBusiness(r));
   const used = usedBy(own);
-  const clients = (all?.clients || []).filter((c) => used.names.has(clientKey(c?.name)));
-  const parts = usedBy((all?.products || []).filter((p) => used.ids.has(String(p?.id)))).ids;
-  const products = (all?.products || []).filter((p) => used.ids.has(String(p?.id)) || parts.has(String(p?.id)));
-  const body = { profiles: [noLock(profile)], ...own, clients, products };
+  const usedId = (p) => used.ids.has(String(p?.id));
+  const parts = usedBy(loose('products').filter(usedId)).ids;
+  const products = [...own.products, ...loose('products').filter((p) => usedId(p) || parts.has(String(p?.id)))];
+  const carried = new Set(products.map((p) => String(p?.id)));
+  const body = {
+    profiles: [noLock(profile)],
+    ...own,
+    clients: [...own.clients, ...loose('clients').filter((c) => used.names.has(clientKey(c?.name)))],
+    products,
+    stockAdjustments: [...own.stockAdjustments, ...loose('stockAdjustments').filter((a) => carried.has(String(a?.productId)))],
+  };
   return {
     [COMPANY_MARK]: { gstin: company.gstin || '', name: company.businessName || '', key },
     exportedAt: stamp.exportedAt || '',
@@ -124,8 +137,9 @@ export const recordCount = (file) => OWN_LISTS.reduce((n, k) => n + (Array.isArr
 // file: a one-company backup. current: GET /api/export now. overwrite: replace
 // the company's records already here with the file's copy.
 // -> { own, shared, settings, dropped }: own goes to /api/import with the
-// overwrite flag, shared (the company's entry, clients, products, settings)
-// ALWAYS without it: only what is missing here is added.
+// overwrite flag (clients, products and stock adjustments too, since each
+// company has its own), shared (the company's entry and settings) ALWAYS
+// without it: only what is missing here is added.
 // Whatever the file holds, only records of its company get through, and with
 // overwrite a record here under the same id must be that company's too, so a
 // changed file or a clash of ids can never replace another company's record.
@@ -143,17 +157,19 @@ export function planCompanyRestore(file, current, overwrite) {
       return true;
     });
   };
+  // A client, product or stock adjustment with no owner (an older file, or one
+  // made before each company got its own) becomes this company's.
+  const stamp = (r) => (r && typeof r === 'object' && isUnassignedToBusiness(r)
+    ? { ...r, ownerGstin: company.gstin, ownerName: company.businessName } : r);
   const own = {};
-  for (const k of OWN_LISTS) own[k] = keep(file[k], (r) => ownedBy(r, company), current?.[k]);
+  for (const k of OWN_LISTS) {
+    const list = ONCE_SHARED.includes(k) && Array.isArray(file[k]) ? file[k].map(stamp) : file[k];
+    own[k] = keep(list, (r) => ownedBy(r, company), current?.[k]);
+  }
   own.pictures = file.pictures && typeof file.pictures === 'object' ? file.pictures : {};
   const meta = ownMeta(file.meta, key);
   const profiles = (Array.isArray(file.profiles) ? file.profiles : []).filter((p) => p?.id && sameCompany(p, key)).map(noLock);
-  const shared = {
-    profiles,
-    clients: (Array.isArray(file.clients) ? file.clients : []).filter((c) => c?.id),
-    products: (Array.isArray(file.products) ? file.products : []).filter((p) => p?.id),
-    ...(Object.keys(meta).length ? { meta } : {}),
-  };
+  const shared = { profiles, ...(Object.keys(meta).length ? { meta } : {}) };
   const settings = Object.fromEntries(Object.entries(file.settings || {})
     .filter(([k, v]) => isBizCopy(k) && k.endsWith(`@@${key}`) && typeof v === 'string'));
   return { company, key, own, shared, settings, dropped };

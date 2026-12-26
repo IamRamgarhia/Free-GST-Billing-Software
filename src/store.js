@@ -161,6 +161,10 @@ export const saveNumberSeriesMap = (map) => apiFetch(`${API}/meta/invoiceNumberS
 export const renameNumberSeries = (from, to) => apiFetch(`${API}/number-series/rename`, {
   method: 'POST', body: JSON.stringify({ from, to }),
 });
+// v1.10.90 (#326) - and its clients, products, suppliers and stock adjustments.
+export const renameBusinessOwner = (from, to) => apiFetch(`${API}/business-owner/rename`, {
+  method: 'POST', body: JSON.stringify({ from, to }),
+});
 // The settings a business numbers with (own series, else shared); .own tells which.
 export const getNumberSeries = async (businessKey) => {
   const [shared, map] = await Promise.all([getInvoiceNumberSettings(), businessKey ? getNumberSeriesMap() : {}]);

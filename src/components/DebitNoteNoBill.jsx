@@ -15,6 +15,7 @@ import { purchaseLineTax } from '../utils/purchaseOrders';
 import { purchasePaymentDue } from '../utils/purchasePayments';
 import { saveDebitNote, getNextDnNumber, getAllPurchases, getAllBills } from '../store';
 import { serialStock, serialIndex, serialChoicesFor, serialCountsOn, withSerialPicked } from '../utils/serialStock';
+import { businessMoves } from '../utils/products';
 
 const REASONS = ['Damaged goods', 'Expired / near expiry', 'Wrong item sent', 'Excess quantity', 'Quality not as ordered'];
 const blankLine = () => ({ name: '', hsn: '', unit: '', productId: '', quantity: '', rate: '', taxPercent: '', cessPercent: 0, serialNo: '' });
@@ -36,10 +37,11 @@ export function NewDebitNoteModal({ suppliers = [], products = [], debitNotes, o
   useEffect(() => {
     let live = true;
     Promise.all([getAllPurchases(), getAllBills()])
-      .then(([purchases, bills]) => { if (live) setSerialIdx(serialIndex(serialStock({ purchases: purchases || [], bills: bills || [], debitNotes }))); })
+      // Only this business's documents: each keeps its own stock.
+      .then(([purchases, bills]) => { if (live) setSerialIdx(serialIndex(serialStock(businessMoves({ purchases, bills, debitNotes }, ownerProfile)))); })
       .catch(() => { /* no suggestions; the form works without them */ });
     return () => { live = false; };
-  }, [debitNotes]);
+  }, [debitNotes, ownerProfile]);
   const serialsUsed = serialCountsOn(lines);
   const draft = debitNoteWithoutBill({ supplier, items: lines, date, interstate, reason, note, owner });
   const t = debitNoteTotals(draft);

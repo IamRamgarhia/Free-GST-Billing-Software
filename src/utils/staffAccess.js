@@ -108,7 +108,7 @@ const RULES = [
   [/^\/api\/(export|import|backups|backup-folder)(\/|$)/, ['backups']],
   [/^\/api\/control-panel\/(backup|company-backup-folder)$/, ['backups']],
   [/^\/api\/control-panel\//, ['settings']],
-  [/^\/api\/(profile|profiles|number-series)(\/|$)/, ['settings']],
+  [/^\/api\/(profile|profiles|number-series|business-owner)(\/|$)/, ['settings']],
 ];
 // Opening another business writes the business details back unchanged; the
 // server lets that through for every login (sameDetails), the rest needs Settings.
@@ -289,3 +289,45 @@ export const mayWritePref = (staff, key) => {
 // A staff member's name: plain text, one line, 40 characters.
 // eslint-disable-next-line no-control-regex -- stripping control characters is the point
 export const cleanStaffName = (name) => String(name || '').replace(/[\x00-\x1f\x7f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+
+// v1.10.90 - stock a login without Products and stock or Purchases may move:
+// what its own invoices just moved, per product, for `ms` (server.js). A
+// product saved with another figure is refused: it could set any stock before.
+// ponytail: kept in memory; a restart in between refuses the product save.
+export function makeStockAllowance({ ms = 15 * 60 * 1000, now = () => Date.now() } = {}) {
+  const byStaff = new Map(); // staff id -> Map(productId -> { left, at })
+  const r3 = (n) => Math.round(n * 1000) / 1000;
+  const live = (had) => had && now() - had.at < ms;
+  return {
+    allow(staffId, changes) {
+      const mine = byStaff.get(staffId) || new Map();
+      for (const [id, change] of Object.entries(changes || {})) {
+        if (!Number(change)) continue;
+        const had = mine.get(id);
+        mine.set(id, { left: r3((live(had) ? had.left : 0) + Number(change)), at: now() });
+      }
+      byStaff.set(staffId, mine);
+    },
+    take(staffId, id, change) {
+      const had = byStaff.get(staffId)?.get(String(id));
+      if (!live(had) || !change) return false;
+      const fits = Math.sign(change) === Math.sign(had.left) && Math.abs(change) <= Math.abs(had.left) + 0.0005;
+      if (fits) had.left = r3(had.left - change);
+      return fits;
+    },
+  };
+}
+
+// v1.10.90 (security review) - the stock an invoice moves, as sent by a login
+// that moves stock only by selling: none, what the app works out from its
+// lines (stockEffect), what it already moved, or what its delete put back
+// (restored from the Trash). Anything else would let it set stock.
+// `fns`: stockEffect, appliedStock and stockDelta from utils.js.
+export function stockFigureAllowed(bill, before, { stockEffect, appliedStock, stockDelta }) {
+  const same = (a, b) => !Object.keys(stockDelta(a || {}, b || {})).length;
+  const sent = bill?.data?.stockApplied;
+  if (sent === undefined || (sent && typeof sent === 'object' && !Array.isArray(sent) && same(sent, {}))) return true;
+  if (!sent || typeof sent !== 'object' || Array.isArray(sent)) return false;
+  return same(sent, stockEffect(bill.data.items, bill.invoiceType || bill.data.invoiceType, bill.status))
+    || (!!before && (same(sent, appliedStock(before)) || same(sent, before.data?.stockReturnedOnDelete)));
+}

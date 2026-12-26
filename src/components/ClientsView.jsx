@@ -102,7 +102,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
       setClients(c);
       // v1.10.85 - the business you are working in only (as the Dashboard and
       // Receipts): the card's Outstanding, the credit-limit mark, the
-      // statements and the payment history all agree. Clients stay shared.
+      // statements and the payment history all agree. Each business has its own clients.
       setBills((b || []).filter((x) => belongsToProfile(x, prof)));
       getAllReceipts().then((r) => setReceipts((r || []).filter((x) => belongsToProfile(x, prof)))).catch(() => {});
     } catch {

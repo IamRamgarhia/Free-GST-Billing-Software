@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased] - planned for Saturday 26 December 2026 (v1.10.90)
 
+### Changed
+- **Each business keeps its own books (#326)**: with two or more businesses,
+  each has its own clients, products, suppliers and stock. Selling from one
+  business no longer changes another business's stock, and its lists, stock
+  report, product history and balance sheet show only its own. On the first
+  start after the update, a client or product used by more than one business
+  gets a copy for each, and each copy's stock is worked out from that
+  business's own bills and purchases (the stocks add up to what you had).
+  Today's backup is made first; the app changes nothing if the stock would not
+  add up. With one business nothing changes.
+- **No more numbering clash between businesses**: the business with the most
+  invoices keeps the shared numbering; every other business numbers on its own,
+  with its initials (such as DR) at the front of its numbers, and is told so
+  once when it opens. Change the prefix in Settings, Invoice number format.
+  A one-company backup now carries that company's own clients, products and
+  stock adjustments.
+
 ### Fixed
 - **Features switch on and off at once**: Settings, Features has on/off
   switches (with On or Off beside each name) that work straight away, no Save

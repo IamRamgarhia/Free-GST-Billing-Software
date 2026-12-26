@@ -80,7 +80,7 @@ export function planPriceUpdate(changes, records, { allowStock = false } = {}) {
   }
   return plans;
 }
-export function installPriceUpdates(app, { DATA_DIR, writeJSON, invalidateCache }) {
+export function installPriceUpdates(app, { DATA_DIR, writeJSON, invalidateCache, owns = () => true }) {
   const productDir = path.join(DATA_DIR, 'products'),
     backupDir = path.join(DATA_DIR, 'backups');
   let recoveryRequired = false;
@@ -98,7 +98,9 @@ export function installPriceUpdates(app, { DATA_DIR, writeJSON, invalidateCache 
     }
     return next();
   });
-  const records = () => {
+  // v1.10.90 - mine: only the open business's products (a new update); a
+  // recovery reads them all (security review: it runs before the server is up).
+  const records = (mine = false) => {
     const map = new Map();
     for (const filename of fs.readdirSync(productDir)) {
       if (!filename.endsWith('.json')) continue;
@@ -106,6 +108,7 @@ export function installPriceUpdates(app, { DATA_DIR, writeJSON, invalidateCache 
       if (fs.lstatSync(file).isSymbolicLink()) throw Error('Unexpected product storage.');
       const product = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
       if (map.has(String(product.id))) throw Error('Duplicate product IDs need review.');
+      if (mine && !owns(product)) continue;
       map.set(String(product.id), { file, product });
     }
     return map;
@@ -176,7 +179,7 @@ export function installPriceUpdates(app, { DATA_DIR, writeJSON, invalidateCache 
         (Object.hasOwn(req.body, 'allowStock') && typeof req.body.allowStock !== 'boolean')
       )
         fail('Invalid product update request.');
-      const plans = planPriceUpdate(req.body.changes, records(), {
+      const plans = planPriceUpdate(req.body.changes, records(true), {
         allowStock: req.body.allowStock === true,
       });
       const id = crypto.randomUUID();

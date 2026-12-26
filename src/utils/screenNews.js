@@ -41,9 +41,15 @@ export const SCREEN_NEWS = {
     clients: [
       'Client groups, and your own fields on each client',
       'Export clients to CSV',
+      'With two businesses, each keeps its own clients',
+    ],
+    products: [
+      'With two businesses, each keeps its own products and its own stock',
+      'Selling in one business no longer changes the other business\'s stock',
     ],
     suppliers: [
       'Search box, and CSV import and export',
+      'With two businesses, each keeps its own suppliers',
     ],
     settings: [
       'Easier to use: rarely needed settings sit under More options',

@@ -7,6 +7,7 @@
 // at the end.
 import { countsAsSales, belongsToProfile, findLowStock, getUpcomingFilings, toLocalIsoDate } from '../utils.js';
 import { batchMoves, expiryAlerts, DEFAULT_EXPIRY_DAYS } from './batches.js';
+import { businessMoves } from './products.js';
 // v1.10.88 - for findReminders (below).
 import { isModuleEnabled, isCancelledBill, formatCurrency } from '../utils.js';
 import { isSalesOrder, orderStatus, SO_STATUS_LABELS } from './salesOrders.js';
@@ -35,7 +36,8 @@ export function findAttention({ bills = [], products = [], stockCfg = null, temp
   const due = (b) => b.data?.details?.dueDate;
   const lowStock = stockCfg?.enabled === false ? [] : findLowStock(products, Number(stockCfg?.threshold ?? 5));
   const expiry = batches
-    ? expiryAlerts(products, batchMoves({ products, bills, purchases: batches.purchases, debitNotes: batches.debitNotes }),
+    // Only this business's moves: each keeps its own products and stock.
+    ? expiryAlerts(products, batchMoves({ products, ...businessMoves({ bills, purchases: batches.purchases, debitNotes: batches.debitNotes }, profile) }),
       { days: Number(stockCfg?.expiryDays ?? DEFAULT_EXPIRY_DAYS), today })
     : { expiring: [], expired: [] };
   return {

@@ -13,7 +13,7 @@
 // it already has. It starts at the product's purchase price, as the Stock
 // report values it. Pure (tested in scripts/product-history-test.mjs).
 import { appliedStock, isCancelledBill, baseQty, lineFactor, calculateLineItemTax, roundQty } from '../utils.js';
-import { closingStock, stockValueOf } from './products.js';
+import { closingStock, stockValueOf, businessMoves } from './products.js';
 import { purchaseUnitCost } from './purchaseOrders.js';
 import { reasonLabel } from './stock.js';
 import { billRate } from './fx.js';
@@ -84,13 +84,15 @@ function movesOf(id, { products, bills, purchases, productions, debitNotes, adju
 }
 
 // records: { products, bills, purchases, productions, debitNotes, adjustments }
-// (every business's: products are shared). from / to: YYYY-MM-DD, '' = no limit.
+// (every business's: only `profile`'s moves count, as each business keeps its
+// own products and stock; no profile = all). from / to: YYYY-MM-DD, '' = no limit.
 // base: the business's own currency (a foreign invoice's rate is converted).
 // Returns { opening, rows, totals, closing } or null for an unknown product.
-export function productHistory(records, productId, { from = '', to = '', base = 'INR' } = {}) {
+export function productHistory(records, productId, { from = '', to = '', base = 'INR', profile = null } = {}) {
   const product = (records.products || []).find((p) => p.id === productId);
   if (!product) return null;
-  const r = records;
+  const { products, bills, purchases, productions, debitNotes, adjustments } = records;
+  const r = { products, ...businessMoves({ bills, purchases, productions, debitNotes, adjustments }, profile) };
   const startQty = closingStock(r.products, r.bills, r.purchases, from ? dayBefore(from) : '', r.productions, r.debitNotes, r.adjustments).get(productId) ?? 0;
   const inRange = (d) => (!from || d >= from) && (!to || d <= to);
   let stock = startQty;

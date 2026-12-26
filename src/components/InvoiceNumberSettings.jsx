@@ -40,6 +40,11 @@ const InvoiceNumberSettings = forwardRef(function InvoiceNumberSettings(
   // changes all of their numbers, which was not said anywhere: editing
   // "Firm 1" visibly changed "Firm 2".
   const sharingNames = [...new Set(businesses.filter((b) => b.key && !seriesMap[b.key]).map((b) => b.name))];
+  // v1.10.90 (#326) - with two or more businesses each numbers on its own (the
+  // server gives every business but one its own series, from its initials), so
+  // there is nothing to choose: the Shared/Own buttons only show while two
+  // businesses still share one series.
+  const eachOwn = businesses.length > 1 && sharingNames.length <= 1;
 
   const load = async () => {
     const [s, map] = await Promise.all([getInvoiceNumberSettings(), getNumberSeriesMap().catch(() => ({}))]);
@@ -192,7 +197,13 @@ const InvoiceNumberSettings = forwardRef(function InvoiceNumberSettings(
       <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}><Hash size={18} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />Invoice number format <HelpButton title="Invoice number format" doc="settings#invoice-numbers" size={16} style={{ marginLeft: 6 }} /></h3>
       <p className="settings-lead" style={{ marginBottom: '0.35rem' }}>How your invoice numbers look (for example INV-2026-27-001) and where they start. Numbers already given never change.</p>
       <p className="save-note">Click Save number format, or Save all changes at the bottom.</p>
-      {(showScope || savedScope === 'own') && (
+      {eachOwn && (
+        <p className="field-hint" data-testid="each-own-numbering" style={{ marginBottom: '0.75rem' }}>
+          Each of your businesses numbers on its own, so {businessName || 'this business'}'s invoice numbers never mix with another business's.
+          {savedScope === 'own' && brand ? ` Its prefix is ${brand}: change it below if you like.` : ''}
+        </p>
+      )}
+      {!eachOwn && (showScope || savedScope === 'own') && (
         <div className="form-group" style={{ marginBottom: '0.75rem' }}>
           <label className="form-label">Numbering for {businessName || 'this business'} <HelpButton title="Shared or own numbering" doc="settings#own-numbering" size={16} style={{ marginLeft: 6 }} /></label>
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
