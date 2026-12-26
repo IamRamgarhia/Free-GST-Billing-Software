@@ -1,8 +1,9 @@
-import { useState, useEffect, useMemo } from 'react';
-import { BookOpen, ArrowLeft, Download } from 'lucide-react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { BookOpen, ArrowLeft, Download, Camera, FileText } from 'lucide-react';
 import { getAllBills, getAllClients, getAllReceipts, getProfile } from '../store';
 import { formatCurrency, SALES_INVOICE_TYPES, isCancelledBill } from '../utils';
 import PageHeader from './PageHeader';
+import { toast } from './Toast';
 
 function fmtDate(d) {
   if (!d) return '-';
@@ -24,6 +25,8 @@ export default function PartyLedgerView() {
   const [profile, setProfile] = useState(null);
   const [selectedParty, setSelectedParty] = useState(null);
   const [search, setSearch] = useState('');
+  const [busy, setBusy] = useState(null);
+  const ledgerRef = useRef(null);
 
   useEffect(() => {
     Promise.all([
@@ -154,14 +157,24 @@ export default function PartyLedgerView() {
     return combined;
   }, [activeParty]);
 
+  const formatItemsText = (items) => (items || []).map((it) => {
+    const name = it.name || it.description || 'Item';
+    const qtyPart = it.unit !== 'NA' && it.quantity
+      ? ` (${it.quantity}${it.unit ? ` ${it.unit}` : ''} x ${(Number(it.rate) || 0).toFixed(2)})`
+      : '';
+    return `${name}${qtyPart}`;
+  }).join('; ');
+
   const exportCsv = () => {
     if (!activeParty) return;
-    const header = ['Bill Date', 'Inv. No.', 'Bill Amount', 'Status', 'Payment Date', 'Payment Amount'];
+    const header = ['Bill Date', 'Inv. No.', 'Items', 'Bill Amount', 'Status', 'Payment Date', 'Payment Amount'];
     const lines = [header.join(',')];
     for (const row of ledgerRows) {
+      const itemsStr = row.bill ? formatItemsText(row.bill.items).replace(/"/g, '""') : '';
       lines.push([
         row.bill ? fmtDate(row.bill.date) : '',
         row.bill ? `"${row.bill.invNo}"` : '',
+        row.bill ? `"${itemsStr}"` : '',
         row.bill ? row.bill.amount : '',
         row.bill ? (row.bill.covered ? 'Covered' : 'Unpaid') : '',
         row.pay ? fmtDate(row.pay.date) : '',
@@ -212,6 +225,143 @@ export default function PartyLedgerView() {
     return partySummaries.filter((p) => p.name.toLowerCase().includes(q));
   }, [partySummaries, search]);
 
+  const captureLedgerCanvas = async () => {
+    if (!ledgerRef.current) return null;
+    const { default: html2canvas } = await import('html2canvas');
+    const bg = getComputedStyle(document.body).backgroundColor || '#ffffff';
+    return html2canvas(ledgerRef.current, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: bg,
+      logging: false,
+    });
+  };
+
+  const handleScreenshot = async () => {
+    if (!activeParty || busy) return;
+    setBusy('img');
+    try {
+      const canvas = await captureLedgerCanvas();
+      if (!canvas) return;
+      const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+      if (!blob) throw new Error('Could not create image');
+      let copied = false;
+      try {
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          copied = true;
+        }
+      } catch { /* clipboard may be blocked; still download */ }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${activeParty.name.replace(/[^a-z0-9]/gi, '_')}_Ledger.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast(copied ? 'Screenshot copied to clipboard & downloaded!' : 'Screenshot downloaded!', 'success');
+    } catch (err) {
+      toast(err?.message || 'Failed to capture screenshot.', 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!activeParty || busy) return;
+    setBusy('pdf');
+    try {
+      const { jsPDF } = await import('jspdf');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const m = 10;
+      const fmtNum = (n) => (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      // Header
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(14);
+      pdf.text(`${activeParty.name} - Party Ledger`, m, 14);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(9);
+      pdf.text(`Date: ${fmtDate(new Date().toISOString().slice(0, 10))}`, pageW - m, 14, { align: 'right' });
+
+      // Summary bar
+      pdf.setDrawColor(200);
+      pdf.setFillColor(245, 247, 250);
+      pdf.rect(m, 18, pageW - m * 2, 12, 'FD');
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(9);
+      pdf.text(`Total: Rs. ${fmtNum(activeParty.totalBilled)}`, m + 3, 25.5);
+      pdf.text(`Paid: Rs. ${fmtNum(activeParty.paid)}`, m + 65, 25.5);
+      pdf.text(`Pending: Rs. ${fmtNum(activeParty.balance)}`, m + 128, 25.5);
+
+      // Table columns: Date(20), Inv & Items(86), Amount(28), Pay Date(22), Payment(28) = 184mm
+      const cols = [m, m + 20, m + 106, m + 134, m + 156, pageW - m];
+      const drawTableHeader = (yPos) => {
+        pdf.setFillColor(235, 238, 245);
+        pdf.rect(m, yPos, pageW - m * 2, 7, 'FD');
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(8.5);
+        pdf.text('Date', cols[0] + 1.5, yPos + 4.8);
+        pdf.text('Inv. No. & Items', cols[1] + 1.5, yPos + 4.8);
+        pdf.text('Amount', cols[3] - 1.5, yPos + 4.8, { align: 'right' });
+        pdf.text('Pay Date', cols[3] + 1.5, yPos + 4.8);
+        pdf.text('Payment', cols[5] - 1.5, yPos + 4.8, { align: 'right' });
+        return yPos + 7;
+      };
+
+      let y = drawTableHeader(34);
+      pdf.setFontSize(8);
+
+      for (const r of ledgerRows) {
+        const invTitle = r.bill ? `${r.bill.invNo}${r.bill.covered ? ' [Paid]' : ''}` : '';
+        const itemLines = r.bill?.items?.length
+          ? pdf.splitTextToSize(
+              r.bill.items.map((it) => {
+                const nm = it.name || it.description || 'Item';
+                const qp = it.unit !== 'NA' && it.quantity ? ` (${it.quantity}${it.unit ? ` ${it.unit}` : ''} x ${fmtNum(it.rate)})` : '';
+                return `- ${nm}${qp}`;
+              }).join('\n'),
+              82
+            )
+          : [];
+        const lineCount = (invTitle ? 1 : 0) + itemLines.length;
+        const rowH = Math.max(6.5, lineCount * 3.8 + 2.5);
+
+        if (y + rowH > pageH - 12) {
+          pdf.addPage();
+          y = drawTableHeader(12);
+        }
+
+        pdf.setDrawColor(225);
+        pdf.rect(m, y, pageW - m * 2, rowH);
+        pdf.setFont('helvetica', 'normal');
+        if (r.bill) {
+          pdf.text(r.bill.isOpening ? '-' : fmtDate(r.bill.date), cols[0] + 1.5, y + 4.5);
+          pdf.setFont('helvetica', 'bold');
+          pdf.text(invTitle, cols[1] + 1.5, y + 4.5);
+          pdf.setFont('helvetica', 'normal');
+          if (itemLines.length) {
+            pdf.text(itemLines, cols[1] + 1.5, y + 8.3);
+          }
+          pdf.text(fmtNum(r.bill.amount), cols[3] - 1.5, y + 4.5, { align: 'right' });
+        }
+        if (r.pay) {
+          pdf.text(fmtDate(r.pay.date), cols[3] + 1.5, y + 4.5);
+          pdf.text(fmtNum(r.pay.amount), cols[5] - 1.5, y + 4.5, { align: 'right' });
+        }
+        y += rowH;
+      }
+
+      pdf.save(`${activeParty.name.replace(/[^a-z0-9]/gi, '_')}_Ledger.pdf`);
+      toast('Ledger PDF downloaded!', 'success');
+    } catch (err) {
+      toast(err?.message || 'Failed to generate PDF.', 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
+
   if (activeParty) {
     return (
       <div className="dashboard-container">
@@ -219,7 +369,13 @@ export default function PartyLedgerView() {
           title={activeParty.name}
           subtitle="Detailed Side-by-Side Party Ledger (FIFO)"
           primary={
-            <div style={{ display: 'flex', gap: '0.4rem' }}>
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+              <button type="button" className="btn btn-primary" onClick={handleScreenshot} disabled={!!busy}>
+                <Camera size={14} /> {busy === 'img' ? 'Capturing…' : 'Screenshot'}
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={handleDownloadPdf} disabled={!!busy}>
+                <FileText size={14} /> {busy === 'pdf' ? 'Generating…' : 'Download PDF'}
+              </button>
               <button type="button" className="btn btn-secondary" onClick={exportCsv}>
                 <Download size={14} /> Export CSV
               </button>
@@ -229,6 +385,12 @@ export default function PartyLedgerView() {
             </div>
           }
         />
+
+        <div ref={ledgerRef} style={{ padding: '0.25rem' }}>
+          <div style={{ marginBottom: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <strong style={{ fontSize: '1.05rem' }}>{activeParty.name} — Party Ledger</strong>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{fmtDate(new Date().toISOString().slice(0, 10))}</span>
+          </div>
 
         <div className="stats-grid" style={{ marginBottom: '1.25rem' }}>
           <div className="stat-card">
@@ -287,6 +449,7 @@ export default function PartyLedgerView() {
               </tbody>
             </table>
           </div>
+        </div>
         </div>
       </div>
     );

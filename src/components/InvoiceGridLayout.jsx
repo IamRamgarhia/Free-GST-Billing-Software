@@ -135,15 +135,6 @@ function taxRows(ctx, charges = []) {
   rows.push(...charges); // v1.10.90 (#314) - before the discount on total and the round-off, which work on everything
   if (totals.invoiceDiscountAmount > 0) rows.push(['Less : Discount on total', -totals.invoiceDiscountAmount]);
   if (totals.roundOff) rows.push([totals.roundOff < 0 ? 'Less : Round Off' : 'Round Off', totals.roundOff]);
-  if (ctx.showGST) {
-    for (const it of ctx.items || []) {
-      const tax = Number(it?.taxPercent ?? it?.gstRate ?? 0) || 0;
-      const amt = (Number(it?.quantity) || 0) * (Number(it?.rate) || 0);
-      if (it?.unit !== 'NA' && tax === 0 && amt > 0) {
-        rows.push([it.name || it.description || 'Other Charges', amt]);
-      }
-    }
-  }
   return rows;
 }
 
@@ -374,7 +365,7 @@ function TallyLayout({ ctx }) {
       <table className="inv-table grid-items" style={{ width: '100%', borderCollapse: 'collapse', margin: '-1px 0 0' }}>
         <thead>
           <tr>
-            <th style={{ ...th, width: 28 }}>Sr. No.</th>
+            <th style={{ ...th, width: 28 }}>Sl No.</th>
             <th style={th}>Description of {ctx.isServices ? 'Services' : 'Goods'}</th>
             {t.hsn && <th style={th}>{ctx.isServices ? 'SAC' : 'HSN/SAC'}</th>}
             {t.batch && <><th style={th}>Batch</th><th style={th}>Exp.</th></>}
@@ -403,14 +394,14 @@ function TallyLayout({ ctx }) {
                 </td>
                 {t.hsn && <td style={{ ...vc, ...center }}>{item.hsn || ''}</td>}
                 {t.batch && <><td style={{ ...vc, ...center }}>{item.batch || ''}</td><td style={{ ...vc, ...center }}>{expiryText(item.expiry)}</td></>}
-                {t.itemQty && <td style={{ ...vc, ...right }}><strong>{item.unit === 'NA' ? '' : `${item.quantity}${t.itemUnit && item.unit ? ` ${item.unit}` : ''}`}</strong></td>}
+                {t.itemQty && <td style={{ ...vc, ...right }}><strong>{item.unit === 'NA' ? '-' : `${item.quantity}${t.itemUnit && item.unit ? ` ${item.unit}` : ''}`}</strong></td>}
                 {t.free && <td style={{ ...vc, ...right }}>{freeCell(item)}</td>}
                 {t.mrp && <td style={{ ...vc, ...right }}>{Number(item.mrp) > 0 ? num(Number(item.mrp)) : ''}</td>}
-                {t.rate && <td style={{ ...vc, ...right }}>{item.unit === 'NA' ? '' : `${ctx.currencySymbol || '₹ '}${num(l.shownRate)}`}</td>}
-                {perCol && <td style={{ ...vc, ...center }}>{item.unit === 'NA' ? '' : (item.unit || '')}</td>}
+                {t.rate && <td style={{ ...vc, ...right }}>{num(l.shownRate)}</td>}
+                {perCol && <td style={{ ...vc, ...center }}>{item.unit || ''}</td>}
                 {ctx.hasAnyDiscount && <td style={{ ...vc, ...right }}>{l.discount > 0 ? num(l.shownDiscount) : ''}</td>}
-                <td style={{ ...vc, ...right }}><strong>{item.unit === 'NA' && l.taxable === 0 ? '' : num(l.taxable)}</strong></td>
-                {t.inclGst && <td style={{ ...vc, ...right }}>{item.unit === 'NA' && l.taxable === 0 ? '' : num(ctx.lineInclGst(item, i))}</td>}
+                <td style={{ ...vc, ...right }}><strong>{num(l.taxable)}</strong></td>
+                {t.inclGst && <td style={{ ...vc, ...right }}>{num(ctx.lineInclGst(item, i))}</td>}
               </tr>
             );
           })}
@@ -594,14 +585,14 @@ function BoxedLayout({ ctx }) {
                   </td>
                   {t.hsn && <td style={{ ...cell, ...center }}>{item.hsn || ''}</td>}
                   {t.batch && <><td style={{ ...cell, ...center }}>{item.batch || ''}</td><td style={{ ...cell, ...center }}>{expiryText(item.expiry)}</td></>}
-                  {unitCol && <td style={{ ...cell, ...center }}>{item.unit === 'NA' ? '' : (item.unit || '')}</td>}
-                  {t.itemQty && <td style={{ ...cell, ...center }}>{item.unit === 'NA' ? '' : item.quantity}</td>}
+                  {unitCol && <td style={{ ...cell, ...center }}>{item.unit || ''}</td>}
+                  {t.itemQty && <td style={{ ...cell, ...center }}>{item.unit === 'NA' ? '-' : item.quantity}</td>}
                   {t.free && <td style={{ ...cell, ...center }}>{freeCell(item)}</td>}
                   {t.mrp && <td style={{ ...cell, ...right }}>{Number(item.mrp) > 0 ? num(Number(item.mrp)) : ''}</td>}
-                  {t.rate && <td style={{ ...cell, ...right }}>{item.unit === 'NA' ? '' : `${ctx.currencySymbol || '₹'}${num(l.shownRate)}`}</td>}
+                  {t.rate && <td style={{ ...cell, ...right }}>{num(l.shownRate)}</td>}
                   {ctx.hasAnyDiscount && <td style={{ ...cell, ...right }}>{l.discount > 0 ? num(l.shownDiscount) : ''}</td>}
-                  <td style={{ ...cell, ...right, ...(t.inclGst ? {} : { borderRight: 'none' }) }}>{item.unit === 'NA' && l.taxable === 0 ? '' : num(l.taxable)}</td>
-                  {t.inclGst && <td style={{ ...cell, ...right, borderRight: 'none' }}>{item.unit === 'NA' && l.taxable === 0 ? '' : num(ctx.lineInclGst(item, i))}</td>}
+                  <td style={{ ...cell, ...right, ...(t.inclGst ? {} : { borderRight: 'none' }) }}>{num(l.taxable)}</td>
+                  {t.inclGst && <td style={{ ...cell, ...right, borderRight: 'none' }}>{num(ctx.lineInclGst(item, i))}</td>}
                 </tr>
               );
             })}
