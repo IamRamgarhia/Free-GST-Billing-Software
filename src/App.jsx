@@ -51,8 +51,6 @@ const ClientsView = lazy(() => import('./components/ClientsView'));
 const InventoryView = lazy(() => import('./components/InventoryView'));
 const ReportsView = lazy(() => import('./components/ReportsView'));
 const ExpenseTracker = lazy(() => import('./components/ExpenseTracker'));
-const EmployeeManagement = lazy(() => import('./components/EmployeeManagement'));
-const JobWorkTracker = lazy(() => import('./components/JobWorkTracker'));
 const PartyLedgerView = lazy(() => import('./components/PartyLedgerView'));
 const RecurringInvoices = lazy(() => import('./components/RecurringInvoices'));
 const ReceiptVoucher = lazy(() => import('./components/ReceiptVoucher'));
@@ -806,8 +804,6 @@ function App() {
     partyledger: { icon: BookOpen, label: 'Party Ledger' },
     inventory: { icon: Package, label: 'Products' },
     expenses: { icon: Wallet, label: 'Expenses' },
-    employees: { icon: Users, label: 'Staff & Salary' },
-    jobwork: { icon: Package, label: 'Job Work' },
     purchases: { icon: ShoppingCart, label: 'Purchases' },
     // v1.10.88 - Purchases, opened on its Suppliers tab.
     suppliers: { icon: Truck, label: 'Suppliers' },
@@ -1386,12 +1382,6 @@ function App() {
             business. Remounting makes every one of them read it again. */}
         {currentView === 'expenses' && (
           <ExpenseTracker key={businessKey} />
-        )}
-        {currentView === 'employees' && (
-          <EmployeeManagement key={businessKey} />
-        )}
-        {currentView === 'jobwork' && (
-          <JobWorkTracker key={businessKey} />
         )}
         {currentView === 'partyledger' && (
           <PartyLedgerView key={businessKey} />
