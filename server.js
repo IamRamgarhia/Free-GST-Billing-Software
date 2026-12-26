@@ -4661,7 +4661,11 @@ function templateBusiness(tpl) {
 const templateIsMine = (tpl, open) => belongsToProfile(tpl, open) && businessKeyOf(templateBusiness(tpl)) === businessKeyOf(open);
 function generateFromTemplate(tpl, today) {
       const profile = templateBusiness(tpl);
-      if (!profile) throw new Error(`Recurring invoice for ${tpl.clientName || tpl.id} not made: the business it bills is no longer saved. Open the template and save it again.`);
+      // (security review) Its own GSTIN / name must agree with the business found;
+      // the message names only the template (logs are pasted into bug reports).
+      if (!profile || (separateBooks() && !belongsToProfile(tpl, profile))) {
+        throw new Error(`Recurring invoice (template ${tpl.id}) not made: the business it bills is no longer saved. Open the template and save it again.`);
+      }
 
       const prefix = (tpl.invoiceType === 'proforma' ? 'EST'
                    : tpl.invoiceType === 'quotation' ? 'QUO'

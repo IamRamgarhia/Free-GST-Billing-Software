@@ -183,11 +183,13 @@ try {
     ok(rb.ownerGstin === B.gstin && !('profileId' in rb), 'and is stamped as DiceCodes Retail\'s', JSON.stringify(rb));
     // A template naming a business no longer saved: in no list, never made.
     put(two, 'recurring/r-n.json', { id: 'r-n', clientName: 'DiceCodes Labs', frequency: 'monthly', nextDate: '2027-01-01', ownerName: ' dicecodes  retail ', items: [] });
+    put(two, 'recurring/r-m.json', { id: 'r-m', clientName: 'DiceCodes Labs', frequency: 'monthly', nextDate: '2027-01-01', ownerGstin: '29ZZZZZ0000Z1Z0', ownerName: 'DiceCodes Retail', items: [] });
     put(two, 'recurring/r-g.json', { id: 'r-g', clientName: 'DiceCodes Labs', frequency: 'monthly', nextDate: '2027-01-01', ownerName: 'Gone Traders', items: [] });
     await sleep(5200);
     const recIds = ((await call('GET', '/recurring')).json || []).map((t) => t.id).sort().join();
     ok(recIds === 'r-b,r-n', 'the recurring list has only its own templates (a name typed in other case and spacing counts)', recIds);
     ok((await call('POST', '/recurring/r-g/generate')).status === 404, 'a template for a business no longer saved makes no invoice');
+    ok((await call('POST', '/recurring/r-m/generate')).status === 404, 'nor one whose GSTIN is no saved business, even if its name is');
     ok((await call('DELETE', '/recurring/r-a')).status === 404 && fs.existsSync(path.join(two, 'recurring', 'r-a.json')), 'nor can it delete a DiceCodes template');
     // (security review) A seller that is no saved business fails closed, and a
     // corrected GSTIN keeps the closed books.
