@@ -2683,7 +2683,7 @@ app.get('/api/check-update', async (req, res) => {
     // so a flaky network can't lock the UI.
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 4000);
-    const relRes = await fetch('https://api.github.com/repos/00Abid/Free-GST-Billing-Software/releases/latest', {
+    const relRes = await fetch('https://api.github.com/repos/IamRamgarhia/Free-GST-Billing-Software/releases/latest', {
       signal: ctrl.signal,
       headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'FreeGSTBill-update-check' },
     }).catch(() => null);
@@ -3027,7 +3027,7 @@ async function updateWithSetup(local = null) {
   } else {
     let asset;
     try {
-      const rel = await fetch('https://api.github.com/repos/00Abid/Free-GST-Billing-Software/releases/latest', {
+      const rel = await fetch('https://api.github.com/repos/IamRamgarhia/Free-GST-Billing-Software/releases/latest', {
         signal: AbortSignal.timeout(20000), headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'FreeGSTBill-updater' },
       });
       asset = rel.ok ? setupAssetFrom(await rel.json()) : null;
