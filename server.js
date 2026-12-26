@@ -1162,11 +1162,18 @@ app.get('/api/recurring', (req, res) => {
 });
 
 app.post('/api/recurring', (req, res) => {
-  const item = req.body;
-  if (!item.id) item.id = 'rec_' + Date.now() + crypto.randomBytes(3).toString('hex');
-  const filePath = path.join(DATA_DIR, 'recurring', safeFileName(item.id) + '.json');
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const id = body.id || 'rec_' + Date.now() + crypto.randomBytes(3).toString('hex');
+  const filePath = path.join(DATA_DIR, 'recurring', safeFileName(id) + '.json');
+  // v1.10.90 (security review) - with separate books the business a template
+  // bills is set here: the one on file, else the open one; never a profile id
+  // or name sent with it.
+  const onFile = readJSON(filePath, null);
+  const { profileId: _pid, profileBusinessName: _pname, ownerGstin: _g, ownerName: _n, ...rest } = body;
+  const item = !separateBooks() ? { ...body, id }
+    : { ...rest, id, ...(hasOwner(onFile) ? { ownerGstin: onFile.ownerGstin || '', ownerName: onFile.ownerName || '' } : ownerFields(openBusiness())) };
   writeJSON(filePath, item);
-  res.json({ success: true, id: item.id });
+  res.json({ success: true, id });
 });
 
 app.delete('/api/recurring/:id', (req, res) => {
@@ -4634,7 +4641,8 @@ const templateHasEnded = (tpl, today) =>
 // else its saved profile id / name, else the active one.
 function templateBusiness(tpl) {
   const profiles = readAllFromDir('profiles').map(publicProfile); // never the hide PIN's hash
-  return profiles.find(p => p.gstin && tpl.ownerGstin && p.gstin === tpl.ownerGstin)
+  const g = (x) => String(x || '').trim().toUpperCase();
+  return profiles.find(p => g(p.gstin) && g(p.gstin) === g(tpl.ownerGstin))
     || profiles.find(p => p.id && tpl.profileId && p.id === tpl.profileId)
     || profiles.find(p => p.businessName && p.businessName === (tpl.profileBusinessName || tpl.ownerName))
     || readJSON(PROFILE_PATH, {});

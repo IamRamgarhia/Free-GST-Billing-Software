@@ -178,6 +178,9 @@ try {
     ok((await call('DELETE', '/trash/A-T')).status === 404 && fs.existsSync(path.join(two, 'trash', 'A-T.json')), 'nor deleted for good');
     ok((await call('POST', '/recurring/r-a/generate')).status === 404, 'nor a DiceCodes recurring invoice made');
     ok((await call('POST', '/recurring', { id: 'r-x', clientName: 'DiceCodes Labs', frequency: 'monthly', profileId: 'biz_0', items: [] })).status === 404, 'nor a template saved that would bill DiceCodes');
+    ok((await call('POST', '/recurring', { id: 'r-b', clientName: 'DiceCodes Labs', frequency: 'monthly', items: [] })).status === 200, 'its own template with no business named saves');
+    const rb = JSON.parse(fs.readFileSync(path.join(two, 'recurring', 'r-b.json'), 'utf8'));
+    ok(rb.ownerGstin === B.gstin && !('profileId' in rb), 'and is stamped as DiceCodes Retail\'s', JSON.stringify(rb));
     // (security review) A seller that is no saved business fails closed, and a
     // corrected GSTIN keeps the closed books.
     const ghost = { businessName: 'Nobody Traders', gstin: '29ZZZZZ9999Z1Z5' };
