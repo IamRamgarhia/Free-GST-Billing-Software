@@ -108,7 +108,8 @@ const InvoiceNumberSettings = forwardRef(function InvoiceNumberSettings(
     if (scope === 'own') {
       settings.brandPrefix = String(settings.brandPrefix || '').trim().toUpperCase();
       const problem = ownPrefixProblem(settings.brandPrefix, { shared, seriesMap, businessKey, customPrefixes: printSettings.customPrefixes });
-      if (problem) { toast(problem, 'warning'); return false; }
+      // v1.10.90 - and take them to the box (a user saw only the warning, on a blank part of the page).
+      if (problem) { toast(problem, 'warning'); document.getElementById('inv-own-prefix')?.focus(); return false; }
       // v1.10.85 - an old SO / DN prefix still saves, with a word of warning.
       const clash = prefixClashWarning(settings.brandPrefix);
       if (clash) toast(clash, 'warning', 12000);

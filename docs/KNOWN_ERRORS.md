@@ -730,6 +730,56 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-128 - "Change numbering for all 2 businesses?" would not close
+
+**Version:** v1.10.89 - not reproduced
+**Reported by:** a user, by video to the maintainer (23 Dec 2026)
+
+**Symptom.** Two businesses on shared numbering. After changing "Start
+numbering from" and clicking Save number format, the box opened, and clicking
+Change for all or Cancel did nothing for about 50 seconds. Six minutes later the
+user had switched to Own numbering and saved without a prefix (the fix
+below covers that part).
+
+**Cause.** Not found. The same steps (two businesses, counter at 2616, start
+0005) close the box and save, in v1.10.89 and in v1.10.90. The buttons, the
+tooltips and every page-wide click listener were checked.
+
+**Rule.** Ask the user for: the exact version, whether Esc or Enter closes it,
+and whether it happens again after closing and opening the app.
+
+**Fix (v1.10.90).** Only the follow-on: with Own numbering and no prefix, the
+warning now names the box ("type it in Prefix for this business") and the
+cursor goes to it (InvoiceNumberSettings.jsx save, ownPrefixProblem).
+
+**Guard.** None yet.
+
+---
+
+## ERR-127 - TDS ticked on an invoice, but it does not print
+
+**Version:** up to v1.10.89 - fixed in v1.10.90
+**Reported by:** a user, by screenshot to the maintainer (Dec 2026)
+
+**Symptom.** TCS ticked shows on the invoice; TDS ticked shows nothing.
+
+**Cause.** The section picked was 393(1) Table Sl. 8(ii), Purchase of goods
+(194Q before April 2026). TDS under it is only on what a buyer buys above
+Rs 50 lakh in the year, so a Rs 5.4 lakh invoice gets TDS 0, and 0 is not
+printed. Nothing on screen said so. (The invoice was for works contract
+services, which needs the contractor section.)
+
+**Rule.** A tax box that works out to 0 says so, and why, next to the box.
+
+**Fix (v1.10.90).** InvoiceGenerator.jsx: under the TDS fields a line gives
+the TDS on this invoice; at 0 under Purchase of goods it explains the
+Rs 50 lakh limit, shows the client's total so far, and points to the services
+or contract sections (data-testid tds-amount-hint).
+
+**Guard.** None automated yet; checked by hand on test books (26 Dec 2026).
+
+---
+
 ## ERR-126 - The Problem log is full of "Not Found" stacks and old problems
 
 **Version:** v1.10.83 to v1.10.89 - fixed in v1.10.90

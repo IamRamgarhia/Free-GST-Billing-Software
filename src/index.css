@@ -5025,3 +5025,8 @@ button.ov-hbar { cursor: pointer; }
 .support-star-row svg { color: #d97706; fill: currentColor; }
 [data-theme="dark"] .support-star-row svg { color: #fbbf24; }
 .support-star-row + a { border-top-color: transparent !important; } /* the tinted box already separates it */
+
+/* v1.10.90 - the weekly ask: its 2 or 3 buttons in one row of equal width, stacked on phones. */
+.weekly-ask-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5rem; }
+.weekly-ask-actions > .btn { justify-content: center; white-space: nowrap; padding-left: 0.6rem; padding-right: 0.6rem; }
+@media (max-width: 600px) { .weekly-ask-actions { grid-auto-flow: row; } }

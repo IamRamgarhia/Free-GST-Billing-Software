@@ -10,6 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] - planned for Saturday 26 December 2026 (v1.10.90)
 
 ### Fixed
+- **TDS on an invoice says what it comes to**: under the TDS box a line gives
+  the TDS on this invoice. Under Purchase of goods it is 0 until the client
+  buys more than Rs 50 lakh in the year, which looked like "TDS does not print";
+  the line now explains that, and points services and contract work to their
+  own section.
+- **Own numbering without a prefix**: the warning names the box to fill in
+  ("Prefix for this business") and takes you to it.
+- **The weekly "Enjoying Free GST Billing?" window**: its three buttons sit in
+  one even row (Share on WhatsApp no longer wraps onto a line of its own), and
+  stack on a phone.
 - **Updates clean up after themselves**: only the newest 3 "before update"
   backups are kept (one full copy of the books was added at every update and
   never removed), and at each start the app removes its own leftovers: old
