@@ -866,8 +866,13 @@ app.post('/api/profile', (req, res) => {
   }
   const body = keepOwnFormers(req.body, [...(sameOne ? [was, wasEntry] : []), target]);
   // Renamed: its closed books stay closed (with no entry in Your businesses
-  // nothing else carries the lock - security review).
-  if (sameOne) carryLock(businessKeyOf(was), businessKeyOf(body));
+  // nothing else carries the lock - security review). Decided from what is on
+  // file, not from what the request declares: the same name or GSTIN as the
+  // open business, and not another saved business (a GSTIN added keeps the
+  // name and declares nothing). carryLock only ever raises a lock.
+  const keeps = !!was && ((!!low(was.businessName) && low(was.businessName) === low(req.body?.businessName))
+    || (!!low(was.gstin) && low(was.gstin) === low(req.body?.gstin)));
+  if (sameOne || (keeps && (!target || target.id === wasEntry?.id))) carryLock(businessKeyOf(was), businessKeyOf(body));
   writeJSON(PROFILE_PATH, body);
   // v1.10.89 (#151) - its copy in Your businesses too, so a switch away and
   // back, and a saved invoice opened again, have the bank accounts, logo and

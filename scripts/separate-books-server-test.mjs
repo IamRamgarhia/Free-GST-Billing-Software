@@ -269,6 +269,11 @@ try {
     await call('POST', '/profile', { businessName: 'DiceCodes Desk Co', gstin: '', formerNames: ['DiceCodes Desk'] });
     const gone = await call('DELETE', '/bills/L-1');
     ok(gone.status === 423 && fs.existsSync(path.join(lk, 'bills', 'L-1.json')), '#328 renamed: an invoice in its closed books still cannot be deleted', `${gone.status} ${JSON.stringify(gone.json)}`);
+    // Its GSTIN added, name kept (as Settings saves it: no new former name).
+    const withGstin = { businessName: 'DiceCodes Desk Co', gstin: '29ABCDE1234F1ZW', formerNames: ['DiceCodes Desk'] };
+    await call('POST', '/profile', withGstin);
+    const late = await call('POST', '/bills', { ...bill('L-2', withGstin, 1), data: { profile: withGstin, items: [] } });
+    ok(late.status === 423, '#328 GSTIN added: a new invoice dated in its closed books is refused', `${late.status} ${JSON.stringify(late.json)}`);
   });
 
   // 3. #328 - a business with no GSTIN renamed: its older invoices stay its own.
