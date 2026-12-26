@@ -3,7 +3,7 @@
 // both already redacted. Nothing leaves the computer until Report is clicked.
 import { useEffect, useState } from 'react';
 import { getProblems, clearProblems, onProblemsChanged, copyText, openReport } from '../utils/problemLog';
-import { knownProblemFor, matchKnownProblem, reportText, KNOWN_PROBLEMS, TROUBLESHOOTING_URL } from '../utils/errorReport';
+import { knownProblemFor, matchKnownProblem, reportText, KNOWN_PROBLEMS, TROUBLESHOOTING_URL, BROWSER_ONLY_PROBLEMS } from '../utils/errorReport';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
 
@@ -27,10 +27,10 @@ export default function ProblemLog() {
 
   const copy = async (text) => toast(await copyText(text) ? 'Copied. Paste it into an email or a GitHub issue.' : 'Could not copy. Select the text and press Ctrl+C.', 'info');
   const copyAll = () => copy(items.slice().reverse().map(reportText).join('\n\n')
-    + (serverLines?.length ? `\n\nServer log (last ${serverLines.length} lines):\n\`\`\`\n${serverLines.join('\n')}\n\`\`\`` : ''));
+    + (serverLines?.length ? `\n\nServer log (last 30 days, ${serverLines.length}):\n\`\`\`\n${serverLines.join('\n')}\n\`\`\`` : ''));
 
   // Known problems seen in the server log (a damaged file, a full disk...).
-  const serverKnown = [...new Set((serverLines || []).map((l) => matchKnownProblem(l)?.id).filter(Boolean))]
+  const serverKnown = [...new Set((serverLines || []).map((l) => matchKnownProblem(l)?.id).filter((id) => id && !BROWSER_ONLY_PROBLEMS.has(id)))]
     .map((id) => KNOWN_PROBLEMS.find((k) => k.id === id));
   const list = items.slice().reverse();
 
@@ -75,14 +75,14 @@ export default function ProblemLog() {
 
       <details style={{ marginTop: '1rem' }}>
         <summary style={{ cursor: 'pointer', fontSize: '0.88rem', fontWeight: 600 }}>
-          Server log {serverLines ? `(${serverLines.length} recent line${serverLines.length === 1 ? '' : 's'})` : ''}
+          Server log {serverLines ? `(${serverLines.length} in the last 30 days)` : ''}
         </summary>
         {serverKnown.length > 0 && (
           <ul style={{ margin: '0.6rem 0', paddingLeft: '1.1rem', fontSize: '0.85rem' }}>
             {serverKnown.map((k) => <li key={k.id}>{k.fix} <a href={`${TROUBLESHOOTING_URL}#${k.id}`} target="_blank" rel="noopener noreferrer">How to fix</a></li>)}
           </ul>
         )}
-        <pre className="problem-log-server">{serverLines === null ? 'Loading...' : serverLines.length ? serverLines.join('\n') : 'The server log is empty.'}</pre>
+        <pre className="problem-log-server">{serverLines === null ? 'Loading...' : serverLines.length ? serverLines.join('\n') : 'No server problems in the last 30 days.'}</pre>
       </details>
     </div>
   );

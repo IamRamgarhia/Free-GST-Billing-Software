@@ -78,9 +78,15 @@ if (Test-Path $dataDir) {
   Write-Host "  Backing up your data to $preUpdateBackup ..."
   # v1.10.90 (ERR-121) - the books only, as backup-windows.ps1: with the 30 daily
   # copies this step could take minutes.
-  $skip = @('backups', 'errors.log', 'port.txt', 'server.lock', 'phone-access')
+  $skip = @('backups', 'errors.log', 'port.txt', 'server.lock', 'phone-access', 'startup.log', 'startup-errors.log', 'startup-problem.txt')
   $books = @(Get-ChildItem -LiteralPath $dataDir -Force | Where-Object { $skip -notcontains $_.Name } | ForEach-Object { $_.FullName })
   if ($books.Count -gt 0) { Compress-Archive -LiteralPath $books -DestinationPath $preUpdateBackup -Force }
+  # v1.10.90 - one ZIP per update piled up (each a full copy of the books):
+  # the newest 3 stay; the daily backups cover everything older.
+  if (Test-Path -LiteralPath $preUpdateBackup) {
+    Get-ChildItem -LiteralPath $backupsHome -Filter 'pre-update-*.zip' -File | Sort-Object Name -Descending |
+      Select-Object -Skip 3 | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+  }
 }
 
 $tmp = $null
@@ -89,6 +95,16 @@ if ($FromFolder) {
   Write-Host "  from the files in $FromFolder (no download needed)..."
   $sourceRoot = $FromFolder
   $newSystem  = Join-Path $FromFolder '_system'
+} else {
+$tmp = Join-Path $env:TEMP "fgstbill-update-$([Guid]::NewGuid().ToString('N').Substring(0,8))"
+New-Item -ItemType Directory -Path $tmp | Out-Null
+$zipPath = Join-Path $tmp 'update.zip'
+# v1.10.90 (#292) - Update from a file (Settings -> App & updates): the app
+# checked the ZIP the user picked (copied from another PC, no internet here)
+# and names it in FGSB_UPDATE_ZIP. No download then; the rest is the same.
+if ($env:FGSB_UPDATE_ZIP) {
+  Write-Host "  Using the local package $($env:FGSB_UPDATE_ZIP)"
+  $zipPath = $env:FGSB_UPDATE_ZIP
 } else {
 # --- Step 2: Find latest release ---
 Write-Host '  Checking latest release from GitHub...'
@@ -105,16 +121,15 @@ try {
   Write-Host "  Latest: $tag"
 } catch {
   Write-Host "  ERROR: could not reach GitHub. Are you online?" -ForegroundColor Red
+  Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
   Read-Host '  Press Enter to close'
   exit 1
 }
 
 # --- Step 3: Download + extract to a staging folder ---
-$tmp = Join-Path $env:TEMP "fgstbill-update-$([Guid]::NewGuid().ToString('N').Substring(0,8))"
-New-Item -ItemType Directory -Path $tmp | Out-Null
-$zipPath = Join-Path $tmp 'update.zip'
 Write-Host '  Downloading update...'
 Invoke-WebRequest -Uri $zipUrl -OutFile $zipPath -UseBasicParsing
+}
 
 Write-Host '  Extracting...'
 # v1.10.83 - the ZIP now carries about 12,000 package files. Expand-Archive

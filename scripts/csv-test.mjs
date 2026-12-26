@@ -12,7 +12,7 @@
 
 import { toCsvCell, toCsvLine } from '../src/utils.js';
 import { dateOrderNote, parseCsv, toIsoDate, toNum, salesCsvToBills, billsToSalesCsv, purchaseCsvToRecords, purchasesToCsv, SALES_TEMPLATE, PURCHASE_TEMPLATE, receivedByInvoice, newProductsFromBills, marketplaceOrdersTable } from '../src/utils/bulkCsv.js';
-import { productsCsvToList, clientsCsvToList } from '../src/utils/listCsv.js';
+import { productsCsvToList, clientsCsvToList, PRODUCTS_SAMPLE, CLIENTS_SAMPLE } from '../src/utils/listCsv.js';
 import { readFileSync } from 'fs';
 
 let passed = 0, failed = 0;
@@ -303,6 +303,25 @@ console.log('\n[#130] Files exported from Vyapar (layouts seen in real exports)'
   eq(out.map((p) => p.name).join(','), 'Mouse,Cable', '#170 only new item names, once each');
   eq(`${out[0].hsn}|${out[0].unit}|${out[0].sellingPrice}|${out[0].taxPercent}|${out[0].stock}`, '8471|Pcs|250|18|0', '#170 the new product keeps HSN, unit, rate, GST; stock 0');
   eq(out[1].cessPercent, 1, '#170 cess carried over');
+}
+
+// #300: the products sample file shows the Category and Brand columns the
+// import reads, and importing the sample keeps them.
+{
+  const r = productsCsvToList(PRODUCTS_SAMPLE, []);
+  eq(r.errors.length, 0, '#300 the products sample imports without errors');
+  eq(`${r.products[0].category}|${r.products[0].brand}`, 'Stationery > Paper|Demo Brand', '#300 category and brand from the sample land on the product');
+  eq(r.products[1].category, 'Services', '#300 the service row keeps its category');
+}
+
+// #300: a client's group comes in with the clients import (Group, or Tag),
+// and the clients sample shows the column.
+{
+  const r = clientsCsvToList(CLIENTS_SAMPLE, []);
+  eq(r.errors.length, 0, '#300 the clients sample imports without errors');
+  eq(r.clients.map((c) => c.group).join('|'), 'Dealer|Retail', '#300 groups from the sample land on the clients');
+  const tagged = clientsCsvToList('Name,Tag\nAcme,Wholesale\nBeta,', []).clients;
+  eq(`${tagged[0].group}|${'group' in tagged[1]}`, 'Wholesale|false', '#300 a Tag column is read as the group; blank stays off');
 }
 
 console.log('\n────────────────────────────────────────');

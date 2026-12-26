@@ -21,9 +21,11 @@ import { MENU_ITEMS } from '../utils.js';
 
 // v1.10.88 - Suppliers after Purchases; Expenses moved to Money & reports.
 export const MENU_GROUPS = [
-  { id: 'sales', label: 'Sales', items: ['dashboard', 'new', 'clients', 'partyledger', 'receipts', 'recurring'] },
+  // v1.10.90 (#288 counter) - Counter after New invoice.
+  { id: 'sales', label: 'Sales', items: ['dashboard', 'new', 'counter', 'clients', 'partyledger', 'receipts', 'recurring'] },
+  // v1.10.90 - Job work (#297) after Suppliers, Staff & salary (#298) after Expenses.
   { id: 'stock', label: 'Stock & buying', items: ['inventory', 'purchases', 'suppliers', 'jobwork'] },
-  { id: 'money', label: 'Money & reports', items: ['expenses', 'employees', 'cashbook', 'reports', 'filing', 'incometax'] },
+  { id: 'money', label: 'Money & reports', items: ['expenses', 'staff', 'cashbook', 'reports', 'filing', 'incometax'] },
 ];
 // v1.10.88 - a saved menu whose Stock & buying group is still exactly the old
 // default (Products, Purchases, Expenses) was never arranged there by hand:

@@ -34,7 +34,7 @@ export default [
 <p>Click the gear (it says <b>More</b> when you point at it) for the rest of the buttons, with their names. From top to bottom:</p>
 <ul>
   <li><b>This screen's other buttons</b>, for example ${ui('Customise Dashboard')}, ${ui('Import / export CSV')} and ${ui('Import IRN')} on the Dashboard, ${ui('Import CSV')} and ${ui('Bulk edit')} on Products, ${ui('GST Portal')} on GST Returns.</li>
-  <li><b>The app's buttons</b>: ${ui('User guide')} (opens this guide in your browser; it needs internet), ${ui('Keyboard shortcuts')} (see <a href="#keyboard">Keyboard shortcuts</a>), ${ui('Pair a phone or tablet')} (see <a href="phone.html">Use on a phone or tablet</a>), ${ui('Offline mode: on')} or ${ui('Offline mode: off')} (see <a href="security.html#offline-mode">Offline mode</a>), ${ui('Dark mode')} or ${ui('Light mode')} (see <a href="#dark-mode">Dark mode</a>) and ${ui('All settings')}.</li>
+  <li><b>The app's buttons</b>: ${ui('User guide')} (opens this guide in your browser; it needs internet), ${ui('Keyboard shortcuts')} (see <a href="#keyboard">Keyboard shortcuts</a>), ${ui('Report a problem')} (see <a href="troubleshooting.html#report-a-problem">Report a problem</a>), ${ui('Pair a phone or tablet')} (see <a href="phone.html">Use on a phone or tablet</a>), ${ui('Offline mode: on')} or ${ui('Offline mode: off')} (see <a href="security.html#offline-mode">Offline mode</a>), ${ui('Dark mode')} or ${ui('Light mode')} (see <a href="#dark-mode">Dark mode</a>) and ${ui('All settings')}.</li>
   <li><b>Accessibility</b>: four tick switches, ${ui('High contrast')}, ${ui('Bigger buttons and spacing')}, ${ui('Reduce motion')} and ${ui('Always show keyboard focus')}. Ticking one keeps the menu open, so you can tick several. They are also in <a href="settings.html#appearance">Settings → Appearance</a>. Invoices, PDFs and prints never change with them.</li>
 </ul>
 <p><kbd>Esc</kbd> or a click elsewhere closes the menu. You can hide the bell and the app's buttons, or change their order, in <a href="settings.html#features-menu">Settings → Features</a>.</p>
@@ -293,6 +293,7 @@ export default [
   <li>If it does not open, close the black window and click ${ui('Open App')} again. From v1.10.81 this also finishes an install that an update left half done.</li>
   <li>If the window shows a <strong>PROBLEM:</strong> above that line, the entries under <a href="#install-failed">The install stopped with an error</a> say what to do.</li>
   <li>Still nothing? The reason is written in the <code>errors.log</code> file in the data folder, on a line with <b>Failed to start server</b>. Send it with your <a href="#report-problem">report</a>.</li>
+  <li>From v1.10.90 the window says at once when the app's engine stopped while starting, with what to try and details for a report (the Windows app has a <b>Copy these details</b> button). The same details are saved in <code>startup-problem.txt</code> in the data folder, and what the engine printed in <code>startup.log</code> and <code>startup-errors.log</code>. Send those files.</li>
 </ol>
 </section>
 
@@ -306,6 +307,7 @@ export default [
   <li>Try what failed again.</li>
 </ol>
 <p>You never need to type the address yourself. If it keeps stopping, see <a href="#port-in-use">Port is busy</a> and the <a href="#problem-log">Problem log</a>.</p>
+<p><b>Stays on "Starting... this page will open automatically" on a computer with no internet (versions before v1.10.90).</b> The Windows Setup could not download Microsoft's WebView2 Runtime, so the app opened in the computer's own Microsoft Edge, which never updated and is too old for the app's start-up check. Install version 1.10.90 or later, or install WebView2 without internet: on a computer with internet open <a href="https://developer.microsoft.com/microsoft-edge/webview2/">Microsoft's WebView2 page</a>, download the <b>Evergreen Standalone Installer</b> (x64), copy it over with a USB stick, run it, then open Free GST Billing again. Your books are not touched.</p>
 </section>
 
 <section id="port-in-use">
@@ -355,6 +357,7 @@ export default [
   <li>If the window showed a <strong>PROBLEM:</strong>, fix that first (see <a href="#install-failed">The install stopped with an error</a>), then click ${ui('Open App')}: it finishes the install by itself.</li>
   <li>If it still fails, update by hand with the ZIP: see <a href="update.html#windows">Windows: other ways</a>.</li>
 </ol>
+<p>No internet on this computer? Use <a href="settings.html#update-from-file">Update from a file</a> with the Setup or ZIP downloaded on another computer.</p>
 </section>
 
 <section id="update-not-showing">
@@ -421,7 +424,7 @@ export default [
 <p>Usually after <i>Failed to save</i>, <i>Restore failed:</i> or <i>Import failed:</i>.</p>
 <p>Something you saved was bigger than the app accepts in one go: up to 5 MB for an everyday save, up to 500 MB for restoring a backup file. The usual cause is a very large logo, signature or stamp picture, because every invoice keeps a copy of your business details with their pictures.</p>
 <ol>
-  <li>Make the picture smaller, ideally under 500 KB: crop it to just the logo or signature, or save it as a JPG. A free site such as tinypng.com can shrink it.</li>
+  <li>Update the app: from v1.10.90 every picture is made small enough by the app, and big pictures saved earlier are made smaller once. On an older version, make the picture smaller (under 500 KB, for example a JPG cropped close).</li>
   <li>Upload the smaller picture in <a href="settings.html#branding">Settings</a> and save.</li>
   <li>Try what failed again.</li>
   <li>For a backup file over 500 MB, restore a daily backup from <b>Settings, Data &amp; Backups, Backups</b>, or the ZIP with ${ui('Choose Backup ZIP')} under <a href="backup.html#backup-zip">Backup file (ZIP)</a>.</li>
@@ -501,12 +504,12 @@ export default [
 </section>
 
 <section id="pdf-file-in-use">
-<h3>"Its PDF in Saved Invoices could not be updated"</h3>
-<p>You may see: <strong>"Invoice saved, but its PDF in Saved Invoices could not be updated. Use Save PDF."</strong> or <strong>"A saved PDF could not be marked CANCELLED. Close the PDF if it is open, then cancel again."</strong></p>
-<p>The invoice itself is saved. Only its PDF copy could not be replaced, usually because that PDF is open in a PDF reader.</p>
+<h3>"A saved PDF could not be marked CANCELLED" or "could not be saved"</h3>
+<p>You may see: <strong>"A saved PDF could not be marked CANCELLED. Close the PDF if it is open, then cancel again."</strong>, <strong>"A copy in Saved Invoices could not be saved."</strong> or <strong>"Invoice saved, but its PDF in Saved Invoices could not be updated. Use Download PDF."</strong></p>
+<p>The invoice itself is cancelled or saved, and the PDF you downloaded is fine. Only its copy in the <code>Saved Invoices</code> folder (<a href="invoices.html#pdf-copies">Keeping a copy of every PDF</a>) could not be changed, usually because that PDF is open in a PDF reader.</p>
 <ol>
   <li>Close the PDF in Adobe Reader, Edge or your browser.</li>
-  <li>Click ${ui('Save PDF')} again, or repeat the cancel or undo.</li>
+  <li>Repeat the cancel or undo, or download the PDF again.</li>
 </ol>
 </section>
 
@@ -525,7 +528,7 @@ export default [
 <p>You may see: <strong>"This doesn't look like an image"</strong>, <strong>"Image is ... MB — over the 5MB cap"</strong>, <strong>"Image too large (max 2MB)"</strong>, <strong>"Image too large (max 3MB)"</strong>, <strong>"Image must be under 500KB"</strong>, or <strong>"Could not decode this image"</strong>.</p>
 <ol>
   <li>Use a PNG or JPG. An iPhone photo (HEIC) must be turned into a JPEG first: share it to Files as a JPEG, or on the iPhone set <b>Settings → Camera → Formats → Most Compatible</b> for new photos.</li>
-  <li>Make it smaller, ideally under 500 KB: crop it or shrink it with a free site such as tinypng.com.</li>
+  <li>On v1.10.89 or earlier, update the app: from v1.10.90 a picture of any size is made smaller by the app itself.</li>
   <li>Upload it again.</li>
 </ol>
 </section>
@@ -620,14 +623,31 @@ export default [
 
 <section id="backup-folder">
 <h3>"Cannot write to that folder" (backup copy folder)</h3>
-<p>You may see: <strong>"Give the full folder path, for example D:\\Backups"</strong>, <strong>"Choose a folder outside the app's data folder."</strong>, <strong>"Cannot write to that folder: ..."</strong>, or <strong>"Folder saved, but copying today's backup failed: ..."</strong>.</p>
+<p>You may see: <strong>"Give the full folder path, for example D:\\Backups"</strong>, <strong>"Choose a folder outside the app's data folder."</strong>, <strong>"Cannot write to that folder: ..."</strong>, <strong>"That folder is in a temporary folder, which Windows can empty without asking."</strong>, <strong>"Folder saved, but copying today's backup failed: ..."</strong> or, for a company's own folder, <strong>"Folder saved, but today's backup failed: ..."</strong> and <strong>"The last backup of this company failed (...)"</strong>.</p>
 <ol>
   <li>Type the whole path, starting with the drive letter, such as <code>D:\\FreeGSTBill</code>; on a Mac or Linux, a path starting with <code>/</code>.</li>
   <li>Choose a folder outside the app's own folder.</li>
   <li>For a USB disk, plug it in first. Settings says when a copy fails.</li>
   <li>For a permission code such as <code>EACCES</code>, choose a folder in your own Documents or another drive.</li>
+  <li>A temporary folder (Temp, a ZIP opened without extracting it, the Recycle Bin, the browser's temporary files) is refused: Windows can empty it. Pick a folder in Documents or on another drive; ${ui('Browse')} opens a folder window.</li>
 </ol>
-<p>See <a href="backup.html#backup-copy">Keeping a copy somewhere else</a>.</p>
+<p>See <a href="backup.html#backup-copy">Keeping a copy somewhere else</a> and <a href="backup.html#company-folder">A backup folder for each company</a>.</p>
+</section>
+
+<section id="temp-folder">
+<h3>"Your books are in a temporary folder, which Windows can empty"</h3>
+<p>You may see this red banner at the top of every screen, from version 1.10.90, or <strong>"A backup folder is in a folder that Windows can empty"</strong>.</p>
+<p>The app found your books in a folder Windows clears by itself: the Temp folder (<code>AppData\\Local\\Temp</code>), a ZIP that was opened without extracting it (Windows unpacks it into Temp), the Recycle Bin or the browser's temporary files. Nothing is lost yet, but the next clean-up can delete every invoice. Move the books now.</p>
+<p><b>ZIP version</b> (most often: the app was started from inside the ZIP):</p>
+<ol>
+  <li>In the app, open Settings, ${ui('Data &amp; Backups')} and click ${ui('Create Backup')} under <a href="backup.html#backup-zip">Backup file (ZIP)</a>. The ZIP goes to <code>Documents\\FreeGSTBill Backups</code>, outside Temp. (Mac and Linux: use ${ui('Export Backup…')} instead.)</li>
+  <li>Close the app. Right-click the ZIP you downloaded, choose ${ui('Extract All…')} and extract the whole ZIP to a folder such as Documents. See <a href="install.html#extract-first">Unzip (extract) it</a>.</li>
+  <li>Open the launcher in the extracted folder and install or open the app.</li>
+  <li>In the new copy, Settings, ${ui('Data &amp; Backups')}: ${ui('Choose Backup ZIP')} under <a href="backup.html#restore">Restore Backup</a>, and pick the ZIP from step 1 (or ${ui('Import Backup…')} for the exported file).</li>
+</ol>
+<p><b>Windows Setup version:</b> first make the backup ZIP as in step 1. Then run <code>Free-GST-Billing-Windows-Setup.exe</code> again; when it asks where your books are, choose to copy them to <code>Documents\\Free GST Billing</code>, or pick another folder that is not Temp. If your invoices are not there afterwards, restore the ZIP with ${ui('Choose Backup ZIP')}.</p>
+<p><b>A backup folder:</b> in Settings, ${ui('Data &amp; Backups')}, choose another folder for the backup copy (Backups card) or the company (<a href="backup.html#where-data-lives">Where your data is</a>).</p>
+<p>${ui('Remind me later')} hides the banner until the app is opened again. It comes back each time until the books are moved.</p>
 </section>
 
 <section id="google-drive">
@@ -697,6 +717,19 @@ export default [
   <li><strong>"This copy runs from a git checkout"</strong>: update it with <code>git pull &amp;&amp; npm install &amp;&amp; npm run build</code>.</li>
 </ul>
 <p>After <strong>"[OK] Update complete"</strong>, restart the app (or its Docker container or service).</p>
+</section>
+
+<section id="report-a-problem">
+<h2>Report a problem</h2>
+<p>Something not working? Click the gear at the top right, then ${ui('Report a problem')} (from version 1.10.90). A small window opens.</p>
+<ol>
+  <li><b>What happened?</b> Type what you did, step by step, and what you saw. Copy any error message exactly.</li>
+  <li><b>Read the details.</b> Under the box the app adds what helps fix it: the app version, how it was installed (Windows Setup, ZIP, Linux, Docker), the Windows version and processor, your browser and its version, the screen size, the <a href="#problem-log">Problem log</a>, and the last lines of the app's own logs (<code>errors.log</code>, and <code>startup-problem.txt</code> and <code>startup-errors.log</code> when the app had trouble starting). This text is exactly what will be sent.</li>
+  <li><b>Send it.</b> ${ui('Open GitHub issue')} opens GitHub's <a href="${SITE.repo}/issues/new?template=bug_report.yml">Report a problem</a> form with everything filled in; check it and submit (this needs a free GitHub account). ${ui('Copy details')} copies the text instead, for an email to <a href="mailto:contact@dicecodes.com">contact@dicecodes.com</a> or a WhatsApp message.</li>
+</ol>
+<p><b>Private details are taken out first</b>, from every line: your folder names and the computer's name (they become <code>&lt;books&gt;</code>, <code>&lt;app&gt;</code>, <code>&lt;user&gt;</code>, <code>&lt;pc&gt;</code> or <code>&lt;folder&gt;</code>), GSTIN, PAN, IFSC, phone numbers, email addresses, UPI IDs and bank account numbers. What you type in the box is checked the same way, but a client's name is not: leave names out. Nothing leaves the computer until you click a button.</p>
+<p>When the details are too long for a link, ${ui('Open GitHub issue')} puts them on the clipboard and the form says <i>The details are on the clipboard: paste them here</i>: click in the box and press <kbd>Ctrl</kbd> + <kbd>V</kbd>.</p>
+<p>On a paired phone or tablet the window works the same and adds the phone's browser and screen.</p>
 </section>
 
 <section id="problem-log">
@@ -797,7 +830,7 @@ export default [
 
 <section id="multi-user">
 <h2>Several people, or several computers</h2>
-<p>There are no user accounts or roles (an optional <a href="settings.html#lock">PIN</a> can lock the screen). Phones and tablets on the same Wi-Fi can be paired to use the app (<a href="phone.html">Use on a phone or tablet</a>), but not other computers. One computer holds the books; see <a href="backup.html#move-pc">moving to a new computer</a>. Hosting it online (Railway, Render, a server) is not supported yet; see <a href="security.html#host-online">why</a>.</p>
+<p>There are no online accounts. An optional <a href="settings.html#lock">PIN</a> locks the screen, and <a href="settings.html#staff-logins">Staff logins</a> give each staff member their own PIN with only what you tick. Phones and tablets on the same Wi-Fi can be paired to use the app (<a href="phone.html">Use on a phone or tablet</a>), but not other computers. One computer holds the books; see <a href="backup.html#move-pc">moving to a new computer</a>. Hosting it online (Railway, Render, a server) is not supported yet; see <a href="security.html#host-online">why</a>.</p>
 </section>
 
 <section id="income-tax-limits">

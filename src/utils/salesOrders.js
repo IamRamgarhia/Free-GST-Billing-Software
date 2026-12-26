@@ -152,6 +152,17 @@ export function orderSummary(order, bills) {
   };
 }
 
+// v1.10.90 (speed) - every order's summary, the bills read once (the
+// Dashboard read them all twice for each order). Map(order id -> orderSummary).
+export function orderSummaries(bills) {
+  const byNo = new Map();
+  for (const b of bills || []) {
+    const no = salesOrderOf(b);
+    if (no) { if (byNo.has(no)) byNo.get(no).push(b); else byNo.set(no, [b]); }
+  }
+  return new Map((bills || []).filter(isSalesOrder).map((o) => [o.id, orderSummary(o, byNo.get(orderNo(o)) || [])]));
+}
+
 // v1.10.85 - an invoice made from an order that took over its challans
 // ("Invoice the rest", or a challan converted) is cancelled or deleted: the
 // goods still left on those challans, so the challans count again. Each gets

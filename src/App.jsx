@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
-import { PanelLeftOpen, PanelLeftClose, Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Menu, Heart, Banknote, Truck } from 'lucide-react';
-import { getAllProfilesWithHidden, getProfile, switchBusiness, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, isOpenedHidden, DATA_SAVED_EVENT } from './store';
+import { PanelLeftOpen, PanelLeftClose, Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Menu, Heart, Banknote, Truck, Contact, Wrench, Bug, Store } from 'lucide-react';
+import { getAllProfilesWithHidden, getProfile, switchBusiness, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, isOpenedHidden, DATA_SAVED_EVENT, getBusinessType, setEnabledModules } from './store';
+import { counterSwitchPatch, isCounterType } from './utils/counter'; // v1.10.90 (#288 counter)
+import { slimSavedPictures } from './utils/slimPictures'; // v1.10.90 (ERR-122)
 import { isModuleEnabled, localToday, DOCS_URL, trackedStock } from './utils';
 import { orderedMenu } from './utils/businessTypes';
 import SidebarMenu, { NavDot } from './components/SidebarMenu';
@@ -36,6 +38,8 @@ import UpdateOverlay from './components/UpdateOverlay';
 import { releaseNoteTitles } from './utils/changelog';
 import ErrorBoundary from './components/ErrorBoundary';
 import ApiProblemBanner from './components/ApiProblemBanner';
+import TempFolderBanner from './components/TempFolderBanner';
+import ReportProblemDialog from './components/ReportProblemDialog';
 import ConfirmModalContainer, { promptAction } from './components/ConfirmModal';
 import WelcomeGuide from './components/WelcomeGuide';
 import { WhatsNewAfterUpdate, SEEN_KEY as WHATS_NEW_SEEN_KEY } from './components/WhatsNewSlides';
@@ -56,6 +60,10 @@ const CashBook = lazy(() => import('./components/CashBook'));
 const GSTReturns = lazy(() => import('./components/GSTReturns'));
 const IncomeTax = lazy(() => import('./components/IncomeTax'));
 const PurchaseBills = lazy(() => import('./components/PurchaseBills'));
+// v1.10.90 - Staff & salary (#298) and Job work (#297), off until switched on in Settings -> Features.
+const StaffSalary = lazy(() => import('./components/StaffSalary'));
+const JobWork = lazy(() => import('./components/JobWork'));
+const CounterBilling = lazy(() => import('./components/CounterBilling')); // v1.10.90 (#288 counter)
 const SupportView = lazy(() => import('./components/SupportView'));
 import WeeklyAsk from './components/WeeklyAsk';
 import ScreenNews from './components/ScreenNews';
@@ -75,12 +83,26 @@ import ReminderNotices from './components/ReminderNotices';
 import HelpButton from './components/HelpButton';
 import GearMenu from './components/GearMenu';
 import LockButton from './components/LockButton';
-import { lockNow } from './utils/appLock';
+import { lockNow, currentStaff } from './utils/appLock';
+import { can, canSee, canOpenMenuItem, NO_ACCESS } from './utils/staffAccess';
+import { NO_ACCESS_EVENT } from './store';
 import { StartingNote } from './components/AppLock';
-import { takeSettingsOf, onSwitchElsewhere } from './utils/businessSwitch';
+import { takeSettingsOf, onSwitchElsewhere, BUSINESS_SETTINGS_EVENT } from './utils/businessSwitch';
 import { PageBarSlots, fitPageBar } from './components/pageBarSlots';
+import { REPO_URL } from './utils/supporters';
 
 const openDocs = () => window.open(DOCS_URL, '_blank', 'noopener,noreferrer');
+
+// v1.10.90 (#292) - AbortSignal.timeout is Chrome / Edge 103+ only. An offline
+// Windows 10 PC never updates Edge, and with no WebView2 (it needs internet to
+// install) the Setup opens the app in that old Edge: the check threw every
+// time and the page said "Starting..." for ever while the server was running.
+const timeoutSignal = (ms) => {
+  if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+  const c = new AbortController();
+  setTimeout(() => c.abort(), ms);
+  return c.signal;
+};
 
 // v1.10.4 — Lightweight Suspense fallback shown while a lazy view
 // downloads. Purely visual — no data fetching, no state.
@@ -117,31 +139,57 @@ const fromControlPanel = (view) => {
   return 'settings';
 };
 
+// The screen a tab opens on (v1.10.90: a function, so App can check it is
+// one this login may use).
+function firstView() {
+  // PWA manifest "shortcuts" deep-link in via ?view=X (e.g. right-clicking
+  // the pinned taskbar icon → "New Invoice" opens /?view=new). Honour that
+  // before falling back to whatever the user was last looking at.
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const v = params.get('view');
+    // v1.10.74 - 'controlpanel' added so ?view=controlpanel deep links work too.
+    const valid = ['dashboard', 'new', 'clients', 'inventory', 'expenses', 'purchases', 'suppliers', 'recurring', 'receipts', 'cashbook', 'reports', 'filing', 'incometax', 'settings', 'controlpanel', 'support', 'staff', 'jobwork', 'counter'];
+    if (v && valid.includes(v)) {
+      // Strip the query string so a refresh doesn't keep snapping back to
+      // the shortcut target — only the *first* navigation honours it.
+      window.history.replaceState({}, '', window.location.pathname);
+      return fromControlPanel(v);
+    }
+  } catch { /* sandboxed history API — fall through */ }
+  // 'guide' was the built-in User Guide (removed in v1.10.75).
+  const last = sessionStorage.getItem('gst_currentView');
+  // v1.10.86 - a new tab or window opens on the screen chosen in Customise
+  // Dashboard ("Open the app on"); a reload keeps the screen it was on.
+  return last && last !== 'guide' ? fromControlPanel(last) : startView();
+}
+
 function App() {
+  // v1.10.90 (#288) - the staff member using this tab (null = the owner). Fixed
+  // while the app is on screen: another PIN reloads it (AppLock.jsx).
+  const staff = currentStaff();
   // v1.10.86 - the second first-run window (SetupWizard: business type, paper,
   // language) is gone; the welcome asks the business type itself.
-  const [currentView, setCurrentView] = useState(() => {
-    // PWA manifest "shortcuts" deep-link in via ?view=X (e.g. right-clicking
-    // the pinned taskbar icon → "New Invoice" opens /?view=new). Honour that
-    // before falling back to whatever the user was last looking at.
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const v = params.get('view');
-      // v1.10.74 - 'controlpanel' added so ?view=controlpanel deep links work too.
-      const valid = ['dashboard', 'new', 'clients', 'partyledger', 'inventory', 'expenses', 'employees', 'jobwork', 'purchases', 'suppliers', 'recurring', 'receipts', 'cashbook', 'reports', 'filing', 'incometax', 'settings', 'controlpanel', 'support'];
-      if (v && valid.includes(v)) {
-        // Strip the query string so a refresh doesn't keep snapping back to
-        // the shortcut target — only the *first* navigation honours it.
-        window.history.replaceState({}, '', window.location.pathname);
-        return fromControlPanel(v);
-      }
-    } catch { /* sandboxed history API — fall through */ }
-    // 'guide' was the built-in User Guide (removed in v1.10.75).
-    const last = sessionStorage.getItem('gst_currentView');
-    // v1.10.86 - a new tab or window opens on the screen chosen in Customise
-    // Dashboard ("Open the app on"); a reload keeps the screen it was on.
-    return last && last !== 'guide' ? fromControlPanel(last) : startView();
+  const [currentView, setViewState] = useState(() => {
+    const v = firstView();
+    return canSee(staff, v) ? v : 'dashboard';
   });
+  // v1.10.90 (#288) - every way to a screen goes through here: a screen this
+  // login may not use stays shut, with the reason.
+  const setCurrentView = (v) => {
+    if (canSee(staff, v)) setViewState(v);
+    else toast(NO_ACCESS, 'warning');
+  };
+  useEffect(() => {
+    let last = 0;
+    const say = (e) => {
+      if (Date.now() - last < 3000) return; // a screen that tried several changes: said once
+      last = Date.now();
+      toast(e.detail || NO_ACCESS, 'warning');
+    };
+    window.addEventListener(NO_ACCESS_EVENT, say);
+    return () => window.removeEventListener(NO_ACCESS_EVENT, say);
+  }, []);
   const [profile, setProfile] = useState(null);
   // v1.10.83 - the menu's own name and logo, as last shown (see `brand` below).
   const [menuBrandCache] = useState(() => {
@@ -174,6 +222,9 @@ function App() {
     try { return !localStorage.getItem('freegstbill_onboarded'); } catch { return false; }
   });
   const [serverDown, setServerDown] = useState(false);
+  // v1.10.90 (#292) - why the server check keeps failing, shown on the start
+  // page after about 30 s so a report says it (the page alone cannot know more).
+  const [serverCheckError, setServerCheckError] = useState('');
   const retryTimer = useRef(null);
 
   const [serverStatus, setServerStatus] = useState('checking'); // 'checking' | 'online' | 'offline'
@@ -389,6 +440,7 @@ function App() {
   // { kind: 'receipt', clientName } or { kind: 'client' }.
   const [quickAdd, setQuickAdd] = useState(null);
   const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
+  const [showReport, setShowReport] = useState(false); // v1.10.90 (support) - Report a problem
 
   // v1.10.69 - see runUpdateNow() in store.js for why this is no longer a link.
   const [updating, setUpdating] = useState(false);
@@ -429,19 +481,24 @@ function App() {
         // by the offline copy (the api-cache), so with the server stopped the
         // app showed old data with a green "running" dot. HEAD reaches the
         // server or fails.
-        const live = await fetch('/api/profile', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(8000) });
+        const live = await fetch('/api/profile', { method: 'HEAD', cache: 'no-store', signal: timeoutSignal(8000) });
         if (live.ok) {
           if (cancelled) return;
           misses = 0;
           setServerDown(false);
+          setServerCheckError('');
           setServerStatus('online');
           if (!profileLoaded.current) {
-            const res = await fetch('/api/profile', { signal: AbortSignal.timeout(8000) });
+            const res = await fetch('/api/profile', { signal: timeoutSignal(8000) });
             if (!res.ok) throw new Error('not ok');
             const p = await res.json();
             profileLoaded.current = true; // only now: a reply cut short is asked again
             await takeSettingsOf(p); // v1.10.89 (#279)
             setProfile(p);
+            // v1.10.90 (ERR-122) - older pictures too big for an invoice, made smaller once.
+            // (#288) Left to the owner or a login with Settings: the server refuses others.
+            if (can(currentStaff(), 'settings')) slimSavedPictures().then((slim) => { if (slim && !cancelled) setProfile(slim); })
+              .catch((e) => console.warn('Could not make the older pictures smaller:', e?.message || e));
             if (!p.businessName && !localStorage.getItem('freegstbill_onboarded')) {
               setShowWelcome(true);
             }
@@ -449,10 +506,11 @@ function App() {
           }
           return;
         }
-        throw new Error('not ok');
-      } catch {
+        throw new Error(`HTTP ${live.status}`);
+      } catch (err) {
         if (cancelled) return;
         misses += 1;
+        if (misses >= 6) setServerCheckError(`${err?.name || 'Error'}: ${err?.message || err}`);
         if (!profileLoaded.current || misses >= 3) {
           setServerDown(true);
           setServerStatus('offline');
@@ -617,6 +675,7 @@ function App() {
     try { localStorage.setItem('freegstbill_sidebarAutoHide', on ? '1' : '0'); } catch { /* private mode */ }
   };
   const handleNewInvoice = () => {
+    if (!can(staff, 'sell')) { toast(NO_ACCESS, 'warning'); return; } // v1.10.90 (#288)
     setEditorKey((k) => k + 1);
     sessionStorage.removeItem('gst_invoiceDraft');
     setEditingBill(null);
@@ -708,12 +767,26 @@ function App() {
   const menuHidden = hiddenItems(getMenuHidden());
   // Sidebar items in the saved order; hidden ones dropped. `module: null`
   // items (Settings, Support & About, Lock app) are always shown.
-  const menu = orderedMenu(getMenuOrder()).filter(m => !m.module || showIfModule(m.module));
+  // v1.10.90 (#288) - and only what this login may use (utils/staffAccess.js).
+  const menu = orderedMenu(getMenuOrder()).filter(m => (!m.module || showIfModule(m.module)) && canOpenMenuItem(staff, m.id));
+
+  // v1.10.90 (#288 counter) - a retail shop or restaurant from before the
+  // counter gets it switched on once (a switch set by hand is left alone);
+  // again when another business opens with its own settings.
+  useEffect(() => {
+    const check = () => {
+      const next = counterSwitchPatch(getEnabledModules(), getBusinessType());
+      if (next) setEnabledModules(next);
+    };
+    check();
+    window.addEventListener(BUSINESS_SETTINGS_EVENT, check);
+    return () => window.removeEventListener(BUSINESS_SETTINGS_EVENT, check);
+  }, []);
 
   // If the user just disabled the module backing the current view, kick them to dashboard
   // so they don't land on an empty page after toggling.
   useEffect(() => {
-    const map = { new: 'invoicing', clients: 'clients', inventory: 'inventory', expenses: 'expenses', purchases: 'purchases', suppliers: 'purchases', recurring: 'recurring', receipts: 'receipts', cashbook: 'cashBook', reports: 'reports', filing: 'gstReturns', incometax: 'incomeTax' };
+    const map = { new: 'invoicing', clients: 'clients', inventory: 'inventory', expenses: 'expenses', purchases: 'purchases', suppliers: 'purchases', recurring: 'recurring', receipts: 'receipts', cashbook: 'cashBook', reports: 'reports', filing: 'gstReturns', incometax: 'incomeTax', staff: 'staff', jobwork: 'jobWork', counter: 'counter' };
     const moduleForView = map[currentView];
     if (moduleForView && !isModuleEnabled(moduleForView, enabledModules)) {
       setCurrentView('dashboard');
@@ -728,6 +801,7 @@ function App() {
     // title keep "Dashboard" (`title`), as the page header does.
     dashboard: { icon: Home, label: 'Dashboard', title: 'Dashboard' },
     new: { icon: Plus, label: 'New Invoice', onClick: handleNewInvoice },
+    counter: { icon: Store, label: 'Counter' }, // v1.10.90 (#288 counter)
     clients: { icon: Users, label: 'Clients' },
     partyledger: { icon: BookOpen, label: 'Party Ledger' },
     inventory: { icon: Package, label: 'Products' },
@@ -740,6 +814,8 @@ function App() {
     recurring: { icon: RefreshCw, label: 'Recurring' },
     receipts: { icon: Receipt, label: 'Receipts' },
     cashbook: { icon: Banknote, label: 'Cash & bank' },
+    staff: { icon: Contact, label: 'Staff & salary' },
+    jobwork: { icon: Wrench, label: 'Job work' },
     reports: { icon: BarChart3, label: 'Reports' },
     filing: { icon: BookOpen, label: 'GST Returns' },
     incometax: { icon: Calculator, label: 'Income Tax' },
@@ -838,9 +914,14 @@ function App() {
       <button key="keys" type="button" className={row} onClick={() => setShowShortcutsHelp(true)} title="See all keyboard shortcuts (Ctrl+/)">
         <Command size={18} aria-hidden="true" /><span className="pb-label">Keyboard shortcuts</span>
       </button>,
+      /* v1.10.90 (support) - what happened, with the details that help fix it. */
+      <button key="report" type="button" className={row} onClick={() => setShowReport(true)} title="Tell us what went wrong: the app adds the details that help fix it">
+        <Bug size={18} aria-hidden="true" /><span className="pb-label">Report a problem</span>
+      </button>,
     ],
-    /* v1.10.86 - the pairing QR code, or why it cannot be shown yet. */
-    phone: <PhonePairButton key={id} className={`${row} topbar-phone`} onOpenSettings={() => {
+    /* v1.10.86 - the pairing QR code, or why it cannot be shown yet.
+       v1.10.90 (#288) - the owner's only. */
+    phone: staff ? null : <PhonePairButton key={id} className={`${row} topbar-phone`} onOpenSettings={() => {
       try { sessionStorage.setItem('gst_settingsTab', 'section-phone'); } catch { /* storage blocked */ }
       setCurrentView('settings');
       setTimeout(() => window.dispatchEvent(new CustomEvent('fgsb:settings-open', { detail: 'section-phone' })), 80);
@@ -869,9 +950,11 @@ function App() {
   const gear = (
     <GearMenu slotRef={setBarMenuEl}>
       {gearRows}
-      <button type="button" className={row} onClick={() => setCurrentView('settings')} title="Open all the settings">
-        <Settings size={18} aria-hidden="true" /><span className="pb-label">All settings</span>
-      </button>
+      {canSee(staff, 'settings') && (
+        <button type="button" className={row} onClick={() => setCurrentView('settings')} title="Open all the settings">
+          <Settings size={18} aria-hidden="true" /><span className="pb-label">All settings</span>
+        </button>
+      )}
     </GearMenu>
   );
 
@@ -978,6 +1061,14 @@ function App() {
   // moment. No instructions there: the start screen's look until it answers
   // (the check below every 5 s brings the app back by itself). A browser or
   // the ZIP's launcher still gets the Quick Start help.
+  // v1.10.90 (#292) - still not started after 30 s: the reason, to copy into a report.
+  const checkDetails = serverCheckError && (
+    <p className="server-down-hint" style={{ maxWidth: 560, userSelect: 'text', wordBreak: 'break-word' }}>
+      Still not started. If it stays like this, report it at {REPO_URL}/issues with these details:{' '}
+      <code>{serverCheckError} | {navigator.userAgent}</code>
+    </p>
+  );
+
   if (serverDown && typeof window !== 'undefined' && window.chrome?.webview) {
     return (
       <div className="app-window-starting" role="status" aria-live="polite" style={{
@@ -988,6 +1079,7 @@ function App() {
         <img src="/icons/icon-192.png" alt="" width={72} height={72} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
         <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 600 }}>Free GST Billing</h2>
         <div className="server-down-waiting"><div className="server-down-spinner" /><span>Starting again…</span></div>
+        {checkDetails}
         <p style={{ position: 'absolute', bottom: 28, margin: 0, fontSize: '0.8rem', color: darkMode ? '#94a3b8' : '#64748b' }}>by DiceCodes</p>
       </div>
     );
@@ -1027,6 +1119,7 @@ function App() {
             <div className="server-down-spinner" />
             <span>Starting... this page will open automatically.</span>
           </div>
+          {checkDetails}
         </div>
       </div>
     );
@@ -1139,7 +1232,9 @@ function App() {
                 </button>
               ))}
               {/* v1.10.88 - Settings -> Business opens on an empty form for the
-                  new business (SettingsView takes ADD_BUSINESS_KEY). */}
+                  new business (SettingsView takes ADD_BUSINESS_KEY).
+                  v1.10.90 (#288) - these three need the Settings tick. */}
+              {can(staff, 'settings') && (<>
               <button title="Set up another business with its own invoices, numbering and GST details"
                 className="profile-switcher-item profile-switcher-details profile-switcher-add"
                 onClick={() => {
@@ -1158,17 +1253,20 @@ function App() {
               >
                 <Pencil size={13} /> Edit business details
               </button>
+              </>)}
               {anyHidden && (
                 <button title="Type a PIN to open a business you have hidden" className="profile-switcher-item profile-switcher-manage" onClick={openHidden}>
                   Open a hidden business...
                 </button>
               )}
-              <button title="Add, switch or remove businesses in Settings"
-                className="profile-switcher-item profile-switcher-manage"
-                onClick={() => { setShowProfileMenu(false); openSettingsSection('section-profiles'); }}
-              >
-                Manage businesses...
-              </button>
+              {can(staff, 'settings') && (
+                <button title="Add, switch or remove businesses in Settings"
+                  className="profile-switcher-item profile-switcher-manage"
+                  onClick={() => { setShowProfileMenu(false); openSettingsSection('section-profiles'); }}
+                >
+                  Manage businesses...
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -1253,9 +1351,12 @@ function App() {
             instead of blanking the app; keyed by screen so the sidebar works
             and opening another screen starts clean. */}
         <ApiProblemBanner />
+        {/* v1.10.90 - the books or a backup folder in a folder Windows can empty. */}
+        <TempFolderBanner onOpenSettings={openSettingsSection} />
         <ErrorBoundary key={currentView} onHome={() => setCurrentView('dashboard')}>
         {currentView === 'dashboard' && (
-          <Dashboard onNew={handleNewInvoice} onEdit={handleEditInvoice} onPrint={handlePrintInvoice} onDuplicate={handleDuplicateInvoice} onConvert={handleConvertToInvoice} onOpenProducts={() => setCurrentView('inventory')} onOpenPurchases={() => setCurrentView('purchases')} onOpenSettings={() => setCurrentView('settings')} onOpenGuide={openDocs} onOpenSupport={() => setCurrentView('support')} activeProfile={profile} onOpenCashAccounts={openCashAccounts} />
+          <Dashboard onNew={handleNewInvoice} onEdit={handleEditInvoice} onPrint={handlePrintInvoice} onDuplicate={handleDuplicateInvoice} onConvert={handleConvertToInvoice} onOpenProducts={() => setCurrentView('inventory')} onOpenPurchases={() => setCurrentView('purchases')} onOpenSettings={() => setCurrentView('settings')} onOpenGuide={openDocs} onOpenSupport={() => setCurrentView('support')} activeProfile={profile} onOpenCashAccounts={openCashAccounts}
+            onOpenCounter={showIfModule('counter') && canSee(staff, 'counter') && isCounterType(getBusinessType()) ? () => setCurrentView('counter') : undefined} />
         )}
         {currentView === 'new' && (
           <InvoiceGenerator
@@ -1267,6 +1368,10 @@ function App() {
         {/* v1.10.4 — All lazy views under one Suspense boundary. Only the
              matched view's chunk actually loads; others stay unfetched. */}
         <Suspense fallback={<ViewLoading />}>
+        {/* v1.10.90 (#288 counter) - full screen over the app; Back / Esc returns to the Dashboard. */}
+        {currentView === 'counter' && (
+          <CounterBilling key={businessKey} profile={profile} onExit={() => setCurrentView('dashboard')} />
+        )}
         {currentView === 'clients' && (
           <ClientsView key={businessKey} onNew={handleNewInvoice} onNewFor={handleNewInvoiceFor} onRecordPayment={handleRecordPaymentFor} onEdit={handleEditInvoice} onDuplicate={handleDuplicateInvoice} onPrint={handlePrintInvoice} />
         )}
@@ -1306,6 +1411,8 @@ function App() {
         {currentView === 'cashbook' && (
           <CashBook key={businessKey} onOpenView={setCurrentView} />
         )}
+        {currentView === 'staff' && <StaffSalary key={businessKey} />}
+        {currentView === 'jobwork' && <JobWork key={businessKey} />}
         {currentView === 'reports' && (
           <ReportsView key={businessKey} onOpenView={setCurrentView} />
         )}
@@ -1463,6 +1570,8 @@ function App() {
           <QuickAdd open={quickAdd} profile={profile} onClose={() => setQuickAdd(null)} />
         </Suspense>
       )}
+
+      {showReport && <ReportProblemDialog onClose={() => setShowReport(false)} />}
 
       {/* Keyboard-shortcuts help — Ctrl/Cmd+/. Single-pane reference. */}
       {showShortcutsHelp && (

@@ -15,8 +15,8 @@
 // as the Purchases screen already loads them. Pure: no React, no storage
 // (tested in scripts/supplier-statement-test.mjs).
 import { formatCurrency } from '../utils.js';
-import { purchaseTotal, purchaseOwed, purchaseRcmTax, hasPurchasePayments, purchasePaymentModeName, supplierOpeningOf } from './purchasePayments.js';
-import { dnValueOnBill, isActiveDebitNote, returnedOnBill } from './debitNotes.js';
+import { purchaseTotal, purchaseOwed, purchaseRcmTax, hasPurchasePayments, purchasePaymentModeName, supplierOpeningOf, supplierOpeningPaid } from './purchasePayments.js';
+import { dnValueOnBill, isActiveDebitNote, returnedOnBill, isWithoutBill, debitNoteTotals } from './debitNotes.js';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const key = (name) => String(name || '').trim().toLowerCase();
@@ -28,7 +28,8 @@ export function supplierList(purchases, saved = []) {
   const seen = new Map();
   for (const s of saved || []) {
     const name = String(s?.name || '').trim();
-    if (name && supplierOpeningOf(s) !== 0) seen.set(key(name), { name, gstin: String(s.gstin || '').trim(), address: String(s.address || '').trim() });
+    // v1.10.90 (#320) - or a payment on no bill.
+    if (name && (supplierOpeningOf(s) !== 0 || supplierOpeningPaid(s) > 0)) seen.set(key(name), { name, gstin: String(s.gstin || '').trim(), address: String(s.address || '').trim() });
   }
   const newest = [...(purchases || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   for (const p of newest) {
@@ -45,15 +46,21 @@ function entriesOf(purchases, debitNotes, supplierName, saved) {
   const out = [];
   // v1.10.88 (#238) - the opening balance on its "as on" date, before that
   // day's bills, and the payments made against it.
-  const opening = saved && key(saved.name) === key(supplierName) ? supplierOpeningOf(saved) : 0;
+  const mine = saved && key(saved.name) === key(supplierName);
+  const opening = mine ? supplierOpeningOf(saved) : 0;
+  const date = mine ? saved.openingBalanceDate || '' : '';
   if (opening) {
-    const date = saved.openingBalanceDate || '';
     out.push({ date, order: [-1, 0], kind: 'opening', particulars: opening > 0 ? 'Opening balance: you owed them' : 'Opening balance: they owed you', credit: Math.max(0, opening), debit: Math.max(0, -opening) });
-    (saved.openingPayments || []).forEach((x, i) => {
-      const how = [purchasePaymentModeName(x.mode), x.reference].filter(Boolean).join(' ');
-      out.push({ date: x.date || date, order: [-1, 1 + i], kind: 'payment', particulars: `Paid${how ? ` (${how})` : ''} against opening balance`, debit: r2(x.amount), credit: 0 });
-    });
   }
+  // v1.10.90 (#320) - payments on no bill, also with no opening balance:
+  // oldest first, against the opening balance until it is paid, then "on account".
+  let openingLeft = Math.max(0, opening);
+  (mine ? [...(saved.openingPayments || [])] : []).sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).forEach((x, i) => {
+    const how = [purchasePaymentModeName(x.mode), x.reference].filter(Boolean).join(' ');
+    const onOpening = openingLeft > 0.005;
+    openingLeft -= Number(x.amount) || 0;
+    out.push({ date: x.date || date, order: [-1, 1 + i], kind: 'payment', particulars: `Paid${how ? ` (${how})` : ''} ${onOpening ? 'against opening balance' : 'on account'}`, debit: r2(x.amount), credit: 0 });
+  });
   bills.forEach((p, bi) => {
     const no = p.invoiceNumber || '-';
     const date = p.date || '';
@@ -80,6 +87,12 @@ function entriesOf(purchases, debitNotes, supplierName, saved) {
       out.push({ date: dn.date || date, order: [bi, 1000 + i], kind: 'return', particulars: `Goods returned: debit note${dn.dnNumber ? ` ${dn.dnNumber}` : ''} on ${no}`, debit: amount, credit: 0 });
     });
   });
+  // v1.10.90 (#274, #304) - goods sent back on a debit note on no bill, on
+  // its own date (after that day's bills), adjusted on a bill or not.
+  (debitNotes || []).filter((dn) => isActiveDebitNote(dn) && isWithoutBill(dn) && key(dn.supplierName) === key(supplierName)).forEach((dn, i) => {
+    const on = dn.adjustedOn ? bills.find((b) => b.id === dn.adjustedOn) : null;
+    out.push({ date: dn.date || '', order: [bills.length + i, 0], kind: 'return', particulars: `Goods returned: debit note${dn.dnNumber ? ` ${dn.dnNumber}` : ''} (no bill${on ? `, adjusted on ${on.invoiceNumber || '-'}` : ''})`, debit: debitNoteTotals(dn).total, credit: 0 });
+  });
   // By date; on the same date, a bill before its own payments and returns.
   return out.sort((a, b) => String(a.date).localeCompare(String(b.date)) || a.order[0] - b.order[0] || a.order[1] - b.order[1]);
 }
@@ -105,6 +118,18 @@ export function supplierStatement(purchases, debitNotes, supplierName, { from = 
     else if (e.kind === 'tds') totals.tds += e.debit;
   }
   return { opening, rows, closing: balance, totals: Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, r2(v)])) };
+}
+
+// v1.10.90 (speed) - every saved supplier's closing balance (the Suppliers
+// tab), the bills sorted out by supplier once instead of read again for each.
+// Map(supplier id -> closing).
+export function supplierBalances(purchases, debitNotes, suppliers) {
+  const bySupplier = new Map();
+  for (const p of purchases || []) {
+    const k = key(p.supplierName);
+    if (bySupplier.has(k)) bySupplier.get(k).push(p); else bySupplier.set(k, [p]);
+  }
+  return new Map((suppliers || []).map((s) => [s.id, supplierStatement(bySupplier.get(key(s.name)) || [], debitNotes, s.name, { saved: s }).closing]));
 }
 
 // "Rs. 1,200.00 owed" / "... they owe you" / "Nil", for the screen and the PDF.

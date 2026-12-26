@@ -6,15 +6,32 @@
 // v1.10.88 (#238) - an opening balance (what you owed them, or they owed you,
 // when you started), paid off with "Pay opening balance" on the row: a
 // payment on no bill, kept on the supplier (utils/purchasePayments.js).
-import { useState } from 'react';
-import { Users, Plus, Edit3, Trash2, Save, IndianRupee, X } from 'lucide-react';
+// v1.10.90 (#318, #320) - a Balance column (bills, payments, returns and the
+// opening balance: the supplier statement's closing balance; it showed the
+// opening balance only, so a purchase seemed not to change it), a Statement
+// button, and "Pay on account" on every supplier: a payment on no bill.
+// v1.10.90 (CSV) - a search box (name, GSTIN, phone, address, Your fields),
+// Import CSV (CsvListImport: found by GSTIN, then name, never added twice)
+// and export (CSV, Excel, print) in the import's own columns.
+import { useMemo, useState } from 'react';
+import { Users, Plus, Edit3, Trash2, Save, IndianRupee, X, FileText, Search, Upload } from 'lucide-react';
 import HelpButton from './HelpButton';
 import AccountPicker from './AccountPicker';
 import { toast } from './Toast';
 import { confirmAction } from './ConfirmModal';
 import { saveSupplier, deleteSupplier } from '../store';
-import { INDIAN_STATES, decodeGstin, formatCurrency, localToday } from '../utils';
+import { INDIAN_STATES, decodeGstin, formatCurrency, localToday, businessKeyOf } from '../utils';
 import { PURCHASE_PAYMENT_MODES, purchasePaymentModeName, newPurchasePaymentId, supplierOpeningOf, supplierOpeningDue, supplierOpeningFields, validateSupplierOpening } from '../utils/purchasePayments';
+import { supplierBalances, balanceWords } from '../utils/supplierStatement';
+// v1.10.90 - Your fields for suppliers: on the form, and "Show in list" ones as columns.
+import CustomFieldInputs from './CustomFieldInputs';
+import { useFieldDefs } from './useFieldDefs';
+import { fieldsFor, firstProblem, formatValue, searchText, csvHeaders } from '../utils/customFields';
+import CsvListImport from './CsvListImport';
+import TableExport from './TableExport';
+import { suppliersCsvToList, supplierCsvRow, SUPPLIER_COLUMNS, SUPPLIERS_SAMPLE, sampleWithFields } from '../utils/listCsv';
+import { mergeValues } from '../utils/lineFields';
+import { liveBusiness } from '../utils/bizKeys';
 
 const fyStart = () => supplierOpeningFields({ openingBalance: 1 }, localToday()).openingBalanceDate;
 const EMPTY = { name: '', gstin: '', address: '', phone: '', email: '', state: '', drugLicence: '', openingBalance: '', openingBalanceType: 'payable' };
@@ -27,9 +44,17 @@ export const gstinState = (gstin) => {
   return d?.checksumOk && d.state ? d.state : '';
 };
 
-export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromBills = 0, onAddFromBills }) {
+// purchases / debitNotes: this business's, as the Purchases screen loads them.
+export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromBills = 0, onAddFromBills, purchases = [], debitNotes = [], onStatement }) {
   const [form, setForm] = useState(null); // null: closed; else the supplier being added / edited
   const [pay, setPay] = useState(null); // null: closed; else { supplier, amount, date, mode, reference }
+  const fieldDefs = fieldsFor(useFieldDefs(), 'supplier', { businessKey: businessKeyOf(ownerProfile) || liveBusiness() });
+  const listFields = fieldDefs.filter((f) => f.inList);
+  const [search, setSearch] = useState('');
+  const [showImport, setShowImport] = useState(false);
+  const needle = search.trim().toLowerCase();
+  const shown = needle ? suppliers.filter((s) => [s.name, s.gstin, s.phone, s.email, s.address, s.state, s.drugLicence, searchText(fieldDefs, s.custom)]
+    .some((v) => String(v || '').toLowerCase().includes(needle))) : suppliers;
   const set = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
   const setGstin = (value) => setForm(prev => {
     const gstin = value.toUpperCase();
@@ -48,6 +73,8 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
       toast(`${name} is already saved`, 'warning');
       return;
     }
+    const fieldProblem = firstProblem(fieldDefs, form.custom);
+    if (fieldProblem) { toast(fieldProblem, 'warning'); return; }
     const record = {
       ...form,
       name, gstin, email,
@@ -56,6 +83,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
       drugLicence: form.drugLicence.trim(),
       state: gstinState(gstin) || form.state,
       ...supplierOpeningFields(form, localToday()),
+      custom: mergeValues(fieldDefs, form.custom),
       // A new supplier belongs to this business; an edited one keeps its own.
       ownerGstin: form.id ? (form.ownerGstin || '') : (ownerProfile?.gstin || ''),
       ownerName: form.id ? (form.ownerName || '') : (ownerProfile?.businessName || ''),
@@ -90,9 +118,11 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
 
   const gstinLocked = !!gstinState(form?.gstin);
   const hasOpening = suppliers.some(s => supplierOpeningOf(s) !== 0);
+  // What you owe each supplier now, all dates (minus: they owe you).
+  const balances = useMemo(() => supplierBalances(purchases, debitNotes, suppliers), [suppliers, purchases, debitNotes]);
 
   // Pay opening balance: a payment on no bill, saved on the supplier.
-  const openPay = (s) => setPay({ supplier: s, amount: String(supplierOpeningDue(s)), date: localToday(), mode: 'cash', reference: '', accountId: '' });
+  const openPay = (s) => setPay({ supplier: s, amount: supplierOpeningDue(s) > 0 ? String(supplierOpeningDue(s)) : '', date: localToday(), mode: 'cash', reference: '', accountId: '' });
   const savePayments = async (s, openingPayments, done) => {
     const record = { ...s, openingPayments };
     const problem = validateSupplierOpening(record);
@@ -135,8 +165,34 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
           <button type="button" className="btn btn-secondary" style={{ marginLeft: 'auto' }} onClick={onAddFromBills}
             title="Add every supplier named on your purchase bills that is not in this list, with the GSTIN and address from the latest bill">Add {fromBills} from your bills</button>
         )}
-        <button className="btn btn-primary" style={fromBills > 0 ? undefined : { marginLeft: 'auto' }} onClick={() => setForm(blankForm())} title="Save a new supplier's name, GSTIN and contact details"><Plus size={16} /> Add supplier</button>
+        <button type="button" className="btn btn-secondary" style={fromBills > 0 ? undefined : { marginLeft: 'auto' }} onClick={() => setShowImport(true)}
+          title="Import suppliers from a CSV or Excel file (.xlsx). Download the sample file there."><Upload size={15} /> Import CSV</button>
+        <button className="btn btn-primary" onClick={() => setForm(blankForm())} title="Save a new supplier's name, GSTIN and contact details"><Plus size={16} /> Add supplier</button>
       </div>
+      {suppliers.length > 0 && (
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', margin: '0 0 0.75rem' }}>
+          <div className="search-box" style={{ maxWidth: '400px', flex: '1 1 260px' }}>
+            <Search size={16} className="search-icon" />
+            <input type="text" placeholder="Search name, GSTIN, phone, city..." value={search} aria-label="Search suppliers"
+              onChange={(e) => setSearch(e.target.value)} className="search-input" />
+            {search && <button type="button" title="Clear the search" aria-label="Clear the search" className="icon-btn" onClick={() => setSearch('')}><X size={14} /></button>}
+          </div>
+          <span style={{ marginLeft: 'auto' }}>
+            <TableExport title="Suppliers" filename="Suppliers" headers={[...SUPPLIER_COLUMNS, ...csvHeaders(fieldDefs)]} rows={shown.map((s) => supplierCsvRow(s, fieldDefs))} />
+          </span>
+        </div>
+      )}
+      {showImport && (
+        <CsvListImport what="suppliers" sample={sampleWithFields(SUPPLIERS_SAMPLE, fieldDefs)} sampleName="Suppliers-sample.csv" doc="purchases#suppliers-csv"
+          intro={`One supplier per row: Name (required), GSTIN, Phone, Email, Address, State, Drug Licence No., Opening Balance (what you owed them; a minus amount: they owed you) and Opening Balance Date (optional)${fieldDefs.length ? `, and your fields: ${csvHeaders(fieldDefs).join(', ')}` : ''}. A supplier is found by GSTIN, then by name: for one already saved, empty details are filled in and nothing filled is changed.`}
+          parse={(rows) => {
+            const r = suppliersCsvToList(rows, suppliers, localToday(), fieldDefs);
+            // A new supplier belongs to this business, as when added by hand.
+            const owner = { ownerGstin: ownerProfile?.gstin || '', ownerName: ownerProfile?.businessName || '' };
+            return { list: r.suppliers.map((x) => ({ ...x, ...owner })), updates: r.updates, skipped: r.skipped, errors: r.errors };
+          }}
+          save={saveSupplier} onClose={() => setShowImport(false)} onDone={() => { setShowImport(false); onChanged(); }} />
+      )}
       {suppliers.length === 0 ? (
         <div className="empty-state">
           <Users size={48} />
@@ -146,10 +202,13 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
         <div className="table-scroll">
           <table className="data-table" style={{ minWidth: '640px' }}>
             <thead>
-              <tr><th>Name</th><th>GSTIN</th><th>State</th><th>Phone</th><th>Email</th>{hasOpening && <th title="What is left of the opening balance">Opening balance</th>}<th className="col-center">Actions</th></tr>
+              <tr><th>Name</th><th>GSTIN</th><th>State</th><th>Phone</th><th>Email</th>{listFields.map(f => <th key={f.id}>{f.label}</th>)}{hasOpening && <th title="What is left of the opening balance">Opening balance</th>}<th title="What you owe them now: the opening balance and bills, less payments and goods returned">Balance</th><th className="col-center">Actions</th></tr>
             </thead>
             <tbody>
-              {suppliers.map(s => (
+              {shown.length === 0 && (
+                <tr><td colSpan={7 + listFields.length + (hasOpening ? 1 : 0)} className="text-muted" style={{ textAlign: 'center' }}>No supplier matches your search.</td></tr>
+              )}
+              {shown.map(s => (
                 <tr key={s.id}>
                   <td className="font-medium" style={{ whiteSpace: 'normal', minWidth: 170, overflowWrap: 'anywhere' }}>{s.name}
                     {s.address && <div className="text-muted" style={{ fontSize: '0.75rem', fontWeight: 400 }}>{s.address}</div>}</td>
@@ -157,12 +216,17 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
                   <td className="text-muted">{s.state || '-'}</td>
                   <td className="text-muted">{s.phone || '-'}</td>
                   <td className="text-muted" style={{ wordBreak: 'break-all' }}>{s.email || '-'}</td>
+                  {listFields.map(f => <td key={f.id} className="text-muted">{formatValue(f, s.custom?.[f.id]) || '-'}</td>)}
                   {hasOpening && <td style={{ whiteSpace: 'nowrap' }}>{openingText(s)}</td>}
+                  <td style={{ whiteSpace: 'nowrap', fontWeight: 600, color: balances.get(s.id) > 0.005 ? 'var(--danger)' : undefined }}>{balanceWords(balances.get(s.id) || 0)}</td>
                   <td>
                     <div className="table-actions" style={{ justifyContent: 'center' }}>
-                      {supplierOpeningOf(s) > 0 && (
-                        <button className="icon-btn icon-btn-green" onClick={() => openPay(s)} title="Pay opening balance: record a payment against what you owed them when you started" aria-label={`Pay opening balance to ${s.name}`}><IndianRupee size={15} /></button>
+                      {onStatement && (
+                        <button className="icon-btn icon-btn-blue" onClick={() => onStatement(s.name)} title="Statement: every bill, payment and return with a running balance, as a PDF too" aria-label={`Statement of ${s.name}`}><FileText size={15} /></button>
                       )}
+                      <button className="icon-btn icon-btn-green" onClick={() => openPay(s)}
+                        title={supplierOpeningDue(s) > 0.005 ? 'Pay opening balance: record a payment against what you owed them when you started' : 'Pay on account: a payment on no bill (an advance, or towards their bills as a whole)'}
+                        aria-label={`Pay ${s.name}`}><IndianRupee size={15} /></button>
                       <button className="icon-btn icon-btn-blue" onClick={() => setForm(blankForm(s))} title="Edit" aria-label={`Edit supplier ${s.name}`}><Edit3 size={15} /></button>
                       <button className="icon-btn icon-btn-red" onClick={() => remove(s)} title="Delete" aria-label={`Delete supplier ${s.name}`}><Trash2 size={15} /></button>
                     </div>
@@ -234,6 +298,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
                   <option value="receivable">They owe you</option>
                 </select>
               </div>
+              <CustomFieldInputs defs={fieldDefs} values={form.custom} idPrefix="sup-cf" onChange={(custom) => set('custom', custom)} />
             </div>
             <div className="flex gap-2 justify-end mt-4">
               <button className="btn btn-secondary" onClick={() => setForm(null)} title="Close without saving">Cancel</button>
@@ -247,11 +312,14 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
         <div className="modal-overlay" onClick={() => setPay(null)}>
           <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '480px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-              <h3 className="section-title" style={{ margin: 0 }}>Pay opening balance <HelpButton title="Supplier opening balance" doc="purchases#supplier-opening-balance" size={16} /></h3>
+              <h3 className="section-title" style={{ margin: 0 }}>{supplierOpeningDue(pay.supplier) > 0.005 ? 'Pay opening balance' : 'Pay on account'} <HelpButton title="Supplier opening balance" doc="purchases#supplier-opening-balance" size={16} /></h3>
               <button type="button" className="icon-btn" onClick={() => setPay(null)} title="Close" aria-label="Close"><X size={18} /></button>
             </div>
             <p className="text-muted" style={{ fontSize: '0.85rem' }}>
-              {pay.supplier.name}: {formatCurrency(supplierOpeningOf(pay.supplier))} as on {showDate(pay.supplier.openingBalanceDate)}, still to pay <strong>{formatCurrency(supplierOpeningDue(pay.supplier))}</strong>.
+              {supplierOpeningOf(pay.supplier) > 0
+                ? <>{pay.supplier.name}: opening balance {formatCurrency(supplierOpeningOf(pay.supplier))} as on {showDate(pay.supplier.openingBalanceDate)}, still to pay <strong>{formatCurrency(supplierOpeningDue(pay.supplier))}</strong>. </>
+                : <>{pay.supplier.name}: balance <strong>{balanceWords(balances.get(pay.supplier.id) || 0)}</strong>. </>}
+              A payment here is on no bill: more than the opening balance is paid on account. To pay one bill, use the ₹ button on it in Purchase bills.
             </p>
             {(pay.supplier.openingPayments || []).length > 0 && (
               <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 0.75rem', fontSize: '0.85rem' }}>
@@ -263,7 +331,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
                 ))}
               </ul>
             )}
-            {supplierOpeningDue(pay.supplier) > 0.005 && (<>
+            {(<>
               <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
                 <div className="form-group">
                   <label className="form-label" htmlFor="sup-pay-amount">Amount</label>
@@ -287,7 +355,7 @@ export default function SuppliersTab({ suppliers, ownerProfile, onChanged, fromB
               </div>
               <div className="flex gap-2 justify-end mt-4">
                 <button className="btn btn-secondary" onClick={() => setPay(null)} title="Close without saving">Cancel</button>
-                <button className="btn btn-primary" onClick={savePay} title="Save this payment against the opening balance"><Save size={16} /> Save payment</button>
+                <button className="btn btn-primary" onClick={savePay} title="Save this payment to the supplier, on no bill"><Save size={16} /> Save payment</button>
               </div>
             </>)}
           </div>

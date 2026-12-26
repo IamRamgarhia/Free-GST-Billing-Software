@@ -2,7 +2,7 @@
 // v1.10.83 - the Problem log. Every storage access is wrapped: this code runs
 // while something else is already failing, and must never add a second error
 // (private windows and "block site data" make localStorage throw).
-import { makeEntry, pushEntry, buildIssueUrl } from './errorReport.js';
+import { makeEntry, pushEntry, buildIssueUrl, stillRelevant } from './errorReport.js';
 
 const KEY = 'fgsb_problem_log';
 const EVENT = 'fgsb-problem-logged';
@@ -16,7 +16,9 @@ let memory = [];
 export function getProblems() {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || '[]');
-    if (Array.isArray(v)) memory = v.filter((e) => e && typeof e === 'object' && typeof e.message === 'string');
+    // v1.10.90 - old problems leave by themselves (30 days, or an old-copy
+    // problem once the app is updated), so the list shows what matters now.
+    if (Array.isArray(v)) memory = v.filter((e) => e && typeof e === 'object' && typeof e.message === 'string' && stillRelevant(e, APP_VERSION));
   } catch { /* storage blocked or damaged: use the in-memory copy */ }
   return memory;
 }

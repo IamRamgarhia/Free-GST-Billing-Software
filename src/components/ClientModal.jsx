@@ -5,17 +5,34 @@ import { fyStartDate, openingFields } from '../utils/clientLedger';
 import { getRegionMode, activePriceLevels, getEnabledModules } from '../store';
 import { PriceLevelSelect } from './PriceLevelFields';
 import HelpButton from './HelpButton';
+import ComboInput from './ComboInput';
+import { groupOptions } from '../utils/clientGroups';
+import { agentFieldsOf } from '../utils/agents';
+// v1.10.90 - Your fields for clients (Settings -> Your fields).
+import CustomFieldInputs from './CustomFieldInputs';
+import { useFieldDefs } from './useFieldDefs';
+import { fieldsFor, firstProblem } from '../utils/customFields';
+import { mergeValues } from '../utils/lineFields';
+import { liveBusiness } from '../utils/bizKeys';
+import { toast } from './Toast';
+import { currentStaff } from '../utils/appLock';
+import { can } from '../utils/staffAccess';
 
 // v1.10.88 - how many of the less-used fields (under "Advanced options") are set.
-const advancedCount = (f) => [f.isSEZ, f.isDeemedExport, Number(f.creditLimit) > 0, Number(f.creditDays) > 0, f.priceLevel,
-  Number(f.openingBalance) > 0, f.pan, f.drugLicence, f.preferredPaperSize, f.preferredCurrency, f.autoPrint].filter(Boolean).length;
+const advancedCount = (f) => [f.isSEZ, f.isDeemedExport, Number(f.creditLimit) > 0, Number(f.creditDays) > 0, f.priceLevel, f.agentName,
+  Number(f.openingBalance) > 0, f.pan, f.drugLicence, String(f.group || '').trim(), f.preferredPaperSize, f.preferredCurrency, f.autoPrint].filter(Boolean).length;
 
 // v1.10.86 (#214) - businessKey: the business an opening balance typed here is with.
-export default function ClientModal({ show, onClose, onSave, client, isEditing, defaultCountry, businessKey = '' }) {
+// (#300) - clients: the saved clients, so the Group box can offer the groups
+// already used (as the product form offers brands).
+export default function ClientModal({ show, onClose, onSave, client, isEditing, defaultCountry, businessKey = '', clients = [] }) {
   // Country defaults: explicit prop (active business profile) → browser locale → 'India'.
   const fallbackCountry = defaultCountry || detectCountryFromBrowser();
   const emptyForm = {
     name: '', address: '', city: '', pin: '', state: '', gstin: '', email: '', phone: '', pan: '', drugLicence: '',
+    // (#300) - optional: the group this client belongs to (a brand
+    // dealership, Dealer / Retail...), for filtering lists and reports.
+    group: '',
     country: fallbackCountry, isSEZ: false, isDeemedExport: false,
     // v1.9.1 — per-client print preferences. When set, they auto-populate
     // invoiceOptions when the user creates a new invoice for this client.
@@ -35,11 +52,17 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
     openingBalanceDate: fyStartDate(localToday()),
     openingBalanceType: 'receivable',
     openingBalanceBusiness: '',
+    // v1.10.90 (#265) - optional agent / executive (Settings -> Features -> Agents and commission).
+    agentName: '', agentPhone: '', agentCommission: '',
+    custom: {}, // v1.10.90 - Your fields: { [fieldId]: value }
   };
   const [form, setForm] = useState({ ...emptyForm });
+  // v1.10.90 (#288) - the opening balance and credit limit are the Clients' balances tick (the server checks it too).
+  const lockMoney = !can(currentStaff(), 'balances');
   const [taxIdWarning, setTaxIdWarning] = useState('');
   // v1.10.88 - closed for a new client; open when editing one that has any of them set.
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const fieldDefs = fieldsFor(useFieldDefs(), 'client', { businessKey: businessKey || liveBusiness() });
 
   useEffect(() => {
     if (show && client) {
@@ -47,6 +70,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
         name: client.name || '', address: client.address || '', city: client.city || '',
         pin: client.pin || '', state: client.state || '', gstin: client.gstin || '',
         email: client.email || '', phone: client.phone || '', country: client.country || fallbackCountry,
+        group: client.group || '',
         pan: client.pan || '', drugLicence: client.drugLicence || '',
         isSEZ: !!client.isSEZ,
         isDeemedExport: !!client.isDeemedExport,
@@ -60,6 +84,8 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
         openingBalanceDate: client.openingBalanceDate || fyStartDate(localToday()),
         openingBalanceType: client.openingBalanceType === 'advance' ? 'advance' : 'receivable',
         openingBalanceBusiness: client.openingBalanceBusiness || '',
+        ...agentFieldsOf(client),
+        custom: client.custom || {},
       });
       setAdvancedOpen(advancedCount(client) > 0);
     } else if (show) {
@@ -102,10 +128,12 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
 
   const handleSave = () => {
     if (!form.name.trim()) return;
+    const fieldProblem = firstProblem(fieldDefs, form.custom);
+    if (fieldProblem) { toast(fieldProblem, 'warning'); return; }
     const limit = Number(form.creditLimit);
     const days = Math.floor(Number(form.creditDays));
-    onSave({ ...form, creditLimit: Number.isFinite(limit) && limit > 0 ? Math.round(limit * 100) / 100 : '',
-      creditDays: days > 0 ? Math.min(days, 365) : '', ...openingFields(form, businessKey, localToday()) });
+    onSave({ ...form, ...agentFieldsOf(form), group: form.group.trim().replace(/\s+/g, ' '), creditLimit: Number.isFinite(limit) && limit > 0 ? Math.round(limit * 100) / 100 : '',
+      creditDays: days > 0 ? Math.min(days, 365) : '', ...openingFields(form, businessKey, localToday()), custom: mergeValues(fieldDefs, form.custom) });
   };
   const levels = activePriceLevels();
 
@@ -175,6 +203,8 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
             <label className="form-label">Phone</label>
             <input type="tel" className="form-input" value={form.phone} onChange={e => setForm(prev => ({ ...prev, phone: e.target.value }))} placeholder={abroad ? 'With country code, e.g. +1 415 555 0100' : '+91 98765 43210'} />
           </div>
+          <CustomFieldInputs defs={fieldDefs} values={form.custom} idPrefix="client-cf"
+            onChange={(custom) => setForm(prev => ({ ...prev, custom }))} />
           {abroad && (defaultCountry || 'India') === 'India' && (
             <div className="form-group notice notice-info" style={{ gridColumn: 'span 2', display: 'block', fontSize: '0.78rem', lineHeight: 1.5, padding: '0.5rem 0.75rem', borderRadius: 6 }}>
               Client outside India: no GSTIN or state is needed. Their tax ID (if they have one) and country print on the invoice, and the place of supply prints as &quot;Outside India&quot;. Invoices to them are exports: with a LUT, no IGST is charged.
@@ -185,9 +215,9 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
           <details className="fold-section" open={advancedOpen} data-testid="client-advanced"
             style={{ gridColumn: 'span 2' }}
             onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}>
-            <summary title={advancedOpen ? 'Hide the advanced options' : 'Show SEZ, credit limit and days, opening balance, PAN, drug licence number and print preferences'}>
+            <summary title={advancedOpen ? 'Hide the advanced options' : 'Show SEZ, credit limit and days, opening balance, PAN, drug licence number, group and print preferences'}>
               <span className="fold-title">Advanced options{!advancedOpen && advancedCount(form) > 0 ? ` · ${advancedCount(form)} set` : ''}</span>
-              <span className="fold-summary">SEZ / deemed export, credit limit and days, opening balance, PAN, drug licence, print preferences</span>
+              <span className="fold-summary">SEZ / deemed export, credit limit and days, opening balance, PAN, drug licence, group, print preferences</span>
             </summary>
             <div className="fold-body">
               {form.country === 'India' && (
@@ -214,7 +244,7 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
                   <label htmlFor="client-credit-limit" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>
                     Credit limit <HelpButton title="Credit limit" doc="clients#credit-limit" size={14} />
                   </label>
-                  <input id="client-credit-limit" type="number" min="0" step="any" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
+                  <input id="client-credit-limit" disabled={lockMoney} type="number" min="0" step="any" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
                     value={form.creditLimit} placeholder="No limit"
                     onChange={e => setForm(prev => ({ ...prev, creditLimit: e.target.value }))}
                     title="New Invoice warns when what they owe plus the new invoice goes over this. It never stops you." />
@@ -223,13 +253,38 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
                   <label htmlFor="client-credit-days" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>
                     Credit days <HelpButton title="Credit days" doc="clients#credit-days" size={14} />
                   </label>
-                  <input id="client-credit-days" type="number" min="0" max="365" step="1" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
+                  <input id="client-credit-days" disabled={lockMoney} type="number" min="0" max="365" step="1" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
                     value={form.creditDays} placeholder="None"
                     onChange={e => setForm(prev => ({ ...prev, creditDays: e.target.value }))}
                     title="A new invoice for this client is due this many days after the invoice date. Blank: the usual due date." />
                 </div>
                 <PriceLevelSelect levels={levels} value={form.priceLevel} onChange={(v) => setForm(prev => ({ ...prev, priceLevel: v }))} />
               </div>
+
+              {/* v1.10.90 (#265) - agent / executive: with the feature on, or when already set. */}
+              {(form.agentName || isModuleEnabled('agents', getEnabledModules())) && (
+                <div className="form-group" style={{ gridColumn: 'span 2', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', alignItems: 'end', gap: '0.6rem', marginTop: 0 }}>
+                  <div>
+                    <label htmlFor="client-agent" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>
+                      Agent <HelpButton title="Agents and commission" doc="clients#agents" size={14} />
+                    </label>
+                    <input id="client-agent" type="text" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }} maxLength={80}
+                      value={form.agentName} placeholder="None" title="Their invoices start with this agent, printed on the invoice."
+                      onChange={e => setForm(prev => ({ ...prev, agentName: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label htmlFor="client-agent-phone" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>Agent phone</label>
+                    <input id="client-agent-phone" type="tel" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }} maxLength={20}
+                      value={form.agentPhone} onChange={e => setForm(prev => ({ ...prev, agentPhone: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label htmlFor="client-agent-commission" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>Commission %</label>
+                    <input id="client-agent-commission" type="number" min="0" max="100" step="any" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
+                      value={form.agentCommission} placeholder="None" title="Of the sales value before GST. Not printed."
+                      onChange={e => setForm(prev => ({ ...prev, agentCommission: e.target.value }))} />
+                  </div>
+                </div>
+              )}
 
               {/* v1.10.86 (#214) - opening balance, optional. v1.10.88 - the three
                   boxes on one line (alignItems end), whatever their labels wrap to. */}
@@ -238,26 +293,27 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
                   <label htmlFor="client-opening" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>
                     Opening balance <HelpButton title="Opening balance" doc="clients#opening-balance" size={14} />
                   </label>
-                  <input id="client-opening" type="number" min="0" step="any" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
+                  <input id="client-opening" disabled={lockMoney} type="number" min="0" step="any" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
                     value={form.openingBalance} placeholder="0 (optional)"
                     onChange={e => setForm(prev => ({ ...prev, openingBalance: e.target.value }))}
                     title="What this client owed you, or had paid you in advance, when you started using this app." />
                 </div>
                 <div>
                   <label htmlFor="client-opening-date" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>As on</label>
-                  <input id="client-opening-date" type="date" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
+                  <input id="client-opening-date" disabled={lockMoney} type="date" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
                     value={form.openingBalanceDate}
                     onChange={e => setForm(prev => ({ ...prev, openingBalanceDate: e.target.value }))} />
                 </div>
                 <div>
                   <label htmlFor="client-opening-type" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, marginBottom: 3 }}>It is</label>
-                  <select id="client-opening-type" className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
+                  <select id="client-opening-type" disabled={lockMoney} className="form-input" style={{ fontSize: '0.8rem', padding: '0.35rem' }}
                     value={form.openingBalanceType}
                     onChange={e => setForm(prev => ({ ...prev, openingBalanceType: e.target.value }))}>
                     <option value="receivable">Owed to you</option>
                     <option value="advance">Their advance</option>
                   </select>
                 </div>
+                {lockMoney && <p className="field-hint" style={{ gridColumn: '1 / -1', margin: 0 }}>Your login can't set the opening balance or credit limit: ask the owner.</p>}
               </div>
 
               {/* v1.10.88 (#180) - for a buyer without a GSTIN: TCS without a PAN is at a higher rate (s.397(2)).
@@ -280,6 +336,15 @@ export default function ClientModal({ show, onClose, onSave, client, isEditing, 
                     onChange={e => setForm(prev => ({ ...prev, drugLicence: e.target.value }))} />
                 </div>
               )}
+
+              {/* (#300) - the client's group, typed freely with the ones already used.
+                  v1.10.90 (#300) - under Advanced options: most clients have none. */}
+              <div className="form-group" style={{ maxWidth: 360 }}>
+                <label className="form-label" htmlFor="client-group">Group (optional)</label>
+                <ComboInput id="client-group" type="text" className="form-input" options={groupOptions(clients)} listLabel="Groups used before"
+                  value={form.group} onChange={e => setForm(prev => ({ ...prev, group: e.target.value }))} placeholder="e.g. Dealer, Retail, or a brand name"
+                  title="Clients in the same group can be filtered together in the Clients list and in Reports, for example Dealer / Retail, or the brand they are a dealer for." />
+              </div>
 
               {/* v1.9.1 — per-client print preferences. All optional; leave blank
                   to use the app-wide defaults from Settings. When set, they

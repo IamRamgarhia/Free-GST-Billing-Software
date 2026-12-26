@@ -115,6 +115,16 @@ export function downloadBlob(blob, fileName) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
+// v1.10.90 (#313) - a name a phone and WhatsApp take as it is: no \ / : * ? " < > | # %,
+// no dot or space at the end, not too long, always .pdf. The invoice screen's
+// name only had its slashes changed.
+export function safePdfName(name) {
+  const base = String(name || '').replace(/\.pdf$/i, '')
+    .replace(/[\\/:*?"<>|#%]+/g, '-').replace(/\s+/g, ' ')
+    .slice(0, 80).replace(/^[\s.-]+|[\s.-]+$/g, '');
+  return `${base || 'Invoice'}.pdf`;
+}
+
 // 'shared' | 'cancelled' | 'blocked' (too long after the click) | 'no'
 async function shareNatively(blob, fileName, message) {
   const nav = globalThis.navigator;
@@ -162,7 +172,7 @@ export async function sendPdfOnWhatsApp({ phone, prepare, toast = () => {} }) {
     return 'failed';
   }
   const { blob, message } = got;
-  const fileName = got.fileName || 'document.pdf';
+  const fileName = safePdfName(got.fileName);
   if (!pc) {
     const r = await shareNatively(blob, fileName, message);
     if (r === 'shared' || r === 'cancelled') return r;

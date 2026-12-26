@@ -146,9 +146,33 @@ export default [
 </ol>
 <p><b>From a bill:</b> when you save a purchase bill with a new supplier name, that supplier is saved too, with the GSTIN and address on the bill. For suppliers on older or imported bills, ${ui('Add … from your bills')} at the top of this list adds them all at once.</p>
 <p>To save one before the bill, type the name on a purchase bill, and ${ui('Save … as a supplier')} shows under the Supplier Name box. Click it to save that supplier with the GSTIN and address typed on the bill (the state comes from the GSTIN).</p>
+<p><b>Search:</b> type in the box above the list to show only the suppliers whose name, GSTIN, phone, email, address (a city, say), state, drug licence no. or <a href="settings.html#your-fields">your supplier fields</a> hold what you typed.</p>
 <p>The pencil on a row edits a supplier; the red bin deletes one, after asking. Bills already saved keep the supplier's name, GSTIN and address as they were: editing or deleting a saved supplier changes no bill. Saved suppliers are in your backups with your purchase bills.</p>
 <div class="note tip"><strong>Something wrong?</strong>
 <p><b>"This GSTIN does not look right"</b>: a character is mistyped or missing. Copy it again from the supplier's bill. <b>"… is already saved"</b>: a supplier with that name is in the list already; edit that one.</p></div>
+</section>
+
+<section id="suppliers-csv">
+<h3>Importing and exporting suppliers as CSV</h3>
+<p>Moving your supplier list from Excel, Vyapar or another program? ${ui('Import CSV')} at the top of the Suppliers list adds many at once, one per row.</p>
+<ol class="steps">
+  <li><strong>Get the sample file</strong>Click ${ui('Import CSV')}, then ${ui('Download sample file')}. <code>Suppliers-sample.csv</code> has the right column headings, two demo suppliers and a column for each of your supplier fields.</li>
+  <li><strong>Fill it in</strong>Replace the demo rows with your suppliers and save as CSV (or keep it as an Excel <code>.xlsx</code>).</li>
+  <li><strong>Choose the file</strong>Click ${ui('Choose file')}. Nothing is saved yet: the window shows how many are new, how many already saved get empty details filled in, how many are skipped, and each row with a problem.</li>
+  <li><strong>Import</strong>Click ${ui('Import')} (such as <b>Import 12</b>).</li>
+</ol>
+<div class="table-wrap"><table>
+  <tr><th>Column heading</th><th>Holds</th></tr>
+  <tr><td><code>Name</code> (or <code>Supplier</code>, <code>Supplier Name</code>, <code>Vendor</code>)</td><td>Required. Rows without a name are skipped.</td></tr>
+  <tr><td><code>GSTIN</code></td><td>Optional. Checked as on the form; the state comes from it.</td></tr>
+  <tr><td><code>Phone</code>, <code>Email</code>, <code>Address</code>, <code>State</code>, <code>Drug Licence No.</code></td><td>Optional. The state can be a name or a 2-digit GST code.</td></tr>
+  <tr><td><code>Opening Balance</code>, <code>Opening Balance Date</code></td><td>Optional. What you owed them when you started (a minus amount: they owed you), and its date; without a date, 1 April of this financial year. See <a href="#supplier-opening-balance">Supplier opening balance</a>.</td></tr>
+  <tr><td>A column named like each of your supplier fields</td><td>Optional, unless the field is <b>Required</b>. A list field must hold one of its choices.</td></tr>
+</table></div>
+<p><b>No duplicates:</b> a supplier is found by its GSTIN first, then by its name (any capitals). One already saved is never added again and never renamed: details empty on it (phone, address, an opening balance, a field) are filled in from the file, and nothing already filled is changed. Repeats inside the file are skipped, so importing the same file twice is safe. New suppliers belong to the business selected in the sidebar.</p>
+<p><b>Export:</b> the ${ui('CSV')}, ${ui('Excel')} and ${ui('Print / PDF')} buttons next to the search box save the suppliers shown in the import's own columns, with a column for each of your supplier fields.</p>
+<div class="note tip"><strong>Something wrong?</strong>
+<p>Each problem names the row: "Row 5 (Demo Mills): GSTIN … does not look right", "Opening Balance must be a number", "Terms: pick one from the list" or "Fill in CIN". Fix those rows and choose the file again; the rows already imported are then skipped. Purchase bills have their own import: <a href="#csv-purchases">Importing purchase bills</a>.</p></div>
 </section>
 
 <section id="supplier-opening-balance">
@@ -201,6 +225,7 @@ export default [
   <tr><td><b>Name</b></td><td>The item. As you type, your products and items from earlier bills are suggested (your Products list first). Picking one fills in its <b>HSN</b>, its purchase price as <b>Rate</b>, its <b>MRP</b>, its <b>GST %</b> and <b>Cess %</b>. Use the same name as in Products, so stock goes to the right product.</td></tr>
   <tr><td><b>HSN</b></td><td>The HSN code (goods) or SAC code (services) printed on the supplier's bill.</td></tr>
   <tr><td><b>Qty</b></td><td>How many. Decimals are fine: 2.5 kg, 0.75 m.</td></tr>
+  <tr id="free-qty"><td><b>Free</b></td><td>Only with <b>Free quantity (schemes)</b> turned on in <a href="settings.html#features">Settings → Features</a>, not on purchase orders. Free units the supplier gave with the line (10 + 1). They have no value and no GST, but they come into stock, and the product's purchase price is the line's cost shared over all of them (10 at 100 + 1 free: 90.91 a unit). They print as <b>Free 1</b> under the item.</td></tr>
   <tr><td><b>Rate</b></td><td>The price of <b>one</b> unit <b>before GST</b>, as on the supplier's bill.</td></tr>
   <tr><td><b>MRP</b></td><td>Optional, on purchase bills (not orders). The maximum retail price printed on one piece. It is kept with the line, and when it differs from the product's MRP, saving changes the product's <b>MRP</b> in Products to it (New Invoice's MRP column then shows the new one). Editing an old bill changes a product's MRP only when you changed the MRP on that bill. With a batch no. (below) it is also that batch's MRP.</td></tr>
   <tr><td><b>GST %</b></td><td>The GST rate: 0%, 0.1%, 0.25%, 3%, 5%, 12%, 18% (to start), 28% or 40%. For any other rate pick ${ui('Other…')}: a box asks for a rate between 0 and 100 (up to two decimals), then ${ui('Apply rate')}.</td></tr>
@@ -605,6 +630,20 @@ export default [
 <p><strong>Cancel or delete:</strong> on the Returns tab, ${ui('⋯')}, ${ui('Cancel debit note')} keeps its number but undoes all of the above (stock back, ITC and balance back); ${ui('Undo cancel')} applies it again. ${ui('Delete')} removes it for good and also puts the stock back. A purchase bill that has debit notes cannot be deleted until they are deleted.</p>
 </section>
 
+<section id="debit-note-no-bill">
+<h2>Debit note without a bill</h2>
+<p>Damaged or expired goods are often collected from shops over weeks and sent back together, and finding the bill each item came on is not possible. For these, make a debit note on no bill.</p>
+<ol class="steps">
+  <li><strong>Open it</strong>On Purchases, open the ${ui('Returns')} tab and click ${ui('New debit note')}.</li>
+  <li><strong>Pick the supplier</strong>Type or pick the supplier. A saved supplier, or one from your bills, fills in the GSTIN, and <b>Supplier is in another state (IGST)</b> is ticked from it. You can change both.</li>
+  <li><strong>Add the items</strong>Type or pick a product: its HSN, purchase price and GST fill in. Type the quantity going back. ${ui('Add item')} adds a line.</li>
+  <li><strong>Save debit note</strong>Set the date, a reason and an optional note, and save. It gets the next <code>DN/26-27/0001</code> number, like a return against a bill.</li>
+</ol>
+<p><strong>What it changes:</strong> the goods go out of stock, and the GST comes off your input tax credit in GSTR-3B Table 4 in the month of the note, exactly as for a return against a bill. Its PDF has no bill number. The supplier now owes you its total: their <a href="#supplier-statement">supplier statement</a>, Reports, Party Outstanding (Suppliers), the Overview and the balance sheet take it off what you owe them.</p>
+<p><strong>Adjust on a bill:</strong> when the supplier takes the amount off their next bill, open the debit note's ${ui('⋯')} menu on the Returns tab and pick ${ui('Adjust on a bill')}. Choose one of that supplier's bills with at least the debit note's total still to pay. The bill's <b>Balance due</b> is then less the debit note. The Returns tab shows <b>No bill · adjusted on</b> the bill's number, or <b>No bill · not adjusted yet</b>. ${ui('Remove adjustment')} takes it back off the bill. If that bill is deleted, the debit note is not adjusted any more.</p>
+<p>Cancel, Undo cancel and Delete work as for any debit note.</p>
+</section>
+
 <section id="unassigned">
 <h2>"Not assigned to a business"</h2>
 <p>This only matters if you keep <a href="settings.html#multiple-businesses">more than one business</a> in the app. Records saved before you began keeping businesses separate have no business recorded, so they show under <b>every</b> business. Nothing is hidden, so nothing goes missing.</p>
@@ -727,6 +766,64 @@ export default [
 </ol>
 <div class="note tip"><strong>Something wrong?</strong>
 <p><b>Print / PDF does nothing</b>, or says <b>"Allow pop-ups for this page to print the report"</b>: allow pop-ups for the app in your browser and click again. See <a href="troubleshooting.html#print-blocked">Print does nothing</a>.</p></div>
+</section>
+`,
+},
+// =============================================================================
+// v1.10.90 (#298) - Staff & salary.
+{
+  slug: 'staff-salary',
+  title: 'Staff & salary',
+  lead: 'Your staff, their attendance each month, salary advances and the salary sheet. Salary you pay is saved in Expenses, so profit and loss and Cash & bank include it.',
+  body: `
+<div class="note info"><strong>Switch it on first</strong>
+<p>Staff &amp; salary is off until you need it. Turn it on in <b>Settings</b> &rarr; <b>Features</b> &rarr; <b>Staff &amp; salary</b>, then open it from <b>Money &amp; reports</b> in the menu.</p></div>
+
+<section id="staff">
+<h2>Adding staff</h2>
+<p>On the ${ui('Staff')} tab type the name, role, phone, <b>Monthly salary</b> and the joining date, then ${ui('Add')}. When someone leaves, edit them and untick <b>Working here</b>: their past salary stays. A person who already has salary or advances cannot be deleted.</p>
+</section>
+
+<section id="attendance">
+<h2>Attendance</h2>
+<p>The ${ui('Attendance')} tab shows everyone working here for the month, one box per day. Click a box to change it: <b>P</b> present, <b>H</b> half day, <b>L</b> leave, <b>O</b> holiday, then back to not marked. ${ui('Mark today present')} at the top marks everyone present today. ${ui('Mark whole month present')} on a row marks every day not marked yet, from the joining date, as present.</p>
+</section>
+
+<section id="salary-sheet">
+<h2>Salary sheet</h2>
+<p>For the month chosen: <b>Earned</b> = monthly salary &times; paid days &divide; days in the month. Paid days = present days + holidays + half days &divide; 2; leave and days not marked are not paid. <b>Net</b> = earned &minus; the advances taken off this month. ${ui('Mark paid')} asks the amount, date and how it was paid (cash, UPI, bank), and saves it in <b>Expenses</b> as <b>Salary &amp; Wages</b>. Print / PDF, Excel and CSV download the sheet.</p>
+</section>
+
+<section id="advances">
+<h2>Salary advances</h2>
+<p>${ui('Give advance')} on the ${ui('Advances')} tab: who, how much, the date, how it was paid and the month whose salary it is taken off (empty: the month of the date). It is saved in Expenses straight away, so your cash is right; the salary sheet takes it off that month. If the books are closed for the date, it cannot be saved.</p>
+</section>
+`,
+},
+
+// =============================================================================
+// v1.10.90 (#297) - Job work.
+{
+  slug: 'job-work',
+  title: 'Job work',
+  lead: 'Material you send to a vendor for processing (powder coating, buffing, stitching) and what comes back, a ledger for each vendor, and material clients give you to work on.',
+  body: `
+<div class="note info"><strong>Switch it on first</strong>
+<p>Job work is off until you need it. Turn it on in <b>Settings</b> &rarr; <b>Features</b> &rarr; <b>Job work</b>, then open it from <b>Stock &amp; buying</b> in the menu.</p></div>
+
+<section id="jobs">
+<h2>Sending material to a vendor</h2>
+<p>On the ${ui('Jobs')} tab enter the date sent, challan no., vendor (your suppliers are offered), material, quantity, unit and job cost, then ${ui('Add')}. When it comes back click ${ui('Mark returned')} (the box icon), or edit the job to give the return date and the quantity returned. ${ui('Mark paid')} (the tick) saves the payment in <b>Expenses</b> as <b>Job work</b>, so profit and loss and Cash &amp; bank include it. Stock is not changed.</p>
+</section>
+
+<section id="vendor-ledger">
+<h2>Vendor ledger</h2>
+<p>One row per vendor and material: quantity sent, returned and still at the vendor, and the job cost, paid and unpaid. Print / PDF, Excel and CSV download it.</p>
+</section>
+
+<section id="client-material">
+<h2>Material from clients</h2>
+<p>If clients give you their material to work on, record it on the ${ui('Client material')} tab: <b>In</b> when you receive it, <b>Out</b> when you give it back. The balance shows what is still with you for each client and material. Invoices do not change it.</p>
 </section>
 `,
 },

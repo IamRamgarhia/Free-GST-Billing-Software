@@ -925,9 +925,22 @@ class MainForm : Form
         box.Dock = DockStyle.Fill;
         box.Font = new Font("Segoe UI", 11f);
         box.Text = "Free GST Billing could not start.\r\n\r\n" + text.Replace("\r\n", "\n").Replace("\n", "\r\n");
+        // v1.10.90 (#292) - one click puts the text (the launcher's details for a
+        // report) on the clipboard; a read-only box is hard to copy from for many.
+        Button copy = new Button();
+        copy.Text = "Copy these details (for a report on GitHub)";
+        copy.Dock = DockStyle.Bottom;
+        copy.Height = 40;
+        copy.Font = new Font("Segoe UI", 10f);
+        copy.Click += delegate
+        {
+            try { Clipboard.SetText(box.Text); copy.Text = "Copied. Paste it in your report: github.com/IamRamgarhia/Free-GST-Billing-Software/issues"; }
+            catch (Exception) { box.SelectAll(); box.Focus(); }
+        };
         status.Visible = false;
         web.Visible = false;
         Controls.Add(box);
+        Controls.Add(copy);
         box.BringToFront();
     }
 

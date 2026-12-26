@@ -21,6 +21,14 @@ const HEAD = /^data:image\/(png|jpeg|gif|webp|svg\+xml);base64,/;
 // profiles/ or profile.json: those are the live business, one copy each.
 export const PICTURE_DIRS = new Set(['bills', 'recurring', 'trash', 'clients', 'templates', 'products', 'expenses', 'receipts', 'purchases', 'productions', 'purchase-orders', 'cash-book', 'debit-notes', 'bank-statements', 'stock-adjustments', 'suppliers', 'transfers']);
 
+// v1.10.90 - the first bytes of each kind of picture (an imported or slimmed
+// picture must really be one).
+const MAGIC = { png: [0x89, 0x50, 0x4e, 0x47], jpg: [0xff, 0xd8, 0xff], gif: [0x47, 0x49, 0x46, 0x38] };
+export const looksLike = (bytes, ext) => (ext === 'webp'
+  ? bytes.length > 12 && bytes.toString('latin1', 0, 4) === 'RIFF' && bytes.toString('latin1', 8, 12) === 'WEBP'
+  : !!MAGIC[ext] && bytes.length > MAGIC[ext].length && MAGIC[ext].every((b, i) => bytes[i] === b));
+export const SLIM_ABOVE = 450 * 1024; // bytes: an older picture bigger than this is made smaller
+
 export const pictureNameOf = (bytes, ext) => `${crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 32)}.${ext}`;
 
 // A picture worth moving: a data URL a browser made (canonical base64).
@@ -74,14 +82,40 @@ export function pictureShelf(root) {
   const dir = path.join(root, 'pictures');
   const file = (name) => path.join(dir, name);
   const read = (name) => { try { return fs.readFileSync(file(name)); } catch { return null; } };
-  const save = (name, bytes) => {
-    if (!PICTURE_NAME.test(name)) throw new Error(`Not a picture name: ${name}`);
-    if (read(name)?.equals(bytes)) return;
+  const write = (name, bytes) => {
     fs.mkdirSync(dir, { recursive: true });
     const tmp = `${file(name)}.tmp`;
     fs.writeFileSync(tmp, bytes);
     fs.renameSync(tmp, file(name));
     if (!read(name)?.equals(bytes)) throw new Error(`Picture ${name} did not save correctly`);
+  };
+  const has = (name) => fs.existsSync(file(name));
+  // A picture already here is kept: named by its contents, it is the same
+  // picture, or its smaller copy (slim) - never put the big one back.
+  const save = (name, bytes) => {
+    if (!PICTURE_NAME.test(name)) throw new Error(`Not a picture name: ${name}`);
+    if (has(name)) return;
+    write(name, bytes);
+  };
+  // v1.10.90 (ERR-122) - an older, too big picture swapped for a smaller copy
+  // the browser made (same name, same kind, fewer bytes). The same job as the
+  // shrink-invoice-pictures.ps1 fix sent to a user; the old one stays in the
+  // daily backups.
+  const slim = (name, bytes) => {
+    const ext = String(name).split('.')[1];
+    if (!PICTURE_NAME.test(name) || !['png', 'jpg'].includes(ext)) throw new Error(`Not a picture that can be made smaller: ${name}`);
+    const old = read(name);
+    if (!old) throw new Error(`No picture ${name}`);
+    if (!looksLike(bytes, ext)) throw new Error(`Not a ${ext} picture`);
+    if (bytes.length >= old.length) return false;
+    write(name, bytes);
+    return true;
+  };
+  // The older pictures worth making smaller.
+  const big = () => {
+    let names = [];
+    try { names = fs.readdirSync(dir).filter(n => /\.(png|jpg)$/.test(n) && PICTURE_NAME.test(n)); } catch { /* none yet */ }
+    return names.filter((n) => { try { return fs.statSync(file(n)).size > SLIM_ABOVE; } catch { return false; } });
   };
   // Every picture, for an export file: { name: base64 }.
   const all = () => {
@@ -89,19 +123,21 @@ export function pictureShelf(root) {
     try { names = fs.readdirSync(dir).filter(n => PICTURE_NAME.test(n)); } catch { /* none yet */ }
     return Object.fromEntries(names.map(n => [n, read(n)?.toString('base64')]).filter(([, b]) => b));
   };
-  // From an export file: only a picture whose name matches its contents.
+  // From an export file: a picture whose name matches its contents, or (v1.10.90)
+  // a slimmed one: a real picture of its kind, never over one already here.
   const take = (pictures) => {
     let count = 0;
     for (const [name, b64] of Object.entries(pictures && typeof pictures === 'object' ? pictures : {})) {
       if (!PICTURE_NAME.test(name) || typeof b64 !== 'string') continue;
       const bytes = Buffer.from(b64, 'base64');
-      if (pictureNameOf(bytes, name.split('.')[1]) !== name) continue;
+      const ext = name.split('.')[1];
+      if (pictureNameOf(bytes, ext) !== name && !(ext !== 'svg' && looksLike(bytes, ext))) continue;
       save(name, bytes);
       count++;
     }
     return count;
   };
-  return { dir, read, save, all, take };
+  return { dir, read, has, save, slim, big, all, take };
 }
 
 // Moves the pictures out of every saved record under root, one file at a
@@ -120,9 +156,13 @@ export async function movePicturesOut(root, log = () => {}) {
         const text = fs.readFileSync(file, 'utf-8');
         if (!text.includes('"data:image/')) continue;
         const before = JSON.parse(text.replace(/^\uFEFF/, ''));
-        const after = pullPictures(before, shelf.save);
+        // Checked against the pictures as they were in the record: the one
+        // on disk may already be its smaller copy (slim).
+        const got = new Map();
+        const after = pullPictures(before, (n, b) => { shelf.save(n, b); got.set(n, b); });
         if (after === before) continue;
-        if (JSON.stringify(putPicturesBack(after, shelf.read)) !== JSON.stringify(before)) {
+        if ([...got.keys()].some(n => !shelf.has(n))
+          || JSON.stringify(putPicturesBack(after, n => got.get(n))) !== JSON.stringify(before)) {
           log(`left ${dir}/${name} as it was (its pictures did not check out)`);
           continue;
         }

@@ -45,6 +45,11 @@ const widthOnLine = new Function(`return ${canvasSrc.match(/export (function wid
 const twoLines = [{ top: 100, height: 20, width: 64 }, { top: 119, height: 15, width: 50 }];
 eq([widthOnLine(twoLines, 116), widthOnLine(twoLines, 131)], [64, 50], 'The same word in a name and its description: each its own width');
 eq([widthOnLine(twoLines, 400), widthOnLine(undefined, 1)], [0, 0], 'No such word on that line: not known');
+// v1.10.90 (#313) - a canvas past the browser's limit is blank: the scale is lowered to fit.
+const fitScale = new Function(`const MAX_SIDE = 32000; return ${canvasSrc.match(/export (function fitScale[\s\S]*?\n})/)[1]}`)();
+eq(fitScale(3, 794, 1123, 100e6), 3, 'One A4 page at 3x: scale kept');
+eq(fitScale(3, 794, 1123 * 12, 100e6) * 1123 * 12 <= 32000, true, 'Twelve A4 pages: under 32000 px tall');
+eq(fitScale(4, 794, 1123 * 2, 16e6) ** 2 * 794 * 1123 * 2 <= 16e6 + 1, true, 'Two pages on a phone: under 16 million px');
 const direct = ['../src/components/', '../src/utils/', '../src/'].flatMap((d) => readdirSync(new URL(d, import.meta.url))
   .filter((f) => /\.jsx?$/.test(f) && f !== 'invoiceCanvas.js')
   .filter((f) => /(from|import\()\s*'html2canvas'/.test(readFileSync(new URL(d + f, import.meta.url), 'utf8'))));

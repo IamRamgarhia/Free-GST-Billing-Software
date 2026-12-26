@@ -101,6 +101,17 @@ export default [
 <p>The receipt itself is for the money received only. Editing or deleting the receipt changes or removes its payment, but the TDS stays on the invoice, as when you delete a payment on the Dashboard: to change or remove it, open the invoice and change TDS under ${ui('Customise')}.</p>
 </section>
 
+<section id="gst-tds">
+<h3>GST TDS or GST TCS taken off</h3>
+<p>A government department deducts <b>GST TDS</b> (usually 2% of the value before GST) from a payment, and an e-commerce operator keeps <b>GST TCS</b> (usually 0.5%). This is GST, not income-tax TDS, and it is kept apart from it. On a receipt against one Indian invoice, tick <b>GST TDS / TCS taken off</b>:</p>
+<ol class="steps">
+  <li><strong>Pick which</strong><b>GST TDS</b> or <b>GST TCS</b>. The usual amount fills in; change it to what the payment advice says. If <b>Amount</b> was still what the invoice is owed, it drops by it.</li>
+  <li><strong>Check the line</strong>It says, for example, <b>Received ₹3,48,000 + GST TDS ₹6,000 = ₹3,54,000 settles INV/2026-27/0012</b>.</li>
+  <li><strong>Save</strong>The invoice is owed that much less, so it can become Paid. The credit is listed in <a href="reports.html#gst-tds-credit">Reports, TDS &amp; TCS</a>.</li>
+</ol>
+<p>Editing the receipt changes it; deleting the receipt (with its payment) takes it off the invoice. Both kinds can be on one receipt with income-tax TDS. More on these taxes: <a href="gst-basics.html#gst-tds-tcs">GST TDS and GST TCS</a>.</p>
+</section>
+
 <section id="edit-receipt">
 <h2>Editing a receipt (Edit Payment Receipt)</h2>
 <p>Click the pencil on a receipt's row. The same form opens, titled <b>Edit Payment Receipt</b>, with everything filled in. Change what you need and click ${ui('Save Receipt')}. The receipt keeps its number.</p>

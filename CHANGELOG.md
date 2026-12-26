@@ -7,9 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased] - planned for Saturday 19 December 2026 (v1.10.90)
+## [Unreleased] - planned for Saturday 26 December 2026 (v1.10.90)
 
 ### Fixed
+- **Updates clean up after themselves**: only the newest 3 "before update"
+  backups are kept (one full copy of the books was added at every update and
+  never removed), and at each start the app removes its own leftovers: old
+  update downloads and half-written temp files. Your books, backups and PDFs
+  are never touched.
+- **Problem log is short and current** (ERR-126): the server log no longer
+  fills with "Not Found" entries and ten-line stacks. It shows one line per
+  problem from the last 30 days, and old browser problems clear by themselves
+  (a "kept an old copy" problem goes once you update). The wrong "engine is
+  not running" tip no longer appears under the server log.
+- The release ZIP now ships every file the app's server needs (two were
+  missing and would have stopped the ZIP copy from starting).
+- Hindi, Gujarati, Tamil, Punjabi and other Indian-language names, and the ₹
+  sign, now print correctly in the PDF page header, "Page x of y", watermark,
+  Original / Duplicate labels, client / supplier statements, purchase bill /
+  order, debit note and ITR-4 PDFs (they printed as garbage before).
+- On a computer with no internet the app could stay on "Starting... this page
+  will open automatically" for ever, because its older Microsoft Edge could not
+  run the start-up check (#292). When the app's engine fails to start, the
+  window now says why at once, with what to try and details to copy for a
+  report (also saved in data\startup-problem.txt).
+- A long invoice's PDF no longer has blank pages, a PDF sent again on WhatsApp
+  is never cut short, and file names suit every phone (#313).
+- The letterhead can be any size too, and when the business details can't be
+  saved the app says which picture is too big or why (#322).
+- Pictures keep their best quality when made smaller: one with a see-through
+  background stays a PNG, any other becomes a high-quality JPG, and the quality
+  is lowered a little before the size is. Big logos, signatures and stamps
+  saved before this version (business details, each company, old invoices) are
+  made smaller once when the new version opens, the same job as the fix file
+  sent to a user for ERR-122; the daily backups keep the old ones.
 - **Back up now** shows a progress bar and the folder it is saving to, then the
   ZIP file's name, size and place with an **Open folder** button. Close the bell
   or reload the page and the same backup is still there; a second click no
@@ -31,9 +62,178 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When something cannot be loaded or saved, the screen now says what went wrong,
   with **Copy details** and **Report this problem**, instead of staying empty.
 
+- The GST summary and the HSN summary now show the same taxable value, CGST and
+  SGST, equal to your invoices; they could differ by a paisa or two (#302).
+- Quotations, proformas and sales orders no longer print "Original for
+  recipient" or Duplicate/Triplicate copies, and say "Quotation for", "Prepared
+  for" or "Customer" instead of "Bill to". A delivery challan says "To" (#308).
+
+- Clients: a receipt on no invoice (on account) now changes the client's
+  Outstanding, with or without an opening balance (#318, #320).
+- Client statement PDF: each payment on its own date, with how it was paid
+  (Cash, UPI, bank), and receipts on account (#320).
+- Invoices: once money is received, they print Paid (Cash / UPI) and Balance
+  due; a fully paid invoice says Total, not Total Due (#318).
+
+### Added
+- Counter billing (#288): a full-screen counter for walk-in sales. Scan or
+  type items, take Cash (with change), UPI (QR) or Card, then save and print
+  the receipt and start the next bill (F9). On for Retail shop and Restaurant;
+  Settings -> Features -> Counter for others.
+- Staff logins (#288): each staff member gets their own PIN and the owner
+  ticks what they may do (Billing only / View only presets). Paired phones are
+  limited by the server. New invoices, receipts and purchases record who made
+  them. Settings -> Privacy & Security -> Staff logins.
+- Your fields: a ready-made **Petrol pump** set (vehicle no., indent / slip
+  no., driver, odometer, nozzle, shift; a fleet customer's vehicles). (#281)
+- Invoice PDFs: choose Downloads folder only (the default) or also keep a
+  copy in Saved Invoices, by company, year and month
+  (Saved Invoices\DiceCodes\2026\12 December\). Asked once, at the first
+  download; change it in Settings -> Print & PDF.
+- One-company backup files go in year and month folders; older files are
+  still found and cleared.
+- Use a credit note on a new or unpaid invoice: New Invoice offers the
+  client's unused credit notes, and a credit note's menu has Use on an invoice
+  and Remove from invoice. Prints "Credit note CN-12 applied"; no GST changes.
+  (#304)
+- Serial / IMEI on debit notes: ticked from the purchase bill or suggested
+  from stock, printed on the PDF; the IMEI report shows Returned to supplier.
+  A part return keeps only as many serials as go back. (#311)
+- Purchases -> Suppliers: a Balance column, a Statement button, and Pay on
+  account for any supplier (#318, #320).
+- New units: CFT, Cu.m, Sq.yd, Quintal, Pkt, Carton, Bundle, Gross, Km (#318).
+- Product history: pick a product and dates to see every purchase, sale,
+  return, production and stock adjustment with running stock, stock value and
+  average cost; from Reports or the History button in Products (#283, #318).
+- Day book: one day's (or a range's) invoices, bills, expenses and money in and
+  out, in time order, with the day's totals; print and CSV (#275).
+- Past prices under a product on an invoice: its last 5 sale prices, this
+  client's first; can be turned off in Settings, Features (#312).
+- Optional Profit column in the Dashboard invoice list (sale before tax minus
+  the purchase price of the goods) (#315).
+- Staff & salary (#298): staff, monthly attendance (present, half day, leave,
+  holiday), salary advances and the salary sheet; salary paid is saved in
+  Expenses. Off until switched on in Settings -> Features. Based on PR #270 by
+  @00Abid.
+- Job work (#297): material sent to vendors and returned, a vendor ledger with
+  paid and unpaid, and material clients give you (in / out). Payments are saved
+  in Expenses. Off until switched on. Based on PR #270 by @00Abid.
+
+- Free quantity for "10 + 1" schemes on invoices and purchase bills (Settings ->
+  Features): no value or GST, but stock moves; a Free column prints when used
+  (#276, #277).
+- Serial no. / IMEI on invoice lines, printed under the item and found by the
+  serial search (#319).
+- Round off: nearest, always up or always down, or type the amount on an invoice
+  (#317).
+- Tally / Boxed grid: an option to print 0% charges below the taxes (idea from
+  PR #314 by @00Abid).
+- Client groups: a client can belong to a group (Dealer / Retail, or a brand),
+  under Advanced options. The Clients list, Client Analytics and Product
+  Performance filter by group; the clients import reads a Group column (#300,
+  thanks @kaileyventures). Category and Brand are in the products sample file.
+- Export invoices: Export details on New Invoice (shipping bill, port code,
+  ports, country of origin, final destination, Incoterms, packages, net/gross
+  weight) and your IEC in Settings, all printed on the invoice; the shipping
+  bill goes into GSTR-1 Table 6A and the Exports CSV (#321).
+- GST TDS and GST TCS: record them on a receipt so the invoice is settled;
+  Reports -> TDS & TCS lists them to claim on the GST portal (#303).
+
+- Debit note without a purchase bill: Purchases -> Returns -> New debit note,
+  for damaged or expired goods sent back to a supplier. Stock and input tax
+  credit go down; the supplier owes you the amount until you use "Adjust on a
+  bill" on their next bill (#274, #304).
+- Split payment when billing: Received now -> Split (for example Rs 50 cash +
+  Rs 50 UPI), each part with its own receipt. The UPI QR asks only for what is
+  still due (#284).
+- Agents and commission (Settings -> Features, off by default): agent name,
+  phone and commission % on clients and invoices, printed when set; Reports ->
+  By agent (#265).
+- A backup for each company (#294). With more than one company, Settings ->
+  Data & Backups -> Backups -> One company: "Back up this company" saves a file
+  of that company only, named after it; "Restore one company..." brings it back
+  into that company alone, after downloading a full backup. Other companies are
+  never changed.
+- IMEI / serial stock (#311): Reports -> IMEI / serial lists every serial
+  number / IMEI from your purchase bills as In stock, Sold (invoice, client,
+  date, price) or Returned, with a count per product, search, a filter and
+  CSV / Excel / PDF. While billing, the serials in stock are offered under the
+  line's Serial / IMEI box, and a serial already sold, returned damaged, typed
+  twice or never bought shows a warning.
+- Setup now says when Microsoft's WebView2 could not be downloaded, and how to
+  install it without internet (#292).
+- Your fields (Settings -> Your fields): make your own boxes for clients,
+  suppliers, products, invoice details, invoice lines and purchase bills (text,
+  number, date, a list to pick from, yes/no), or add a ready-made set (pharma,
+  optician, mobile shop, garments, repair, transport, hotel, construction) in
+  one click. Client fields print under Bill to and invoice fields with the
+  order details, in every design and on thermal receipts; saved invoices keep
+  what they printed. Required fields, list columns, search and the client /
+  product CSV import and export carry them. The "Your own fields" typed on
+  invoices before are moved into the list.
+- Your fields is easy to start with: 25 ready-made sets (pharma, optician,
+  mobile shop, garments, repair, e-commerce, clearing agent, transport, hotel,
+  construction, jewellery, restaurant, freelancer, clinic, school, automobile,
+  hardware, furniture, printing, events, travel, gym, salon, rental,
+  agriculture), your business type's first and a search for the rest. Each set
+  shows on a small sample invoice before you add it, and you tick only the
+  fields you want. Making a field shows a live preview of the box and where it
+  prints; "Preview all my fields" shows everything on one sample invoice.
+- Suppliers: a search box, and Import / export CSV with a preview of what is
+  added, filled in or skipped (matched by GSTIN, then name; never added twice).
+- Clients: export the list as CSV or Excel, with group, opening balance and
+  your fields; it imports back.
+- Invoice CSV import fills your invoice and line fields (the template and the
+  export have their columns); a matched product fills its line fields. CSV
+  imports check Required fields and list choices, and list each row that fails.
+- Settings -> Data & Backups -> Where your data is: the books folder and its
+  size, the daily backups, the backup copy folder and each company's backup
+  folder with its last backup, each with Open folder.
+- A backup folder for each company: a one-company backup file there every day
+  (the last 14 days and one a month kept), offered when a business is added.
+- A Browse button next to folder boxes opens the computer's folder window.
+- A red warning on every screen when the books are in a temporary folder that
+  Windows can empty (for example a ZIP opened without extracting it), with how
+  to move them; such folders are refused for backups.
+- Report a problem (gear menu): say what happened; the app adds the version,
+  install type, Windows version, browser, screen and recent errors, with
+  folders, GSTIN, PAN, phone, email and account numbers taken out, then copies
+  it or opens a filled-in GitHub issue.
+- Update from a file (Settings -> App & updates, #292): a PC with no internet
+  can be updated with the Setup or ZIP copied from another PC. The file's kind,
+  version and size are checked, its SHA-256 is shown to compare with the
+  Releases page, and it installs only after Yes in a window on the PC.
+- Your fields on invoice lines: make fields such as Size, Colour or Pack once,
+  and each item line gets a box for them. They print under the item name in
+  every design and the Invoices search finds them. A line field marked From the
+  product is also on the product form; picking or scanning the product fills
+  the line. Required line fields must be filled before a new invoice saves.
+  Your fields never change GST, totals or stock.
+
 ### Changed
+- Settings are easier to use: the settings few people need are under "More
+  options" (remembered when opened), Settings search finds things by everyday
+  words (logo, bank, GSTIN, backup, dark, phone), plainer names (Payment
+  accounts (bank and UPI), Google Drive backup...), and risky Restore and
+  Delete are set apart.
+- Features: switches grouped as Billing, Stock, Money, Staff and work, GST and
+  tax, Extras, with what is on shown at the top.
+- Daily backups listed by year, month and day (2026 > December > Tue 22 Dec),
+  with Delete set apart from Restore.
+- Your fields shows up to 6 sets for your business type; the rest are under
+  More sets.
+- On a phone, Settings forms show one column; Print & PDF stacks its preview
+  on small screens.
+- Faster with large books: the Clients list, Cash & bank, day book, balance
+  sheet, P&L in another currency, batch stock, Overview, list sorting and the
+  invoice search no longer slow down with thousands of invoices (tested with
+  10,000 invoices: the Clients list went from 5 seconds to 15 ms).
 - Daily backups: the last 14 days are kept, plus one copy of each month for a
   year (was the last 30 days).
+- Downloaded and shared PDFs no longer get a doubled prefix such as INV_INV_
+  (PR #295 by @00Abid).
+- Download PDF and Print save the PDF only to your Downloads folder; the app no
+  longer keeps a copy in "Saved Invoices". PDFs already there stay.
 
 ---
 

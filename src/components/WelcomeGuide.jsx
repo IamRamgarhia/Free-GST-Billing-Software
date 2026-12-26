@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { shrinkPicture } from '../utils/shrinkPicture';
 import { Building2, FileText, BarChart3, Shield, ChevronRight, ChevronLeft, Check, ArrowRight, Image, PenTool } from 'lucide-react';
-import { saveProfile, setRegionMode, getEnabledModules, setEnabledModules, setBusinessType, patchInvoiceDefaults, applyTypeTerms } from '../store';
-import { getStatesForCountry, getCountryConfig, detectCountryFromBrowser, createEmptyAccount, gstinFill } from '../utils';
+import { saveProfile, setRegionMode, getEnabledModules, setEnabledModules, setBusinessType, patchInvoiceDefaults, applyTypeTerms, getDataFolders, setCompanyBackupFolder } from '../store';
+import { getStatesForCountry, getCountryConfig, detectCountryFromBrowser, createEmptyAccount, gstinFill, businessKeyOf } from '../utils';
 import { BUSINESS_TYPES, applyBusinessType, wizardResult } from '../utils/businessTypes';
 import { getPrintSettings, savePrintSettings } from '../utils/printSettings';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
 import SafePrivateNote from './SafePrivateNote';
+import { FolderBox } from './DataFolders';
 
 const STEPS = [
   { id: 'welcome', title: 'Welcome', icon: FileText },
@@ -36,6 +37,13 @@ export default function WelcomeGuide({ onComplete }) {
   // this one): it sets the features, the print style and the starting terms.
   const [biz, setBiz] = useState('');
   const [saving, setSaving] = useState(false);
+  // v1.10.90 - optional: back this business up to a folder of its own every
+  // day. null until the server suggests a folder (never on a phone: PC-only).
+  const [folder, setFolder] = useState(null);
+  const [folderOn, setFolderOn] = useState(false);
+  useEffect(() => {
+    if (step === 3 && folder === null) getDataFolders().then((d) => setFolder(d.suggested || '')).catch(() => {});
+  }, [step, folder]);
   const cc = getCountryConfig(profile.country);
   const stateOptions = getStatesForCountry(profile.country);
 
@@ -96,12 +104,18 @@ export default function WelcomeGuide({ onComplete }) {
         }],
       } : profile;
       await saveProfile(profileToSave);
+      if (folderOn && folder?.trim()) {
+        await setCompanyBackupFolder(businessKeyOf(profileToSave), folder.trim())
+          .then((r) => { if (r.error) toast(`Backup folder saved, but the first backup failed: ${r.error}`, 'warning', 9000); })
+          .catch((err) => toast(`The backup folder was not set (${err.body?.error || err.message}). Set it in Settings, Data & Backups.`, 'warning', 10000));
+      }
       applySetup();
       localStorage.setItem('freegstbill_onboarded', 'true');
       toast('Setup complete! Start creating invoices.', 'success');
       onComplete(profileToSave);
-    } catch {
-      toast('Failed to save. Try again.', 'error');
+    } catch (err) {
+      // v1.10.90 (#322) - the server refuses a body over 5 MB: the pictures.
+      toast(err?.status === 413 ? 'Could not save: the logo, signature or stamp is too big. Remove it and pick it again.' : 'Failed to save. Try again.', 'error', 8000);
     }
     setSaving(false);
   };
@@ -354,6 +368,21 @@ export default function WelcomeGuide({ onComplete }) {
                   </div>
                 ))}
               </div>
+
+              {folder !== null && (
+                <div style={{ textAlign: 'left', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)', marginBottom: '1rem' }}>
+                  <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer', color: 'var(--text-primary)' }}>
+                    <input type="checkbox" checked={folderOn} onChange={(e) => setFolderOn(e.target.checked)} />
+                    Also back up {profile.businessName.trim() || 'this business'} to a folder every day (optional)
+                  </label>
+                  {folderOn && (
+                    <div style={{ marginTop: '0.6rem' }}>
+                      <FolderBox id="welcome-company-folder" value={folder} onChange={setFolder} disabled={saving} />
+                      <span className="field-hint">A folder on another drive or a synced folder is safest. Change it later in Settings, Data &amp; Backups.</span>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div style={{ padding: '1rem', borderRadius: '8px', background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', marginBottom: '1.5rem' }}>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>

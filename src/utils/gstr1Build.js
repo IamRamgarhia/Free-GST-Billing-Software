@@ -7,7 +7,7 @@
 
 import { getStateCode, formatDateGST, b2clThreshold } from '../utils.js';
 import {
-  hsnTable, stripEmpty, lineTreatment, nilTable, expTable, exportNote, b2bInvType,
+  hsnTable, stripEmpty, lineTreatment, nilTable, expTable, exportNote, b2bInvType, shippingBillFields,
   docIssueSummary, docIssueDetails, hsnSummary, billIsInterstate, billSplit, isExportBill, hsnSign, ecoSummary,
 } from './gstr1Json.js';
 
@@ -206,6 +206,7 @@ export function buildGstr1Json({ gstin, fp, bills = [], supplyBills = [], docBil
   const expValue = (bill) => docValue(bill, expTable([{ wopay: exportWopay(bill), lines: exportLines(bill) }])[0].inv[0].itms);
   const expArr = expTable(exportBills.map(bill => ({
     inum: bill.invoiceNumber, idt: formatDateGST(bill.invoiceDate), val: expValue(bill),
+    ...shippingBillFields(bill.data?.details), // v1.10.90 (#321)
     wopay: exportWopay(bill), lines: exportLines(bill),
   })));
   creditNotes.filter(isExportBill).forEach(bill => cdnurArr.push(exportNote({

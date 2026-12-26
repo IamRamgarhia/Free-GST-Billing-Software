@@ -7,6 +7,7 @@
 import { amountDue, paymentStatusFor, salesSign, belongsToProfile, calculateLineItemTax, formatCurrency, isCancelledBill, clientKey, businessKeyOf } from '../utils.js';
 import { billInInr, billRate, billCurrency, baseCurrencyOf } from './fx.js';
 import { allocatedByReceipt, onAccountPart, isSplitReceipt } from './receiptAlloc.js';
+import { creditNoteUsed, creditNotesOn, isCreditNoteEntry } from './creditNoteApply.js';
 
 const PAYMENT_MODES = {
   'bank-transfer': 'Bank Transfer', upi: 'UPI', cash: 'Cash', cheque: 'Cheque', card: 'Card', other: 'Other',
@@ -37,6 +38,21 @@ export function paidByText(payments) {
   return [...byMode].map(([name, amount]) => `${name} ${amount.toFixed(2)}`).join(', ');
 }
 
+// v1.10.90 (#318) - what an invoice prints under its total once money is
+// received (a cash sale printed "Total Due" as if nothing was paid):
+// { paid, by: 'Cash' or 'Cash 200.00, UPI 300.00', balance } - balance is the
+// amount due (less TDS) still to pay. null when nothing was received.
+// v1.10.90 (#304) - credit notes used on it print as their own lines
+// ("Credit note CN-12 applied"): `credits` [{ no, amount }], left out of paid.
+export function invoicePaidLine(payments, totals) {
+  const credits = creditNotesOn(payments);
+  const all = r2((payments || []).reduce((s, p) => s + (Number(p?.amount) || 0), 0));
+  const paid = r2(all - credits.reduce((s, c) => s + c.amount, 0));
+  if (!(all > 0.005)) return null;
+  const due = amountDue({ totalAmount: totals?.total, data: { totals } });
+  return { paid, by: paidByText(payments), balance: r2(Math.max(0, due - all)), ...(credits.length ? { credits } : {}) };
+}
+
 // Every payment the client made, newest first: the payments recorded on their
 // invoices (bill.payments), plus receipts made on the Receipts page that are
 // on no invoice (an advance, a deposit). A receipt made against an invoice is
@@ -45,28 +61,59 @@ export function paidByText(payments) {
 // v1.10.86 (#214) - the client's receipts that are on no invoice (an
 // advance, a payment on their opening balance): not one of the payments on
 // their invoices (same id, or same receipt number).
-export function onAccountReceipts(clientName, bills, receipts = []) {
-  const ids = new Set();
-  const receiptNos = new Set();
-  for (const b of bills || []) {
-    if (!sameName(b.clientName, clientName)) continue;
+// v1.10.90 (speed) - worked out once per list and kept while the screen
+// passes the same array (the lists are replaced, never changed in place, when
+// they reload): the Clients list asks this for every client, the balance
+// sheet and Dashboard for every opening balance, and each used to read every
+// bill and receipt again (23 s with 800 clients, scripts/scale-check.mjs).
+const onceFor = (cache, list, build) => {
+  if (!Array.isArray(list)) return build(list || []);
+  if (!cache.has(list)) cache.set(list, build(list));
+  return cache.get(list);
+};
+const RECEIPTS_BY_CLIENT = new WeakMap();
+const PAID_BY_CLIENT = new WeakMap();
+const PARTS = new WeakMap();
+// Map(client key -> receipts, in their order).
+const receiptsByClient = (receipts) => onceFor(RECEIPTS_BY_CLIENT, receipts, (list) => {
+  const by = new Map();
+  for (const r of list) {
+    const k = clientKey(r.clientName);
+    if (by.has(k)) by.get(k).push(r); else by.set(k, [r]);
+  }
+  return by;
+});
+// Map(client key -> { ids, receiptNos }) of the payments on their invoices.
+const paidByClient = (bills) => onceFor(PAID_BY_CLIENT, bills, (list) => {
+  const by = new Map();
+  for (const b of list) {
+    const k = clientKey(b.clientName);
+    if (!by.has(k)) by.set(k, { ids: new Set(), receiptNos: new Set() });
+    const { ids, receiptNos } = by.get(k);
     for (const p of b.payments || []) {
       if (p.id) ids.add(p.id);
       if (p.receiptNo) receiptNos.add(p.receiptNo);
     }
   }
+  return by;
+});
+const NO_PAYMENTS = { ids: new Set(), receiptNos: new Set() };
+
+export function onAccountReceipts(clientName, bills, receipts = []) {
+  const who = clientKey(clientName);
+  const { ids, receiptNos } = paidByClient(bills).get(who) || NO_PAYMENTS;
   // v1.10.88 - a split receipt (Settle oldest first): only what is on no invoice.
-  const parts = allocatedByReceipt(bills);
-  return (receipts || []).filter((r) => sameName(r.clientName, clientName)).flatMap((r) => {
-    if (isSplitReceipt(r)) { const rest = onAccountPart(r, parts); return rest ? [rest] : []; }
+  return (receiptsByClient(receipts).get(who) || []).flatMap((r) => {
+    if (isSplitReceipt(r)) { const rest = onAccountPart(r, onceFor(PARTS, bills, allocatedByReceipt)); return rest ? [rest] : []; }
     return !ids.has(r.id) && !(r.receiptNo && receiptNos.has(r.receiptNo)) && (Number(r.amount) || 0) > 0 ? [r] : [];
   });
 }
 
 export function clientPaymentHistory(clientName, bills, receipts = []) {
   const rows = [];
+  const who = clientKey(clientName);
   for (const b of bills || []) {
-    if (!sameName(b.clientName, clientName)) continue;
+    if (clientKey(b.clientName) !== who) continue;
     for (const p of b.payments || []) {
       if (!isReceived(p)) continue;
       rows.push({
@@ -98,6 +145,10 @@ const paidOn = (bill) => {
   return bill.status === 'paid' ? amountDue(bill) : 0;
 };
 const r2 = (n) => Math.round(n * 100) / 100;
+// v1.10.90 (#304) - what of a credit note is used on invoices (it is then no
+// longer owed back), in the bill's currency as counted (`shown`, at its rate).
+const usedOf = (raw, bills, shown = raw) => (raw?.invoiceType === 'credit-note'
+  ? creditNoteUsed(raw, bills) * (Number(shown?.fxFrom?.rate) || 1) : 0);
 
 // A client's account with the active business, in its own currency
 // (baseCurrencyOf): `owed` - each sale's amount due less what was paid on it,
@@ -115,8 +166,9 @@ export function clientAccount(clientName, bills, profile, excludeId = null, open
   const out = { owed: Math.max(0, open), credit: Math.max(0, -open), missing: [] };
   if (!String(clientName || '').trim()) return { ...out, owed: r2(out.owed), credit: r2(out.credit) };
   const base = baseCurrencyOf(profile);
+  const who = clientKey(clientName);
   for (const raw of bills || []) {
-    if (raw.id === excludeId || !sameName(raw.clientName, clientName) || !belongsToProfile(raw, profile)) continue;
+    if (raw.id === excludeId || clientKey(raw.clientName) !== who || !belongsToProfile(raw, profile)) continue;
     const b = billInInr(raw, base);
     if (!b) { if (salesSign(raw)) out.missing.push(billCurrency(raw)); continue; }
     const sign = salesSign(b);
@@ -124,7 +176,7 @@ export function clientAccount(clientName, bills, profile, excludeId = null, open
     const cash = (b.payments || []).reduce((s, p) => s + (p.mode === 'credit-applied' ? 0 : Number(p.amount) || 0), 0);
     if (cash - owes > 0.005 && sign >= 0 && !isCancelledBill(b)) out.credit += cash - owes;
     if (!sign) continue;
-    const paid = paidOn(b);
+    const paid = paidOn(b) + usedOf(raw, bills, b);
     if (paymentStatusFor(b, paid) === 'paid') continue;
     out.owed += sign * Math.max(0, owes - paid);
   }
@@ -141,8 +193,9 @@ export const clientOutstanding = (clientName, bills, profile, excludeId = null, 
 export function unpaidInvoices(clientName, bills, profile, excludeId = null) {
   if (!String(clientName || '').trim()) return [];
   const out = [];
+  const who = clientKey(clientName);
   for (const b of bills || []) {
-    if (b.id === excludeId || salesSign(b) !== 1 || !sameName(b.clientName, clientName) || !belongsToProfile(b, profile)) continue;
+    if (b.id === excludeId || salesSign(b) !== 1 || clientKey(b.clientName) !== who || !belongsToProfile(b, profile)) continue;
     const paid = paidOn(b);
     if (paymentStatusFor(b, paid) === 'paid') continue;
     const balance = r2(amountDue(b) - paid);
@@ -166,12 +219,13 @@ export function clientTotalDue(bill, bills, profile, opening = 0) {
   const cur = billCurrency(bill);
   const thisDue = r2(Math.max(0, amountDue(bill) - paidOn(bill)));
   let earlier = cur === baseCurrencyOf(profile) ? Math.max(0, Number(opening) || 0) : 0;
+  const who = clientKey(bill.clientName);
   for (const b of bills || []) {
     if ((bill.id && b.id === bill.id) || (bill.invoiceNumber && b.invoiceNumber === bill.invoiceNumber)) continue;
-    if (!sameName(b.clientName, bill.clientName) || !belongsToProfile(b, profile) || billCurrency(b) !== cur) continue;
+    if (clientKey(b.clientName) !== who || !belongsToProfile(b, profile) || billCurrency(b) !== cur) continue;
     const sign = salesSign(b);
     if (!sign) continue;
-    const paid = paidOn(b);
+    const paid = paidOn(b) + usedOf(b, bills);
     if (paymentStatusFor(b, paid) === 'paid') continue;
     earlier += sign * Math.max(0, amountDue(b) - paid);
   }
@@ -217,6 +271,24 @@ export function openingDue(client, bills, receipts, profile) {
     .reduce((s, r) => s + (Number(r.amount) || 0), 0);
   const received = r2(Math.min(opening, paid));
   return { opening, received, due: r2(opening - received), date };
+}
+
+// v1.10.90 (#318, #320) - a receipt on no invoice ("on account") counts in
+// the client's account, with or without an opening balance: what is not
+// used on the opening balance is their advance, as the Balance sheet counts
+// it. Before, only the part paying off an opening balance counted, so such a
+// receipt left Outstanding as it was. openingDue() plus { advance, balance }:
+// balance = what is left of the opening balance less the advance, signed like
+// openingOf (below 0: money of theirs with you). Pass `balance` as
+// clientAccount's `opening`. `client` may be { name } for an unsaved client.
+export function openingAndAdvance(client, bills, receipts, profile) {
+  const d = openingDue(client, bills, receipts, profile);
+  if (!String(client?.name || '').trim()) return { ...d, advance: 0, balance: d.due };
+  const onAccount = onAccountReceipts(client.name, bills, receipts)
+    .filter((r) => !profile || belongsToProfile(r, profile))
+    .reduce((s, r) => s + (Number(r.amount) || 0), 0);
+  const advance = r2(Math.max(0, onAccount - d.received));
+  return { ...d, advance, balance: r2(d.due - advance) };
 }
 
 // The client form's opening balance as saved: a positive amount with its
@@ -285,6 +357,57 @@ export function statementItems(bill) {
       };
     });
 }
+// v1.10.90 (#320) - the Statement PDF's rows, oldest first: each sale and
+// credit note on its date; each payment on its own date, with how it was paid
+// (it was one "Payment recd against above" line under the invoice, with no
+// date or mode); TDS the client kept back; and receipts on no invoice
+// (`onAccount`, from onAccountReceipts), the first ones paying off
+// `opening` = { owed, date } (what they owed when you started).
+// Quotations, challans and cancelled invoices are left out; a payment on a
+// credit note (a refund) is not listed, as before. An old invoice marked Paid
+// with no amounts counts as paid on its date, as Outstanding counts it.
+// -> [{ date, kind: 'bill' | 'payment' | 'tds' | 'receipt', bill?, particulars, debit, credit }]
+export function statementRows(bills, onAccount = [], opening = { owed: 0, date: '' }) {
+  const rows = [];
+  const by = (mode) => (paymentModeName(mode) ? ` by ${paymentModeName(mode)}` : '');
+  (bills || []).filter((b) => salesSign(b) !== 0).forEach((b, bi) => {
+    const isCreditNote = b.invoiceType === 'credit-note';
+    const amount = Number(b.totalAmount) || 0;
+    const date = b.invoiceDate || '';
+    const no = b.invoiceNumber || '';
+    rows.push({ date, order: [bi, 0], kind: 'bill', bill: b, particulars: no, debit: isCreditNote ? 0 : amount, credit: isCreditNote ? amount : 0 });
+    if (isCreditNote) return;
+    const pays = (b.payments || []).filter((p) => Math.abs(Number(p.amount) || 0) > 0.005);
+    pays.forEach((p, i) => {
+      const n = Number(p.amount);
+      // v1.10.90 (#304) - the credit note's own row already took it off: no money here.
+      if (isCreditNoteEntry(p)) {
+        rows.push({ date: p.date || date, order: [bi, 1 + i], kind: 'payment', particulars: `Credit note ${p.creditNoteNo || ''} applied to ${no}`, debit: 0, credit: 0 });
+        return;
+      }
+      const particulars = p.mode === 'credit-applied' ? `Credit from an earlier payment used on ${no}`
+        : p.mode === 'credit-transferred-out' ? `Extra paid on ${no} moved to another invoice`
+          : `Received${by(p.mode)} for ${no}`;
+      rows.push({ date: p.date || date, order: [bi, 1 + i], kind: 'payment', particulars, debit: n < 0 ? -n : 0, credit: n > 0 ? n : 0 });
+    });
+    if (!pays.length) {
+      const paid = Number(b.paidAmount) || (b.status === 'paid' ? amountDue(b) : 0);
+      if (paid > 0.005) rows.push({ date, order: [bi, 1], kind: 'payment', particulars: `Received for ${no}`, debit: 0, credit: paid });
+    }
+    const tds = Number(b.data?.totals?.tdsAmount) || 0;
+    if (tds > 0.005) rows.push({ date, order: [bi, 9999], kind: 'tds', particulars: `TDS deducted by client on ${no}`, debit: 0, credit: tds });
+  });
+  let openingLeft = Math.max(0, Number(opening?.owed) || 0);
+  [...(onAccount || [])].sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).forEach((r, i) => {
+    const amount = Number(r.amount) || 0;
+    const onOpening = openingLeft > 0.005 && String(r.date || '') >= String(opening?.date || '');
+    if (onOpening) openingLeft -= amount;
+    rows.push({ date: r.date || '', order: [1e9, i], kind: 'receipt', particulars: `Received${by(r.paymentMode)} ${onOpening ? 'against opening balance' : 'on account'}${r.receiptNo ? ` (${r.receiptNo})` : ''}`, debit: 0, credit: amount });
+  });
+  return rows.sort((a, b) => String(a.date).localeCompare(String(b.date)) || a.order[0] - b.order[0] || a.order[1] - b.order[1])
+    .map((r) => { const { order: _order, ...row } = r; return row; });
+}
+
 // "Steel chair x 4 Nos"
 export const itemLabel = (it) => `${it.name} x ${it.qty}${it.unit ? ` ${it.unit}` : ''}`;
 

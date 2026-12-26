@@ -119,6 +119,11 @@ console.log('v1.10.86 Start with Cash Sale for counter sales');
 eq(['retail_shop', 'restaurant'].map((t) => shown(t, 'cashSaleDefault')), [true, true], 'retail and restaurant start with Cash Sale');
 eq(['freelancer', 'wholesale', 'manufacturer', 'service'].map((t) => shown(t, 'cashSaleDefault')), [false, false, false, false], 'other types do not');
 
+console.log('v1.10.90 (#288) The Counter screen for counter sales');
+eq(['retail_shop', 'restaurant', 'everything'].map((t) => shown(t, 'counter')), [true, true, true], 'retail, restaurant (and everything) have the Counter');
+eq(['freelancer', 'wholesale', 'manufacturer', 'service'].map((t) => shown(t, 'counter')), [false, false, false, false], 'other types do not');
+eq(isModuleEnabled('counter', {}), false, 'off until a type or the switch turns it on');
+
 console.log('v1.10.86 The business type sets the print style');
 const ps = printStyleForType({ labelLanguage: 'hi', footerMessage: 'mine' }, 'retail_shop');
 eq([ps.activeBusinessPresetId, ps.labelLanguage, ps.pdfTemplate], ['retail_shop', 'hi', 'modern'], 'retail: its style, the Hindi labels kept');

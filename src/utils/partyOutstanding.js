@@ -12,7 +12,8 @@
  * period that is still unpaid is money still owed, so it goes in an "Earlier"
  * column instead of disappearing.
  */
-import { countsAsSales, amountDue, clientKey } from '../utils.js';
+import { countsAsSales, amountDue, clientKey, isCreditNote } from '../utils.js';
+import { creditNoteLeft } from './creditNoteApply.js';
 import { purchaseBalance, supplierOpeningDue } from './purchasePayments.js';
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -52,19 +53,42 @@ function byParty(entries, months) {
 }
 
 // What clients owe you.
+// v1.10.90 (#304) - less their credit notes not refunded or used on an
+// invoice (creditNoteLeft), off their oldest amounts first, as debit notes
+// come off what you owe a supplier. One used on an invoice is in its paidAmount.
 export function partyOutstanding(bills, months, currency = 'INR') {
-  return byParty(bills
+  const credits = bills.filter((b) => isCreditNote(b) && billCurrency(b) === currency)
+    .map((b) => ({ name: b.clientName, amount: creditNoteLeft(b, bills) }));
+  return lessCredits(byParty(bills
     .filter((b) => countsAsSales(b) && b.status !== 'paid' && billCurrency(b) === currency)
     // Less TDS the client deducts (they pay Net Receivable), as everywhere else.
-    .map((b) => ({ name: b.clientName, date: b.invoiceDate, due: Math.round((amountDue(b) - (Number(b.paidAmount) || 0)) * 100) / 100 })), months);
+    .map((b) => ({ name: b.clientName, date: b.invoiceDate, due: Math.round((amountDue(b) - (Number(b.paidAmount) || 0)) * 100) / 100 })), months), credits, months);
 }
 
 // v1.10.83 (#123) - what you owe suppliers: the balance of each purchase bill
 // (total less TDS less payments), in the month of the bill. Rupees only.
 // v1.10.88 (#238) - and what is left of a saved supplier's opening balance
 // (`saved`), in the month of its "as on" date.
-export const supplierOutstanding = (purchases, months, saved = []) =>
-  byParty([
+// v1.10.90 (#274, #304) - less `credits` ([{ name, amount }]: debit notes on
+// no bill not adjusted yet, pendingCredits in utils/debitNotes.js), taken off
+// that supplier's oldest amounts first; a supplier left owing nothing drops out.
+export const supplierOutstanding = (purchases, months, saved = [], credits = []) =>
+  lessCredits(byParty([
     ...purchases.map((p) => ({ name: p.supplierName, date: p.date, due: purchaseBalance(p) })),
     ...saved.map((s) => ({ name: s.name, date: s.openingBalanceDate, due: supplierOpeningDue(s) })),
-  ], months);
+  ], months), credits, months);
+
+const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+function lessCredits(rows, credits, months) {
+  const left = new Map();
+  for (const c of credits || []) left.set(clientKey(c.name), (left.get(clientKey(c.name)) || 0) + (Number(c.amount) || 0));
+  if (!left.size) return rows;
+  return rows.map((row) => {
+    let rest = left.get(clientKey(row.name)) || 0;
+    if (!(rest > 0)) return row;
+    const take = (v) => { const t = Math.min(v || 0, rest); rest -= t; return r2((v || 0) - t); };
+    const earlier = take(row.earlier);
+    const monthsLeft = Object.fromEntries(months.map((m) => [m.key, take(row.months[m.key])]).filter(([, v]) => v > 0.005));
+    return { ...row, earlier, months: monthsLeft, total: r2(earlier + Object.values(monthsLeft).reduce((s, v) => s + v, 0)) };
+  }).filter((row) => row.total > 0.005);
+}

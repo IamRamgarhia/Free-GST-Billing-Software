@@ -21,6 +21,9 @@ export default [
   <tr><td>${ui('Client Analytics')}</td><td>Who are my best customers, and who pays slowest?</td><td>The period you choose</td></tr>
   <tr><td>${ui('Product Performance')}</td><td>What sells most, by money and by quantity?</td><td>The period you choose</td></tr>
   <tr><td>${ui('Stock')}</td><td>How much of each product did I have at the end of a month, and what was it worth?</td><td>The month you choose</td></tr>
+  <tr><td>${ui('Product history')}</td><td>Every purchase, sale and stock move of one product, with the stock after each. See <a href="#product-history">Product history</a>.</td><td>The dates you choose</td></tr>
+  <tr><td>${ui('IMEI / serial')}</td><td>Which phones (or any item with a serial number) are in stock, which are sold, to whom and for how much? See <a href="#imei-serial-stock">IMEI / serial stock</a>.</td><td>Everything up to today</td></tr>
+  <tr><td>${ui('Day book')}</td><td>What was entered on a day: invoices, bills, expenses, money in and out. See <a href="#day-book">Day book</a>.</td><td>Today, or the dates you choose</td></tr>
   <tr><td>${ui('TDS & TCS')}</td><td>Which clients deducted TDS from my sales, have their certificates come, what TCS did I collect, and what TDS did I deduct from suppliers?</td><td>A financial year, a quarter or your own dates</td></tr>
   <tr><td>${ui('Cash flow')}</td><td>Where did my money come from and go, in cash and in each bank account?</td><td>The dates you choose on the tab</td></tr>
   <tr><td>${ui('Balance sheet')}</td><td>What does the business own and owe on a date, and what is the owner's capital?</td><td>The date you choose</td></tr>
@@ -273,6 +276,7 @@ export default [
 <section id="clients">
 <h2>Client Analytics</h2>
 <p>Who buys the most, and who owes the most, in the period chosen at the top. Revenue here includes GST (it is what the client was billed), less their credit notes.</p>
+<p>Once a saved client has a <a href="clients.html#client-list">group</a>, a box at the top picks one group (<b>All client groups</b> shows everyone), and the breakdown gets a <b>Group</b> column. Invoices to names that are not saved clients drop out while a group is chosen.</p>
 </section>
 
 <section id="top-clients">
@@ -300,8 +304,8 @@ export default [
 
 <section id="product-filters">
 <h3>Filtering by item, category, brand or serial number</h3>
-<p>The boxes above the tables narrow every table on the tab: <b>Item name</b> (part of it), a <a href="products.html#categories">category</a> (with everything under it) and a brand. The category and brand lists appear once a product has one; lines that are not linked to a product drop out while either is chosen.</p>
-<p><b>Serial no. / IMEI</b>: type 3 characters or more. A card shows the purchase bill it was bought on (date, supplier, bill number), from the serial numbers written on <a href="purchases.html">purchase bill</a> lines, and any invoice whose line names it (in the item name or description).</p>
+<p>The boxes above the tables narrow every table on the tab: <b>Item name</b> (part of it), a <a href="products.html#categories">category</a> (with everything under it) and a brand. The category and brand lists appear once a product has one; lines that are not linked to a product drop out while either is chosen. Once a saved client has a <a href="clients.html#client-list">group</a>, a client group box shows only the sales to that group's clients.</p>
+<p><b>Serial no. / IMEI</b>: type 3 characters or more. A card shows the purchase bill it was bought on (date, supplier, bill number), from the serial numbers written on <a href="purchases.html">purchase bill</a> lines, and any invoice whose line names it (in its <a href="invoices.html#items">Serial / IMEI</a> box, the item name or the description).</p>
 </section>
 
 <section id="month-item-sales">
@@ -354,6 +358,45 @@ export default [
 <div class="note tip"><strong>Something wrong?</strong><p>A red (negative) quantity means more was sold than was bought: a purchase bill is missing, or opening stock was never entered. Add the purchase, or correct the stock on the <a href="products.html#stock">Products</a> screen. Values marked * use the selling price: add a purchase price to the product for a true value. "No products yet." means the product list is empty; stock is tracked only for items in it. See also <a href="limitations.html#stock-limits">what stock does not do</a>.</p></div>
 </section>
 
+<section id="product-history">
+<h2>Product history</h2>
+<p>Everything that moved one product's stock between two dates, oldest first. Open ${ui('Reports')}, click ${ui('Product history')}, choose the product and the dates (this financial year to start). Or click the clock button on a product's row on the <a href="products.html">Products</a> screen.</p>
+<div class="table-wrap"><table>
+  <tr><th>Column</th><th>Meaning</th></tr>
+  <tr><td><b>Type</b></td><td>Purchase, Sale, Sale return, Delivery challan, Purchase return, Made, Used to make, or Adjustment with its reason.</td></tr>
+  <tr><td><b>No.</b>, <b>Party</b></td><td>The bill or invoice number, and the supplier or client.</td></tr>
+  <tr><td><b>In</b>, <b>Out</b></td><td>The quantity, in the product's unit (2 boxes of 12 count as 24).</td></tr>
+  <tr><td><b>Price</b></td><td>Per unit, before tax: the purchase price on a purchase, the rate on a sale.</td></tr>
+  <tr><td><b>Stock</b>, <b>Stock value</b></td><td>The stock after this row, and that stock at the average cost.</td></tr>
+  <tr><td><b>Average cost</b></td><td>Each purchase mixes its price into the average; sales and other moves keep it. It starts at the product's purchase price.</td></tr>
+</table></div>
+<p>The first row is the opening stock, the last row the totals and closing stock (the same as the <a href="#stock">Stock</a> report on that day). Stock typed in by hand on Products has no date, so it is part of the opening stock. ${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')} export it.</p>
+</section>
+
+<section id="imei-serial-stock">
+<h2>IMEI / serial stock</h2>
+<p>For mobile shops and anyone who sells items with a serial number. Open ${ui('Reports')} and click ${ui('IMEI / serial')}. It lists every serial number or IMEI typed in the ${ui('Serial No. / IMEI')} box of a <a href="purchases.html#purchase-items">purchase bill</a> line, with the product, supplier, bill, date and cost, and whether it is:</p>
+<ul>
+  <li><b>In stock</b>: bought and not sold yet, or returned by the client on a credit note marked Good.</li>
+  <li><b>Sold</b>: on an invoice. You see the invoice, client, date and sale price (before GST, after discount).</li>
+  <li><b>Returned</b>: returned by the client in any other condition (Damaged, Wrong item and so on).</li>
+</ul>
+<p>The search box finds a serial, product, supplier, client or bill number. Choose In stock, Sold, Returned or All. The small table on top counts each product. ${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')} export the list. Serials are matched without spaces at the ends and in any capitals; one box can hold several, separated by commas or new lines.</p>
+<p><b>While billing</b>: when a product has serials in stock, the invoice line shows ${ui('+ Serial / IMEI (3 in stock)')}. Click it and the serials in stock appear under the box: click one to add it, or type a few digits to narrow them. A warning (it never stops you saving) shows when a serial was already sold, came back damaged, is typed twice, or is not on any purchase bill of that product.</p>
+<div class="note tip"><strong>Something wrong?</strong><p>A phone shows In stock after you sold it: the serial was not typed on the invoice line. Open the invoice and add it. "Not on any purchase bill": the serial was typed differently on the purchase bill, or the bill is missing. Returns to a supplier (debit notes) do not carry serials yet.</p></div>
+</section>
+
+<section id="day-book">
+<h2>Day book</h2>
+<p>Everything entered for a day, in the order it was entered, like Tally's day book. Open ${ui('Reports')} and click ${ui('Day book')}. It opens on today; choose Yesterday, This month or your own dates. With more than one day, each day has its own heading and total.</p>
+<ul>
+  <li><b>Amount</b>: the value of a document: invoices, quotations, challans, credit notes, purchase bills, debit notes and expenses.</li>
+  <li><b>Money in</b> and <b>Money out</b>: receipts, payments on invoices, payments to suppliers, expenses paid and cash book entries. They match <a href="cash-book.html">Cash &amp; bank</a>.</li>
+  <li>Money moved between your own accounts shows once, with no money in or out. Cancelled invoices are left out.</li>
+</ul>
+<p>Under the table: the total of each kind of document. ${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')} export it. It covers the business that is open.</p>
+</section>
+
 <section id="tds-tcs">
 <h2>TDS &amp; TCS</h2>
 <p>Three lists of tax that is cut from, or added to, a payment, so you can match your books with the income tax department's records and with your CA's returns. Open ${ui('Reports')} and click ${ui('TDS & TCS')}. New to TDS and TCS? Read <a href="gst-basics.html#tds-tcs">GST basics: TDS and TCS</a> first; it explains them with an example.</p>
@@ -386,6 +429,11 @@ export default [
 <section id="tcs-collected">
 <h3>TCS you collected</h3>
 <p>One row per sales invoice with TCS: the same columns as above, with the <b>TCS</b> amount, and totals <b>By client</b> and <b>By quarter</b>. A buyer without a valid PAN shows <b>No PAN</b> in red: TCS on that invoice is at the higher rate (section 397(2), old 206CC). This is money you collected for the government: deposit it and report it in your TCS return (Form 27EQ for income-tax TCS; GSTR-8 for GST TCS under CGST section 52). Since 10 July 2024 the section 52 rate is 0.5% (it was 1%); new invoices start at 0.5%, older ones keep the rate they were made with. See <a href="gst-basics.html#gst-tds-tcs">GST TDS and GST TCS</a>.</p>
+</section>
+
+<section id="gst-tds-credit">
+<h3>GST TDS and TCS credit</h3>
+<p>Shown once a receipt has <a href="receipts.html#gst-tds">GST TDS or GST TCS taken off</a>. One row per receipt in the period: date, <b>GST TDS</b> or <b>GST TCS</b>, the client or operator and their GSTIN, the invoice and receipt numbers, and the amount, with totals by kind and month and by client. On the GST portal it shows under <b>Services → Returns → TDS and TCS Credit Received</b> once they file their return: accept it there and it goes to your electronic cash ledger. Check the portal's list against this one. ${ui('Excel')}, ${ui('CSV')} and ${ui('Print / PDF')} export it.</p>
 </section>
 
 <section id="tds-on-purchases">

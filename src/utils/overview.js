@@ -29,7 +29,7 @@ import { productSales } from './stock.js';
 import { purchaseTotals } from './purchaseOrders.js';
 import { purchaseBalance, purchaseOwed, hasPurchasePayments } from './purchasePayments.js';
 import { expensePaid } from './expensePayment.js';
-import { withReturns, purchaseReturnsTax, netItc } from './debitNotes.js';
+import { withReturns, purchaseReturnsTax, netItc, pendingCredits } from './debitNotes.js';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const pad = (n) => String(n).padStart(2, '0');
@@ -138,8 +138,10 @@ const clientOf = (b) => String(b.clientName || b.data?.client?.name || '').trim(
 
 // Money received: invoice payments (a refund on a credit note counts minus)
 // and receipts against no invoice. { date, amount, mode }.
+// v1.10.90 (#304) - client credit or a credit note used on an invoice
+// (credit-applied) is no money, as in the cash book.
 export function moneyIn(prep) {
-  const fromBills = prep.sales.flatMap((b) => (b.payments || []).filter((p) => Number(p?.amount) > 0).map((p) => ({
+  const fromBills = prep.sales.flatMap((b) => (b.payments || []).filter((p) => Number(p?.amount) > 0 && !/^credit-/.test(String(p.mode || ''))).map((p) => ({
     date: day(p.date || b.invoiceDate), amount: (isCreditNote(b) ? -1 : 1) * Number(p.amount), mode: p.mode,
   })));
   const fromReceipts = prep.receipts.filter((r) => Number(r.amount) > 0)
@@ -196,7 +198,10 @@ export function owedByAge(prep, today = new Date()) {
 
 export function owedToSuppliers(prep) {
   const open = prep.purchases.map((p) => purchaseBalance(p)).filter((x) => x > 0.005);
-  return { amount: sum(open, (x) => x), count: open.length };
+  // v1.10.90 (#274, #304) - less debit notes on no bill not adjusted yet.
+  // ponytail: netted on the total, not supplier by supplier; per supplier if the headline ever needs it.
+  const back = sum(pendingCredits(prep.debitNotes, prep.purchases), (c) => c.amount);
+  return { amount: Math.max(0, r2(sum(open, (x) => x) - back)), count: open.length };
 }
 
 // Average days from the invoice date to the last payment, over the invoices
@@ -269,11 +274,17 @@ export const salesByMonth = (prep, months) => months.map((ym) => ({
 // ---- Who and what --------------------------------------------------------------
 const topOf = (map, n) => Object.entries(map).map(([name, v]) => ({ name, ...v, amount: r2(v.amount) }))
   .filter((x) => x.amount > 0.005).sort((a, b) => b.amount - a.amount).slice(0, n);
-const groupBy = (list, keyOf, amountOf) => list.reduce((acc, x) => {
-  const k = keyOf(x);
-  const prev = acc[k] || { amount: 0, count: 0 };
-  return { ...acc, [k]: { amount: prev.amount + amountOf(x), count: prev.count + (amountOf(x) > 0 ? 1 : 0) } };
-}, {});
+// v1.10.90 (speed) - added up in place: copying the whole object for each
+// record made 800 clients x 6,000 invoices a long wait.
+const groupBy = (list, keyOf, amountOf) => {
+  const acc = new Map();
+  for (const x of list) {
+    const k = String(keyOf(x));
+    const prev = acc.get(k) || { amount: 0, count: 0 };
+    acc.set(k, { amount: prev.amount + amountOf(x), count: prev.count + (amountOf(x) > 0 ? 1 : 0) });
+  }
+  return Object.fromEntries(acc);
+};
 
 export const topClients = (prep, range, n = 10) => topOf(groupBy(prep.sales.filter((b) => inRange(b.invoiceDate, range)), clientOf, netSale), n);
 

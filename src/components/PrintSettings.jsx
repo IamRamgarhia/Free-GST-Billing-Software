@@ -7,8 +7,10 @@ import { getProfile, getBusinessType, getInvoiceDisplayOptions } from '../store'
 import { DEFAULT_PRINT_SETTINGS, getPrintSettings, savePrintSettings, buildSampleInvoice, BUSINESS_PRESETS, applyBusinessPreset, LABEL_PRESETS, PRINT_SETTINGS_EVENT } from '../utils/printSettings';
 import HelpButton from './HelpButton';
 import { addCanvasAsA4Pages } from '../utils/billPdf';
+import { shrinkPicture } from '../utils/shrinkPicture';
 import { patchInvoiceDefaults, saveProfile, saveBusinessProfile, getAllProfilesWithHidden, visibleProfiles } from '../store';
 import { businessKeyOf, invoiceOptionOn } from '../utils';
+import SettingsFold from './SettingsFold';
 
 // v1.9.9 — Visual design presets. Each is a starting point that flips
 // the pdfTemplate + color palette + thermal typography + a couple of
@@ -224,7 +226,8 @@ export default function PrintSettings() {
   const set = (patch) => {
     const next = { ...settings, ...patch };
     setSettings(next);
-    savePrintSettings(next);
+    // v1.10.90 (#322) - the browser's storage full (a big letterhead): say so.
+    if (!savePrintSettings(next)) toast('This setting could not be saved: the browser storage is full. Remove the letterhead and pick it again.', 'error', 8000);
   };
 
   // v1.10.36 — Business-type awareness for "Recommended for" tags AND
@@ -399,9 +402,9 @@ export default function PrintSettings() {
         <div>
           <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>
             <Printer size={18} style={{ display: 'inline', verticalAlign: -3, marginRight: 6 }} />
-            Print & PDF Settings
+            Print &amp; PDF settings
             <span style={{ marginLeft: 6, verticalAlign: -2, display: 'inline-block' }}>
-              <HelpButton title="Print & PDF Settings" doc="print-settings#how-it-saves" size={16} />
+              <HelpButton title="Print & PDF settings" doc="print-settings#how-it-saves" size={16} />
             </span>
           </h3>
           <p className="save-note">Saves as you change it.</p>
@@ -461,6 +464,8 @@ export default function PrintSettings() {
            wholesale). Retail + restaurant see it. When no biz preset is
            picked, everyone sees it. */}
       {isVisibleFor(['retail_shop', 'restaurant']) ? (
+      // v1.10.90 - folded: about 1500px most people set once, if ever.
+      <SettingsFold id="print-thermal" title="Thermal receipt options" hint="Font, layout, what prints, footer and cut mark">
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
         {/* TYPOGRAPHY — thermal-only since v1.10.9 */}
         <SettingGroup title="Typography (Thermal receipts)" doc="print-settings#thermal-typography">
@@ -553,6 +558,7 @@ export default function PrintSettings() {
           )}
         </SettingGroup>
       </div>
+      </SettingsFold>
       ) : (
         /* v1.10.36 — Thermal block hidden for non-thermal presets.
            Show a subtle note so the user knows it's not missing. */
@@ -566,18 +572,27 @@ export default function PrintSettings() {
       {/* ============================================================ */}
       <div style={{ marginTop: '1.75rem', padding: '1rem 1.25rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
         <h4 style={{ margin: '0 0 0.75rem', fontSize: '0.95rem', color: 'var(--primary)' }}>
-          📄 PDF & universal print features <HelpButton title="PDF & universal print features" doc="print-settings#pdf-features" size={16} style={{ marginLeft: 6 }} />
+          📄 For every invoice, PDF and paper <HelpButton title="PDF & universal print features" doc="print-settings#pdf-features" size={16} style={{ marginLeft: 6 }} />
         </h4>
         <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 1rem' }}>
-          Applies to A4 / A5 / Letter / Legal / thermal — every option here is dynamic (turn on / off any time).
+          For every paper size, thermal receipts too. Turn any of these on or off at any time.
         </p>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1rem' }}>
 
           {/* AUTO-PRINT */}
           <SettingGroup title="Auto-print" doc="print-settings#auto-print">
             <ToggleRow label="Auto-print on save" value={settings.autoPrintOnSave} onChange={v => set({ autoPrintOnSave: v })}
               hint="Send to your default printer immediately after Save PDF. Perfect for POS counters — no manual click needed." />
+          </SettingGroup>
+
+          {/* v1.10.90 - INVOICE PDFS: a copy in Saved Invoices too, or not (components/PdfCopies.jsx). */}
+          <SettingGroup title="Invoice PDFs" doc="invoices#pdf-copies">
+            <SelectRow label="Where invoice PDFs go" value={settings.pdfCopies === 'copy' ? 'copy' : 'downloads'} onChange={v => set({ pdfCopies: v })}
+              options={[['downloads', 'Downloads folder only'], ['copy', 'Also keep a copy in my books folder']]}
+              hint={settings.pdfCopies === 'copy'
+                ? 'A copy goes in Saved Invoices in your books folder, by company, year and month. Daily backups leave that folder out.'
+                : 'Each PDF goes only to your browser\'s Downloads folder. Pick the other choice to also keep a copy with your books.'} />
           </SettingGroup>
 
           {/* WATERMARK */}
@@ -621,13 +636,77 @@ export default function PrintSettings() {
           <SettingGroup title="Multi-copy (GST rule 48)" doc="print-settings#copies">
             <ToggleRow label="Print multiple copies with labels" value={settings.multiCopyEnabled} onChange={v => set({ multiCopyEnabled: v })}
               tag={isRecommendedForActive(['wholesale', 'manufacturer']) ? 'Recommended for your business' : null}
-              hint="Prints your invoice N times with corner labels (ORIGINAL FOR RECIPIENT / DUPLICATE FOR TRANSPORTER / etc.). GST rule 48 requires 3 copies for goods, 2 for services." />
+              hint="Prints your invoice N times with corner labels (ORIGINAL FOR RECIPIENT / DUPLICATE FOR TRANSPORTER / etc.). GST rule 48 requires 3 copies for goods, 2 for services. Quotations, proformas and sales orders print one copy with no label." />
             {settings.multiCopyEnabled && (
               <SelectRow label="Number of copies" value={String(settings.multiCopyCount)} onChange={v => set({ multiCopyCount: parseInt(v, 10) })}
                 options={[['2', '2 (Original + Duplicate — services)'], ['3', '3 (Original + Duplicate + Triplicate — goods)']]} />
             )}
           </SettingGroup>
           )}
+
+          {/* v1.10.88 - the signature is set in Settings → Business → Branding (see SignatureNote). */}
+          <SettingGroup title="Signature" doc="print-settings#signature">
+            <SignatureDefault />
+            <SignatureNote settings={settings} set={set} profile={profile} />
+          </SettingGroup>
+
+          {/* T&C SEPARATE PAGE */}
+          <SettingGroup title="Terms &amp; Conditions" doc="print-settings#terms-page">
+            <ToggleRow label="Print T&amp;C on a separate page" value={settings.termsSeparatePage} onChange={v => set({ termsSeparatePage: v })}
+              hint="For long terms — puts them on page 2 instead of squishing on page 1. Only affects invoices with T&amp;C enabled." />
+          </SettingGroup>
+
+          {/* COMPANY LETTERHEAD */}
+          <SettingGroup title="Company letterhead" doc="print-settings#letterhead">
+            <ToggleRow label="Use pre-printed letterhead image" value={settings.letterheadEnabled} onChange={v => set({ letterheadEnabled: v })}
+              hint="Upload your own designed letterhead as a full-page background. Invoice content prints on top. Best for businesses with formal branded stationery." />
+            {settings.letterheadEnabled && (
+              <>
+                {settings.letterheadImage ? (
+                  <>
+                    <div style={{ padding: '0.5rem', background: '#fff', borderRadius: 4, textAlign: 'center', marginBottom: '0.4rem' }}>
+                      <img src={settings.letterheadImage} alt="letterhead" style={{ maxHeight: 100, maxWidth: '100%' }} />
+                    </div>
+                    <button title="Remove the letterhead from printed invoices" className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
+                      onClick={() => set({ letterheadImage: '' })}>
+                      Remove letterhead
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    {/* v1.10.10 — reported: "letterhead not working". Root
+                         cause: enabling the toggle without uploading an
+                         image left `letterheadImage = ''` which silently
+                         does nothing at render time. Warn the user
+                         instead of letting them think it's on. */}
+                    <div style={{ padding: '0.5rem 0.75rem', background: 'var(--warn-bg)', border: '1px solid var(--warn-border)', color: 'var(--warn-text)', borderRadius: 6, fontSize: '0.78rem', marginBottom: '0.6rem' }}>
+                      ⚠ Letterhead is enabled but no image is uploaded yet. Upload a PNG or JPG below (A4 recommended) — the toggle does nothing until an image is set.
+                    </div>
+                    <label style={{ fontSize: '0.78rem', display: 'block', marginBottom: 3 }}>Upload letterhead (PNG / JPG, A4 recommended)</label>
+                    <input type="file" accept="image/png,image/jpeg,image/webp"
+                      onChange={e => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        // v1.10.90 (#322) - any size: made small enough here (1600 px JPEG).
+                        shrinkPicture(file, 'letterhead')
+                          .then((dataUrl) => set({ letterheadImage: dataUrl }))
+                          .catch(() => toast('Could not read this picture. Try a PNG or JPG.', 'warning'));
+                      }}
+                      style={{ fontSize: '0.78rem' }} />
+                  </>
+                )}
+                <ToggleRow label="Hide invoice header block" value={settings.letterheadHideHeader} onChange={v => set({ letterheadHideHeader: v })}
+                  hint="When letterhead already has your business info, hide the generated header block to avoid duplication." />
+              </>
+            )}
+          </SettingGroup>
+
+        </div>
+
+        {/* v1.10.90 (easy settings) - the settings few people change, in one fold. */}
+        <SettingsFold id="print-more" title="More print options" hint="Margins, page numbers, QR codes, PDF quality, printer fixes, date and number format">
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1rem' }}>
 
           {/* PAGE NUMBERS + HEADER */}
           <SettingGroup title="Multi-page invoices" doc="print-settings#multi-page">
@@ -684,18 +763,6 @@ export default function PrintSettings() {
             )}
           </SettingGroup>
           )}
-
-          {/* v1.10.88 - the signature is set in Settings → Business → Branding (see SignatureNote). */}
-          <SettingGroup title="Signature" doc="print-settings#signature">
-            <SignatureDefault />
-            <SignatureNote settings={settings} set={set} profile={profile} />
-          </SettingGroup>
-
-          {/* T&C SEPARATE PAGE */}
-          <SettingGroup title="Terms &amp; Conditions" doc="print-settings#terms-page">
-            <ToggleRow label="Print T&amp;C on a separate page" value={settings.termsSeparatePage} onChange={v => set({ termsSeparatePage: v })}
-              hint="For long terms — puts them on page 2 instead of squishing on page 1. Only affects invoices with T&amp;C enabled." />
-          </SettingGroup>
 
           {/* v1.10.11 — COMPACT HEADER + THERMAL BUFFER-SAFE MODE */}
           <SettingGroup title="Layout &amp; printer compatibility" doc="print-settings#thermal-compatibility">
@@ -769,58 +836,41 @@ export default function PrintSettings() {
           </SettingGroup>
           )}
 
-          {/* COMPANY LETTERHEAD */}
-          <SettingGroup title="Company letterhead" doc="print-settings#letterhead">
-            <ToggleRow label="Use pre-printed letterhead image" value={settings.letterheadEnabled} onChange={v => set({ letterheadEnabled: v })}
-              hint="Upload your own designed letterhead as a full-page background. Invoice content prints on top. Best for businesses with formal branded stationery." />
-            {settings.letterheadEnabled && (
-              <>
-                {settings.letterheadImage ? (
-                  <>
-                    <div style={{ padding: '0.5rem', background: '#fff', borderRadius: 4, textAlign: 'center', marginBottom: '0.4rem' }}>
-                      <img src={settings.letterheadImage} alt="letterhead" style={{ maxHeight: 100, maxWidth: '100%' }} />
-                    </div>
-                    <button title="Remove the letterhead from printed invoices" className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
-                      onClick={() => set({ letterheadImage: '' })}>
-                      Remove letterhead
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    {/* v1.10.10 — reported: "letterhead not working". Root
-                         cause: enabling the toggle without uploading an
-                         image left `letterheadImage = ''` which silently
-                         does nothing at render time. Warn the user
-                         instead of letting them think it's on. */}
-                    <div style={{ padding: '0.5rem 0.75rem', background: 'var(--warn-bg)', border: '1px solid var(--warn-border)', color: 'var(--warn-text)', borderRadius: 6, fontSize: '0.78rem', marginBottom: '0.6rem' }}>
-                      ⚠ Letterhead is enabled but no image is uploaded yet. Upload a PNG or JPG below (A4 recommended, max 3 MB) — the toggle does nothing until an image is set.
-                    </div>
-                    <label style={{ fontSize: '0.78rem', display: 'block', marginBottom: 3 }}>Upload letterhead (PNG / JPG, A4 recommended)</label>
-                    <input type="file" accept="image/png,image/jpeg,image/webp"
-                      onChange={e => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        if (file.size > 3 * 1024 * 1024) { toast('Image too large (max 3MB)', 'warning'); return; }
-                        const reader = new FileReader();
-                        reader.onload = (ev) => set({ letterheadImage: ev.target.result });
-                        reader.readAsDataURL(file);
-                      }}
-                      style={{ fontSize: '0.78rem' }} />
-                  </>
-                )}
-                <ToggleRow label="Hide invoice header block" value={settings.letterheadHideHeader} onChange={v => set({ letterheadHideHeader: v })}
-                  hint="When letterhead already has your business info, hide the generated header block to avoid duplication." />
-              </>
-            )}
-          </SettingGroup>
-
           {/* v1.9.2 — DARKEN ON PRINT */}
           <SettingGroup title="Print darkness" doc="print-settings#print-darkness">
             <ToggleRow label="Force darker text on printed PDF" value={settings.pdfDarkenOnPrint} onChange={v => set({ pdfDarkenOnPrint: v })}
               hint="Fixes light-gray labels + addresses fading on paper printers. Applies automatically when generating the PDF (screen view is unchanged). Turn off if your printer already prints greys crisply." />
           </SettingGroup>
-
         </div>
+
+      {/* -- FORMATTING (date, number, currency) -- */}
+      <div style={{ marginTop: '1.5rem', padding: '1rem 1.25rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
+        <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem', color: 'var(--primary)' }}>
+          📅 Date, number and currency format <HelpButton title="Formatting: date, number, currency" doc="print-settings#formats" size={16} style={{ marginLeft: 6 }} />
+        </h4>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
+          <SelectRow label="Date format" value={settings.dateFormat} onChange={v => set({ dateFormat: v })}
+            options={[
+              ['dd-mon-yyyy', '02 Apr 2026 (Indian)'],
+              ['dd-mmm-yyyy', '02-Apr-2026'],
+              ['dd-mm-yyyy', '02/04/2026'],
+              ['mm-dd-yyyy', '04/02/2026 (US)'],
+              ['yyyy-mm-dd', '2026-04-02'],
+              ['iso', 'ISO 8601'],
+            ]} />
+          <SelectRow label="Number grouping" value={settings.numberFormat} onChange={v => set({ numberFormat: v })}
+            options={[
+              ['indian', '1,00,000.00 (Indian)'],
+              ['western', '100,000.00 (Western)'],
+              ['european', '100.000,00 (European)'],
+            ]} />
+          <SelectRow label="Decimal places" value={String(settings.decimalPlaces)} onChange={v => set({ decimalPlaces: parseInt(v, 10) })}
+            options={[['0', '0 (no decimals)'], ['2', '2 (default)'], ['3', '3'], ['4', '4']]} />
+          <SelectRow label="Currency symbol position" value={settings.currencyPosition} onChange={v => set({ currencyPosition: v })}
+            options={[['before', '₹100 (before number)'], ['after', '100₹ (after number)']]} />
+        </div>
+      </div>
+        </SettingsFold>
       </div>
 
       {/* ============================================================ */}
@@ -836,10 +886,10 @@ export default function PrintSettings() {
       {/* -- SECTION LABELS (multi-language + custom text) -- */}
       <div style={{ marginTop: '1.5rem', padding: '1rem 1.25rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
         <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem', color: 'var(--primary)' }}>
-          🌐 Section labels — multi-language + custom text <HelpButton title="Section labels and language" doc="print-settings#labels-language" size={16} style={{ marginLeft: 6 }} />
+          🌐 Section labels: language and your own words <HelpButton title="Section labels and language" doc="print-settings#labels-language" size={16} style={{ marginLeft: 6 }} />
         </h4>
         <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 0.75rem' }}>
-          Pick a language preset OR override any individual label. Custom text overrides the language preset for that field.
+          Print the invoice words in Hindi, Tamil, Marathi or Bengali, or type your own word for any of them (it wins over the language).
         </p>
         <SelectRow label="Language preset" value={settings.labelLanguage} onChange={v => set({ labelLanguage: v })}
           options={[
@@ -866,34 +916,6 @@ export default function PrintSettings() {
               InvoicePreview.jsx never calls getLabel(_, 'authorizedSignatory')
               — the signature block uses a hardcoded label. Row was
               silently doing nothing when users typed in it. */}
-        </div>
-      </div>
-
-      {/* -- FORMATTING (date, number, currency) -- */}
-      <div style={{ marginTop: '1.5rem', padding: '1rem 1.25rem', background: 'var(--bg-secondary)', borderRadius: 8 }}>
-        <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem', color: 'var(--primary)' }}>
-          📅 Formatting — date, number, currency <HelpButton title="Formatting: date, number, currency" doc="print-settings#formats" size={16} style={{ marginLeft: 6 }} />
-        </h4>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
-          <SelectRow label="Date format" value={settings.dateFormat} onChange={v => set({ dateFormat: v })}
-            options={[
-              ['dd-mon-yyyy', '02 Apr 2026 (Indian)'],
-              ['dd-mmm-yyyy', '02-Apr-2026'],
-              ['dd-mm-yyyy', '02/04/2026'],
-              ['mm-dd-yyyy', '04/02/2026 (US)'],
-              ['yyyy-mm-dd', '2026-04-02'],
-              ['iso', 'ISO 8601'],
-            ]} />
-          <SelectRow label="Number grouping" value={settings.numberFormat} onChange={v => set({ numberFormat: v })}
-            options={[
-              ['indian', '1,00,000.00 (Indian)'],
-              ['western', '100,000.00 (Western)'],
-              ['european', '100.000,00 (European)'],
-            ]} />
-          <SelectRow label="Decimal places" value={String(settings.decimalPlaces)} onChange={v => set({ decimalPlaces: parseInt(v, 10) })}
-            options={[['0', '0 (no decimals)'], ['2', '2 (default)'], ['3', '3'], ['4', '4']]} />
-          <SelectRow label="Currency symbol position" value={settings.currencyPosition} onChange={v => set({ currencyPosition: v })}
-            options={[['before', '₹100 (before number)'], ['after', '100₹ (after number)']]} />
         </div>
       </div>
 
@@ -1161,9 +1183,9 @@ const CARD_HEAD = { fontSize: '0.82rem', fontWeight: 700, margin: '0 0 0.45rem',
 const LINK_BTN = { background: 'none', border: 0, color: 'var(--primary)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', padding: 0 };
 
 // The design new invoices start with, as the invoice screen reads it: the
-// server copy of the invoice defaults, else this browser's. Missing = Classic
-// (the invoice screen's own default).
-const newInvoiceDesignOf = (o) => ({ pdfStyle: o?.pdfStyle === undefined ? 'classic' : (o.pdfStyle || ''), accentColor: o?.accentColor || '' });
+// server copy of the invoice defaults, else this browser's. Missing = none of
+// its own (v1.10.90: new invoices then use the design chosen here).
+const newInvoiceDesignOf = (o) => ({ pdfStyle: o?.pdfStyle || '', accentColor: o?.accentColor || '' });
 function useNewInvoiceDesign() {
   const [saved, setSaved] = useState(() => {
     try { return newInvoiceDesignOf(JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}')); } catch { return newInvoiceDesignOf({}); }

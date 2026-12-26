@@ -65,7 +65,7 @@ $out = Join-Path $backupsHome "backup-$stamp.zip"
 # v1.10.90 (ERR-121) - only the books. The daily copies in data\backups made the
 # ZIP up to 30 times bigger and slower, and phone-access holds this PC's private
 # key, which must not travel. The same list as server.js NOT_BACKED_UP.
-$skip = @('backups', 'errors.log', 'port.txt', 'server.lock', 'phone-access')
+$skip = @('backups', 'errors.log', 'port.txt', 'server.lock', 'phone-access', 'startup.log', 'startup-errors.log', 'startup-problem.txt')
 $root = (Get-Item -LiteralPath $dataDir -Force).FullName.TrimEnd('\')
 $items = @(Get-ChildItem -LiteralPath $root -Force | Where-Object { $skip -notcontains $_.Name } | ForEach-Object {
   $_

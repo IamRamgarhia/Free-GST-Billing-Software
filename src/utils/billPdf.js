@@ -75,6 +75,9 @@ export async function billPdfBlob(bill) {
       }));
       requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 100)));
     });
+    // v1.10.90 (#313) - as Download PDF and Bulk PDF do: drawn before the
+    // invoice font arrived, the words were laid out in another font's widths.
+    try { await document.fonts?.ready; } catch { /* drawn with what there is */ }
     const capScale = Math.min(4, Math.max(2, Math.round((window.devicePixelRatio || 1) * 1.2)));
     const canvas = await html2canvas(container.firstElementChild || container, {
       scale: capScale, backgroundColor: '#ffffff', useCORS: false, logging: false,

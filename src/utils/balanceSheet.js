@@ -33,6 +33,7 @@
  * Pure: no React, no storage (tested in scripts/balance-sheet-test.mjs).
  */
 import { salesSign, amountDue, belongsToProfile } from '../utils.js';
+import { creditNoteUses } from './creditNoteApply.js';
 import { prepare, netSale } from './overview.js';
 import { costOfGoodsSold, closingStock, stockValueOf } from './products.js';
 import { purchaseTotals } from './purchaseOrders.js';
@@ -40,7 +41,7 @@ import { purchaseOwed, purchaseTotal, purchaseRcmTax, supplierOpeningOf } from '
 import { isKit } from './manufacturing.js';
 import { openingOf, openingDue } from './clientLedger.js';
 import { expenseDue } from './expensePayment.js';
-import { isActiveDebitNote, debitNoteTotals, dnValueOnBill } from './debitNotes.js';
+import { isActiveDebitNote, debitNoteTotals, dnValueOnBill, adjustedOnBill, pendingCredits } from './debitNotes.js';
 import { balancesOn } from './accounts.js';
 
 export const GST_PAID_CATEGORY = 'GST Paid';
@@ -73,7 +74,9 @@ function clientSide(sales, upTo) {
   for (const b of sales) {
     const sign = salesSign(b);
     const pays = b.payments || [];
-    const paid = pays.filter((p) => upTo(p.date || b.invoiceDate)).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    // v1.10.90 (#304) - a credit note used on an invoice is not owed back (it is on that invoice's payments).
+    const used = sign < 0 ? creditNoteUses(b, sales).filter((u) => upTo(u.date || b.invoiceDate)).reduce((s, u) => s + u.amount, 0) : 0;
+    const paid = used + pays.filter((p) => upTo(p.date || b.invoiceDate)).reduce((s, p) => s + (Number(p.amount) || 0), 0);
     const settled = !pays.length && b.status === 'paid';
     const bal = settled ? 0 : sign > 0 ? amountDue(b) - paid : paid - amountDue(b);
     if (bal > 0) out.owedToYou += bal; else out.owedBack -= bal;
@@ -86,22 +89,42 @@ function clientSide(sales, upTo) {
   return out;
 }
 
+const partyKey = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
 // Suppliers: what you owe them (payments and returns up to the date), refunds
 // they owe you, TDS you kept back, and the GST on the bills.
 function supplierSide(purchases, debitNotes, upTo) {
   const out = { owed: 0, refunds: 0, tds: 0, itc: 0, rcm: 0, returnsItc: 0 };
   const notes = debitNotes.filter((dn) => isActiveDebitNote(dn) && upTo(dn.date));
+  const owedTo = new Map(); // supplier -> what their bills still owe
+  // v1.10.90 (speed) - each bill's notes looked up, not every note read for every bill.
+  const notesOf = (field) => {
+    const m = new Map();
+    for (const dn of notes) { if (m.has(dn[field])) m.get(dn[field]).push(dn); else m.set(dn[field], [dn]); }
+    return m;
+  };
+  const against = notesOf('purchaseId');
+  const adjusted = notesOf('adjustedOn');
   for (const p of purchases) {
     const pays = Array.isArray(p.payments) ? p.payments : [];
     const owed = purchaseOwed(p);
     const paid = pays.filter((x) => upTo(x.date || p.date)).reduce((s, x) => s + (Number(x.amount) || 0), 0);
-    const returned = notes.filter((dn) => dn.purchaseId === p.id).reduce((s, dn) => s + dnValueOnBill(p, dn), 0);
+    // v1.10.90 (#274, #304) - with the debit notes on no bill adjusted on it.
+    const returned = (against.get(p.id) || []).reduce((s, dn) => s + dnValueOnBill(p, dn), 0) + adjustedOnBill(p, adjusted.get(p.id) || []);
     const settled = !pays.length && p.paymentStatus === 'Paid';
     const bal = settled ? 0 : owed - paid - returned;
-    if (bal > 0) out.owed += bal; else out.refunds -= bal;
+    if (bal > 0) { out.owed += bal; owedTo.set(partyKey(p.supplierName), (owedTo.get(partyKey(p.supplierName)) || 0) + bal); } else out.refunds -= bal;
     out.tds += r2(purchaseTotal(p) - purchaseRcmTax(p) - owed);
     out.itc += purchaseGst(p);
     out.rcm += purchaseRcmTax(p);
+  }
+  // Debit notes on no bill not adjusted by the date: off what you owe that
+  // supplier, and what is more than that they owe you back.
+  for (const c of pendingCredits(notes, purchases)) {
+    const k = partyKey(c.name);
+    const off = Math.min(c.amount, owedTo.get(k) || 0);
+    owedTo.set(k, (owedTo.get(k) || 0) - off);
+    out.owed -= off;
+    out.refunds += c.amount - off;
   }
   out.returnsItc = sum(notes, (dn) => { const t = debitNoteTotals(dn); return t.tax + t.cess; });
   return out;
@@ -130,8 +153,10 @@ function supplierOpenings(suppliers, upTo) {
   const out = { owed: 0, refunds: 0, opening: 0 };
   for (const s of suppliers) {
     const opening = supplierOpeningOf(s);
-    if (!opening || !upTo(s.openingBalanceDate)) continue;
+    // v1.10.90 (#320) - payments on no bill count with no opening balance too
+    // (paid on account: what the supplier has of yours, until set against bills).
     const paid = (Array.isArray(s.openingPayments) ? s.openingPayments : []).filter((x) => upTo(x.date)).reduce((t, x) => t + (Number(x.amount) || 0), 0);
+    if (opening ? !upTo(s.openingBalanceDate) : !paid) continue;
     const bal = opening - paid;
     if (bal > 0) out.owed += bal; else out.refunds -= bal;
     out.opening += opening;

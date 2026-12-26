@@ -1,6 +1,6 @@
 // v1.10.83 (#133) - GSTR-1 JSON parts the GST portal is strict about.
 // Run: `node scripts/gstr1-json-test.mjs`
-import { hsnSplitFrom, hsnTable, stripEmpty, lineTreatment, nilTable, expTable, exportNote, b2bInvType, docIssueSummary, docIssueDetails, cleanGstin, gstinFormatOk, hsnSummary, hsnIsB2B, isExportBill, hsnCsvRow, HSN_CSV_HEADERS, mergeHsnRows, ecoSummary, cleanHsn, hsnFormatOk } from '../src/utils/gstr1Json.js';
+import { hsnSplitFrom, hsnTable, stripEmpty, lineTreatment, nilTable, expTable, exportNote, b2bInvType, docIssueSummary, docIssueDetails, cleanGstin, gstinFormatOk, hsnSummary, hsnIsB2B, isExportBill, hsnCsvRow, HSN_CSV_HEADERS, mergeHsnRows, ecoSummary, cleanHsn, hsnFormatOk, shippingBillFields } from '../src/utils/gstr1Json.js';
 import { docValue, shortValueDocs } from '../src/utils/gstr1Build.js';
 
 let passed = 0, failed = 0;
@@ -72,6 +72,21 @@ eq(exportNote({ nt_num: 'CN/1', nt_dt: '09-10-2026', val: 11800, wopay: false, l
   { typ: 'EXPWP', ntty: 'C', nt_num: 'CN/1', nt_dt: '09-10-2026', val: 11800, itms: [{ num: 1, itm_det: { rt: 18, txval: 10000, iamt: 1800, csamt: 0 } }] },
   'an export credit note: cdnur typ EXPWP, no place of supply');
 eq(exportNote({ nt_num: 'CN/2', nt_dt: '09-10-2026', val: 100, wopay: true, lines: [{ rt: 18, txval: 100 }] }).typ, 'EXPWOP', '...EXPWOP under a LUT');
+
+console.log('\n[v1.10.90 #321] Shipping bill in Table 6A');
+eq(shippingBillFields({ shippingBillNo: ' 1234567 ', shippingBillDate: '2026-10-16', portCode: 'innsa 1' }),
+  { sbpcode: 'INNSA1', sbnum: '1234567', sbdt: '16-10-2026' }, 'port code in capitals, number trimmed, date as dd-mm-yyyy');
+eq(shippingBillFields({ shippingBillNo: '1234567', portCode: 'INNSA1' }), {}, 'no date: none of the three (never a half-filled row)');
+eq(shippingBillFields({ shippingBillNo: '12345678', shippingBillDate: '2026-10-16', portCode: 'INNSA1' }), {}, 'more than 7 digits: left for the portal');
+eq(shippingBillFields({ shippingBillNo: 'SB-12', shippingBillDate: '2026-10-16', portCode: 'INNSA1' }), {}, 'letters in the number: left for the portal');
+eq(shippingBillFields({ shippingBillNo: '1234567', shippingBillDate: '2026-10-16', portCode: 'NSA1' }), {}, 'a port code that is not 6 characters: left out');
+eq(shippingBillFields(undefined), {}, 'a service export without details: nothing');
+const expSb = expTable([
+  { inum: 'EX/9', idt: '15-10-2026', val: 100, wopay: true, sbpcode: 'INNSA1', sbnum: '1234567', sbdt: '16-10-2026', lines: [{ rt: 0, txval: 100 }] },
+  { inum: 'EX/10', idt: '15-10-2026', val: 100, wopay: true, lines: [{ rt: 0, txval: 100 }] },
+]);
+eq(Object.keys(expSb[0].inv[0]), ['inum', 'idt', 'val', 'sbpcode', 'sbnum', 'sbdt', 'itms'], 'written in the portal order, before the items');
+eq(Object.keys(expSb[0].inv[1]), ['inum', 'idt', 'val', 'itms'], 'an invoice without a shipping bill has no shipping bill keys');
 
 console.log('\n[v1.10.84] b2b invoice type');
 eq(b2bInvType({}), 'R', 'a regular sale');

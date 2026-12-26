@@ -27,9 +27,12 @@ export const nextSort = (sort, key) => {
 
 const isEmpty = (v) => v == null || v === '' || (typeof v === 'number' && Number.isNaN(v));
 // Numbers as numbers; text ignoring case, with "INV-2" before "INV-10".
+// v1.10.90 (speed) - one collator: localeCompare with options makes a new one
+// on every call (sorting 10,000 invoices by client took seconds).
+const TEXT_ORDER = new Intl.Collator('en-IN', { numeric: true, sensitivity: 'base' });
 const compare = (a, b) => (typeof a === 'number' && typeof b === 'number'
   ? a - b
-  : String(a).localeCompare(String(b), 'en-IN', { numeric: true, sensitivity: 'base' }));
+  : TEXT_ORDER.compare(String(a), String(b)));
 
 // A sorted copy; rows with nothing in the column go last either way, and
 // equal rows keep their usual order. An unknown column leaves the list as is.

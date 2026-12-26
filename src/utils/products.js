@@ -1,7 +1,8 @@
 // v1.10.77 (#85) - product helpers for bulk edit and the stock report.
-import { appliedStock, isCancelledBill, isServiceProduct, salesSign, baseQty } from '../utils.js';
+import { appliedStock, isCancelledBill, isServiceProduct, salesSign, stockQty } from '../utils.js';
 import { unitCost } from './manufacturing.js';
 import { parseDiscountCell } from './priceLevels.js';
+import { billRate } from './fx.js';
 
 const num = (v) => (v === '' || v === null || v === undefined ? 0 : Number(v));
 
@@ -61,7 +62,7 @@ export const closingStock = (products, bills, purchases, asOf, productions = [],
     if (!pur?.date || pur.date <= asOf) continue;
     for (const it of pur.items || []) {
       const id = it.productId || byName.get(String(it.name || '').trim().toLowerCase());
-      if (id && qty.has(id)) qty.set(id, qty.get(id) - baseQty(it));
+      if (id && qty.has(id)) qty.set(id, qty.get(id) - stockQty(it)); // v1.10.90 (#276) free units came in too
     }
   }
   for (const b of bills || []) {
@@ -96,26 +97,58 @@ export const stockValueOf = (product, quantity) => {
 // charge lines (delivery) and SAC lines (99...) cost nothing. A goods line
 // whose product has no purchase price, or that is not a product at all, counts
 // 0 and its name is listed in `missing` so the report can ask for the price.
+// v1.10.90 (#315) - the product lookup is made once and shared by every bill.
+const productLookup = (products) => ({
+  products,
+  byId: new Map((products || []).map((p) => [p.id, p])),
+  byName: new Map((products || []).map((p) => [String(p.name || '').trim().toLowerCase(), p])),
+});
+// One bill's cost (signed), adding the names with no purchase price to `missing`.
+const billCost = (bill, { products, byId, byName }, missing) => {
+  const sign = salesSign(bill);
+  let cost = 0;
+  if (!sign) return 0;
+  for (const it of bill.data?.items || []) {
+    const qty = stockQty(it); // #148 - the purchase price is per base unit; v1.10.90 (#276) free units sold cost too
+    if (!qty || it.isCharge || /^99/.test(String(it.hsn || '').trim())) continue;
+    const p = (it.productId && byId.get(it.productId)) || byName.get(String(it.name || '').trim().toLowerCase());
+    if (isServiceProduct(p)) continue;
+    // v1.10.88 (#244) - a kit with no purchase price costs what its items cost.
+    const price = Number(p?.purchasePrice) || (p?.kit ? unitCost(p, products) : 0);
+    if (price > 0) cost += sign * qty * price;
+    else if (String(it.name || '').trim()) missing.add(String(p?.name || it.name).trim());
+  }
+  return cost;
+};
 export const costOfGoodsSold = (bills, products) => {
-  const byId = new Map((products || []).map((p) => [p.id, p]));
-  const byName = new Map((products || []).map((p) => [String(p.name || '').trim().toLowerCase(), p]));
+  const lookup = productLookup(products);
   const missing = new Set();
   let cost = 0;
-  for (const bill of bills || []) {
-    const sign = salesSign(bill);
-    if (!sign) continue;
-    for (const it of bill.data?.items || []) {
-      const qty = baseQty(it); // #148 - the purchase price is per base unit
-      if (!qty || it.isCharge || /^99/.test(String(it.hsn || '').trim())) continue;
-      const p = (it.productId && byId.get(it.productId)) || byName.get(String(it.name || '').trim().toLowerCase());
-      if (isServiceProduct(p)) continue;
-      // v1.10.88 (#244) - a kit with no purchase price costs what its items cost.
-      const price = Number(p?.purchasePrice) || (p?.kit ? unitCost(p, products) : 0);
-      if (price > 0) cost += sign * qty * price;
-      else if (String(it.name || '').trim()) missing.add(String(p?.name || it.name).trim());
-    }
-  }
+  for (const bill of bills || []) cost += billCost(bill, lookup, missing);
   return { cost: Math.round(cost * 100) / 100, missing: [...missing] };
+};
+
+// v1.10.90 (#315) - the profit on each invoice, for the Dashboard's Profit
+// column: its sale value before tax (total - GST - TCS, as Profit & Loss
+// counts revenue) minus the cost of its goods (as costOfGoodsSold, so the
+// column adds up to the Profit & Loss gross profit). In the invoice's own
+// currency: a foreign invoice's cost is divided by its exchange rate.
+// Map(bill id -> profit), or null for that bill when the profit is unknown:
+// a goods line with no purchase price, a foreign invoice with no rate, or a
+// document that is no sale (quote, challan, cancelled).
+export const invoiceProfits = (bills, products, base = 'INR') => {
+  const lookup = productLookup(products);
+  const out = new Map();
+  for (const b of bills || []) {
+    const sign = salesSign(b);
+    const missing = new Set();
+    const cost = sign ? billCost(b, lookup, missing) : 0;
+    const rate = billRate(b, base);
+    if (!sign || missing.size || (cost && !rate)) { out.set(b.id, null); continue; }
+    const sale = sign * ((Number(b.totalAmount) || 0) - (Number(b.totalTaxAmount) || 0) - (Number(b.data?.totals?.tcsAmount) || 0));
+    out.set(b.id, Math.round((sale - (cost ? cost / rate : 0)) * 100) / 100);
+  }
+  return out;
 };
 
 // v1.10.85 (idea from PR #178) - the cost of goods for a report shown in a
@@ -127,12 +160,12 @@ export const costOfGoodsSoldIn = (bills, products, base, rateOf) => {
   let cost = 0;
   let noRate = 0;
   const missing = new Set();
+  const lookup = productLookup(products); // v1.10.90 (speed) - once, not once per bill (15 s with 10,000 bills)
   for (const bill of bills || []) {
-    const c = costOfGoodsSold([bill], products);
-    c.missing.forEach((m) => missing.add(m));
-    if (!c.cost) continue;
+    const c = Math.round(billCost(bill, lookup, missing) * 100) / 100;
+    if (!c) continue;
     const rate = rateOf(bill, base);
-    if (rate > 0) cost += c.cost / rate;
+    if (rate > 0) cost += c / rate;
     else noRate += 1;
   }
   return { cost: Math.round(cost * 100) / 100, missing: [...missing], noRate };

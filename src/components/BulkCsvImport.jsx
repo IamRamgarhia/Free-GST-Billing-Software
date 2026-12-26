@@ -12,12 +12,15 @@ import {
   getProfile, getAllBills, saveBill, getAllProducts, saveProduct, applyStockChanges,
   getAllClients, saveClient, getAllPurchases, savePurchase,
 } from '../store';
-import { belongsToProfile, isCancelledBill, isInterstateSupply, roundQty, localToday, gstinChecksumOk } from '../utils';
+import { belongsToProfile, isCancelledBill, isInterstateSupply, roundQty, localToday, gstinChecksumOk, businessKeyOf } from '../utils';
 import {
   salesCsvToBills, billsToSalesCsv, purchaseCsvToRecords, purchasesToCsv, SALES_TEMPLATE, PURCHASE_TEMPLATE, receivedByInvoice,
   newProductsFromBills, marketplaceOrdersTable,
 } from '../utils/bulkCsv';
 import { fileToSheets, bestSheet } from '../utils/importFile';
+import { loadFields } from '../utils/customFieldsStore';
+import { fieldsFor } from '../utils/customFields';
+import { sampleWithFields } from '../utils/listCsv';
 import { productKey } from '../utils/purchaseStock';
 import { purchaseUnitCost } from '../utils/purchaseOrders';
 import { toast } from './Toast';
@@ -37,6 +40,15 @@ const withFlipkartGstin = (res, gstin) => {
     bills: res.bills.map((b) => ({ ...b, data: { ...b.data, details: { ...(b.data?.details || {}), ecoGstin } } })),
     warnings: [...(res.warnings || []), `Flipkart's GSTIN ${ecoGstin} goes on each invoice as the e-commerce operator (GSTR-1 Table 14).`],
   };
+};
+
+// v1.10.90 (CSV) - Your fields: all of them (the import picks each invoice's
+// by its type), and the company's invoice and line fields for the template
+// and the export columns. None when the list cannot be read.
+const salesFields = async (profile) => {
+  const all = await loadFields().catch(() => []);
+  const ctx = { businessKey: businessKeyOf(profile) };
+  return { all, invoice: fieldsFor(all, 'invoice', ctx), line: fieldsFor(all, 'line', ctx) };
 };
 
 const download = (text, name) => {
@@ -62,11 +74,11 @@ export default function BulkCsvImport({ kind = 'sales', onDone }) {
     const profile = await getProfile().catch(() => ({}));
     let convert;
     if (sales) {
-      const [bills, products, clients] = await Promise.all([getAllBills(), getAllProducts().catch(() => []), getAllClients().catch(() => [])]);
+      const [bills, products, clients, fields] = await Promise.all([getAllBills(), getAllProducts().catch(() => []), getAllClients().catch(() => []), salesFields(profile)]);
       const existingIds = new Set(bills.map((b) => b.id));
       convert = (i) => {
         const res = salesCsvToBills(sheets[i].rows, {
-          profile, products, clients, adjustStock: stock, existingIds,
+          profile, products, clients, adjustStock: stock, existingIds, fieldDefs: fields.all, businessKey: businessKeyOf(profile),
           received: sheets.filter((_, j) => j !== i).map((s) => receivedByInvoice(s.rows)).find((m) => m.size) || null,
         });
         return marketplaceOrdersTable(sheets[i].rows) ? withFlipkartGstin(res, profile.flipkartGstin) : res;
@@ -98,7 +110,8 @@ export default function BulkCsvImport({ kind = 'sales', onDone }) {
         const bills = (await getAllBills()).filter((b) => b.data && belongsToProfile(b, profile) && !isCancelledBill(b))
           .sort((a, b) => String(a.invoiceDate).localeCompare(String(b.invoiceDate)));
         if (!bills.length) { toast('No invoices to export', 'warning'); return; }
-        download(billsToSalesCsv(bills), `Sales-invoices-${localToday()}.csv`);
+        const fields = await salesFields(profile);
+        download(billsToSalesCsv(bills, fields.invoice, fields.line), `Sales-invoices-${localToday()}.csv`);
       } else {
         const list = (await getAllPurchases()).filter((p) => belongsToProfile(p, profile))
           .sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -193,6 +206,15 @@ export default function BulkCsvImport({ kind = 'sales', onDone }) {
     }
   };
 
+  // The sales template with a column for each of Your fields (invoice, then line).
+  const downloadTemplate = async () => {
+    if (!sales) { download(PURCHASE_TEMPLATE, 'Purchase-import-template.csv'); return; }
+    const fields = await salesFields(await getProfile().catch(() => ({})));
+    const labels = new Set();
+    const cols = [...fields.invoice, ...fields.line].filter((f) => !labels.has(f.label.toLowerCase()) && labels.add(f.label.toLowerCase()));
+    download(sampleWithFields(SALES_TEMPLATE, cols), 'Sales-import-template.csv');
+  };
+
   const r = plan?.result;
   const ready = r ? (sales ? r.bills.length : r.purchases.length) : 0;
   return (
@@ -210,13 +232,13 @@ export default function BulkCsvImport({ kind = 'sales', onDone }) {
             </div>
             <p className="text-muted" style={{ fontSize: '0.85rem' }}>
               One row per item. Rows with the same invoice number{sales ? '' : ' and supplier'} become one {sales ? 'invoice' : 'bill'}.
-              Dates as YYYY-MM-DD or DD-MM-YYYY. {sales
+              Dates as YYYY-MM-DD or DD-MM-YYYY. {sales ? 'Your fields: a column named like the field (in the Template). ' : ''}{sales
                 ? 'Taxes, CGST/SGST or IGST and totals are worked out exactly as on the invoice screen. An invoice number already used is skipped, never overwritten.'
                 : 'A bill already entered (same supplier and invoice number) is skipped. Quantities are added to product stock, as when you type a bill in.'}
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => download(sales ? SALES_TEMPLATE : PURCHASE_TEMPLATE, sales ? 'Sales-import-template.csv' : 'Purchase-import-template.csv')}
-                title="Download a sample CSV with the right column headings">
+              <button type="button" className="btn btn-secondary" onClick={downloadTemplate}
+                title={sales ? 'Download a sample CSV with the right column headings, and one for each of Your fields' : 'Download a sample CSV with the right column headings'}>
                 <Download size={15} /> Template
               </button>
               <button type="button" className="btn btn-secondary" onClick={exportAll} title={`Download all your ${sales ? 'sales invoices' : 'purchase bills'} as a CSV`}><Download size={15} /> Export all as CSV</button>

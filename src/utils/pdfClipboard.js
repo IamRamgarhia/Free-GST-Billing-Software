@@ -32,7 +32,7 @@ export function isPdfBytes(buf) {
   return Buffer.isBuffer(buf) && buf.length > 5 && buf.subarray(0, 5).toString('latin1') === '%PDF-';
 }
 
-// Files the app left in its share folder more than a day ago.
+// Files (and v1.10.90: the folder of each copy) the app left in its share folder more than a day ago.
 export function cleanShareTmp(dir, now = Date.now(), maxAge = SHARE_TMP_MAX_AGE) {
   let names = [];
   try { names = fs.readdirSync(dir); } catch { return 0; }
@@ -41,7 +41,7 @@ export function cleanShareTmp(dir, now = Date.now(), maxAge = SHARE_TMP_MAX_AGE)
     const f = path.join(dir, n);
     try {
       const st = fs.statSync(f);
-      if (st.isFile() && now - st.mtimeMs > maxAge) { fs.unlinkSync(f); removed += 1; }
+      if (now - st.mtimeMs > maxAge) { fs.rmSync(f, { recursive: true, force: true }); removed += 1; }
     } catch { /* in use or gone: next time */ }
   }
   return removed;

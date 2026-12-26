@@ -5,24 +5,26 @@ export default [
 {
   slug: 'settings',
   title: 'Settings',
-  lead: 'Every tab of Settings, card by card, in the order the tabs appear: Business, Invoices, Print & PDF, Features, Privacy & Security, Data & Backups, Appearance and App & updates. Each card in the app has a ? next to its title that opens the matching part of this page.',
+  lead: 'Every tab of Settings, card by card, in the order the tabs appear: Business, Invoices, Print & PDF, Your fields, Data & Backups, Features, Privacy & Security, Appearance and App & updates. Each card in the app has a ? next to its title that opens the matching part of this page.',
   body: `
 <section id="save-bar">
 <h2>Settings tabs and the Save all changes bar</h2>
-<p>Open ${ui('Settings')} from the sidebar. Settings is split into eight <b>tabs</b>, a row of buttons at the top of the page. Each tab shows its cards one under the other:</p>
+<p>Open ${ui('Settings')} from the sidebar. Settings is split into nine <b>tabs</b>, a row of buttons at the top of the page. Each tab shows its cards one under the other:</p>
 <div class="table-wrap"><table>
   <tr><th>Tab</th><th>Cards in it</th></tr>
-  <tr><td>${ui('Business')}</td><td>Business type, <a href="#company-details">Business details</a> (with Region, PAN, payment accounts and branding), <a href="#business-profiles">Your businesses</a></td></tr>
-  <tr><td>${ui('Invoices')}</td><td><a href="#invoice-numbers">Invoice Number Format</a> (with the prefix per document type), <a href="#new-invoice">New invoice starts with</a>, <a href="#terms">Terms</a>, <a href="#tax-rates">Your own tax rates</a>, <a href="#round-off">Round off</a></td></tr>
-  <tr><td>${ui('Print &amp; PDF')}</td><td>Print and PDF settings</td></tr>
-  <tr><td>${ui('Features')}</td><td>Features, Cost centres (when turned on), Stock alerts, <a href="#reminders">Reminders</a></td></tr>
-  <tr><td>${ui('Privacy &amp; Security')}</td><td>App lock (PIN), <a href="phone.html">Use on phone or tablet</a>, Privacy &amp; internet</td></tr>
-  <tr><td>${ui('Data &amp; Backups')}</td><td>One <a href="#backups">Backups</a> card (daily backups, a backup ZIP, and export or import of the parts you choose), <a href="backup.html#close-books">Close the books</a> and the edit history, Google Drive</td></tr>
+  <tr><td>${ui('Business')}</td><td><a href="#company-details">Business details</a> (with payment accounts and branding; Region, drug licence, godown, GSTR filing details, LUT and IEC under ${ui('More options')}), Business type, <a href="#business-profiles">Your businesses</a></td></tr>
+  <tr><td>${ui('Invoices')}</td><td><a href="#invoice-numbers">Invoice number format</a> (with the prefix per document type), <a href="#new-invoice">New invoice starts with</a>, <a href="#terms">Terms and conditions</a>, <a href="#tax-rates">Your own tax rates</a>, <a href="#round-off">Round off</a></td></tr>
+  <tr><td>${ui('Print &amp; PDF')}</td><td>Print and PDF settings (the rarely changed ones under ${ui('More print options')})</td></tr>
+  <tr><td>${ui('Your fields')}</td><td><a href="#your-fields">Your fields</a>: boxes of your own on clients, suppliers, products, invoices and purchase bills</td></tr>
+  <tr><td>${ui('Data &amp; Backups')}</td><td>One <a href="#backups">Backups</a> card (daily backups by year and month, a backup ZIP, and under ${ui('More ways to back up and restore')} export or import of the parts you choose and one company), Where your data is, <a href="backup.html#close-books">Close the books</a> and the edit history, Google Drive backup</td></tr>
+  <tr><td>${ui('Features')}</td><td>Features (switches grouped by what they are for), Cost centres (when turned on), Stock alerts, <a href="#reminders">Reminders</a></td></tr>
+  <tr><td>${ui('Privacy &amp; Security')}</td><td>App lock (PIN), Staff logins, <a href="phone.html">Use on phone or tablet</a>, Privacy &amp; internet</td></tr>
   <tr><td>${ui('Appearance')}</td><td><a href="#appearance">App colour, Text size, Compact lists, the menu's red dots, What's new on each screen, Dark mode and Accessibility</a></td></tr>
   <tr><td>${ui('App &amp; updates')}</td><td><a href="#updates">This copy of the app and its updates</a>, <a href="#app-buttons">Restart, stop or remove the app</a> (the Control Panel's buttons, moved here in version 1.10.86)</td></tr>
 </table></div>
 <p>Click a tab to show it; the tab you are on is filled in blue. On a phone or a small screen the buttons wrap onto two lines; nothing is hidden.</p>
-<p id="search"><b>Search Settings.</b> The box above the tabs finds a setting without knowing its tab. Type a word, for example <i>PAN</i>, <i>prefix</i> or <i>backup</i>: a list shows the matching cards and settings, each with its tab. Click one (or press <kbd>Enter</kbd> for the first): its tab opens, the page scrolls to it and it is outlined for a moment. <kbd>Esc</kbd> clears the box. Searching with ${ui('Ctrl + K')} anywhere in the app finds the same settings.</p>
+<p><b>More options.</b> From version 1.10.90 the settings few people need sit under a ${ui('More options')} line at the bottom of their card (on Print &amp; PDF: ${ui('More print options')}). Click it to open it; the app remembers it is open. Every setting is still there.</p>
+<p id="search"><b>Search Settings.</b> The box above the tabs finds a setting without knowing its tab. Type an everyday word, for example <i>logo</i>, <i>bank</i>, <i>GSTIN</i>, <i>backup</i>, <i>invoice number</i>, <i>dark</i> or <i>phone</i>: a list shows the matching cards and settings, each with its tab. Click one (or press <kbd>Enter</kbd> for the first): its tab opens, a More options fold it is in opens, the page scrolls to it and it is outlined for a moment. <kbd>Esc</kbd> clears the box. Searching with ${ui('Ctrl + K')} anywhere in the app finds the same settings.</p>
 <p>The app remembers the tab you had open until you close the browser tab, so coming back to Settings opens the same tab.</p>
 <p><b>The ? buttons.</b> The ${ui('?')} beside the Settings title opens the help for the tab you are on. Every card inside a tab also has its own small ${ui('?')} next to its title, which opens the help for just that card, here or on the <a href="print-settings.html">Print and PDF</a> and <a href="backup.html">Backups</a> pages. They open in your web browser and need internet.</p>
 <h3>The Save all changes bar</h3>
@@ -38,7 +40,7 @@ export default [
 <p>Every card says it under its title, in a small grey line: <i>Saves as you change it</i>, <i>Click Save all changes at the bottom</i>, or the name of its own button.</p>
 <div class="table-wrap"><table>
   <tr><th>Saves the moment you change it</th><th>Waits for ${ui('Save all changes')} (or its own button)</th></tr>
-  <tr><td>Region, payment accounts (add, edit, delete, default, order, on or off), Your businesses (Switch, Hide, Delete, Save as another business), the prefix per document type, New invoice starts with, quick-start Terms templates, Your own tax rates, Round off, Print &amp; PDF, Cost centres, Use on phone or tablet, Privacy &amp; internet, Appearance, Customise menu</td><td>Business details, GSTR filing details, PAN, logo, signature, stamp and the Google Drive boxes (own button: ${ui('Save business details')}); Invoice Number Format (${ui('Save number format')}); Low-stock alerts (${ui('Save')}); a Terms template you are writing (${ui('Save template')}); Business type and Features (no button of their own)</td></tr>
+  <tr><td>Region, payment accounts (add, edit, delete, default, order, on or off), Your businesses (Switch, Hide, Delete, Save to this list), the prefix per document type, New invoice starts with, quick-start Terms templates, Your own tax rates, Round off, Print &amp; PDF, Cost centres, Use on phone or tablet, Privacy &amp; internet, Appearance, Customise menu</td><td>Business details, GSTR filing details, PAN, logo, signature, stamp and the Google Drive boxes (own button: ${ui('Save business details')}); Invoice number format (${ui('Save number format')}); Low-stock alerts (${ui('Save')}); a Terms template you are writing (${ui('Save template')}); Business type and Features (no button of their own)</td></tr>
   <tr><td colspan="2">Cards with buttons only, such as Backups, Close the books and App &amp; updates, do their job when you click; the App lock saves with its own ${ui('Save PIN')}.</td></tr>
 </table></div>
 <h3>Something wrong?</h3>
@@ -51,7 +53,7 @@ export default [
 
 <section id="business-type">
 <h2>Business type</h2>
-<p>The first card on the ${ui('Business')} tab. Pick what kind of business you run, and the app shows the screens and features that business needs and hides the rest, so the menu stays short. Use it when you first set the app up, or when the menu shows things you never use.</p>
+<p>The second card on the ${ui('Business')} tab (the first before version 1.10.90). Pick what kind of business you run, and the app shows the screens and features that business needs and hides the rest, so the menu stays short. Use it when you first set the app up, or when the menu shows things you never use.</p>
 <p>The card shows <b>Your business type:</b> with the type that is saved now, or <b>Not chosen yet</b>.</p>
 <figure><img src="assets/img/settings-business-type.png" alt="Settings, Business tab: the row of Settings tabs at the top, then the Business type card with seven business type cards, Everything picked, and Business details starting below it." loading="lazy"><figcaption>The Business type card at the top of the Business tab. The saved type is shown in blue; the Save all changes bar is at the bottom.</figcaption></figure>
 <ol class="steps">
@@ -90,21 +92,27 @@ export default [
 
 <section id="company-details">
 <h2>Business details</h2>
-<p>The second card on the ${ui('Business')} tab (called Company Details before version 1.10.88): your business name and address, printed at the top of every invoice. Fill it in once when you start. Change it if you move, get a GSTIN, or change your phone number.</p>
+<p>The first card on the ${ui('Business')} tab (called Company Details before version 1.10.88): your business name and address, printed at the top of every invoice. Fill it in once when you start. Change it if you move, get a GSTIN, or change your phone number.</p>
 <div class="table-wrap"><table>
   <tr><th>Field</th><th>What to put</th></tr>
-  <tr><td>Business Name *</td><td>Your shop or company name, as it should print. The only field you must fill.</td></tr>
-  <tr><td>Country</td><td>India for most users. The list follows your <a href="#region">Region</a>, the box next to it. Changing the country changes the names of the fields below (for example VAT number instead of GSTIN).</td></tr>
-  <tr><td>Region</td><td>India only, International or Both. It saves as soon as you pick it; see <a href="#region">Region</a>.</td></tr>
+  <tr><td>Business name *</td><td>Your shop or company name, as it should print. The only field you must fill.</td></tr>
   <tr><td>Address</td><td>Street, building and area. Two lines are enough.</td></tr>
   <tr><td>City, PIN Code</td><td>Your town and 6-digit PIN code.</td></tr>
   <tr><td>State</td><td><b>The one to get right.</b> GST depends on it: a sale inside your state is charged CGST + SGST, a sale to another state IGST. Pick it from the list.</td></tr>
+  <tr><td>Country</td><td>India for most users. The list follows your <a href="#region">Region</a> (under More options). Changing the country changes the names of the fields below (for example VAT number instead of GSTIN).</td></tr>
   <tr><td>GSTIN</td><td>Your 15-character GST number, such as <code>22AAAAA0000A1Z5</code>. Leave it blank if you are not registered. Typing all 15 characters fills in an empty <b>State</b> and <b>PAN</b> from it (a state or PAN you typed is never changed). When you click out of the box, the app checks the pattern and shows <i>GSTIN format looks unusual</i> in orange if a character looks wrong. It is only a warning; you can still save.</td></tr>
   <tr><td>PAN</td><td>Next to the GSTIN, for Indian businesses: your 10-character PAN, such as <code>AAAAA1234A</code>. A full GSTIN fills it in when it is empty. It prints in the bank details block.</td></tr>
-  <tr><td>Drug licence no. (optional)</td><td>For medical shops and medicine distributors, such as <code>20B/1234, 21B/1235</code>. When filled in, it prints under your GSTIN as <b>DL No</b>.</td></tr>
-  <tr><td>Email, Phone</td><td>Printed on the invoice so clients can reach you.</td></tr>
+  <tr><td>Phone, Email</td><td>Printed on the invoice so clients can reach you.</td></tr>
 </table></div>
-<p>Below these come the <a href="#gstr-details">GSTR filing details</a> (Indian businesses only), <a href="#payment-accounts">Payment Accounts</a> and <a href="#branding">Branding</a>. Invoice Number Format is on the <a href="#invoice-numbers">Invoices</a> tab.</p>
+<p id="business-more">From version 1.10.90 the boxes few businesses need are under ${ui('More options')} at the bottom of these fields. Click it to open it; it stays open next time. Searching Settings for one of them opens it too.</p>
+<div class="table-wrap"><table>
+  <tr><th>Under More options</th><th>What to put</th></tr>
+  <tr><td>Region</td><td>India only, International or Both. It saves as soon as you pick it; see <a href="#region">Region</a>.</td></tr>
+  <tr><td>Drug licence no. (optional)</td><td>For medical shops and medicine distributors, such as <code>20B/1234, 21B/1235</code>. When filled in, it prints under your GSTIN as <b>DL No</b>.</td></tr>
+  <tr><td>E-way bill dispatch address</td><td>Only when goods leave from a godown: see <a href="invoices.html#eway-bill">E-way bill</a>.</td></tr>
+  <tr><td>GSTR filing details, LUT and IEC</td><td>See <a href="#gstr-details">GSTR filing details</a> and <a href="#lut">LUT for exports</a>.</td></tr>
+</table></div>
+<p>Below the fields come <a href="#payment-accounts">Payment accounts (bank and UPI)</a> and <a href="#branding">Branding</a>. Invoice number format is on the <a href="#invoice-numbers">Invoices</a> tab.</p>
 <ol class="steps">
   <li><strong>Type your details</strong>Fill in the fields. The bottom bar turns amber: <i>Unsaved changes in Business details</i>.</li>
   <li><strong>Save</strong>Click ${ui('Save business details')} at the bottom of the card, or ${ui('Save all changes')} in the bar. The message <i>Business details saved!</i> appears.</li>
@@ -120,11 +128,11 @@ export default [
 
 <section id="gstr-details">
 <h2>GSTR filing details</h2>
-<p>A grey box inside Business details, shown only when the country is India. It is used for the <a href="gst-returns.html#json-checks">GSTR-1 and GSTR-3B JSON files</a> you upload to the GST portal, and for the <a href="gst-returns.html#e-invoice-checks">e-invoice checks</a>.</p>
+<p>A grey box under ${ui('More options')} in Business details, shown only when the country is India. It is used for the <a href="gst-returns.html#json-checks">GSTR-1 and GSTR-3B files</a> you upload to the GST portal, and for the <a href="gst-returns.html#e-invoice-checks">e-invoice checks</a>.</p>
 <div class="table-wrap"><table>
   <tr><th>Field</th><th>What it does</th></tr>
   <tr><td>Turnover last year ₹10 crore or more</td><td>For e-invoicing. Tick it if last year's total sales (all GSTINs on one PAN) were ₹10 crore or more. The e-invoice portal then refuses an invoice reported more than 30 days after its date, so the <a href="gst-returns.html#e-invoice-checks">e-invoice checks</a> warn about such an invoice. It changes nothing else.</td></tr>
-  <tr><td>Aggregate turnover (AATO) is above ₹5 crore</td><td>Tick it if your total sales last year, for all your GSTINs together on one PAN, were more than ₹5 crore. The line below then says <b>6-digit HSN</b>: every item needs an HSN code of at least 6 digits. Unticked, 4 digits are enough. The GST portal refuses a GSTR-1 where an HSN is too short.</td></tr>
+  <tr><td>Turnover (AATO) is above ₹5 crore</td><td>Tick it if your total sales last year, for all your GSTINs together on one PAN, were more than ₹5 crore. The line below then says <b>6 digits</b>: every item needs an HSN code of at least 6 digits. Unticked, 4 digits are enough. The GST portal refuses a GSTR-1 where an HSN is too short.</td></tr>
 </table></div>
 <p>Save with ${ui('Save business details')} or ${ui('Save all changes')}. (Older versions also asked for last year's and this year's turnover. The GSTR-1 file no longer carries them: those fields were only for 2017-18 returns.)</p>
 <h3>Something wrong?</h3>
@@ -144,6 +152,7 @@ export default [
   <tr><td>LUT ARN (acknowledgement number)</td><td>The ARN the GST portal gave you when you filed the LUT, such as <code>AD290426123456X</code>: usually 15 letters and digits starting with AD. Spaces are removed and letters made capital for you. If it does not look like an ARN, an amber note asks you to check it, but it is still saved.</td></tr>
   <tr><td>Financial year it covers</td><td>The year you chose on the portal under <b>LUT Applied for Financial Year</b>, such as FY 2026-27.</td></tr>
   <tr><td>Date filed (optional)</td><td>The date on the acknowledgement, for your records.</td></tr>
+  <tr><td>IEC (Import Export Code, optional)</td><td>Your 10-character code from DGFT. It prints on export invoices, with the <a href="invoices.html#export-details">export details</a>.</td></tr>
 </table></div>
 <p>Save with ${ui('Save business details')} or ${ui('Save all changes')}. Each business in <a href="#business-profiles">Your businesses</a> has its own LUT, because a LUT belongs to one GSTIN.</p>
 <p><b>What it does.</b> On a new invoice for a client abroad or an SEZ client, dated in that financial year, <b>Export under LUT (no IGST)</b> is ticked for you: no IGST is charged and the invoice prints the Rule 46 declaration with your ARN. See <a href="invoices.html#lut">Exports and SEZ supplies under a LUT</a>.</p>
@@ -151,7 +160,7 @@ export default [
 </section>
 
 <section id="payment-accounts">
-<h2>Payment Accounts: bank and UPI</h2>
+<h2>Payment accounts (bank and UPI)</h2>
 <p>The bank accounts and UPI IDs your clients pay into. The default one prints in the bank details block of every new invoice; with a UPI ID, rupee invoices also carry a QR code the client scans to pay the exact amount. Add every account you use: you pick which one goes on each invoice.</p>
 <ol class="steps">
   <li><strong>Add the first account</strong>Click ${ui('+ Add account')}. A form opens; see <a href="#add-account">Add account</a> for each field.</li>
@@ -212,7 +221,7 @@ export default [
 </section>
 
 <section id="invoice-numbers">
-<h2>Invoice Number Format</h2>
+<h2>Invoice number format</h2>
 <p>The first card on the ${ui('Invoices')} tab (on the Company tab before version 1.10.88). How your invoice numbers look, and where they start. Set it before your first real invoice. You can change it later; numbers already given never change.</p>
 <p>The box at the top, <b>Next tax invoice:</b>, shows exactly the number your next tax invoice will get, and changes as you change the settings below. With a brand prefix it also shows the next quotation, delivery challan and credit note.</p>
 <h3>Format Style</h3>
@@ -269,7 +278,7 @@ export default [
 
 <section id="type-prefixes">
 <h3>Prefix per document type</h3>
-<p>At the bottom of Invoice Number Format (it was on the Print &amp; PDF tab, as <i>Custom prefix per invoice type</i>, before version 1.10.88). Each document type numbers with a built-in prefix: INV for Tax Invoice, QUO for Quotation, EST for Proforma / Estimate, BOS for Bill of Supply, COMP for Composition, CN for Credit Note, DC for Delivery Challan and SO for Sales Order. Type your own in the box next to a type: letters, numbers, hyphens and underscores, up to 8 characters. Leave it empty to keep the built-in one. It saves as you type.</p>
+<p>At the bottom of Invoice number format (it was on the Print &amp; PDF tab, as <i>Custom prefix per invoice type</i>, before version 1.10.88). Each document type numbers with a built-in prefix: INV for Tax Invoice, QUO for Quotation, EST for Proforma / Estimate, BOS for Bill of Supply, COMP for Composition, CN for Credit Note, DC for Delivery Challan and SO for Sales Order. Type your own in the box next to a type: letters, numbers, hyphens and underscores, up to 8 characters. Leave it empty to keep the built-in one. It saves as you type.</p>
 <p><b>Which prefix wins.</b> A prefix typed here is used for that type <b>instead of</b> your Brand Prefix. With Brand Prefix <code>ACME</code> and <code>RTL</code> typed for Tax Invoice, tax invoices are numbered <code>RTL/2026-27/0001</code>, not <code>ACME/2026-27/0001</code>; the line under the type's name shows both, so you see the difference. A business with <a href="#own-numbering">its own numbering</a> does not use these boxes: its own prefix is used for every document, and the card says so.</p>
 <p>A new prefix starts its own count from 1. The rest of the number (year, separator, digits) follows the format above.</p>
 </section>
@@ -283,13 +292,14 @@ export default [
   <li><strong>Save</strong>Click ${ui('Save business details')} or ${ui('Save all changes')}. Until you save, the pictures are not kept.</li>
 </ol>
 <p>${ui('Change Logo')}, ${ui('Change Signature')} and ${ui('Change Stamp')} pick a new picture; the red bin on a picture removes it (save to keep the change). Saving a logo or signature also ticks <b>Show logo</b> and <b>Show signature</b> for new invoices.</p>
-<p><b>Tips for good pictures.</b> Large photos are made smaller for you (to 1024 pixels on the longer side). For the signature and stamp, a PNG with a transparent background looks best, so the paper shows through; sign on white paper, photograph it in good light, and crop it close. A logo photo (PNG or JPG) is saved with a white background, so it prints cleanly on any printer.</p>
+<p><b>Tips for good pictures.</b> A picture of any size is made smaller for you, still sharp where it prints: up to 800 pixels for a logo and 600 for a signature or stamp (about 300 dpi at their printed size). A picture with a see-through background stays a PNG, so the paper shows through; any other picture becomes a high-quality JPG on white. Sign on white paper, photograph it in good light, and crop it close.</p>
+<p><b>Pictures saved before v1.10.90.</b> The first time the new version opens, a logo, signature or stamp that is too big (in your business details, each company, and old invoices) is made smaller the same way, once. The daily backups keep the old pictures.</p>
 <p>On a long invoice the signature and stamp always move to the next page together, never split.</p>
 <p><b>Your name and logo in the menu.</b> Tick <b>Show my business name and logo in the app's menu</b> under the logo, then save: the top of the menu shows your logo (or your first letter) and business name instead of "GST Billing". With several businesses, it shows the one that is open. "by DiceCodes" stays under it. New installs ask this during the first setup.</p>
 <h3>Something wrong?</h3>
 <ul>
   <li><b>"Could not decode this image"</b>: often an iPhone photo in HEIC format. Share it as JPEG first, or set the iPhone camera to <i>Most Compatible</i>.</li>
-  <li><b>"over the 5MB cap"</b>: make the picture smaller first, for example with a free online compressor.</li>
+  <li><b>"over the 5MB cap"</b> (v1.10.89 and earlier): update the app; it now takes a picture of any size.</li>
   <li><b>The logo is not on the invoice</b>: check you clicked ${ui('Save business details')}, and that <b>Show logo</b> is ticked under Customise on the invoice.</li>
 </ul>
 </section>
@@ -312,7 +322,7 @@ export default [
 <div class="table-wrap"><table>
   <tr><th>Button</th><th>What it does</th></tr>
   <tr><td>${ui('+ Add another business')}</td><td>Saves the business now in Business details into the list first (so it is never lost), then empties Business details for the new business.</td></tr>
-  <tr><td>${ui('Save as another business')}</td><td>Saves Business details as they are into the list, or updates that business's card if it is already there.</td></tr>
+  <tr><td>${ui('Save to this list')} (called Save as another business before version 1.10.90)</td><td>Saves Business details as they are into the list, or updates that business's card if it is already there.</td></tr>
   <tr><td>${ui('Switch')}</td><td>Makes that business the active one. The current one is saved first. Every screen then shows the new business. The active card shows ${ui('Current')} instead.</td></tr>
   <tr><td>${ui('Hide with PIN')}</td><td>Leaves the business out of the business list until its own PIN is typed (see below). ${ui('Stop hiding')} puts it back, after its PIN.</td></tr>
   <tr><td>Bin</td><td>Removes the business from the list after asking. Its invoices stay.</td></tr>
@@ -332,12 +342,12 @@ export default [
   <li><strong>Save the first</strong>Make sure the first business's Business details are filled in and saved.</li>
   <li><strong>Start the new one</strong>In Your businesses, click ${ui('+ Add another business')}. The message says the first business is safe in Your businesses, and Business details opens empty.</li>
   <li><strong>Fill it in</strong>Type the new business's details, accounts, logo and so on.</li>
-  <li><strong>Save it</strong>Click ${ui('Save business details')}, then ${ui('Save as another business')} in Your businesses. Both businesses are now in the list.</li>
+  <li><strong>Save it</strong>Click ${ui('Save business details')}, then ${ui('Save to this list')} in Your businesses. Both businesses are now in the list.</li>
 </ol>
 <p>You can also change business from the name at the top of the sidebar.</p>
 <h3>Something wrong?</h3>
 <ul>
-  <li><b>No saved businesses yet</b>: fill in Business details and click ${ui('Save as another business')}.</li>
+  <li><b>No saved businesses yet</b>: fill in Business details and click ${ui('Save to this list')}.</li>
   <li><b>Two cards for the same business</b>: delete the older one with the bin. Invoices are not affected.</li>
   <li><b>The invoice numbers of two businesses run together</b>: give one <a href="#own-numbering">its own numbering</a>.</li>
 </ul>
@@ -351,14 +361,14 @@ export default [
 </section>
 
 <section id="terms">
-<h2>Terms &amp; Conditions Templates</h2>
+<h2>Terms and conditions</h2>
 <p>On the ${ui('Invoices')} tab. The terms you print at the bottom of invoices, such as payment due dates, interest on late payment and returns, kept as templates so you pick one instead of typing it each time. A new invoice starts with the template marked <b>New invoices start with this</b> (the first one until you choose); see <a href="invoices.html#terms-notes">Terms and notes on an invoice</a>.</p>
 <p>A new install starts with one template, <b>Standard Terms</b>. Choosing your <a href="#business-type">business type</a> rewords it to the matching Quick Start terms while it is still unchanged.</p>
-<h3>Quick Start</h3>
-<p>Under <b>Quick Start — Pick a template for your business</b>, one click adds a ready-made set of Indian terms: <b>Services (IT, Consulting, Freelance)</b>, <b>Goods &amp; Products (Retail, Wholesale)</b>, <b>Manufacturing &amp; Trading</b>, <b>Export / International</b>, <b>Freelancer (Simple)</b>, <b>Restaurant / Cafe</b> or <b>Service / Repair Shop</b>. It is saved straight away; clicking the same one again says <i>You already have this template</i>. Edit it afterwards to put in your own city, days and rates.</p>
+<h3>Ready-made terms</h3>
+<p>Under <b>Ready-made terms: click one to add it to your list</b> (called Quick Start before version 1.10.90), one click adds a ready-made set of Indian terms: <b>Services (IT, Consulting, Freelance)</b>, <b>Goods &amp; Products (Retail, Wholesale)</b>, <b>Manufacturing &amp; Trading</b>, <b>Export / International</b>, <b>Freelancer (Simple)</b>, <b>Restaurant / Cafe</b> or <b>Service / Repair Shop</b>. It is saved straight away; clicking the same one again says <i>You already have this template</i>. Edit it afterwards to put in your own city, days and rates.</p>
 <h3>Your own template</h3>
 <ol class="steps">
-  <li><strong>Start</strong>Click ${ui('+ New Template')}.</li>
+  <li><strong>Start</strong>Click ${ui('+ Write your own')} (called New Template before version 1.10.90).</li>
   <li><strong>Name it</strong>Type a <b>Template Name</b>, such as <i>Standard Terms</i> or <i>Export Terms</i>. A name is required.</li>
   <li><strong>Write or paste the terms</strong>Into <b>Content (paste your terms here)</b>. One point per line reads best. The small toolbar makes words bold, adds lists and more. You can also save terms straight from an invoice: see <a href="invoices.html#terms-notes">Save your own terms</a>.</li>
   <li><strong>Save</strong>Click ${ui('Save template')} (or ${ui('Save all changes')}). ${ui('Cancel')} closes without saving.</li>
@@ -374,7 +384,7 @@ export default [
 
 <section id="new-invoice">
 <h2>New invoice starts with</h2>
-<p>On the ${ui('Invoices')} tab, under Invoice Number Format. What a new invoice is filled in with, so you do not change the same things on every bill. Each choice is saved as soon as you pick it.</p>
+<p>On the ${ui('Invoices')} tab, under Invoice number format. What a new invoice is filled in with, so you do not change the same things on every bill. Each choice is saved as soon as you pick it.</p>
 <div class="table-wrap"><table>
   <tr><th>Choice</th><th>What a new invoice gets</th></tr>
   <tr><td>Document type</td><td><b>The last one used</b> (the default), or always one type, such as Tax Invoice or Bill of Supply. See <a href="invoices.html#invoice-types">Document type</a>.</td></tr>
@@ -394,6 +404,92 @@ export default [
 <section id="round-off">
 <h2>Round off</h2>
 <p>On the ${ui('Invoices')} tab (it was on Print &amp; PDF, under Totals, before version 1.10.88). <b>Round off invoice totals</b>: when on, new invoices round the grand total to the nearest rupee and print the difference as a <b>Round-off</b> line, such as −0.40. It is on for new installs and saves as soon as you click. You can still turn it off for one invoice in <a href="invoice-options.html#show-hide">Customise invoice</a>, under Totals. Changing it never alters invoices you have already saved.</p>
+<p><b>Rounding</b> (under the tick box, from version 1.10.90): <b>Nearest rupee</b> (100.21 becomes 100, 100.50 becomes 101), <b>Always up</b> (100.21 becomes 101) or <b>Always down</b> (100.79 becomes 100). New invoices start with it; one invoice can round another way, or take an amount you type, in <a href="invoice-options.html#show-totals">Customise invoice, Totals</a>.</p>
+</section>
+
+<section id="your-fields">
+<h2>Your fields</h2>
+<p>From version 1.10.90. Every business notes something different: a pharmacy the client's FSSAI no., a transporter the vehicle no., an optician the eye readings, a garment shop the size and colour. Instead of a box for every kind of business, you make the boxes you need on the ${ui('Your fields')} tab. Until you make one, every form looks as before.</p>
+<h3>Where a field can go</h3>
+<div class="table-wrap"><table>
+  <tr><th>Place</th><th>Where you fill it in</th><th>Where it shows</th></tr>
+  <tr><td><b>Clients</b></td><td>The <a href="clients.html#client-form">client form</a></td><td>Printed under <b>Bill to</b> on their invoices, small, such as <i>FSSAI no.: 12345678901234</i></td></tr>
+  <tr><td><b>Suppliers</b></td><td>The supplier form (Purchases, Suppliers)</td><td>The Suppliers list, if you choose</td></tr>
+  <tr><td><b>Products</b></td><td>The <a href="products.html#add-product">product form</a></td><td>The Products list, its search, export and import</td></tr>
+  <tr><td><b>Invoice details</b></td><td>New Invoice, <b>More invoice details</b>, once per invoice</td><td>Printed with the order details, in every design and on the thermal receipt</td></tr>
+  <tr><td><b>Invoice lines</b></td><td>Each item line of an invoice</td><td>Printed under the item name (see <a href="invoices.html#line-fields">Fields on invoice lines</a>)</td></tr>
+  <tr><td><b>Purchase bills</b></td><td>The purchase bill form, once per bill</td><td>Kept on the bill only; not printed</td></tr>
+</table></div>
+<h3>The tab at a glance</h3>
+<p>A line at the top says what Your fields are. Below it come the <b>Ready-made sets</b>, then <b>Your list</b>: your fields grouped by place (Clients, Products, Invoice details and so on). A place with no fields is not shown. Until you have a field, the list says <i>No fields yet. Start with a ready-made set above, or add your own.</i></p>
+<h3 id="field-sets">Ready-made sets</h3>
+<p>Sets of fields for 25 kinds of business, many of them asked for by users, ready to add. Each card shows the set's name, who it is for, and its fields as small tags grouped by place; a tag in green is already in your list. Up to six sets for your <a href="#business-type">business type</a> come first, under <b>For your business</b>, the most used first (for Services: repair, transport, clinic, school, hotel, construction); the others are under <b>More sets</b>, the rest for your type at the top, with a box to find one by name or field (for example <i>clinic</i> or <i>HUID</i>). With no business type, or <b>Everything</b>, all sets are in one list.</p>
+<p>The sets leave out what the app already has: MRP, batch and expiry, Vehicle No, e-way bill, transport and L.R. no., drug licence no., IEC, shipping bill, serial no. / IMEI, agent, ship to, size billing, free quantity, Buyer's Order No, Service period and the product's brand.</p>
+<div class="table-wrap"><table>
+  <tr><th>Set</th><th>For</th><th>Fields</th></tr>
+  <tr><td><b>Pharma / medical</b></td><td>Medicine wholesale and chemists</td><td>FSSAI no., client code and narcotics licence no. on clients; FSSAI no. and CIN on suppliers; manufacturer, marketed by, composition, PTR and PTS on products; pack on lines; no. of cases, weight and billed by on invoices</td></tr>
+  <tr><td><b>Optician</b></td><td>Spectacles and lenses with the prescription</td><td>Patient name, age, doctor, R and L SPH, CYL and AXIS, ADD, PD and delivery date on invoices; lens type on lines</td></tr>
+  <tr><td><b>Mobile / electronics</b></td><td>Phones, laptops, appliances with warranty</td><td>Model on products; colour, storage, warranty (months) and seal on lines</td></tr>
+  <tr><td><b>Garments / footwear</b></td><td>Size and colour on each line</td><td>Size and colour on lines; style no. and fabric on products</td></tr>
+  <tr><td><b>Repair / service</b></td><td>A job card from device received to billed</td><td>Device / model, serial no., charger and accessories received, problem reported, technician, job status and delivery date on invoices</td></tr>
+  <tr><td><b>E-commerce seller</b></td><td>Marketplace orders and couriers</td><td>Marketplace, order ID, AWB / tracking no. and courier on invoices</td></tr>
+  <tr><td><b>Clearing agent (CHA)</b></td><td>Customs clearing and forwarding</td><td>Extended name, exporter type, IEC no. and constitution on clients; job no., B/E or S/B no., container no. and BL / AWB no. on invoices</td></tr>
+  <tr><td><b>Transport / logistics</b></td><td>Trips, drivers and routes</td><td>Driver name, driver phone, from and to on invoices</td></tr>
+  <tr><td><b>Hotel / guest house</b></td><td>Rooms and stay dates</td><td>Room no., check-in, check-out and guests on invoices</td></tr>
+  <tr><td><b>Construction / contractor</b></td><td>Sites and running bills</td><td>Site / project, work order no. and running bill no. on invoices; site address on clients</td></tr>
+  <tr><td><b>Jewellery</b></td><td>Gold and silver with purity, HUID and weights</td><td>Purity, HUID, gross, net and stone weight and making charges on lines (a note: it never changes the amount)</td></tr>
+  <tr><td><b>Restaurant / cafe</b></td><td>Tables, waiters and order type</td><td>Table no., waiter, covers and order type (dine-in, takeaway, delivery) on invoices</td></tr>
+  <tr><td><b>Freelancer / consultant</b></td><td>Projects, milestones and hours</td><td>Project and milestone on invoices; hours on lines; contact person on clients</td></tr>
+  <tr><td><b>Clinic / doctor</b></td><td>Patients, OPD and the next visit</td><td>Patient name, age, gender, doctor, OPD no. and next visit on invoices</td></tr>
+  <tr><td><b>School / tuition / coaching</b></td><td>Students, classes and fee months</td><td>Student name, class, roll no. and fee month on invoices; parent phone on clients</td></tr>
+  <tr><td><b>Automobile workshop / dealer</b></td><td>Vehicles in for service or sold</td><td>Make and model, chassis no., engine no., KM reading and next service on invoices (the registration no. goes in the Vehicle No box the app already has)</td></tr>
+  <tr><td><b>Hardware / building material</b></td><td>Grades and sizes of steel, pipes, tiles</td><td>Grade on products; size on lines (the brand is on every product already)</td></tr>
+  <tr><td><b>Furniture</b></td><td>Material, finish and dimensions</td><td>Material on products; finish and dimensions on lines</td></tr>
+  <tr><td><b>Printing / flex / signage</b></td><td>Print jobs from proof to delivery</td><td>Job name and proof approved on invoices; material and finish on lines</td></tr>
+  <tr><td><b>Event / caterer</b></td><td>Event date, venue and guests</td><td>Event date, venue, guests and event type on invoices</td></tr>
+  <tr><td><b>Travel agency</b></td><td>Tickets and tours</td><td>Passenger name, PNR, travel date, from and to on lines</td></tr>
+  <tr><td><b>Gym / fitness</b></td><td>Members and plans</td><td>Member ID on clients; plan and valid till on invoices</td></tr>
+  <tr><td><b>Salon / spa</b></td><td>Stylists and memberships</td><td>Stylist on lines; membership no. on clients</td></tr>
+  <tr><td><b>Rental</b></td><td>Things given on rent and taken back</td><td>Deposit, item condition and ID proof on invoices (the rental dates go in Service period from / to, which the app already has)</td></tr>
+  <tr><td><b>Agriculture / fertiliser</b></td><td>Farmers, crops and villages</td><td>Farmer ID / Kisan card and village on clients; crop on invoices</td></tr>
+  <tr><td><b>Petrol pump</b></td><td>Vehicle, indent slip and nozzle on each fuel bill</td><td>Vehicle no. and indent / slip no. printed on invoices; driver, odometer, nozzle and shift kept but not printed; the vehicles of a fleet customer on the client</td></tr>
+</table></div>
+<ol class="steps">
+  <li><strong>Open a set</strong>Click its card or ${ui('Preview and add')}. A window shows the set on a sample invoice for DiceCodes, with made-up values.</li>
+  <li><strong>See where each field goes</strong><b>On the invoice</b>: the client's fields printed under <b>Bill to</b>, the invoice fields with the order details, the line fields under each item name, and a short <i>Not printed</i> note for the fields kept on the forms only. <b>On the forms</b>, below: how the boxes look on the client, supplier, product, purchase bill and invoice forms.</li>
+  <li><strong>Pick only what you need</strong>Every field has a tick box, all ticked to start. Untick the ones you do not want; the sample invoice changes as you tick. A field already in your list shows <b>Added</b>.</li>
+  <li><strong>Add</strong>Click ${ui('Add 8 fields')} (the number follows your ticks). A message confirms it, and the fields appear in Your list, ready on the forms. Change or delete any of them afterwards. Adding a set again never adds a field twice.</li>
+</ol>
+<h3>Making a field</h3>
+<ol class="steps">
+  <li><strong>Open the tab</strong>${ui('Settings')}, then the ${ui('Your fields')} tab.</li>
+  <li><strong>Add</strong>Click ${ui('Add a field')} above your list, or ${ui('Add here')} beside a place.</li>
+  <li><strong>Name, where and type</strong>Type the <b>Name</b> (as it prints, up to 40 letters), pick <b>Where</b> it goes and the <b>Type</b>: Text, Long text, Number, Date, Pick from a list or Yes / No. For <b>Pick from a list</b>, type each choice and press <kbd>Enter</kbd>; each becomes a tag, and its × removes it.</li>
+  <li><strong>More options</strong>Open <b>More options</b> for the rest (below), then ${ui('Save')}. It is on the forms straight away.</li>
+</ol>
+<p><b>The live preview.</b> Beside the form (below it on a small screen) you see the field as you make it. <b>On the form</b> shows its box with a sample value; type in it to try it, nothing is saved. <b>On the invoice</b> shows exactly where it prints, marked in yellow: under <b>Bill to</b> for a client field, with the order details for an invoice field, under the item name for a line field. A field that does not print says <i>Not printed</i>; supplier, product and purchase bill fields say <i>Shows on the form only</i>.</p>
+<ul>
+  <li><b>Print on invoices</b> (clients, invoice details, invoice lines): printed when filled in. Untick it for a note only you see, such as the accessories received with a repair.</li>
+  <li><b>Required</b>: the form is not saved until it is filled in. The message names the field, such as <i>Fill in Vehicle no.</i></li>
+  <li><b>Show in the list</b> (clients, suppliers, products): its value shows in the list (a column for suppliers and products, on the card for clients).</li>
+  <li><b>From the product</b> (invoice lines only): products get the box too, and picking the product fills the line.</li>
+  <li><b>Only on these invoice types</b> (invoice details and lines): for example only on Delivery Challans. None ticked: every type.</li>
+  <li><b>Only for these businesses</b> (with more than one business): the field shows only while that business is open. None ticked: all of them.</li>
+</ul>
+<h3>Your list</h3>
+<p>Each field is one row: its name, its type and small tags for what it does (<b>Prints</b>, <b>Required</b>, <b>In list</b>, <b>From product</b>). The arrows move it up or down; that is the order on the form and on paper. The pencil opens it to rename or change it; the bin deletes it, after asking.</p>
+<p><b>Preview all my fields</b>, above the list, shows every field you have on one sample invoice, and the boxes on each form, so you see the whole printed result at once.</p>
+<h3>Good to know</h3>
+<ul>
+  <li>Your fields only record and print. They never change the GST, the totals or the stock.</li>
+  <li>An invoice keeps what it printed when it was saved: renaming or deleting a field later never changes an invoice already saved. The client's fields are taken from the saved client when a new invoice is saved.</li>
+  <li><b>Deleting a field</b>: what was filled in stays in your records but no longer shows on the forms; invoices already saved still print it.</li>
+  <li>The searches find your values: the Clients and Products search boxes, and the Invoices search (the invoice details and the client's printed fields).</li>
+  <li>The client and product <b>Import CSV</b> sample files get a column for each of your fields, and the import reads them. The Products export has them too.</li>
+  <li>The list is kept in your books, so it is in every backup, export and copy of the books, the one-company backup too. One list serves all your businesses, as clients and products do.</li>
+  <li>Fields you typed on invoices before version 1.10.90 (<b>Your own fields</b> under More invoice details) are moved into the list as invoice details fields the first time the app opens. Old invoices print their own as before.</li>
+  <li>Up to 60 fields in all.</li>
+</ul>
 </section>
 
 <section id="print-settings">
@@ -409,6 +505,7 @@ export default [
   <li><strong>Save</strong>Click ${ui('Save all changes')} at the bottom. Only then does the menu change. ${ui('Discard')} undoes your ticks.</li>
 </ol>
 <p>Unticked things disappear from the menu and the screens. <b>Nothing is deleted</b>: your data is kept, and ticking it again brings it all back. Each switch has a line saying what it does.</p>
+<p id="features-groups">From version 1.10.90 the box at the top, <b>On now</b>, lists what is switched on. Below it, every switch is shown once, in groups by what it is for: <b>Billing</b>, <b>Stock</b>, <b>Money</b>, <b>Staff and work</b>, <b>GST and tax</b> and <b>Extras</b>, each with a line saying what the group covers. A switch that shows a screen in the menu says <i>In the menu</i>. The order of the menu is under ${ui('Order of the menu')} at the bottom.</p>
 <figure><img src="assets/img/settings-features.png" alt="Settings, Features tab: tick boxes for the top of the menu, the bottom of the menu and the The bell and the gear menu (top right) (the bell and the gear menu), each with arrows to change the order." loading="lazy"><figcaption>The Features tab. Tick what you want in the menu, and use the arrows to change its order.</figcaption></figure>
 <p>${ui('Reset to my business type')}, at the top right, sets every switch back to what your <a href="#business-type">business type</a> gives; save to apply it. Before a business type is chosen, the button is ${ui('Reset to default')}.</p>
 <p><b>Start with "Cash Sale"</b> (off to start) makes every new invoice start with the customer <b>Cash Sale</b>, for walk-in counter sales; type or pick a name to bill someone else. It is not added to your Clients.</p>
@@ -423,7 +520,7 @@ export default [
 
 <section id="features-menu">
 <h3>Menu: show, hide and reorder</h3>
-<p>The <b>Menu</b> part lists every item of the sidebar in two boxes, <b>Top of the menu</b> (in its groups: Sales, Stock &amp; buying, Money &amp; reports) and <b>Bottom of the menu</b>, in the order they appear, and a third box, <b>The bell and the gear menu (top right)</b>: <b>Notifications</b> is the 🔔 bell, and <b>User guide</b> (User guide and Keyboard shortcuts), <b>Pair a phone</b>, <b>Offline mode</b> and <b>Dark mode</b> are rows in the <a href="shortcuts.html#gear-menu">gear menu</a>. The gear itself, with <b>All settings</b> and Accessibility, is always there.</p>
+<p>Click ${ui('Order of the menu')} at the bottom of the Features card to open it. The <b>Menu</b> part lists every item of the sidebar in two boxes, <b>Top of the menu</b> (in its groups: Sales, Stock &amp; buying, Money &amp; reports) and <b>Bottom of the menu</b>, in the order they appear, and a third box, <b>The bell and the gear menu (top right)</b>: <b>Notifications</b> is the 🔔 bell, and <b>User guide</b> (User guide and Keyboard shortcuts), <b>Pair a phone</b>, <b>Offline mode</b> and <b>Dark mode</b> are rows in the <a href="shortcuts.html#gear-menu">gear menu</a>. The gear itself, with <b>All settings</b> and Accessibility, is always there.</p>
 <ul>
   <li>The tick box shows or hides the item.</li>
   <li>The ${ui('▲')} and ${ui('▼')} arrows on the left move the item up or down. In the top box an item at the top or bottom of a group moves on into the next group, and the arrows beside a group's name move the whole group. ${ui('Reset menu')}, shown once you have moved something, puts back the usual groups and order.</li>
@@ -435,7 +532,7 @@ export default [
 
 <section id="features-inside-screens">
 <h3>Features inside screens</h3>
-<p>Switches for parts of a screen, grouped by the screen they appear on:</p>
+<p>Switches for parts of a screen. On the tab they are in the groups above (for example E-way bill under GST and tax); here they are listed by the screen they appear on:</p>
 <div class="table-wrap"><table>
   <tr><th>Screen</th><th>Switch</th><th>What it shows</th></tr>
   <tr><td rowspan="7">Invoice screen</td><td>TDS / TCS</td><td>Tax deducted or collected at source on an invoice. See <a href="invoices.html#tds-tcs">TDS and TCS</a>.</td></tr>
@@ -444,6 +541,7 @@ export default [
   <tr><td>Sales orders</td><td>The Sales Order document and a ${ui('Sales orders')} tab on the Dashboard: send an order in parts with delivery challans, then invoice it. <b>Off</b> to start (on for Wholesale, Manufacturing and Everything). See <a href="invoices.html#sales-orders">Sales orders</a>.</td></tr>
   <tr><td>Online orders: returns and RTO</td><td>For Amazon, Flipkart, Meesho and courier orders: the scan card's ${ui('RTO / return')} window (RTO or customer return, quantity and condition of each item), claims for damaged or lost items, and a ${ui('Returns')} tab on the Dashboard with the loss. <b>Off</b> to start (on for Everything). See <a href="dashboard.html#returns-and-rto">Online orders: returns and RTO</a>.</td></tr>
   <tr><td>UPI QR code</td><td>The scan-to-pay QR code on invoices.</td></tr>
+  <tr><td>Agents and commission</td><td>An agent (name, phone, commission %) on clients and invoices, printed when set, and Reports, By agent. <b>Off</b> to start. See <a href="clients.html#agents">Agents and commission</a>.</td></tr>
   <tr><td>Price levels</td><td>Up to 3 price lists, such as Retail, Wholesale and Dealer. <b>Off</b> to start. See <a href="#price-levels">Price levels</a>.</td></tr>
   <tr><td rowspan="2">Purchases screen</td><td>Purchase orders</td><td>Orders to suppliers, turned into bills when goods arrive. <b>Off</b> to start. See <a href="purchases.html#purchase-orders">Purchase orders</a>.</td></tr>
   <tr><td>GSTR-2B matching</td><td>Matching your purchase bills with GSTR-2B, a tab on GST returns.</td></tr>
@@ -457,7 +555,7 @@ export default [
 <h3>Price levels</h3>
 <p>For a business that sells the same product at different prices to different customers: shop customers, wholesalers, dealers.</p>
 <ol class="steps">
-  <li><strong>Turn it on</strong>Tick <b>Price levels</b> under <b>Invoice screen</b>. Three boxes appear under it with the level names: <b>Retail</b>, <b>Wholesale</b> and <b>Dealer</b>. Change them to your own names, or empty one to use only two levels. Click ${ui('Save all changes')}.</li>
+  <li><strong>Turn it on</strong>Tick <b>Price levels</b> under <b>Billing</b>. Three boxes appear under it with the level names: <b>Retail</b>, <b>Wholesale</b> and <b>Dealer</b>. Change them to your own names, or empty one to use only two levels. Click ${ui('Save all changes')}.</li>
   <li><strong>Prices</strong>On the <a href="products.html#add-product">product form</a>, <b>Price for each level (optional)</b> has a box per level, besides the <b>Selling Price</b>. Leave a box empty where that level pays the selling price.</li>
   <li><strong>Clients</strong>On the <a href="clients.html#client-form">client form</a>, pick their <b>Price level</b>. <b>Selling price (no level)</b> is the default.</li>
   <li><strong>Invoices</strong>On New Invoice, pick the client, then the products: each product comes in at the client's level price, or at its selling price when it has none for that level. You can still change the rate on the line.</li>
@@ -533,6 +631,39 @@ export default [
 </ul>
 </section>
 
+<section id="staff-logins">
+<h2>Staff logins</h2>
+<p>On the ${ui('Privacy &amp; Security')} tab, under App lock. For a shop where staff use the app too: each staff member gets their own PIN, and you tick what they may do. You keep everything with your own PIN. It is off to start, and it needs your PIN first: until the app lock is on, the card shows ${ui('Set your PIN')}.</p>
+<h3>Adding a staff member</h3>
+<ol class="steps">
+  <li><strong>Start</strong>Click ${ui('Add staff')}.</li>
+  <li><strong>Name and PIN</strong>Type their <b>Name</b>, pick 6 or 8 <b>Digits</b>, and type their PIN in <b>Their PIN</b> and <b>Their PIN again</b>. Each person needs a different PIN.</li>
+  <li><strong>Tick what they may do</strong>Under <b>What they may do</b>, ${ui('Billing only')} ticks Make invoices; ${ui('View only')} ticks Reports and Clients' balances. Change the ticks as you like: the ticks are what count.</li>
+  <li><strong>Save</strong>Type <b>Your own PIN</b> and click ${ui('Add staff')}.</li>
+</ol>
+<div class="table-wrap"><table>
+  <tr><th>Tick</th><th>What it lets them do</th></tr>
+  <tr><td>Make invoices, receipts and quotations</td><td>New invoices, quotations, receipts and payments, printing, sharing. Saved invoices open read-only unless they also have the next tick.</td></tr>
+  <tr><td>Edit or cancel saved invoices</td><td>Change, cancel or bring back an invoice that is already saved.</td></tr>
+  <tr><td>Delete anything</td><td>Delete, only in the parts their other ticks open.</td></tr>
+  <tr><td>Purchases and expenses</td><td>Purchases, suppliers, expenses, cash book, staff salaries.</td></tr>
+  <tr><td>Products and stock</td><td>Add and change products, prices and stock.</td></tr>
+  <tr><td>Reports and GST returns</td><td>The Reports, GST filing and Income tax screens.</td></tr>
+  <tr><td>Clients' balances and statements</td><td>The Clients screen: balances, statements, follow-ups, and a client's opening balance and credit limit. Without it, billing staff can still add a client and change their other details.</td></tr>
+  <tr><td>Settings</td><td>Settings, except the PIN, staff logins, phone access and closing the books (those stay yours).</td></tr>
+  <tr><td>Backups and restore</td><td>Backups, export, import and restore.</td></tr>
+</table></div>
+<h3>Day to day</h3>
+<ul>
+  <li>Staff type their own PIN on the lock screen and the app opens as them; the ${ui('Lock')} button shows their name. To switch person, lock the app and type the other PIN.</li>
+  <li>Things their login can't do are hidden, or say <i>Your login can't do this.</i></li>
+  <li>New invoices, receipts and purchases remember who made them: point at the client's name in the invoice list to see it.</li>
+  <li>${ui('Edit')} changes a login (leave the new PIN empty to keep theirs); ${ui('Remove')} stops that PIN opening the app and unpairs their phones. Both ask for your PIN.</li>
+</ul>
+<p><b>What it does and does not stop.</b> On this PC it keeps staff to their work inside the app; it does not stop someone who opens the books folder directly. A phone or tablet paired with a staff PIN is limited by the app's server itself, so the limits on <b>changes</b> hold there too (<a href="phone.html#pair">Use on phone or tablet</a>). It can still <b>see</b> all the books: invoices, clients, reports. And a phone stays whoever last typed a PIN on it, until someone types another one.</p>
+<p>Turning your PIN off (or the <code>RESET-PIN</code> file) turns staff logins off too; they come back when you set a PIN again. Staff PINs are stored the same safe way as yours and are never in backups.</p>
+</section>
+
 <section id="privacy-internet">
 <h2>Privacy &amp; internet</h2>
 <p>On the ${ui('Privacy &amp; Security')} tab, the <b>Privacy &amp; internet</b> card says, in one table, everything the app uses the internet for and when. Tick <b>Offline mode</b> and the app never goes online by itself: no update check, no supporters list, no automatic copy of each PDF to Google Drive. ${ui('Check for Updates')} and other things you click still work when you click them. It also tells you how to check this yourself in two minutes. The full answer is on <a href="security.html#offline-mode">Is it safe?</a>.</p>
@@ -545,24 +676,26 @@ export default [
   <tr><th>Row</th><th>What it does</th></tr>
   <tr><td><a href="backup.html#automatic-backups">Daily automatic backups</a></td><td>${ui('Backup now')}, the list of daily backups with ${ui('Restore')} and ${ui('Delete')}, and <a href="backup.html#backup-copy">a folder on another drive</a> for a second copy of each.</td></tr>
   <tr><td><a href="backup.html#backup-zip">Backup file (ZIP)</a></td><td>${ui('Create Backup')} and ${ui('Choose Backup ZIP')}: your whole data folder as one ZIP, and back.</td></tr>
-  <tr><td><a href="backup.html#export-import">Choose what to export or import</a></td><td>${ui('Export Backup…')} and ${ui('Import Backup…')}: a file with just the parts you tick.</td></tr>
+  <tr><td><a href="backup.html#export-import">Choose what to export or import</a></td><td>Under ${ui('More ways to back up and restore')} (from version 1.10.90): ${ui('Export Backup…')} and ${ui('Import Backup…')}, a file with just the parts you tick.</td></tr>
+  <tr><td><a href="backup.html#one-company">One company</a></td><td>Under ${ui('More ways to back up and restore')}, with more than one business: ${ui('Back up this company')} and ${ui('Restore one company…')}, a file for one company only.</td></tr>
 </table></div>
+<p>Click ${ui('More ways to back up and restore')} to open those two rows; the app remembers it is open. In the Backup file (ZIP) row, ${ui('Restore Backup')} is last, as it replaces your data.</p>
 <p>Deleted invoices are in the <a href="backup.html#trash">Trash</a> tab of the invoice list; ${ui('Open the Trash on the Invoices screen')}, under the daily backups, takes you there.</p>
 </section>
 
 <section id="google-drive">
-<h2>Cloud Backup (Google Drive)</h2>
+<h2>Google Drive backup</h2>
 <p>On the ${ui('Data &amp; Backups')} tab. Keeps a copy of your invoice PDFs in your own Google Drive, so you can open them from your phone or another computer, and they survive if this computer is lost.</p>
 <h3>Easiest Way — Google Drive for Desktop (Recommended)</h3>
 <p>No setup in the app is needed.</p>
 <ol class="steps">
   <li><strong>Install Google Drive</strong>Click ${ui('Download Google Drive for Desktop')} on the card (free, from Google) and install it.</li>
   <li><strong>Sign in</strong>With your Google account. A <b>Google Drive (G:)</b> drive appears on your computer.</li>
-  <li><strong>Sync the PDFs</strong>Move the app's <code>Saved Invoices</code> folder into Google Drive, or set Google Drive to back up that folder.</li>
+  <li><strong>Sync the PDFs</strong>Set your browser to save downloads in a folder in Google Drive, or set Google Drive to back up your Downloads folder.</li>
   <li><strong>Done</strong>Every PDF you download is now in your Drive too, at drive.google.com.</li>
 </ol>
 <div class="note warn"><strong>PDFs only, not your data folder</strong>
-<p>Sync the <code>Saved Invoices</code> folder, never the app's data folder: two computers writing the same data files can damage them. For your data, use <a href="backup.html#backup-copy">a backup folder</a> or <a href="backup.html#export-backup">Export Backup</a>.</p></div>
+<p>Sync the folder your PDFs download to, never the app's data folder: two computers writing the same data files can damage them. For your data, use <a href="backup.html#backup-copy">a backup folder</a> or <a href="backup.html#export-backup">Export Backup</a>.</p></div>
 <h3>Something wrong?</h3>
 <ul>
   <li><b>PDFs do not appear in Drive</b>: check Google Drive for Desktop is running (its icon near the clock) and signed in, and that you moved the right folder.</li>
@@ -571,11 +704,11 @@ export default [
 </section>
 
 <section id="google-drive-api">
-<h3>Advanced: Direct API Upload</h3>
-<p>For people comfortable with Google Cloud. Click <b>Advanced: Direct API Upload (for developers)</b> to open it. It lets the app upload each invoice PDF itself, and save a copy of an exported backup to Drive.</p>
+<h3>For experts: upload straight to Google Drive</h3>
+<p>For people comfortable with Google Cloud. Click <b>For experts: upload straight to Google Drive</b> (called Advanced: Direct API Upload before version 1.10.90) to open it. It lets the app upload each invoice PDF itself, and save a copy of an exported backup to Drive.</p>
 <ol class="steps">
   <li><strong>Make a Client ID</strong>Click ${ui('Open Google Cloud Console')}, create a project, enable the Drive API, and create an OAuth Client ID of type <i>Web application</i>, with the app's address as an allowed origin. The card shows that address in grey; it is the one in your browser's address bar, such as <code>http://localhost:…</code>.</li>
-  <li><strong>Paste it</strong>Into <b>Google OAuth Client ID</b>. It ends in <code>.apps.googleusercontent.com</code>.</li>
+  <li><strong>Paste it</strong>Into <b>Google client ID (OAuth)</b>. It ends in <code>.apps.googleusercontent.com</code>.</li>
   <li><strong>Name the folder</strong><b>Drive Folder Name</b> is <i>GST Billing Invoices</i> to start. Backups go to a folder of the same name ending in <i>- Backups</i>.</li>
   <li><strong>Save</strong>Click ${ui('Save all changes')}: these boxes are saved with Business details.</li>
   <li><strong>Connect</strong>Click ${ui('Connect Google Drive')} and allow access in the Google window. <b>Status</b> then says <b>Connected</b>; ${ui('Disconnect')} undoes it.</li>
@@ -586,7 +719,7 @@ export default [
 
 <section id="data">
 <h2>Choose what to export or import</h2>
-<p>The third row of the <a href="#backups">Backups</a> card (the Data Management card before version 1.10.88). ${ui('Export Backup…')} saves your data to one file you keep anywhere; ${ui('Import Backup…')} brings a file back. Your data stays on your computer: nothing is sent to us. Step by step: <a href="backup.html#export-import">Export Backup and Import Backup</a>.</p>
+<p>In the <a href="#backups">Backups</a> card, under ${ui('More ways to back up and restore')} (the Data Management card before version 1.10.88). ${ui('Export Backup…')} saves your data to one file you keep anywhere; ${ui('Import Backup…')} brings a file back. Your data stays on your computer: nothing is sent to us. Step by step: <a href="backup.html#export-import">Export Backup and Import Backup</a>.</p>
 </section>
 
 <section id="appearance">
@@ -628,13 +761,35 @@ export default [
   <li><strong>Wait</strong>A window in the middle of the app, <b>Updating Free GST Billing…</b>, shows each step (backing up, downloading, unpacking, putting the new version in place) with a progress bar. It takes about a minute; do not close the app. On Windows a black updater window may open behind the app: leave it, it closes by itself.</li>
   <li><strong>Done</strong>The page reloads by itself on the new version. If something went wrong, the window says what: click ${ui('Close')}. What the updater printed is in <a href="#result">the result panel</a> under the card.</li>
 </ol>
-<p>Every update first saves a backup of your data, <code>pre-update-<i>date</i>.zip</code> (Mac and Linux: <code>.tar.gz</code>), in <code>Documents\\FreeGSTBill Backups</code>. Your invoices, data and saved PDFs are never touched; on Mac and Linux, if an update fails half way, the old app files are put back. The .deb, AppImage, Docker and Mac app copies update by installing the new package: after a check the card says how, with a download link. For the other ways to update, see <a href="backup.html#update">Updating</a>.</p>
+<p>Every update first saves a backup of your data, <code>pre-update-<i>date</i>.zip</code> (Mac and Linux: <code>.tar.gz</code>), in <code>Documents\\FreeGSTBill Backups</code>. The newest 3 are kept; older ones are removed by the next update (your daily backups cover those days). The update also removes the app's own old files and leftovers it no longer uses, never your books, backups or PDFs. Your invoices, data and saved PDFs are never touched; on Mac and Linux, if an update fails half way, the old app files are put back. The .deb, AppImage, Docker and Mac app copies update by installing the new package: after a check the card says how, with a download link. For the other ways to update, see <a href="backup.html#update">Updating</a>.</p>
 <h3>Something wrong?</h3>
 <ul>
   <li><b>"Could not check for updates"</b>: check your internet connection and try again.</li>
   <li><b>"Update failed"</b>: the message gives the reason. See <a href="troubleshooting.html#update-failed">an update went wrong</a> (Linux or Mac: <a href="troubleshooting.html#linux-update-failed">the Linux update stopped</a>), or update from the launcher.</li>
   <li><b>Still the old version after updating</b>: see <a href="troubleshooting.html#update-not-showing">the old version is still there</a>.</li>
   <li><b>The button says Not available here</b>: <a href="#scripts-missing">scripts not found</a>.</li>
+</ul>
+</section>
+
+<section id="update-from-file">
+<h3>Update from a file (no internet on this PC)</h3>
+<p>From version 1.10.90, a computer with no internet can be updated with a file copied from another computer. On the ${ui('App &amp; updates')} tab, under Update Now, is ${ui('Update from a file')}.</p>
+<ol class="steps">
+  <li><strong>Download</strong>On a computer with internet, open the <a href="https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest">GitHub Releases page</a> and download the file for your copy. Installed with the Windows Setup (the card says <i>Installed with the Windows Setup</i>): <code>Free-GST-Billing-Windows-Setup.exe</code>. Installed from the ZIP: <code>Free-GST-Billing.zip</code>.</li>
+  <li><strong>Copy</strong>Copy the file to this computer, for example with a USB stick.</li>
+  <li><strong>Pick</strong>Click ${ui('Update from a file')} and pick the file. The app checks it first: the right file for this copy, a version not older than yours, and a size that makes sense. It then asks <b>Update to version …?</b> and shows the file's SHA-256: it should match the <code>sha256:</code> GitHub shows next to that file on the Releases page.</li>
+  <li><strong>Update</strong>Click ${ui('Update')}. A small window opens on the computer: <b>Install Free GST Billing version … from the file you picked?</b> Click ${ui('Yes')}. Then the same window as Update Now shows the steps, and the app opens again on the new version.</li>
+</ol>
+<p>The same version again (<b>Install version … again?</b>) repairs the app on Windows. Your books are not touched, and a ZIP copy backs them up first, as with Update Now.</p>
+<p><b>Only use a file from the official GitHub Releases page.</b> Update Now checks the Setup it downloads against GitHub (its size and SHA-256 fingerprint); a file you pick cannot be checked that way, so the app asks you to confirm where it came from. The Yes window on the computer is there so that no other program can install a file without you; ${ui('No')}, or no answer within two minutes, cancels and changes nothing. A Linux computer with no screen cannot show it: update there by hand.</p>
+<p>Not offered on the .deb, AppImage, Docker and Mac app copies: install their new package as usual. On a paired phone or tablet, do this on the computer.</p>
+<h4>No internet and the app stays on "Starting..."</h4>
+<p>A Setup copy of a version before 1.10.90, installed with no internet, could not download Microsoft's WebView2 Runtime and may never open. On a computer with internet, open <a href="https://developer.microsoft.com/microsoft-edge/webview2/">Microsoft's WebView2 page</a>, download the <b>Evergreen Standalone Installer</b> (x64), copy it over with the Setup, run it, then run the new <code>Free-GST-Billing-Windows-Setup.exe</code>. See <a href="troubleshooting.html#cannot-connect">the app does not open</a>.</p>
+<h4>Something wrong?</h4>
+<ul>
+  <li><b>"This is a ZIP. This copy was installed with the Windows Setup"</b> (or the other way round): download the other file.</li>
+  <li><b>"older than the version you have"</b>: download the latest file again.</li>
+  <li><b>"too small"</b> or <b>"damaged"</b>: the copy did not finish. Copy the file again, or download it again.</li>
 </ul>
 </section>
 
@@ -726,19 +881,29 @@ export default [
   body: `
 <section id="where-data-lives">
 <h2>Where your data is</h2>
-<p>Everything is in the <code>_system\\data</code> folder inside the app's folder. The installer hides <code>_system</code> to keep things tidy; in File Explorer, turn on <b>View, Show, Hidden items</b> to see it. ${ui('Open Data Folder')} in the <a href="#backup-zip">Backup file (ZIP)</a> row of the Backups card (Settings, Data &amp; Backups tab) opens it for you.</p>
-<p>Downloaded PDFs are also kept in the app's <code>Saved Invoices</code> folder, one folder per client.</p>
+<p>With the ZIP, everything is in the <code>_system\\data</code> folder inside the app's folder. The installer hides <code>_system</code> to keep things tidy; in File Explorer, turn on <b>View, Show, Hidden items</b> to see it. With the Windows Setup, it is in the folder you chose during setup, normally <code>Documents\\Free GST Billing\\data</code>.</p>
+<p>Since version 1.10.90, Settings, ${ui('Data &amp; Backups')} tab, has a card <b>Where your data is</b>, under the Backups card. Each line has an ${ui('Open folder')} button:</p>
+<div class="table-wrap"><table>
+  <tr><th>Line</th><th>What it shows</th></tr>
+  <tr><td><b>Your books</b></td><td>The folder with your invoices, clients, products and settings, and how big it is.</td></tr>
+  <tr><td><b>Daily backups</b></td><td>The folder with the <a href="#automatic-backups">daily backups</a> (<code>data\\backups</code>) and how many days are kept.</td></tr>
+  <tr><td><b>Backup copy folder</b></td><td>The folder on another drive that gets a copy of every daily backup, if you set one (<a href="#backup-copy">Keeping a copy somewhere else</a>), and an error in red if the last copy failed.</td></tr>
+  <tr><td><b>Saved Invoices</b></td><td>Only when you <a href="invoices.html#pdf-copies">keep a copy of every PDF</a>: the folder with the copies, by company, year and month, and how to download a month's PDFs as one ZIP. The daily backups leave it out.</td></tr>
+  <tr><td><b>Each company's own backup folder</b></td><td>One line per business: its backup folder, the date of its last backup and any error. See <a href="#company-folder">A backup folder for each company</a>.</td></tr>
+</table></div>
+<p>A folder that Windows can empty by itself, such as the Temp folder or a ZIP opened without extracting it, has a red <b>Temporary folder</b> badge. If your books are in one, every screen shows a red banner with the steps to move them: see <a href="troubleshooting.html#temp-folder">Your books are in a temporary folder</a>.</p>
+<p>Invoice PDFs you download go to your Downloads folder. To keep a copy of each in the app's <code>Saved Invoices</code> folder too, see <a href="invoices.html#pdf-copies">Keeping a copy of every PDF</a>. PDFs older versions kept there, one folder per client, stay there.</p>
 </section>
 
 <section id="automatic-backups">
 <h2>The Backups card and the daily backups</h2>
-<p>Every day the app copies all your data, invoices, clients, products, purchases, expenses, settings and the trash, into a dated backup, and keeps the last 30 days. The first backup of the day is made a few seconds after the app starts, and a computer left on overnight makes the next one soon after midnight. You do not have to do anything.</p>
+<p>Every day the app copies all your data, invoices, clients, products, purchases, expenses, settings and the trash, into a dated backup. It keeps the last 14 days, and the last backup of each month for a year. The first backup of the day is made a few seconds after the app starts, and a computer left on overnight makes the next one soon after midnight. You do not have to do anything.</p>
 <p>In Settings, on the ${ui('Data &amp; Backups')} tab, the <b>Backups</b> card has everything for backups in three rows (since version 1.10.88; before, they were three cards): <b>Daily automatic backups</b>, <a href="#backup-zip">Backup file (ZIP)</a> and <a href="#export-import">Choose what to export or import</a>. The first row:</p>
 <div class="table-wrap"><table>
   <tr><th>Part of the row</th><th>What it does</th></tr>
   <tr><td>${ui('Backup now')}</td><td>Makes today's backup straight away, for example before a big change. The message says <i>Manual backup triggered</i>.</td></tr>
   <tr><td><b>Also keep a copy of every daily backup in this folder</b></td><td>A second copy on another drive. See <a href="#backup-copy">Keeping a copy somewhere else</a>.</td></tr>
-  <tr><td><b>📅 Daily backups</b></td><td>The list of backups, newest first, with ${ui('Restore')} and ${ui('Delete')}. See <a href="#restore-daily-backup">Restoring a daily backup</a>.</td></tr>
+  <tr><td><b>📅 Daily backups</b></td><td>The list of backups by year, then month, then day, newest first, with ${ui('Restore')} and a 🗑 delete button on each day. See <a href="#restore-daily-backup">Restoring a daily backup</a>.</td></tr>
   <tr><td>${ui('Open the Trash on the Invoices screen')}</td><td>Deleted invoices, kept for 30 days, are in the Trash tab of the invoice list: this button opens it. See <a href="#trash">Trash</a>.</td></tr>
 </table></div>
 <div class="note warn"><strong>These are on the same computer</strong>
@@ -747,14 +912,14 @@ export default [
 
 <section id="restore-daily-backup">
 <h3>Restoring a daily backup</h3>
-<p>Each row of <b>📅 Daily backups</b> shows the date and time it was made, and <i>also in your backup folder</i> when a second copy exists. Use ${ui('Restore')} when something went badly wrong, for example many records deleted by mistake, and you want <b>all</b> your data back as it was on that day.</p>
+<p>From version 1.10.90 <b>📅 Daily backups</b> is grouped by year and month, each with how many backups it holds, for example <b>2026 (15)</b> and <b>December (15)</b>. The newest year and month are open; click another to open it (the app remembers until you close the browser tab). Each day shows its date the Indian way, such as <b>Tue 22 Dec</b>, the time it was made, and <i>also in your backup folder</i> when a second copy exists. The folders on disk keep their names (<code>data/backups/2026-12-22</code>). Use ${ui('Restore')} when something went badly wrong, for example many records deleted by mistake, and you want <b>all</b> your data back as it was on that day.</p>
 <ol class="steps">
   <li><strong>Pick the day</strong>Find the last day your data was right and click ${ui('Restore')} on its row.</li>
-  <li><strong>Confirm</strong>The app asks <b>Restore all data from backup …?</b> and explains that it overwrites your current data. Click ${ui('Restore backup')}.</li>
+  <li><strong>Confirm</strong>The app asks <b>Restore all data from the backup of …?</b> and explains that it replaces your current data. Click ${ui('Restore backup')}.</li>
   <li><strong>Reload</strong>When it says <i>Backup restored — please reload the page</i>, press <kbd>F5</kbd>.</li>
 </ol>
 <p>Before restoring, the app saves your data as it is now in <code>data/backups/pre-restore-…</code>, so you can go back if the restore looks wrong.</p>
-<p>${ui('Delete')} removes one backup after asking, to free space; the copy in your backup folder stays. A row marked <i>in your backup folder only</i> has no Delete button.</p>
+<p>The 🗑 button (Delete) removes one backup after asking, to free space; the copy in your backup folder stays. A row marked <i>in your backup folder only</i> has no Delete button.</p>
 <div class="note tip"><strong>Only one invoice is wrong?</strong>
 <p>Restoring a day puts <b>everything</b> back to that day, including work done since. For one deleted invoice, use the <a href="#trash">Trash</a> instead.</p></div>
 </section>
@@ -823,16 +988,16 @@ export default [
 <h2>Keeping a copy somewhere else</h2>
 <p><strong>Every day, automatically, on another drive.</strong> In the Backups card of Settings (Data &amp; Backups tab), under <b>Also keep a copy of every daily backup in this folder</b>:</p>
 <ol class="steps">
-  <li><strong>Type a folder</strong>On another drive, a USB disk or a synced folder, such as <code>D:\\FreeGSTBill</code> or <code>E:\\</code>.</li>
+  <li><strong>Choose a folder</strong>Type it, or click ${ui('Browse')} to pick it in a folder window (since version 1.10.90). Choose one on another drive, a USB disk or a synced folder, such as <code>D:\\FreeGSTBill</code> or <code>E:\\</code>. A temporary folder (Temp, a ZIP opened without extracting it, the Recycle Bin) is refused, because Windows can empty it.</li>
   <li><strong>Save it</strong>Click ${ui('Save folder')}. The app checks it can write there and copies today's backup at once. The message says where the copies go.</li>
 </ol>
-<p>Each daily backup is then also copied into <code>FreeGSTBill Backups\\<i>date</i></code> inside that folder, keeping 30 days. The line under the box shows where. If a copy fails (a USB disk not plugged in), the card says so in red. ${ui('Stop copying')} turns it off; copies already made stay.</p>
+<p>Each daily backup is then also copied into <code>FreeGSTBill Backups\\<i>date</i></code> inside that folder, keeping the last 14 days and one a month for a year. The line under the box shows where. If a copy fails (a USB disk not plugged in), the card says so in red. ${ui('Stop copying')} turns it off; copies already made stay.</p>
 <p><b>If the computer fails</b>: install the app again, set the same folder here, and its backups appear in the list with ${ui('Restore')}.</p>
 <p>Or by hand:</p>
 <ul>
   <li><strong>One click</strong>: ${ui('Create Backup')} under <a href="#backup-zip">Backup file (ZIP)</a>, or ${ui('Back up my data')} in the launcher under ${ui('More options')}, saves a ZIP in <code>Documents\\FreeGSTBill Backups</code>. Copy it to a pen drive or cloud storage.</li>
   <li><strong>One file you choose</strong>: see <a href="#export-import">Export Backup</a>.</li>
-  <li><strong>Google Drive</strong>: see <a href="settings.html#google-drive">Cloud Backup (Google Drive)</a>.</li>
+  <li><strong>Google Drive</strong>: see <a href="settings.html#google-drive">Google Drive backup</a>.</li>
 </ul>
 <h3>Something wrong?</h3>
 <ul>
@@ -890,6 +1055,35 @@ export default [
   <li><b>"This file doesn't look like a Free GST Billing backup"</b>: you picked a different file. Backups are named <code>freegstbill-backup-<i>date</i>.json</code>. A backup ZIP is restored with ${ui('Choose Backup ZIP')} under <a href="#backup-zip">Backup file (ZIP)</a>.</li>
   <li><b>Restored, but I do not see it</b>: reload the page, and check the business selected at the top of the sidebar.</li>
 </ul>
+</section>
+
+<section id="one-company">
+<h3>Back up or restore one company</h3>
+<p>Since version 1.10.90, with more than one business in <a href="settings.html#business-profiles">Your businesses</a>, the Backups card has a row <b>One company</b>. It keeps a backup of each company in its own file, and brings one company back without touching the others.</p>
+<ol class="steps">
+  <li><strong>Back up</strong>Pick the company in the list and click ${ui('Back up this company')}. The file, such as <code>DiceCodes backup 2026-12-26.json</code>, goes to your Downloads folder. Keep it in a folder of its own for that company.</li>
+  <li><strong>Restore</strong>Click ${ui('Restore one company…')} and pick such a file. The app says which company and how many records it holds; click ${ui('Restore')}.</li>
+  <li><strong>Replace or keep</strong>${ui('Replace them')}: a record in the file replaces the same record in the app. ${ui('Keep mine')}: only records missing in the app are added.</li>
+</ol>
+<p>Before restoring, the app downloads a full backup of all your data, <code>Full backup before restore <i>date</i>.json</code>, so you can go back with ${ui('Import Backup…')}.</p>
+<div class="table-wrap"><table>
+  <tr><th>In the file</th><th>On restore</th></tr>
+  <tr><td>The company's invoices, receipts, expenses, purchase bills and orders, purchase returns, suppliers, recurring invoices, production entries, cash book, bank statements and transfers</td><td>Brought back for that company only. Other companies' records are never changed.</td></tr>
+  <tr><td>The company's business details, its invoice number series and its own settings</td><td>Added when missing. Number counters only go up, so no invoice number is used twice.</td></tr>
+  <tr><td>The clients and products its records use (shared by all companies), and their pictures</td><td>Added when missing; ones already in the app are not changed.</td></tr>
+</table></div>
+<p>Records made after the backup stay. Old records saved before businesses were kept apart (they show under every company) are not in a one-company file: they are in the full backup. Restore a one-company file with ${ui('Restore one company…')}, not ${ui('Import Backup…')}.</p>
+</section>
+
+<section id="company-folder">
+<h3>A backup folder for each company</h3>
+<p>Since version 1.10.90, each business can have a backup folder of its own. Every day, with the daily backup, the app saves a backup file of that company alone there, the same file ${ui('Back up this company')} makes, so ${ui('Restore one company…')} can bring it back.</p>
+<ol class="steps">
+  <li><strong>When you add a business</strong>The last step of the first setup has a tick box, <b>Also back up … to a folder every day (optional)</b>. After you save a new business in Settings, the app asks <b>Back up … to a folder?</b>. Both start with <code>Documents\\Free GST Billing Backups</code> filled in: change it, or click ${ui('Browse')} to pick one, then ${ui('Back up here')}. ${ui('Not now')} skips it.</li>
+  <li><strong>Later</strong>In Settings, ${ui('Data &amp; Backups')}, <b>Where your data is</b>, find the company and click ${ui('Back up to a folder')} (or ${ui('Change folder')}). Choose the folder and click ${ui('Save folder')}. The first file is made at once.</li>
+</ol>
+<p>The files go in a folder named after the company inside the one you chose, then in a folder for the year and the month, for example <code>D:\\Backups\\DiceCodes\\2026\\12 December\\DiceCodes backup 2026-12-26.json</code>, so several companies can share one folder. Files made before, loose in the company's folder, are still counted and cleared the same way. The last 14 days and the last file of each month for a year are kept. ${ui('Stop')} ends the daily file; the files already there stay.</p>
+<p>The line shows the date of the last file. If one company's backup fails (a USB disk not plugged in), its line says so in red; the other companies and the daily backup still run. The folder is checked like the <a href="#backup-copy">backup copy folder</a>: a full path, one the app can write to, outside the app's data folder, and not a temporary folder. It is set on the PC only, and a restore or import keeps the folders as they are on this PC.</p>
 </section>
 
 <section id="trash">

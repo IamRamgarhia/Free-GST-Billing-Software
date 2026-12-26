@@ -11,7 +11,9 @@ import { X, Save, Trash2 } from 'lucide-react';
 import HelpButton from './HelpButton';
 
 // v1.10.88 - saveLabel / saveTitle: a window whose button does more than save (Make credit note).
-export default function EditDialog({ title, help, onClose, onSave, onDelete, deleteLabel = 'Delete', saveLabel = 'Save', saveTitle = 'Save your changes', saving, children }) {
+// v1.10.90 - className (a wider window), saveDisabled (nothing to save yet), no
+// onSave: a window to look at, with Close only (Your fields' previews).
+export default function EditDialog({ title, help, onClose, onSave, onDelete, deleteLabel = 'Delete', saveLabel = 'Save', saveTitle = 'Save your changes', saving, saveDisabled = false, className = '', children }) {
   const boxRef = useRef(null);
   const closeRef = useRef(onClose);
   const downOnOverlay = useRef(false);
@@ -37,8 +39,8 @@ export default function EditDialog({ title, help, onClose, onSave, onDelete, del
     // selection dragged out of a box).
     <div className="modal-overlay mc-overlay" onMouseDown={(e) => { downOnOverlay.current = e.target === e.currentTarget; }}
       onClick={(e) => { if (downOnOverlay.current && e.target === e.currentTarget) onClose(); }}>
-      <form ref={boxRef} className="modal-content mc-dialog ed-dialog" role="dialog" aria-modal="true" aria-labelledby="ed-title" noValidate
-        onSubmit={(e) => { e.preventDefault(); if (!saving) onSave(); }}>
+      <form ref={boxRef} className={`modal-content mc-dialog ed-dialog ${className}`} role="dialog" aria-modal="true" aria-labelledby="ed-title" noValidate
+        onSubmit={(e) => { e.preventDefault(); if (onSave && !saving && !saveDisabled) onSave(); }}>
         <div className="mc-head">
           <h3 id="ed-title" className="mc-title">{title}{help && <HelpButton title={title} doc={help} size={16} />}</h3>
           <button type="button" className="mc-close" onClick={onClose} aria-label="Close" title="Close (Esc)"><X size={18} /></button>
@@ -49,8 +51,8 @@ export default function EditDialog({ title, help, onClose, onSave, onDelete, del
             <button title="Delete this entry" type="button" className="btn btn-secondary ed-delete" onClick={onDelete} disabled={saving}><Trash2 size={15} /> {deleteLabel}</button>
           ) : <span />}
           <div className="ed-actions">
-            <button title="Close without saving" type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-            <button title={saving ? 'Saving…' : saveTitle} type="submit" className="btn btn-primary" disabled={saving}><Save size={15} /> {saveLabel}</button>
+            <button title={onSave ? 'Close without saving' : 'Close (Esc)'} type="button" className="btn btn-secondary" onClick={onClose}>{onSave ? 'Cancel' : 'Close'}</button>
+            {onSave && <button title={saving ? 'Saving…' : saveTitle} type="submit" className="btn btn-primary" disabled={saving || saveDisabled}><Save size={15} /> {saveLabel}</button>}
           </div>
         </div>
       </form>

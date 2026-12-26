@@ -1,8 +1,8 @@
-import { useState, useEffect, useMemo } from 'react';
-import { TrendingUp, TrendingDown, Wallet, BarChart3, Clock, Search, X, Users, Package, Boxes, Building2, Percent, LayoutDashboard, ArrowLeftRight, Scale, ListChecks } from 'lucide-react';
-import { getAllBills, getAllExpenses, getAllProducts, getProfile, getAllPurchases } from '../store';
+import { useState, useEffect } from 'react';
+import { TrendingUp, TrendingDown, Wallet, BarChart3, Clock, Search, X, Users, Package, Boxes, Building2, Percent, LayoutDashboard, ArrowLeftRight, Scale, ListChecks, BookOpen, History, UserCheck, Smartphone } from 'lucide-react';
+import { getAllBills, getAllExpenses, getAllProducts, getProfile, getAllPurchases, getAllClients, getEnabledModules } from '../store';
 import { costOfGoodsSold, costOfGoodsSoldIn } from '../utils/products';
-import { formatCurrency, getFYOptions, belongsToProfile, isCancelledBill, salesSign, parseLocalDate, amountDue } from '../utils';
+import { formatCurrency, getFYOptions, belongsToProfile, isCancelledBill, salesSign, parseLocalDate, amountDue, clientKey, isModuleEnabled } from '../utils';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
 import PageHeader from './PageHeader';
@@ -12,15 +12,23 @@ import TableExport from './TableExport';
 import { billCurrency } from '../utils/partyOutstanding';
 import { billsInInr, baseCurrencyOf, billRate } from '../utils/fx';
 import CostCentreReport from './CostCentreReport';
+import AgentReport from './AgentReport';
 import { costCentresOn } from './useCostCentres';
 import TdsTcsReport from './TdsTcsReport';
 import { productSales, categoryOptions, brandOptions, serialTrail } from '../utils/stock';
+import { groupOptions, groupByClientKey, billsInGroup } from '../utils/clientGroups';
 import { agingRows } from '../utils/overview';
 import ReportsOverview from './ReportsOverview';
 import MonthItemExport from './MonthItemExport';
 import CashFlowReport from './CashFlowReport';
 import BalanceSheetReport from './BalanceSheetReport';
 import CheckBooks from './CheckBooks';
+// v1.10.90 (#275, #283) - Day book and Product history.
+import DayBook from './DayBook';
+import ProductHistory from './ProductHistory';
+// v1.10.90 (#311) - IMEI / serial stock.
+import SerialStockReport from './SerialStockReport';
+import { creditNotesOn } from '../utils/creditNoteApply';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -45,10 +53,14 @@ const TAB_HELP = {
   products: ['Product Performance', 'reports#products'],
   stock: ['Stock', 'reports#stock'],
   costcentres: ['By cost centre', 'reports#cost-centres'],
+  agents: ['Sales by agent', 'clients#agents'],
   tds: ['TDS & TCS', 'reports#tds-tcs'],
   cashflow: ['Cash flow', 'reports#cash-flow'],
   balance: ['Balance sheet', 'reports#balance-sheet'],
   checks: ['Check my books', 'reports#check-my-books'],
+  daybook: ['Day book', 'reports#day-book'],
+  history: ['Product history', 'reports#product-history'],
+  serials: ['IMEI / serial stock', 'reports#imei-serial-stock'],
 };
 
 // v1.10.88 - onOpenView(view): opens another screen (App's setCurrentView), for
@@ -69,10 +81,15 @@ export default function ReportsView({ onOpenView } = {}) {
   // v1.10.83 (#112) - the By cost centre tab needs the business itself.
   const [ownerProfile, setOwnerProfile] = useState(null);
   const [ccOn] = useState(costCentresOn);
+  const [agentsOn] = useState(() => isModuleEnabled('agents', getEnabledModules())); // v1.10.90 (#265)
   // v1.10.85 (#142) - Product Performance filters, and the purchases a serial
   // number is looked up in (every business's: products are shared).
   const [prodFilter, setProdFilter] = useState({ item: '', category: '', brand: '', serial: '' });
   const [purchases, setPurchases] = useState([]);
+  // (#300) - the saved clients and the group picked for Client Analytics and
+  // Product Performance ('' = all groups), as the brand filter is for items.
+  const [clients, setClients] = useState([]);
+  const [groupFilter, setGroupFilter] = useState('');
 
   const fyOptions = getFYOptions();
   const currentYear = new Date().getFullYear();
@@ -86,6 +103,7 @@ export default function ReportsView({ onOpenView } = {}) {
       ]);
       setProducts(productData || []);
       getAllPurchases().then((p) => setPurchases(p || [])).catch(() => {});
+      getAllClients().then((c) => setClients(c || [])).catch(() => {});
       // v1.10.64 (#55) — reports are per business. Mixing two companies'
       // turnover into one profit figure is simply a wrong number.
       // v1.10.67 (#66 item 12) — cancelled invoices earned nothing.
@@ -281,6 +299,16 @@ export default function ReportsView({ onOpenView } = {}) {
 
   const agingSorted = [...agingFiltered].sort((a, b) => b.daysOverdue - a.daysOverdue);
 
+  // (#300) - the group picker of Client Analytics and Product Performance,
+  // shown only once a client has a group.
+  const groups = groupOptions(clients);
+  const groupSelect = groups.length > 0 && (
+    <select className="form-input" style={{ width: 'auto' }} aria-label="Client group" value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}>
+      <option value="">All client groups</option>
+      {groups.map((g) => <option key={g} value={g}>{g}</option>)}
+    </select>
+  );
+
   return (
     <div className="dashboard-container">
       <PageHeader
@@ -319,6 +347,19 @@ export default function ReportsView({ onOpenView } = {}) {
           onClick={() => setActiveTab('stock')} title="Show the stock report">
           <Boxes size={16} /> Stock
         </button>
+        <button className={`btn ${activeTab === 'history' ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setActiveTab('history')} title="Show every purchase, sale and stock move of one product, with running stock and average cost">
+          <History size={16} /> Product history
+        </button>
+        {/* v1.10.90 (#311) - each serial no. / IMEI bought: in stock, sold or returned. */}
+        <button className={`btn ${activeTab === 'serials' ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setActiveTab('serials')} title="Show each serial number or IMEI you bought: in stock, sold or returned">
+          <Smartphone size={16} /> IMEI / serial
+        </button>
+        <button className={`btn ${activeTab === 'daybook' ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => setActiveTab('daybook')} title="Show everything entered on a day: invoices, bills, expenses and money in and out">
+          <BookOpen size={16} /> Day book
+        </button>
         <button className={`btn ${activeTab === 'tds' ? 'btn-primary' : 'btn-secondary'}`}
           onClick={() => setActiveTab('tds')} title="Show TDS and TCS on your invoices and bills">
           <Percent size={16} /> TDS &amp; TCS
@@ -343,12 +384,18 @@ export default function ReportsView({ onOpenView } = {}) {
             <Building2 size={16} /> By cost centre
           </button>
         )}
+        {agentsOn && (
+          <button className={`btn ${activeTab === 'agents' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setActiveTab('agents')} title="Show sales and commission for each agent">
+            <UserCheck size={16} /> By agent
+          </button>
+        )}
         <HelpButton title={TAB_HELP[activeTab][0]} doc={TAB_HELP[activeTab][1]} size={16} style={{ alignSelf: 'center' }} />
       </div>
 
       {/* v1.10.74 - Period + Currency Selector, shared by P&L, Client Analytics
           and Product Performance (they all read the same period/currency). */}
-      {activeTab !== 'overview' && activeTab !== 'aging' && activeTab !== 'party' && activeTab !== 'stock' && activeTab !== 'tds' && activeTab !== 'cashflow' && activeTab !== 'balance' && activeTab !== 'checks' && (
+      {activeTab !== 'overview' && activeTab !== 'aging' && activeTab !== 'party' && activeTab !== 'stock' && activeTab !== 'history' && activeTab !== 'serials' && activeTab !== 'daybook' && activeTab !== 'tds' && activeTab !== 'cashflow' && activeTab !== 'balance' && activeTab !== 'checks' && (
           <div className="glass-panel" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
             <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-end', flexWrap: 'wrap' }}>
               <div className="form-group" style={{ margin: 0 }}>
@@ -548,7 +595,15 @@ export default function ReportsView({ onOpenView } = {}) {
           subtitle={exportSubtitle('before tax, GST left out')} periodLabel={periodLabel} />
       )}
 
+      {activeTab === 'agents' && agentsOn && (
+        <AgentReport bills={bills} from={periodRange.from} to={periodRange.to} currency={shownCurrency}
+          subtitle={exportSubtitle('commission on sales before GST')} periodLabel={periodLabel} />
+      )}
+
       {activeTab === 'stock' && <StockReport businessName={businessName} />}
+      {activeTab === 'history' && <ProductHistory businessName={businessName} />}
+      {activeTab === 'serials' && <SerialStockReport businessName={businessName} />}
+      {activeTab === 'daybook' && <DayBook businessName={businessName} />}
 
       {activeTab === 'tds' && <TdsTcsReport bills={bills} businessName={businessName} onBillsChanged={loadData} />}
 
@@ -668,7 +723,8 @@ export default function ReportsView({ onOpenView } = {}) {
       {/* v1.9.5 — CLIENT ANALYTICS (revenue by client, aging, retention) */}
       {/* ============================================================ */}
       {activeTab === 'clients' && (() => {
-        const filteredBills = billsShown;
+        // (#300) - one client group's sales only, when a group is picked.
+        const filteredBills = billsInGroup(billsShown, clients, groupFilter);
         // Aggregate revenue + outstanding + count per client
         const byClient = {};
         filteredBills.forEach(b => {
@@ -677,7 +733,8 @@ export default function ReportsView({ onOpenView } = {}) {
           const sign = salesSign(b);
           byClient[name].revenue += sign * (b.totalAmount || 0);
           if (sign > 0) {
-            byClient[name].paid += (b.paidAmount || 0);
+            // v1.10.90 (#304) - less credit notes used on it (no money; the credit note took off revenue).
+            byClient[name].paid += (b.paidAmount || 0) - creditNotesOn(b.payments).reduce((x, c) => x + c.amount, 0);
             byClient[name].outstanding += b.status === 'paid' ? 0 : Math.max(0, amountDue(b) - (b.paidAmount || 0));
             byClient[name].count += 1;
           }
@@ -686,10 +743,16 @@ export default function ReportsView({ onOpenView } = {}) {
           }
         });
         const clientArr = Object.values(byClient);
+        const groupByKey = groupByClientKey(clients);
         const topByRevenue = [...clientArr].sort((a, b) => b.revenue - a.revenue).slice(0, 10);
         const worstPayers = clientArr.filter(c => c.outstanding > 0).sort((a, b) => b.outstanding - a.outstanding).slice(0, 10);
         return (
           <div className="report-grid">
+            {groupSelect && (
+              <div className="glass-panel" style={{ padding: '0.75rem 1rem', gridColumn: '1 / -1', display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                {groupSelect}
+              </div>
+            )}
             <div className="glass-panel" style={{ padding: '1.25rem' }}>
               <h3 style={{ marginTop: 0, fontSize: '1rem' }}>🏆 Top clients by revenue<HelpButton title="Top clients by revenue" doc="reports#top-clients" size={16} /></h3>
               {topByRevenue.length === 0 ? <p className="text-muted">No client data for this period.</p> : (
@@ -729,14 +792,15 @@ export default function ReportsView({ onOpenView } = {}) {
             <div className="glass-panel" style={{ padding: '1.25rem', gridColumn: '1 / -1' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
                 <h3 style={{ margin: 0, fontSize: '1rem' }}>📊 All clients breakdown ({clientArr.length})<HelpButton title="All clients breakdown" doc="reports#all-clients" size={16} /></h3>
-                <TableExport title="Client analytics" filename={`Clients-${periodLabel}`} subtitle={exportSubtitle()}
-                  headers={['Client', 'Invoices', 'Revenue', 'Paid', 'Outstanding', 'Last invoice']}
-                  rows={[...clientArr].sort((a, b) => b.revenue - a.revenue).map(c => [c.name, c.count, r2(c.revenue), r2(c.paid), r2(c.outstanding), c.lastInvoiceDate || ''])} />
+                <TableExport title="Client analytics" filename={`Clients-${periodLabel}`} subtitle={exportSubtitle(groupFilter ? `group: ${groupFilter}` : '')}
+                  headers={['Client', ...(groups.length ? ['Group'] : []), 'Invoices', 'Revenue', 'Paid', 'Outstanding', 'Last invoice']}
+                  rows={[...clientArr].sort((a, b) => b.revenue - a.revenue).map(c => [c.name, ...(groups.length ? [groupByKey.get(clientKey(c.name)) || ''] : []), c.count, r2(c.revenue), r2(c.paid), r2(c.outstanding), c.lastInvoiceDate || ''])} />
               </div>
               <div style={{ overflowX: 'auto' }}>
                 <table className="data-table" style={{ marginBottom: 0 }}>
                   <thead><tr>
                     <th>Client</th>
+                    {groups.length > 0 && <th>Group</th>}
                     <th style={{ textAlign: 'right' }}>Invoices</th>
                     <th style={{ textAlign: 'right' }}>Revenue</th>
                     <th style={{ textAlign: 'right' }}>Paid</th>
@@ -747,6 +811,7 @@ export default function ReportsView({ onOpenView } = {}) {
                     {clientArr.sort((a, b) => b.revenue - a.revenue).map((c, i) => (
                       <tr key={i}>
                         <td className="font-medium">{c.name}</td>
+                        {groups.length > 0 && <td className="text-muted">{groupByKey.get(clientKey(c.name)) || '—'}</td>}
                         <td style={{ textAlign: 'right' }}>{c.count}</td>
                         <td style={{ textAlign: 'right' }}>{formatCurrency(c.revenue, shownCurrency)}</td>
                         <td style={{ textAlign: 'right', color: '#059669' }}>{formatCurrency(c.paid, shownCurrency)}</td>
@@ -771,7 +836,8 @@ export default function ReportsView({ onOpenView } = {}) {
         // v1.10.85 (#142) - worked out in utils/stock.js productSales: quantity
         // (in the base unit, #148), revenue before tax (credit notes take off),
         // filtered by item, category (with its sub-levels) and brand.
-        const productArr = productSales(billsShown, products, prodFilter);
+        // (#300) - and, when a client group is picked, only that group's bills.
+        const productArr = productSales(billsInGroup(billsShown, clients, groupFilter), products, prodFilter);
         const cats = categoryOptions(products);
         const brands = brandOptions(products);
         const setPF = (k, v) => setProdFilter((prev) => ({ ...prev, [k]: v }));
@@ -795,6 +861,7 @@ export default function ReportsView({ onOpenView } = {}) {
                   {brands.map((b) => <option key={b} value={b}>{b}</option>)}
                 </select>
               )}
+              {groupSelect}
               <input type="text" className="form-input" style={{ width: 210 }} aria-label="Serial number" placeholder="Serial no. / IMEI..." value={prodFilter.serial} onChange={(e) => setPF('serial', e.target.value)} />
               <HelpButton title="Filtering the product report" doc="reports#product-filters" size={16} />
               {/* v1.10.88 (#223) - every item sold in a chosen month, as Excel (all invoices of that month, not the period above). */}
@@ -851,7 +918,7 @@ export default function ReportsView({ onOpenView } = {}) {
             <div className="glass-panel" style={{ padding: '1.25rem', gridColumn: '1 / -1' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
                 <h3 style={{ margin: 0, fontSize: '1rem' }}>📋 All products ({productArr.length})<HelpButton title="All products" doc="reports#all-products" size={16} /></h3>
-                <TableExport title="Product performance" filename={`Products-sold-${periodLabel}`} subtitle={exportSubtitle('revenue before tax')}
+                <TableExport title="Product performance" filename={`Products-sold-${periodLabel}`} subtitle={exportSubtitle(['revenue before tax', groupFilter && `group: ${groupFilter}`].filter(Boolean).join(', '))}
                   headers={['Product', 'HSN', 'Qty sold', 'Revenue', 'Avg rate', 'Txns', 'Last sold']}
                   rows={[...productArr].sort((a, b) => b.revenue - a.revenue).map(p => [p.name, p.hsn || '', p.qty, r2(p.revenue), p.qty > 0 ? r2(p.revenue / p.qty) : 0, p.txns, p.lastSold || ''])} />
               </div>

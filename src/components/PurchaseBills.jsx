@@ -35,7 +35,7 @@ import BarcodeLabels from './BarcodeLabels';
 import { findByBarcode } from '../utils/barcode';
 // v1.10.85 (#148) - alternate units on a purchase line, and the low-stock PO
 // handed over from Products or the Dashboard.
-import { lineFactor, altLineFields } from '../utils';
+import { lineFactor, altLineFields, freeQtyOf } from '../utils';
 import { hasAltUnit, lineInUnit } from '../utils/stock';
 import { takeReorderDraft } from '../utils/reorderDraft';
 // v1.10.86 - sort by a column header, remembered in this browser.
@@ -70,6 +70,13 @@ import SuppliersTab, { gstinState } from './SuppliersTab';
 import { batchesOn } from './useBatchStock';
 import { ExpiryInput } from './BatchFields';
 import { batchLineFields, batchNote, tracksBatches } from '../utils/batches';
+// v1.10.90 - Your fields for purchase bills (Settings -> Your fields). Not printed.
+import CustomFieldInputs from './CustomFieldInputs';
+import { useFieldDefs } from './useFieldDefs';
+import { fieldsFor, firstProblem } from '../utils/customFields';
+import { mergeValues } from '../utils/lineFields';
+import { liveBusiness } from '../utils/bizKeys';
+import { withPdfText } from '../utils/pdfText';
 // v1.10.88 - the India quick-pick rates, the old 12% and 28% last.
 const PURCHASE_RATES = orderRates(COUNTRIES[0].taxRates);
 
@@ -132,6 +139,7 @@ const emptyForm = {
   reverseCharge: false, // v1.10.86 - you pay the GST yourself (GSTR-3B 3.1(d)); off for every older bill
   applyRoundOff: false, // off by default — purchase bill totals are usually pre-rounded by the supplier. Users with suppliers that don't pre-round can opt in here.
   note: '',
+  custom: {}, // v1.10.90 - Your fields: { [fieldId]: value }
   // v1.10.83 (#112) - the same form edits purchase orders (kind 'po'): it
   // already knows suppliers, products and the GST split. fromPo links a bill
   // to the order it was made from.
@@ -169,6 +177,7 @@ const billDiscLabel = (p) => `Less: discount on bill${p?.billDiscountType === 'p
 // v1.10.85 (#171, #160) - the small print under a line's name: its discount
 // and its serial numbers / IMEI.
 const lineNote = (it) => [
+  freeQtyOf(it) > 0 ? `Free ${roundQty(freeQtyOf(it))}` : '', // v1.10.90 (#277) - units of a scheme, no value
   (Number(it?.discount) || 0) > 0 ? `Discount ${it.discountType === 'percent' ? `${it.discount}%` : formatCurrency(it.discount)}` : '',
   String(it?.serialNo || '').trim() ? `S/N: ${String(it.serialNo).trim()}` : '',
   batchesOn() ? batchNote(it) : '', // v1.10.88 (#229) - "Batch B12 · Exp 03/2027", while the switch is on
@@ -209,6 +218,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
   const [fyFilter, setFyFilter] = useState('');
   const [centreFilter, setCentreFilter] = useState('');
   const { on: ccOn, centres } = useCostCentres(ownerProfile);
+  const purchaseFieldDefs = fieldsFor(useFieldDefs(), 'purchase', { businessKey: businessKeyOf(ownerProfile) || liveBusiness() });
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState({ ...emptyForm, items: [{ ...emptyItem }] });
@@ -452,6 +462,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
       // just default to off — they won't suddenly change totals on re-save.
       applyRoundOff: !!purchase.applyRoundOff || (typeof purchase.roundOff === 'number' && purchase.roundOff !== 0),
       note: purchase.note || '',
+      custom: purchase.custom || {},
       kind: 'bill',
       poNumber: '',
       expectedDate: '',
@@ -726,7 +737,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
     try {
       const { jsPDF } = await import('jspdf');
       const t = calcPurchaseTotal(purchase.items, !!purchase.applyRoundOff);
-      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+      const doc = withPdfText(new jsPDF({ unit: 'mm', format: 'a4' }));
       const marginL = 15, marginR = 195;
       let y = 20;
       const fmt = (n) => (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -885,6 +896,8 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
     const from2b = !!form.from2b && !editingId; // v1.10.86 - (#175) back to GSTR-2B once saved
     if (!form.supplierName.trim()) { toast('Supplier name is required', 'warning'); return; }
     if (!form.invoiceNumber.trim()) { toast("Supplier bill no. is required (the number on the supplier's bill)", 'warning'); return; }
+    const fieldProblem = firstProblem(purchaseFieldDefs, form.custom); // v1.10.90
+    if (fieldProblem) { toast(fieldProblem, 'warning'); return; }
     // v1.10.58 — reported (#47 item 2, @sangwanmail-eng): "Purchase also
     // save without adding any product." Supplier and invoice number were
     // checked, but nothing verified the bill had any line items, so an
@@ -944,6 +957,8 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
         ...(i.productId ? { productId: i.productId } : {}),
         hsn: (i.hsn || '').trim(),
         quantity: parseFloat(i.quantity) || 0,
+        // v1.10.90 (#277) - free units, only when given (stock counts them; totals do not).
+        ...(parseFloat(i.freeQty) > 0 ? { freeQty: parseFloat(i.freeQty) } : {}),
         rate: parseFloat(i.rate) || 0,
         taxPercent: parseFloat(i.taxPercent) || 0,
         cessPercent: parseFloat(i.cessPercent) || 0,
@@ -962,6 +977,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
       })), billDisc, billDiscType);
       const totals = calcPurchaseTotal(items, form.applyRoundOff);
       const before = editingId ? purchases.find(p => p.id === editingId) : null;
+      const purchaseCustom = mergeValues(purchaseFieldDefs, form.custom); // v1.10.90 - Your fields
       const purchaseFields = {
         ...(editingId ? { id: editingId } : {}),
         date: form.date,
@@ -995,6 +1011,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
         // v1.10.86 - written only when ticked, so an unticked bill is saved as before.
         ...(form.reverseCharge ? { reverseCharge: true } : {}),
         note: form.note.trim(),
+        ...(Object.keys(purchaseCustom).length ? { custom: purchaseCustom } : {}),
         ...centreFields(form.costCentre, form.costCentreName),
         ...purchaseTdsFields(form, totals.taxable, purchases, editingId),
       };
@@ -1531,6 +1548,8 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
 
   const isPo = form.kind === 'po';
   const batchOn = batchesOn(); // v1.10.88 (#229)
+  // v1.10.90 (#277) - the Free box (Settings -> Features -> Free quantity), or a bill that has free units.
+  const freeOn = !isPo && (isModuleEnabled('freeQty', getEnabledModules()) || form.items.some(i => Number(i.freeQty) > 0));
   const editingBill = !isPo && editingId ? purchases.find(p => p.id === editingId) : null;
   const fromPoNumber = form.fromPo ? orders.find(o => o.id === form.fromPo)?.poNumber : '';
   const formTotals = calcPurchaseTotal(withBillDiscount(form.items, isPo ? 0 : form.billDiscountValue, form.billDiscountType), !isPo && form.applyRoundOff);
@@ -1665,6 +1684,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
               <input type="text" className="form-input" value={form.note}
                 onChange={e => updateField('note', e.target.value)} placeholder="Any note..." />
             </div>
+            <CustomFieldInputs defs={purchaseFieldDefs} values={form.custom} idPrefix="purchase-cf" onChange={(custom) => updateField('custom', custom)} />
             </>)}
             {ccOn && (
               <div className="form-group">
@@ -1779,6 +1799,16 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
                         onFocus={e => e.target.select()}
                         onChange={e => updateItem(idx, 'quantity', e.target.value)} />
                     </div>
+                    {/* v1.10.90 (#277) - free units of a scheme (10 + 1): no value, no GST; they come into stock and lower the cost per unit. */}
+                    {freeOn && (
+                      <div className="form-group pi-free">
+                        <label className="form-label" htmlFor={`free-${idx}`}>Free</label>
+                        <input id={`free-${idx}`} type="number" className="form-input" value={item.freeQty ?? ''} min="0" step="any" placeholder="0"
+                          title="Free units with this line (10 + 1). No value and no GST; they come into stock, so each unit costs less."
+                          onFocus={e => e.target.select()}
+                          onChange={e => updateItem(idx, 'freeQty', e.target.value)} />
+                      </div>
+                    )}
                     {(() => {
                       // v1.10.85 (#148) - a product with a second unit: pick Pcs or Box.
                       const linked = findLineProduct(products, item); // v1.10.86 (#199)
@@ -2057,13 +2087,14 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
           <Users size={16} /> Suppliers
         </button>
       </div>
-      {tab === 'suppliers' && <SuppliersTab suppliers={suppliers} ownerProfile={ownerProfile} onChanged={loadPurchases} fromBills={billSuppliers.length} onAddFromBills={addBillSuppliers} />}
+      {tab === 'suppliers' && <SuppliersTab suppliers={suppliers} ownerProfile={ownerProfile} onChanged={loadPurchases} fromBills={billSuppliers.length} onAddFromBills={addBillSuppliers}
+        purchases={purchases} debitNotes={debitNotes} onStatement={(name) => setStatementFor(name)} />}
 
       {statementFor !== null && (
         <SupplierStatement purchases={purchases} debitNotes={debitNotes} saved={suppliers} profile={ownerProfile}
           initialSupplier={statementFor} onClose={() => setStatementFor(null)} />
       )}
-      {tab === 'returns' && <DebitNotesList notes={debitNotes} purchases={purchases} ownerProfile={ownerProfile} onChanged={() => { loadPurchases(); loadProducts(); }} />}
+      {tab === 'returns' && <DebitNotesList notes={debitNotes} purchases={purchases} ownerProfile={ownerProfile} suppliers={supplierChoices} products={products} onChanged={() => { loadPurchases(); loadProducts(); }} />}
       {returnBill && (
         <ReturnToSupplierModal bill={returnBill} debitNotes={debitNotes} ownerProfile={ownerProfile}
           onClose={() => setReturnBill(null)}

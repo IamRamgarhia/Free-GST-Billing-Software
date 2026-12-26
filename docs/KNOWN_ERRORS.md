@@ -730,6 +730,131 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-126 - The Problem log is full of "Not Found" stacks and old problems
+
+**Version:** v1.10.83 to v1.10.89 - fixed in v1.10.90
+**Reported by:** the maintainer (screenshot of Support & About -> Problem log, 22 Dec 2026)
+
+**Symptom.** The Server log shows "[api:not-found] NotFoundError: Not Found"
+with ten lines of library stack each, from months ago; a "Failed to fetch
+dynamically imported module" from 31 Oct is still listed; and the server log
+tips include "The app's engine is not running" while the engine is plainly
+answering.
+
+**Cause.** `errRes()` wrote every error to errors.log, 404s included, with the
+full stack: on the maintainer's PC 98 of 116 entries were 404s and 1040 of 1156
+lines were stack lines, so "100 recent lines" held about nine 404s. Nothing
+ever aged out, and the server log tips matched browser-only problems copied
+into errors.log.
+
+**Rule.** errors.log holds real faults only (5xx and 413), one line each. What
+people read is the last 30 days, one line per problem, the app's own stack
+lines only. A browser "old copy" problem goes once the app is updated.
+
+**Fix (v1.10.90).** `tidyErrorLog`, `stillRelevant`, `BROWSER_ONLY_PROBLEMS` in
+src/utils/errorReport.js; errRes logs only 5xx/413 (and rotates the file);
+/api/errors-log and the Report a problem details use tidyErrorLog;
+problemLog.js drops old entries; ProblemLog.jsx skips browser-only tips.
+
+**Guard.** scripts/errors-test.mjs "[Server log]" (10 checks).
+
+---
+
+## ERR-125 - Can't upload the logo, signature or stamp
+
+**Version:** up to v1.10.89 - fixed in v1.10.90
+**Reported by:** GitHub #322 (Windows 10, no message given)
+
+**Symptom.** Choosing a logo, signature or stamp does nothing useful, or the
+business details will not save ("Could not save the business details").
+
+**Cause.** Pictures over 5 MB (most phone photos) were refused. Smaller ones
+were kept as 1024 px PNGs, and logo + signature + stamp together could pass the
+server's 5 MB request limit, so the save failed with a message that did not
+say why. The Print & PDF letterhead went in whole (up to 3 MB) and a failed
+save of it was silent.
+
+**Rule.** Every picture the user picks is shrunk in the browser before it is
+saved, whatever its size, and a save that fails names the picture and the
+reason.
+
+**Fix (v1.10.90).** `src/utils/shrinkPicture.js` for the logo, signature and
+stamp (Settings, first-run guide) and the letterhead (1600 px JPEG);
+SettingsView / WelcomeGuide / PrintSettings say which picture is too big or
+why the save failed. HEIC files get a clear "not supported" message.
+
+**Guard.** None automated for the upload itself; ERR-122's picture-store test
+covers the server side.
+
+---
+
+## ERR-124 - An invoice PDF looks corrupted after sending it on WhatsApp
+
+**Version:** up to v1.10.89 - fixed in v1.10.90 (part in v1.10.89)
+**Reported by:** GitHub #313 (v1.10.88, Windows 11, sent to a client on WhatsApp)
+
+**Symptom.** The PDF the client gets is blank in places, cut short, or its
+letters look jumbled.
+
+**Cause.** Several, none confirmed without the user's file:
+- v1.10.88's PDFs had overlapping letters and heavy bold (ERR-112) and doubled
+  table lines (ERR-111), which look garbled on a phone; fixed in v1.10.89.
+- A long invoice made a capture canvas bigger than the browser allows (32,000
+  px, or 16.7 million px on an iPhone), and those pages came out blank.
+- Copying the same invoice's PDF again rewrote the clipboard file while
+  WhatsApp was still uploading it.
+- File names kept `: # %` or a trailing dot, which some phones reject.
+- PDFs from the Invoices list did not wait for the invoice font.
+
+**Rule.** Every PDF path goes through invoiceCanvas.js, whose scale must keep
+the canvas inside the browser's limit; a file handed to another app is never
+rewritten; every PDF name goes through `safePdfName`.
+
+**Fix (v1.10.90).** `fitScale` in invoiceCanvas.js; a folder per copy for
+`/api/control-panel/copy-pdf`, cleaned by `cleanShareTmp`; `safePdfName` in
+share.js used by `sendPdfOnWhatsApp`; billPdf.js waits for the font.
+
+**Guard.** scripts/invoice-fit-test.mjs and scripts/whatsapp-pdf-test.mjs.
+
+---
+
+## ERR-123 - Stuck on "Starting... this page will open automatically" on a PC with no internet
+
+**Version:** v1.10.84 (the Windows Setup) up to v1.10.89 - fixed in v1.10.90
+**Reported by:** GitHub #292 (Windows 10 laptop, no internet, Setup install; no errors.log)
+
+**Symptom.** The window shows "Free GST Billing Software Needs a Quick Start ...
+Starting... this page will open automatically." for ever. Restart, reinstall and
+fixing the date do not help. There is no errors.log.
+
+**Cause.** That page is the browser version of the start screen (inside the
+Setup's own window it says "Starting again..."), so the app ran in Edge, not
+WebView2: the Setup's WebView2 installer needs internet. Edge is opened only
+after the server answered `/api/version`, so the server was running. The page's
+server check used `AbortSignal.timeout()`, which exists only from Chrome / Edge
+103; an offline Windows 10 never updates Edge, the call threw, and every check
+counted as "server down". Separately, node.exe's own output went nowhere, so a
+server that stops before it can write errors.log left no trace and the
+launcher waited 90 s in silence.
+
+**Rule.** Code that decides whether the app is running must work in the oldest
+browser the Setup can open (an offline PC's Edge): no recent browser APIs
+without a fallback. A start that fails must say why on screen, never wait.
+
+**Fix (v1.10.90).** `timeoutSignal()` in App.jsx (AbortController fallback);
+after 30 s the start page shows the check's error and the browser's version.
+start-windows.ps1 writes node's output to data\startup.log /
+startup-errors.log, notices at once when the server it started exits (exit
+code explained: missing DLL, too old Windows or processor, antivirus), and
+prints what to try plus details for a report, also saved in
+data\startup-problem.txt; the Windows app's problem screen has a Copy button.
+These files are kept out of backups, restores and moves (node holds them
+open). Setup says at install time when WebView2 could not be downloaded, with
+Microsoft's offline installer as the way out.
+
+**Guard.** None automated (needs an offline PC with an old Edge). By hand: open
+the built app in a Chromium older than 103 and check it loads.
+
 ## ERR-122 - "Invalid string length": the app shows nothing once invoices hold big pictures
 
 **Version:** every version up to v1.10.89 - fixed in v1.10.90
@@ -767,6 +892,13 @@ one invoice at a time. Uploaded pictures are made small in the browser
 invoices with a 4.4 MB stamp, 572 MB -> 584 KB, list 64 KB; 5,000 invoices with
 their own logo copy, 647 MB -> 22 MB, list 4.3 MB in 0.08 s after a one-time
 20 s move.
+
+**Also (v1.10.90).** The fix file sent to the user
+(release-build/shrink-invoice-pictures.ps1) made the big pictures smaller; the
+app now does the same once after it opens (src/utils/slimPictures.js): the
+business and company details' pictures, and every picture in data/pictures
+over 450 KB (same name and kind, `pictureShelf().slim`). A slimmed picture is
+never swapped back for the big one, and an export carries it.
 
 **Guard.** `scripts/picture-store-test.mjs` (in `test:unit`): a picture saved
 once, old books moved exactly with a damaged file left alone, export pictures

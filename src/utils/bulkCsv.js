@@ -17,6 +17,9 @@ import {
   computeInvoiceTotals, GST_SPLIT_EXACT, stockEffect, toCsvLine, INVOICE_TYPES, getStateCode,
   stateNameForCode, resolveLineDiscount, spreadBillDiscount, clientKey,
 } from '../utils.js';
+import { cleanValues, firstProblem, fieldsFor, csvHeaders, csvCells } from './customFields.js';
+import { fillFromProduct, withLineFields } from './lineFields.js';
+import { invoiceFieldsPatch } from './customFieldValues.js';
 
 // ---------------------------------------------------------------- parsing --
 
@@ -87,6 +90,26 @@ export function rowsToRecords(input, fields) {
   return { records, colOf, unknown };
 }
 
+// v1.10.90 - Your fields (customFields.js) in a CSV. Each field is read from
+// the column named like it, also a column the app reads too (an "Order ID"
+// field and Buyer Order No both get that cell). Cells by row (_line).
+export function fieldCellsByLine(input, defs) {
+  if (!(defs || []).length) return new Map();
+  const { records } = rowsToRecords(input, Object.fromEntries(defs.map((f) => [f.id, [f.label]])));
+  return new Map(records.map((r) => [r._line, r]));
+}
+// A row's values for these fields, on top of `base` (what the record already
+// has), and the first problem: a required field left empty, a number or date
+// that is not one, a value not in the list. A date may be DD-MM-YYYY too.
+export function csvFieldValues(defs, cells, base = {}) {
+  const raw = { ...(base || {}) };
+  for (const f of defs || []) {
+    const v = String(cells?.[f.id] ?? '').trim();
+    if (v) raw[f.id] = f.type === 'date' ? toIsoDate(v) || v : v;
+  }
+  return { values: cleanValues(defs, raw), problem: firstProblem(defs, raw) };
+}
+
 // "1,234.50", "₹ 99", "(12)" -> numbers; '' -> fallback.
 export const toNum = (v, fallback = 0) => {
   const s = String(v ?? '').replace(/[₹,\s]/g, '').replace(/^Rs\.?/i, '');
@@ -141,7 +164,7 @@ export function dateOrderNote(values) {
 
 const yes = (v) => /^(y|yes|true|1|inter|interstate|igst)$/i.test(String(v || '').trim());
 // A state given as a name, a 2-digit code or a GSTIN -> the State dropdown's spelling.
-const stateName = (v) => {
+export const stateName = (v) => {
   const s = String(v || '').trim();
   if (!s) return '';
   const code = /^\d{1,2}$/.test(s) ? s.padStart(2, '0') : getStateCode(s);
@@ -236,9 +259,11 @@ function marketplaceColumns(table) {
  * CSV text -> sales bills ready for saveBill, built the way the invoice screen
  * builds them (computeInvoiceTotals, data.profile, stock record).
  * opts: { profile, products, adjustStock, existingIds:Set, makeId? }
+ * v1.10.90 - fieldDefs (all of Your fields) and businessKey: the invoice and
+ * line fields of each invoice's type are read from columns named like them.
  * Returns { bills, errors: [string], skipped: [invoiceNumber], newClients: [client] }.
  */
-export function salesCsvToBills(text, { profile = {}, products = [], adjustStock = false, existingIds = new Set(), clients = [], received = null } = {}) {
+export function salesCsvToBills(text, { profile = {}, products = [], adjustStock = false, existingIds = new Set(), clients = [], received = null, fieldDefs = [], businessKey = '' } = {}) {
   // v1.10.85 (#172) - a Flipkart orders report is read as sales invoices.
   const market = marketplaceOrdersTable(text);
   const { records: all, colOf } = rowsToRecords(market ? market.table : text, SALES_FIELDS);
@@ -253,6 +278,10 @@ export function salesCsvToBills(text, { profile = {}, products = [], adjustStock
   }
   const order = dateOrderNote(records.flatMap((r) => [r.invoiceDate, r.dueDate]));
   if (order.error) return { bills: [], errors: [order.error], skipped: [], newClients: [], warnings: [] };
+  const input = market ? market.table : text;
+  const placeDefs = (place) => (fieldDefs || []).filter((f) => f.place === place);
+  const invoiceCells = fieldCellsByLine(input, placeDefs('invoice'));
+  const lineCells = fieldCellsByLine(input, placeDefs('line'));
   const groups = new Map();
   for (const r of records) {
     if (!r.invoiceNumber) { errors.push(`Row ${r._line}: no invoice number.`); continue; }
@@ -284,6 +313,11 @@ export function salesCsvToBills(text, { profile = {}, products = [], adjustStock
     if (clash) { fail(`row ${clash._line} has a different date or client than row ${head._line}. Two invoices can't share a number: give one of them its own number.`); continue; }
     const dueDate = head.dueDate ? toIsoDate(head.dueDate) : '';
     if (head.dueDate && !dueDate) { fail(`due date "${head.dueDate}" is not a date.`); continue; }
+    // v1.10.90 - Your fields for this company and invoice type, as on the invoice screen.
+    const invoiceDefs = fieldsFor(fieldDefs, 'invoice', { businessKey, docType: invoiceType });
+    const lineDefs = fieldsFor(fieldDefs, 'line', { businessKey, docType: invoiceType });
+    const own = csvFieldValues(invoiceDefs, invoiceCells.get(head._line));
+    if (own.problem) { fail(`row ${head._line}: ${own.problem}.`); continue; }
 
     const items = [];
     let bad = false;
@@ -299,6 +333,9 @@ export function salesCsvToBills(text, { profile = {}, products = [], adjustStock
       }
       if (taxPercent > 100) { fail(`row ${r._line}: GST % over 100.`); bad = true; return; }
       const product = productByName.get(r.itemName.trim().toLowerCase());
+      // A matched product fills the line fields it carries (fromProduct) that the row leaves empty.
+      const line = csvFieldValues(lineDefs, lineCells.get(r._line), fillFromProduct(lineDefs, {}, product));
+      if (line.problem) { fail(`row ${r._line}: ${line.problem}.`); bad = true; return; }
       items.push({
         id: `imp-${i + 1}`, name: r.itemName, description: '', hsn: r.hsn || product?.hsn || '',
         quantity, unit: r.unit || product?.unit || 'Nos', rate, discount, discountType: 'fixed',
@@ -306,6 +343,7 @@ export function salesCsvToBills(text, { profile = {}, products = [], adjustStock
         // Linked to the product only when stock is to follow these bills.
         // v1.10.88 (#244) - a kit's items, so they leave stock instead.
         ...(adjustStock && product ? { productId: product.id, ...(kitLineFields(product).kitItems ? kitLineFields(product) : {}) } : {}),
+        ...(Object.keys(line.values).length ? { custom: line.values } : {}),
       });
     });
     if (bad) continue;
@@ -336,6 +374,8 @@ export function salesCsvToBills(text, { profile = {}, products = [], adjustStock
       ...(head.buyerOrderNo ? { buyerOrderNo: head.buyerOrderNo } : {}),
       ...(head.dispatchDocNo ? { dispatchDocNo: head.dispatchDocNo } : {}),
       ...(head.dispatchedThrough ? { dispatchedThrough: head.dispatchedThrough } : {}),
+      // Values, and what prints (printFields), kept as the invoice screen keeps them.
+      ...(invoiceDefs.length ? invoiceFieldsPatch(invoiceDefs, { custom: own.values }) : {}),
     };
     const billDiscount = toNum(head.billDiscount, 0);
     if (!Number.isFinite(billDiscount) || billDiscount < 0) { fail('Bill Discount must be a number, 0 or more.'); continue; }
@@ -346,7 +386,8 @@ export function salesCsvToBills(text, { profile = {}, products = [], adjustStock
     };
     const totals = computeInvoiceTotals({ items, profile, client, details, showGST, taxInclusive, invoiceOptions });
     // #190 - the lines are saved with their part of a before-GST discount (GSTR-1 reads them).
-    const savedItems = spreadBillDiscount(items, invoiceOptions, !showGST || taxInclusive);
+    // v1.10.90 - with each line's Your fields and what they print.
+    const savedItems = withLineFields(spreadBillDiscount(items, invoiceOptions, !showGST || taxInclusive), lineDefs);
     bills.push({
       id: invoiceNumber,
       clientName: client.name,
@@ -406,8 +447,10 @@ const paidPart = (got, total, date) => {
 };
 
 // Bills -> CSV in the import's own columns (one row per item).
-export function billsToSalesCsv(bills) {
-  const lines = [toCsvLine(SALES_COLUMNS)];
+// v1.10.90 - then Your fields: invoiceDefs (each row of an invoice repeats
+// them) and lineDefs.
+export function billsToSalesCsv(bills, invoiceDefs = [], lineDefs = []) {
+  const lines = [toCsvLine([...SALES_COLUMNS, ...csvHeaders(invoiceDefs), ...csvHeaders(lineDefs)])];
   for (const b of bills || []) {
     const d = b.data || {};
     const c = d.client || {};
@@ -424,6 +467,7 @@ export function billsToSalesCsv(bills) {
         r2(resolveLineDiscount(it, !showGST || !!d.taxInclusive)),
         Number(it.taxPercent) || 0, Number(it.cessPercent) || 0, d.taxInclusive ? 'Yes' : 'No', d.customNotes || '',
         r2(d.totals?.invoiceDiscountAmount) || '', Number(d.totals?.roundOff) ? 'Yes' : 'No',
+        ...csvCells(invoiceDefs, d.details?.custom), ...csvCells(lineDefs, it.custom),
       ]));
     }
   }

@@ -7,6 +7,7 @@ import { getAllPurchases, getProfile, saveBill } from '../store';
 import { formatCurrency, getFYOptions, belongsToProfile } from '../utils';
 import { salesTaxRows, purchaseTdsRows, totalsBy, fyQuarterRange } from '../utils/tdsTcs';
 import { caSummaryRows } from '../utils/tdsRules';
+import { gstCreditRows } from '../utils/gstTdsCredit';
 import HelpButton from './HelpButton';
 import TableExport from './TableExport';
 import { toast } from './Toast';
@@ -62,6 +63,7 @@ export default function TdsTcsReport({ bills, businessName, onBillsChanged }) {
   const tcs = salesTaxRows(bills, 'tcs', range);
   const own = purchaseTdsRows(purchases, range);
   const ca = caSummaryRows(own, purchases); // v1.10.88 (#180 part 2)
+  const gst = gstCreditRows(bills, range); // v1.10.90 (#303) - GST TDS / TCS taken off payments
   const sum = (rows) => rows.reduce((s, r) => s + r.amount, 0);
   const certCount = tds.filter((r) => r.certificate).length;
 
@@ -197,6 +199,40 @@ export default function TdsTcsReport({ bills, businessName, onBillsChanged }) {
           <TotalsTable title="By quarter" label="Quarter" rows={totalsBy(tcs, (r) => r.quarter)} />
         </div>
       </div>
+
+      {/* (b2) v1.10.90 (#303) - GST TDS / TCS taken off payments: a GST credit, not income tax. */}
+      {gst.length > 0 && (
+        <div className="glass-panel" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>GST TDS and TCS credit<HelpButton title="GST TDS and TCS credit" doc="reports#gst-tds-credit" size={16} /></h3>
+            <TableExport title="GST TDS and TCS credit" filename={`GST-TDS-TCS-credit-${periodLabel}`} subtitle={subtitle} landscape
+              headers={['Date', 'Kind', 'Client / operator', 'GSTIN', 'Invoice No', 'Receipt No', 'Taxable value', 'Amount']}
+              rows={gst.map((r) => [r.date, r.kind, r.party, r.gstin, r.invoiceNumber, r.receiptNo, r.taxable, r.amount])} />
+          </div>
+          <p className="text-muted" style={{ margin: '0 0 0.75rem', fontSize: '0.8rem' }}>
+            GST a government department (GST TDS) or an e-commerce operator (GST TCS) took off your payments, recorded on receipts. Once their return is filed it shows on the GST portal under Services → Returns → TDS and TCS credit received: accept it there, and it goes to your electronic cash ledger to pay your GST.
+          </p>
+          <div className="table-scroll">
+            <table className="data-table" style={{ minWidth: 820, fontSize: '0.82rem', marginBottom: 0 }}>
+              <thead><tr><th>Date</th><th>Kind</th><th>Client / operator</th><th>GSTIN</th><th>Invoice No</th><th>Receipt No</th><th style={right}>Taxable</th><th style={right}>Amount</th></tr></thead>
+              <tbody>
+                {gst.map((r) => (
+                  <tr key={r.id}>
+                    <td className="text-muted">{fmtDate(r.date)}</td><td>{r.kind}</td>
+                    <td className="font-medium">{r.party || '—'}</td><td style={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{r.gstin || '—'}</td>
+                    <td><span className="invoice-badge">{r.invoiceNumber}</span></td><td className="text-muted">{r.receiptNo || '—'}</td>
+                    <td style={right}>{formatCurrency(r.taxable)}</td><td style={{ ...right, fontWeight: 700 }}>{formatCurrency(r.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+            <TotalsTable title="By kind and month" label="Kind · month" rows={totalsBy(gst, (r) => `${r.kind} · ${r.date.slice(0, 7)}`)} />
+            <TotalsTable title="By client / operator" label="Client / operator" rows={totalsBy(gst, (r) => [r.party, r.gstin].filter(Boolean).join(' · '))} />
+          </div>
+        </div>
+      )}
 
       {/* (c) TDS you deducted on purchase bills */}
       <div className="glass-panel" style={{ padding: '1.25rem' }}>

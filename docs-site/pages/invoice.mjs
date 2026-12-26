@@ -212,7 +212,24 @@ export default [
   <li><b>Export under LUT? Place of supply is …</b> The client is abroad, but Place of supply is an Indian state. Click ${ui('Make it an export')} to set it back to <b>Outside India (export)</b>.</li>
   <li><b>Export under LUT? GST is turned off on this invoice.</b> The <b>Charge GST on this invoice</b> tick in ${ui('Customise')} switches GST off for the whole invoice, which hides the LUT too. Click ${ui('Turn GST on')}; under the LUT the tax is still 0.</li>
 </ul>
-<p>The tick also decides the GST returns and the e-invoice: SEZ invoices go in GSTR-1 as <b>SEZ without payment</b> (SEWOP) or <b>with payment</b> (SEWP), and the e-invoice file uses EXPWOP / SEZWOP or EXPWP / SEZWP. Exports abroad go in Table 6A of the GSTR-1 file; for goods, add the shipping bill number, date and port code on the portal after uploading, see <a href="gst-returns.html#top-bar">the warnings above the tabs</a>. A client ticked <b>Deemed export</b> goes in GSTR-1 as DE and in the e-invoice file as DEXP. The E-Way Bill file uses 0% rates under a LUT. More on export invoices: <a href="gst-basics.html#export-invoice">What to print on an export or SEZ invoice</a>.</p>
+<p>The tick also decides the GST returns and the e-invoice: SEZ invoices go in GSTR-1 as <b>SEZ without payment</b> (SEWOP) or <b>with payment</b> (SEWP), and the e-invoice file uses EXPWOP / SEZWOP or EXPWP / SEZWP. Exports abroad go in Table 6A of the GSTR-1 file, with the shipping bill number, date and port code from <a href="#export-details">Export details</a>; for an invoice without them, add them on the portal after uploading, see <a href="gst-returns.html#top-bar">the warnings above the tabs</a>. A client ticked <b>Deemed export</b> goes in GSTR-1 as DE and in the e-invoice file as DEXP. The E-Way Bill file uses 0% rates under a LUT. More on export invoices: <a href="gst-basics.html#export-invoice">What to print on an export or SEZ invoice</a>.</p>
+</section>
+
+<section id="export-details">
+<h3>Export details: shipping bill, ports and packing</h3>
+<p>For a client abroad, <b>Export details</b> appears in Invoice Details. Click it to open. Every box is optional, and only what you fill in prints, with the order details (in the Tally style design, in its reference boxes).</p>
+<div class="table-wrap"><table>
+  <tr><th>Box</th><th>For example</th></tr>
+  <tr><td>Shipping bill no. and date</td><td>1234567, from the shipping bill your customs agent files</td></tr>
+  <tr><td>Port code</td><td>INNSA1 (Nhava Sheva), the 6-character code of the port of export</td></tr>
+  <tr><td>Port of loading, Port of discharge</td><td>Nhava Sheva, Jebel Ali</td></tr>
+  <tr><td>Country of origin, Final destination</td><td>India, United Arab Emirates</td></tr>
+  <tr><td>Incoterms</td><td>FOB, CIF, EXW and the others are offered; you can type your own, such as <i>FOB Mumbai</i></td></tr>
+  <tr><td>No. of packages, Net weight, Gross weight</td><td>12 cartons, 480 kg, 520 kg: a short packing list on the invoice</td></tr>
+</table></div>
+<p>Your <b>IEC</b> (Import Export Code) prints with them when it is saved in <a href="settings.html#lut">Settings, Business</a>.</p>
+<p>The shipping bill no., date and port code go into Table 6A of the GSTR-1 file when all three are filled and look right (up to 7 digits, a 6-character port code). Otherwise the invoice still goes in Table 6A, and you add them on the portal. Exports of services need none of them.</p>
+<p><b>Freight and insurance</b> on a CIF invoice: add each as its own line (type <i>Freight</i> or <i>Insurance</i> in the Item box with the amount as the rate), or rename the ${ui('Delivery charges')} line.</p>
 </section>
 
 <section id="ship-to">
@@ -261,6 +278,7 @@ export default [
   <tr><td>Item</td><td>The item name. Typing searches your <a href="products.html">products</a> by name or HSN and shows up to five, with their HSN and price. The first one in the list is highlighted, so <kbd>Enter</kbd> picks it; <kbd>↓</kbd> <kbd>↑</kbd> move the highlight, or click one. To keep the name you typed when it matches a product, press <kbd>Esc</kbd> (or <kbd>↑</kbd> on the first one) and then <kbd>Enter</kbd>. Picking fills in the HSN, selling price, unit and GST rate, and links the row to the product so its stock is counted. With <a href="settings.html#price-levels">Price levels</a> on, a client on a level gets the product's price for that level instead, when it has one. You can also type any name that is not a product.</td></tr>
   <tr><td>HSN/SAC</td><td>The goods (HSN) or services (SAC) code. GST returns need it. For common codes the app knows the usual GST rate since 22 September 2025: from the fourth digit it shows the rate and the item type in green under the box, and if the row's GST is still 18% or 0% it is changed to match. Where the rate depends on the price, size or packing (clothes and shoes up to or above ₹2,500, cars and bikes by engine size, loose or packed food) it shows every possible rate and leaves your GST % alone. Always check it: see <a href="gst-basics.html#which-rate">GST basics: what rate do I charge?</a> Finding your code: see <a href="gst-basics.html#hsn-search">GST basics: HSN and SAC</a>. While the box is blank, up to three codes whose description matches words of the item name show under it (<b>Maybe 9401 7308</b>); point at one to see what it is, click it to fill it in. Nothing is filled in by itself.</td></tr>
   <tr><td>Qty</td><td>1 to start. Clicking the box selects the number, so typing replaces it. Decimals are fine, such as 2.5 kg. With the unit <b>NA</b> there is no quantity: the box shows "-" and the amount is the rate (for a service such as a setup fee). GSTR-1 reports such a line with unit NA and quantity 0, as the portal expects. On a row picked from a product whose stock is counted, <b>Stock N</b> shows under the box: the stock left before this invoice (on a box line, in the product's own unit, such as 120 Pcs; for a kit, how many its items make). It turns red when the row takes more than that. It is a warning only; the invoice still saves. Services and products without a stock figure show nothing.</td></tr>
+  <tr id="free-qty"><td>Free</td><td>Only with <b>Free quantity (schemes)</b> turned on in <a href="settings.html#features">Settings → Features</a> (off to start). For schemes like 10 + 1: type the free units here and the billed ones in Qty. Free units have no value and no GST and are not in the totals, but they leave stock with the line (11 in all). The invoice prints a <b>Free</b> column next to Qty only when a line has free units. The GSTR-1 HSN summary and the e-way bill count billed + free units, as the goods that left; the e-invoice file reports them as FreeQty. Not on sales orders.</td></tr>
   <tr><td>Unit</td><td>From the list for Goods, Services or Mixed. A new row starts with the unit of the row above. ${ui('＋ Add custom…')} adds your own unit (up to 20 characters), marked ★ and kept in this browser for later invoices; ${ui('− Remove "unit"')} takes one away again. Invoices already made keep the unit they used. <b>NA</b> is for a service with no quantity (see Qty). With <a href="#size-billing">Size billing</a> on, <b>Sq.ft</b> makes the row a size row.</td></tr>
   <tr><td>Batch</td><td>Only with <a href="products.html#batches">Batch and expiry</a> turned on, on a product that tracks batches. Lists its batches with expiry and stock left, and starts on the one that expires first. An expired batch asks before it is sold. If the line (with any other line on the same batch) takes more than the batch has left, a note says <i>Only N left in batch X.</i> The bill still saves.</td></tr>
   <tr><td>MRP</td><td>Only while <a href="invoice-options.html#show-items">MRP column</a> is on under Customise. The product's MRP comes in when you pick it; change it or leave it blank. On a line in the product's <a href="products.html#alternate-units">second unit</a> (Box = 12 Pcs) it is the piece MRP × 12, and back in pieces the piece MRP again; an MRP you typed yourself stays. For information only: it never changes the rate, the GST or the total.</td></tr>
@@ -274,6 +292,7 @@ export default [
 <h3>Buttons under the rows</h3>
 <ul>
   <li>${ui('+ Add description')} under a row opens a box for a longer note, such as a model number, size or what the work covered. It prints under the item name.</li>
+  <li id="serial">${ui('+ Serial / IMEI')} opens a box for the serial numbers or IMEI of what you sell on that row: one or more, with a comma or a new line between them. They print under the item as <b>S/N: …</b>, and <a href="reports.html">Reports</a> finds the invoice from a serial no. (as it finds the purchase bill), as does the Invoices search. The button shows once you tick <b>Serial no. / IMEI on each line</b> under <a href="#line-extras">While adding items</a>, or after you have used it once; a row without one prints nothing.</li>
   <li>${ui('Add Item')} adds a row and puts the cursor in it. So does pressing <kbd>Enter</kbd> in the last row once it has something in it, or <kbd>Ctrl</kbd> + <kbd>Enter</kbd> anywhere.</li>
   <li><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd> copies the row the cursor is in, just below it (the last row when the cursor is in none).</li>
   <li>${ui('Delivery charges')} adds a delivery line: see <a href="#delivery-charges">Delivery charges</a>.</li>
@@ -289,9 +308,24 @@ export default [
 <p>From the keyboard: <kbd>Tab</kbd> to the grip, then <kbd>Alt</kbd> + <kbd>↑</kbd> or <kbd>Alt</kbd> + <kbd>↓</kbd> moves the line one place; the grip keeps the focus, so you can press it again.</p>
 <p>The line takes everything with it: its description, batch, discount, kit, delivery charge and the hints under it. The invoice, its PDF and its print list the lines in the new order, and saving keeps it. ${ui('Undo')} after removing a line still puts it back.</p>
 </section>
+<section id="line-fields">
+<h3>Fields on invoice lines</h3>
+<p>Size, colour, pack, warranty: any detail you want on each item line. Make the fields once in <a href="settings.html#your-fields">Settings → Your fields</a> (place <b>Invoice lines</b>); each line then has a small box for each of them, under the line. Until you make one, the lines look as before.</p>
+<ul>
+  <li>A box can be text, long text, a number, a date, a pick from your list, or Yes / No.</li>
+  <li>The values print under the item name in small text, such as <b>Size: M · Colour: Red</b>, in every design, the thermal receipt too. A field with <b>Print on invoices</b> off is kept on the invoice but not printed; an empty box prints nothing.</li>
+  <li>A field marked <b>Required</b> must be filled on every line with an item before a new invoice saves, prints or goes on WhatsApp. The message names the line, such as <i>Line 2 (Cotton shirt): Fill in Size</i>.</li>
+  <li>A field marked <b>From the product</b> is also on the product form in <a href="products.html">Products</a>, under <b>For invoice lines</b>. Picking that product on a line (or scanning its barcode) fills the line's empty boxes; change them on the line as you need. Picking another product changes the values the first one filled in, not the ones you typed.</li>
+  <li>A field can be limited to some document types or some companies; it then shows only there. Lines of a services invoice and the delivery charges line have none.</li>
+  <li>The invoice keeps what it printed: renaming or deleting a field later does not change an invoice already saved. A duplicate, a conversion (quotation, proforma or challan to an invoice), a credit note made from an invoice and a recurring invoice carry the values with them.</li>
+  <li>The Invoices search finds an invoice by these values too.</li>
+</ul>
+<p>Your fields only record and print: they never change the GST, the totals or the stock.</p>
+</section>
 <h3 id="line-hints">Hints under a row</h3>
 <ul>
   <li><b>Last billed to them at ₹Y on 12 Nov · Use</b>: under a product you picked, when you have sold it to this client before (same unit and currency). Click ${ui('Use')} to put that rate on the row. Your latest sale to them counts; cancelled invoices and quotations do not.</li>
+  <li><b>Past prices</b>: under a product you picked, click it to see its last 5 sale prices (date, client, quantity, rate). This client's sales come first, in bold. Click ${ui('Use')} to put that rate on the row. To hide the link, turn off <b>Past sale prices</b> in ${ui('Settings')}, Features, Invoice screen.</li>
   <li><b>Stock N</b> under Qty, red when the row takes more (see Qty above).</li>
   <li><b>Maybe 9401</b> under a blank HSN box: codes to click (see HSN/SAC above).</li>
   <li><b>Not in your Products. Save it to Products</b>: under a name that is none of your products. Click it and a small window opens with the name, HSN, selling price, GST % and unit from the row; add the <b>Stock in hand</b> and the <b>Purchase price</b> if you like (both optional; a SAC code saves a service, with no stock), then ${ui('Save product')}. This row is not linked to the new product, so this invoice does not take it out of stock.</li>
@@ -361,6 +395,8 @@ export default [
 </ol>
 <p>Saving records the payment on the invoice exactly as ${ui('₹')} on the Dashboard does: dated with the invoice date, with its receipt in <a href="receipts.html">Receipts</a>. The invoice becomes <b>Paid</b>, or <b>Partly paid</b> for part of it. A <b>Cash</b> payment also goes into the <a href="cash-book.html#from-elsewhere">Cash book</a>, once.</p>
 <p>Saving again, by hand or by auto-save, never adds a second payment: the same one is changed to the new amount or way paid. Clearing the amount removes the payment and its receipt. More than the balance is kept as the client's credit.</p>
+<p><strong>Paid two ways (split):</strong> if the customer pays part in cash and part by UPI, type the first part in <b>Received now</b>, click ${ui('Split')}, and type the second part (${ui('Rest')} fills in what is left) with how it was paid. Each part is saved as its own payment with its own receipt, and a thermal receipt prints <b>Paid by: Cash 50.00, UPI 50.00</b>. ${ui('×')} removes the second part.</p>
+<p><strong>The UPI QR asks for what is still due:</strong> the QR on the invoice is for the total less any TDS the client deducts, less what is already paid. With Rs 50 of a Rs 100 bill received in cash, scanning the QR asks for Rs 50. A fully paid invoice prints no QR. This also holds when you print an invoice later that has part payments.</p>
 <p>An invoice that already has payments when you open it shows <b>Paid so far</b> instead; record or change its payments with ${ui('₹')} on the Dashboard. If the books are closed for the invoice's date, nothing is saved: neither the invoice nor the payment.</p>
 </section>
 
@@ -558,7 +594,7 @@ export default [
 
 <section id="before-saving">
 <h2>What must be filled in</h2>
-<p>A new invoice needs a <b>client name</b> and <b>at least one item</b> with a name, a quantity and a rate. Otherwise ${ui('Save')}, ${ui('Save PDF')} and ${ui('Print')} stop with <i>Add a client name before saving.</i> or <i>Add at least one item with a quantity and rate before saving.</i> Click the amber <b>Draft — click to complete</b> badge in the toolbar to jump to what is missing.</p>
+<p>A new invoice needs a <b>client name</b> and <b>at least one item</b> with a name, a quantity and a rate. Otherwise ${ui('Save')}, ${ui('Save PDF')} and ${ui('Print')} stop with <i>Add a client name before saving.</i> or <i>Add at least one item with a quantity and rate before saving.</i> Click the amber <b>Draft — click to complete</b> badge in the toolbar to jump to what is missing. A <a href="#line-fields">field on invoice lines</a> marked Required must be filled too.</p>
 <p>This is so a blank invoice never takes an invoice number: GST expects numbers without gaps.</p>
 </section>
 
@@ -568,15 +604,28 @@ export default [
 <ol>
   <li>Saves the invoice, giving a new invoice its number, and counts it as printed once more.</li>
   <li>Downloads the PDF, showing that saved number, named after the type and number, such as <code>INV_INV-2026-27-0001.pdf</code>.</li>
-  <li>Keeps a copy of the PDF in the app's <code>Saved Invoices</code> folder, in a folder for that client and month.</li>
   <li>Uploads it to Google Drive, if you have connected Drive in <a href="settings.html#google-drive">Settings</a>.</li>
   <li>Prints it, if auto-print is on in <a href="print-settings.html#auto-print">Print Settings</a> or for this client.</li>
 </ol>
 <p>Saving takes the items out of stock, for rows picked from your products; saving again after changing a quantity moves only the difference, a credit note puts stock back, and a quotation or proforma moves none (see <a href="products.html#stock">How stock is counted</a>). If stock runs low (5 or fewer) or out, you are told.</p>
-<p>If you change an invoice you have already downloaded or printed, a plain ${ui('Save')} also updates its PDF in the <code>Saved Invoices</code> folder, without downloading it again.</p>
+<p>The PDF goes to your Downloads folder (wherever your browser saves downloads). The app can also keep a copy of every PDF in your books folder: see <a href="#pdf-copies">Keeping a copy of every PDF</a>. If you change an invoice after downloading it, download it again. To download many at once, tick them on the Dashboard and use ${ui('One merged PDF')} or ${ui('Separate PDFs (ZIP)')} (see <a href="dashboard.html#bulk">Ticking several invoices</a>).</p>
 <p>Long invoices are split between rows, never through a row, and the signature and stamp are never cut across a page break: if they would be, the whole footer moves to the next page.</p>
 <div class="note tip"><strong>Something wrong?</strong>
-<p><b>"Failed to generate PDF."</b> See <a href="troubleshooting.html#print-blocked">Print does nothing, or "Print failed"</a>. <b>"Its PDF in Saved Invoices could not be updated"</b>: close that PDF if it is open, see <a href="troubleshooting.html#pdf-file-in-use">this fix</a>.</p></div>
+<p><b>"Failed to generate PDF."</b> See <a href="troubleshooting.html#print-blocked">Print does nothing, or "Print failed"</a>.</p></div>
+</section>
+
+<section id="pdf-copies">
+<h2>Keeping a copy of every PDF</h2>
+<p>The first time you download or share a PDF after updating to version 1.10.90, a small window asks <b>Where should your invoice PDFs go?</b></p>
+<ul>
+  <li><strong>Downloads folder only</strong> (the default): find them in your Downloads folder. Nothing extra is kept.</li>
+  <li><strong>Also keep a copy in my books folder</strong>: each PDF is also kept in the <code>Saved Invoices</code> folder next to your books, by company, year and month, such as <code>Saved Invoices\\DiceCodes\\2026\\12 December\\INV-0042.pdf</code>.</li>
+</ul>
+<p>Closing the window keeps the PDF in Downloads only, and it asks again next time. Change it any time in Settings, ${ui('Print &amp; PDF')}, <b>Invoice PDFs</b>. Each business has its own choice.</p>
+<p>With copies on, a copy is kept for ${ui('Save PDF')}, ${ui('Print')}, the WhatsApp buttons, <b>Download PDF</b> on the invoice list and ${ui('Separate PDFs (ZIP)')} (not ${ui('One merged PDF')}). Saving an invoice you downloaded or printed before replaces its copy, and cancelling it marks the copy <b>CANCELLED</b> (see <a href="dashboard.html#cancel">Cancelling an invoice</a>). Copies made by older versions, in a folder for each client, stay where they are.</p>
+<p>The daily backups leave <code>Saved Invoices</code> out, so they stay small: the PDFs can be made again from your books at any time. Settings, ${ui('Data &amp; Backups')}, <a href="backup.html#where-data-lives">Where your data is</a> has an ${ui('Open folder')} button for it.</p>
+<div class="note tip"><strong>Something wrong?</strong>
+<p><b>"A copy in Saved Invoices could not be saved"</b> or <b>"its PDF in Saved Invoices could not be updated"</b>: that PDF is open in a PDF reader. Close it and download the PDF again; see <a href="troubleshooting.html#pdf-file-in-use">this fix</a>.</p></div>
 </section>
 
 <section id="print">
@@ -741,6 +790,25 @@ export default [
 <h2>Cancelling an invoice</h2>
 <p>An invoice number, once issued, has to stay in your records, so a saved invoice is cancelled rather than deleted. Cancel it from the <a href="dashboard.html#cancel">Dashboard</a>: it keeps its number, prints with CANCELLED across it, drops out of your totals and GST returns, and its stock goes back.</p>
 <p>To correct an invoice already sent to a client, the GST way is a <a href="#credit-note">credit note</a> rather than a cancellation.</p>
+</section>
+
+<section id="counter">
+<h2>Counter billing</h2>
+<p>For walk-in sales at a shop or cafe counter: a full screen with one box to scan or type in, a big list of the items, the total, and how the customer pays. Each sale is saved as a normal paid invoice to <b>Cash Sale</b>, the same as one made on New Invoice: it is numbered in the same series, takes the stock out, and counts in your reports and GST returns.</p>
+<p>Open it with ${ui('Counter')} in the sidebar (under Sales), or the ${ui('Counter')} button at the top of the Dashboard. It is on to start for the <b>Retail shop / kirana</b> and <b>Restaurant / cafe</b> <a href="settings.html#business-type">business types</a>. For any other business, tick <b>Counter</b> under <b>Billing</b> in <a href="settings.html#features">Settings, Features</a>.</p>
+<ol class="steps">
+  <li><strong>Add the items</strong>Scan the barcode, or type part of the name, HSN or code and press <kbd>Enter</kbd> (the arrow keys pick another match). The same item again adds 1 to its line. Change a quantity with the big ${ui('+')} and ${ui('−')} buttons or by typing it. ${ui('−')} at 1, or the bin, takes the line out.</li>
+  <li><strong>Take the payment</strong>Pick ${ui('Cash')}, ${ui('UPI')} or ${ui('Card')}. For cash, type what the customer hands over (or click <b>Exact</b> or a note) and the screen shows <b>Return ₹…</b>, the change to give back. For UPI, the customer scans the QR code, made for the exact total from the UPI ID of your <a href="settings.html#payment-accounts">payment account</a>.</li>
+  <li><strong>Save and print</strong>${ui('Save and print')}, <kbd>F9</kbd>, or <kbd>Enter</kbd> in the empty scan box saves the bill as paid, records its receipt, prints the receipt and empties the screen for the next customer. ${ui('Save without printing')} does the same without the receipt.</li>
+</ol>
+<div class="table-wrap"><table>
+  <tr><th>Key</th><th>Does</th></tr>
+  <tr><td><kbd>Enter</kbd></td><td>Adds the item typed or scanned. In the empty box, saves and prints.</td></tr>
+  <tr><td><kbd>F9</kbd></td><td>Saves and prints.</td></tr>
+  <tr><td><kbd>Esc</kbd></td><td>Clears the box. When it is empty, leaves the counter (it asks first if items are in the bill).</td></tr>
+</table></div>
+<p>The receipt prints on the roll set in your invoice defaults, or on 80 mm when they are set to a sheet size: see <a href="thermal-printing.html#setup">Thermal receipts</a>. To print it again, or as a PDF, use the Dashboard. The bill starts the way New Invoice starts: GST, round-off, terms, and the document type from <b>New invoice starts with</b>.</p>
+<p>Size billing (Sq.ft), serial numbers, a named customer, a part or split payment and a discount on the whole bill need New Invoice.</p>
 </section>
 `,
 },
@@ -908,6 +976,7 @@ export default [
   <tr><td>HSN/SAC column</td><td>Hides the column on the invoice and the HSN/SAC box in each row of the form. GST rules require HSN for most businesses, so keep it on for tax invoices.</td></tr>
   <tr><td>Qty column</td><td>Hides the quantity column on the invoice (the unit goes with it). The form keeps its Qty box. Useful for a fixed-fee job billed as quantity 1.</td></tr>
   <tr><td>Unit (Hrs, Nos...) next to Qty</td><td>Prints "5" instead of "5 Hrs". In Classic, Modern, Minimal and on thermal receipts the unit is part of the Qty column; in Boxed grid the UNIT column goes away, and in Tally style the "per" column goes away. <b>It turns off by itself</b> when you pick <b>Services</b> for an invoice (and back on for Goods or Mixed), until you tick or untick it yourself; after that your choice stays. A freelancer's invoices start with it off.</td></tr>
+  <tr><td>Free column</td><td>Not an option: printed by itself next to Qty, in every design, when a line has <a href="#free-qty">free units</a>. On a thermal receipt they go on the item's line ("10 + 1 free").</td></tr>
   <tr><td>Batch and Exp. columns</td><td>Listed only with <a href="products.html#batches">Batch and expiry</a> turned on, and on to start. An invoice with a batch line prints <b>Batch</b> and <b>Exp.</b> columns after HSN/SAC (on a thermal receipt, on the item's line). Untick it to hide them.</td></tr>
   <tr><td>MRP column</td><td>Off to start. Turning it <em>on</em> prints an <b>MRP</b> column before Rate in Classic, Modern, Minimal, Boxed grid and Tally style, and adds an MRP box to each row of the form (filled in from the product). On a thermal receipt the MRP goes on the item's line ("MRP ₹120.00"). A line without an MRP shows a dash. It is only printed: the rate, GST and totals never use it, and invoices made before stay as they were.</td></tr>
   <tr><td>Rate column</td><td>Hides the price per unit; the Amount still prints.</td></tr>
@@ -929,7 +998,8 @@ export default [
 <ul>
   <li><b>Subtotal row</b>: the value of the items before tax.</li>
   <li><b>Amount in words</b>: the total written out in words, in the invoice's currency.</li>
-  <li><b>Round-off line</b>: rounds the grand total to the nearest rupee and shows the difference. The default for new invoices is set in <a href="settings.html#round-off">Print &amp; PDF</a>; a saved invoice keeps what it was saved with.</li>
+  <li><b>Round-off line</b>: rounds the grand total to a whole rupee and shows the difference. The default for new invoices is set in <a href="settings.html#round-off">Settings, Invoices, Round off</a>; a saved invoice keeps what it was saved with. <span id="round-off-choice">With it ticked, <b>Rounding</b> under it picks how this invoice rounds: <b>Nearest rupee</b>, <b>Always up</b> (100.21 becomes 101) or <b>Always down</b>. <b>Type the amount</b> opens a box for your own round-off, such as 0.79 or -0.21 (a minus takes it off); it is kept for this invoice only. Reports, GST returns and the amount due all use the rounded total.</span></li>
+  <li id="charges-below-taxes"><b>Show 0% charges below the taxes (Tally / Boxed grid)</b>: off to start; only in the Tally style and Boxed grid designs, while GST is charged. Ticked, lines at 0% GST that have no HSN/SAC (packing, freight, a reimbursement) and the <a href="#delivery-charges">delivery charges</a> line when it is at 0% print under CGST and SGST, each with its amount after any discount, instead of in the item table. The other lines keep their numbers 1, 2, 3. The total, GST and GST returns do not change. Idea from @00Abid (PR #314).</li>
   <li><b>HSN/SAC tax summary table</b>: the tax grouped by HSN code and rate, as on a Tally invoice. On to start only in Tally style.</li>
   <li><b>Tax amount in words</b>: the total GST in words. On to start only in Tally style.</li>
   <li><b>Paid by (Cash, UPI...) on the receipt</b>: shown for a thermal paper size. Prints how the client paid under the total, such as <b>Paid by: UPI</b>, or <b>Cash 200.00, UPI 367.00</b> when they paid in two ways. Nothing prints while no payment is recorded. On to start.</li>

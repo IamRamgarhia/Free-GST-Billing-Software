@@ -12,7 +12,7 @@
 // scripts/einvoice-test.mjs can test them without the React app.
 import {
   computeInvoiceTotals, INVOICE_TYPES, getStateCode, getUnitUQC, gstinChecksumOk,
-  GST_PORTAL_RATES, parseLocalDate, localToday, isCancelledBill,
+  GST_PORTAL_RATES, parseLocalDate, localToday, isCancelledBill, freeQtyOf,
 } from '../utils.js';
 import { pinStateNote } from './pinStates.js';
 
@@ -254,6 +254,7 @@ export const buildEInvoice = (bill, opts = {}) => {
       IsServc: /^99/.test(hsn) ? 'Y' : 'N',
       HsnCd: hsn,
       Qty: r3(l.qty),
+      ...(freeQtyOf(item) ? { FreeQty: r3(freeQtyOf(item)) } : {}), // v1.10.90 (#276) - the schema's free quantity
       Unit: IRP_UQC.has(uqc) ? uqc : 'OTH',
       UnitPrice: r3(l.rate / div),
       TotAmt,

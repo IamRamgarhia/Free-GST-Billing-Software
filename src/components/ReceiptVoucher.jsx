@@ -8,6 +8,7 @@ import { confirmAction, promptAction } from './ConfirmModal';
 import HelpButton from './HelpButton';
 import PageHeader from './PageHeader';
 import ReceiptForm, { stripReceiptFromBill, saveBillPayments } from './ReceiptForm';
+import { withGstCredit } from '../utils/gstTdsCredit';
 import { isReceiptsPayment } from '../utils/bankMatch';
 import { RECEIPTS_CHANGED_EVENT, receiptInvoices } from '../utils/receiptAlloc';
 
@@ -91,7 +92,9 @@ export default function ReceiptVoucher() {
         const fresh = await getAllBills();
         for (const [id, payments] of removed) {
           const bill = (fresh || []).find(b => b.id === id);
-          if (bill) await saveBillPayments(bill, [...(bill.payments || []).filter(p => !isThis(p)), ...payments]);
+          // v1.10.90 (#303) - with its GST TDS / TCS back on the invoice.
+          const back = bill && rcp.gstCredit && payments.length ? withGstCredit(bill, rcp, { ...rcp.gstCredit, date: rcp.date }) : bill;
+          if (back) await saveBillPayments(back, [...(back.payments || []).filter(p => !isThis(p)), ...payments]);
         }
         toast('Receipt brought back', 'success');
       } catch { toast('Could not bring the receipt back', 'error'); }

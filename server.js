@@ -14,12 +14,14 @@ import { fileURLToPath } from 'url';
 // re-implemented totals inline and silently reintroduced every bug the
 // v1.10.1 extraction fixed. Same source of truth now.
 // v1.10.83 - same redaction as the browser's Problem log, for errors.log lines.
-import { redact } from './src/utils/errorReport.js';
+import { redact, tidyErrorLog } from './src/utils/errorReport.js';
 import { validateCashEntry, cleanCashEntry } from './src/utils/cashBook.js';
 import { validateTransfer, cleanTransfer } from './src/utils/transfers.js';
+import { validateStaff, cleanStaff, validateAttendance, cleanAttendance } from './src/utils/staffSalary.js';
+import { validateJob, cleanJob, validateMaterial, cleanMaterial } from './src/utils/jobWork.js';
 import { validatePurchasePayments, validateSupplierOpening } from './src/utils/purchasePayments.js';
-import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, copyOfBusiness, getFinancialYearLabel, INVOICE_TYPES, withNewActSections } from './src/utils.js';
-import { resolveAppHome } from './src/utils/appHome.js';
+import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, copyOfBusiness, getFinancialYearLabel, INVOICE_TYPES, withNewActSections, paymentStatusFor, amountDue } from './src/utils.js';
+import { resolveAppHome, HOME_ENV } from './src/utils/appHome.js';
 import { makeDir, makeDirAsync } from './src/utils/makeDir.js';
 import { lockProblem, bookedOn, isLockDate } from './src/utils/periodLock.js';
 import { LOCK_NAME, acquireLock, writeLock, releaseLock, portIdentity } from './src/utils/serverLock.js';
@@ -27,6 +29,10 @@ import { SETUP_NAME, allowedDownloadUrl, checkSetupBytes, setupAssetFrom } from 
 import { updateHintFor, updateDownloadUrlFor, updateStepFromLine, backupStepFromLine, isOwnBackupZip } from './src/utils/installKind.js';
 import { STANDARD_TERMS } from './src/utils/termsDefaults.js';
 import { PDF_CLIP_MAX, sanitizePdfName, isPdfBytes, cleanShareTmp, clipboardCommand } from './src/utils/pdfClipboard.js';
+import { tidyLeftovers } from './src/utils/leftovers.js';
+import { checkUpdateFile, updateFileKind, EXE_HEAD_BYTES, UPDATE_FILE_MAX } from './src/utils/updateFile.js';
+import { makeScrubber, windowsName } from './src/utils/reportScrub.js';
+import { confirmText, confirmCommands, saidYes } from './src/utils/confirmDialog.js';
 // v1.10.85 - phone / tablet access on the same Wi-Fi (off by default).
 import https from 'https';
 import http from 'http';
@@ -36,9 +42,15 @@ import {
   guidePortFor,
 } from './src/utils/phoneAccess.js';
 import { makeSelfSignedCert, certStillGood } from './src/utils/selfSignedCert.js';
-import { backupsToDelete } from './src/utils/backupKeep.js';
+import { backupsToDelete, yearMonthFolders, datedFiles } from './src/utils/backupKeep.js';
 import { PICTURE_DIRS, PICTURE_NAME, PICTURE_TYPE, pullPictures, pictureShelf, movePicturesOut } from './src/utils/pictureStore.js';
 import { pairPageHtml, pairPageCsp, guidePageHtml, guidePageCsp } from './src/utils/pairPage.js';
+// v1.10.90 - the data folders: temporary folders, Browse, a backup folder per company.
+import { unsafeReason, UNSAFE_TEXT } from './src/utils/safeFolder.js';
+import { folderPickerCommands, pickedFolder } from './src/utils/pickFolder.js';
+import { pickCompany, companyFileName, companySafeName } from './src/utils/companyBackup.js';
+// v1.10.90 (#288) - Staff logins: what each staff member's ticks allow.
+import { can, canAny, changeNeeds, mayChange, billEdited, receiptEdited, staffPaidFields, mayWritePref, productEdited, clientBalanceEdited, keepBalances, sameDetails, cleanTicks, cleanStaffName, NO_ACCESS } from './src/utils/staffAccess.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // v1.10.84 - data/, Saved Invoices/ and Trash/ live in APP_HOME: the folder
@@ -195,8 +207,24 @@ app.use((req, res, next) => {
   return (req.path === IMPORT_ROUTE ? importBody : jsonBody)(req, res, next);
 });
 
+// v1.10.90 (#288) - a phone paired or signed in with a staff member's PIN may
+// change only what their ticks allow (src/utils/staffAccess.js, the same list
+// the app uses). The PC's own requests are not looked at here: on the PC the
+// app keeps staff to their work (the docs say it cannot stop someone at the PC
+// who opens the books folder). req.staff is set for the routes that also look
+// at what is sent (bills, products, business details).
+const staffRefuse = (res, error = NO_ACCESS) => res.status(403).json({ error, code: 'staff-no-access' });
+app.use((req, res, next) => {
+  const staff = staffOf(req);
+  if (!staff) return next();
+  req.staff = staff;
+  const needs = changeNeeds(req.method, req.path);
+  if (!needs || needs.check) return next();
+  return mayChange(staff, req.method, req.path) ? next() : staffRefuse(res);
+});
+
 // Ensure data directory and sub-directories exist
-const DIRS = ['bills', 'clients', 'templates', 'products', 'expenses', 'recurring', 'receipts', 'profiles', 'purchases', 'productions', 'purchase-orders', 'cash-book', 'debit-notes', 'bank-statements', 'stock-adjustments', 'suppliers', 'transfers'];
+const DIRS = ['bills', 'clients', 'templates', 'products', 'expenses', 'recurring', 'receipts', 'profiles', 'purchases', 'productions', 'purchase-orders', 'cash-book', 'debit-notes', 'bank-statements', 'stock-adjustments', 'suppliers', 'transfers', 'staff', 'attendance', 'job-work', 'client-material'];
 // v1.10.83 - a data folder the app may not write to (inside Program Files, a
 // read-only drive, antivirus "controlled folder access") or a full disk used
 // to crash here with a raw stack trace the launcher never showed. Say it in
@@ -260,11 +288,15 @@ function errRes(res, status, code, err) {
     if (err.code === 'ENOSPC') code = 'disk-full';
     else if (err.code === 'EACCES' || err.code === 'EPERM') code = 'no-permission';
   }
-  if (err) {
+  // v1.10.90 - only real faults go in errors.log: a 404 (a missing file) or a
+  // bad request is an answer, not a problem, and filled 85% of the log with
+  // 10-line stacks. One line each: the message and the app's own stack lines.
+  if (err && (status >= 500 || status === 413)) {
     try {
+      rotateErrorsIfLarge();
       const ts = new Date().toISOString();
       const msg = err && err.stack ? err.stack : String(err);
-      fs.appendFileSync(ERRORS_LOG, `[${ts}] [api:${code}] ${msg}\n`, 'utf-8');
+      fs.appendFileSync(ERRORS_LOG, `${tidyErrorLog(`[${ts}] [api:${code}] ${msg}`, { max: 1 })[0] || `[${ts}] [api:${code}]`}\n`, 'utf-8');
     } catch { /* ignore log failures */ }
   }
   const MESSAGES = {
@@ -357,7 +389,8 @@ function reportDamagedFile(dir, file) {
 // Helper: read a single JSON file
 function readJSON(filePath, fallback = null) {
   try {
-    if (fs.existsSync(filePath)) return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    // A byte-order mark (Notepad, PowerShell 5.1) is read past, as readAllFromDir does.
+    if (fs.existsSync(filePath)) return JSON.parse(fs.readFileSync(filePath, 'utf-8').replace(/^\uFEFF/, ''));
   } catch { /* ignore */ }
   return fallback;
 }
@@ -423,7 +456,8 @@ try {
 // number, its date and total before and after.
 const PERIOD_LOCK_KEY = 'periodLock';
 const HISTORY_DIR = path.join(DATA_DIR, 'edit-history');
-const DATED_ROUTE = /^\/api\/(bills|expenses|receipts|purchases|debit-notes|cash-book|stock-adjustments|transfers)(?:\/([^/]+))?$/i;
+// v1.10.90 (#297) - job work and client material: in the edit history (they move no accounts, so the lock lets them be).
+const DATED_ROUTE = /^\/api\/(bills|expenses|receipts|purchases|debit-notes|cash-book|stock-adjustments|transfers|job-work|client-material)(?:\/([^/]+))?$/i;
 const TRASH_RESTORE_ROUTE = /^\/api\/trash\/([^/]+)\/restore$/i;
 // The path as Express matches it: any case, %-decoded, no doubled or trailing slash.
 const routePath = (req) => {
@@ -439,7 +473,7 @@ const recordTotal = (kind, r) => {
   if (kind === 'purchases' || kind === 'debit-notes') return Number(r.total ?? r.totalAmount) || null;
   return Number(r.amount) || 0;
 };
-const recordNumber = (kind, r) => (r ? String(r.invoiceNumber || r.dnNumber || r.receiptNo || r.description || r.name || r.productName || r.id || '').slice(0, 80) : '');
+const recordNumber = (kind, r) => (r ? String(r.invoiceNumber || r.dnNumber || r.receiptNo || r.description || r.name || r.productName || r.challanNo || r.material || r.id || '').slice(0, 80) : '');
 // The last 8 MB of a month's history at most (one entry is a few hundred bytes).
 const HISTORY_TAIL = 8 * 1024 * 1024;
 const readHistoryTail = (file) => {
@@ -557,6 +591,26 @@ app.get('/api/pictures/:name', (req, res) => {
   } }, (err) => { if (err && !res.headersSent) res.status(404).set('Cache-Control', 'no-store').end(); });
 });
 
+// v1.10.90 (ERR-122) - older pictures too big for an invoice (a phone photo of
+// a stamp): the browser makes a smaller copy of each (src/utils/slimPictures.js)
+// and sends it back under the same name. The fix script sent to a user did the
+// same; Node has no picture tools, the browser has.
+app.get('/api/pictures-to-slim', async (req, res) => {
+  await picturesMoved;
+  res.set('Cache-Control', 'no-store').json({ names: pictures.big() });
+});
+app.post('/api/pictures/:name/slim', (req, res) => {
+  const name = String(req.params.name || '');
+  const m = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(String(req.body?.dataUrl || ''));
+  // v1.10.90 (#288, review) - only a picture on the list to make smaller.
+  if (!PICTURE_NAME.test(name) || !m || (m[1] === 'jpeg' ? 'jpg' : m[1]) !== name.split('.')[1] || !pictures.big().includes(name)) {
+    return errRes(res, 400, 'bad-picture', new Error('Not a smaller copy of this picture'));
+  }
+  try {
+    res.json({ ok: true, slimmed: pictures.slim(name, Buffer.from(m[2], 'base64')) });
+  } catch (err) { errRes(res, 400, 'bad-picture', err); }
+});
+
 app.post('/api/bills', (req, res) => {
   const bill = req.body;
   if (!bill || !bill.id) return res.status(400).json({ error: 'Bill must have an id' });
@@ -580,9 +634,21 @@ app.post('/api/bills', (req, res) => {
   // having none (its time is not known).
   const existed = fs.existsSync(filePath);
   const before = existed ? readJSON(filePath, null) : null;
+  // v1.10.90 (#288) - a staff phone without Edit or cancel saved invoices may
+  // record payments and print, but not change what a saved invoice says
+  // (billEdited is an allow-list). Pictures compared as they are stored. A
+  // saved copy that cannot be read is refused too (fail closed). The paid
+  // amount and status kept are worked out here, not taken from the request.
+  const limited = req.staff && existed && !can(req.staff, 'editBills');
+  if (limited && (!before || billEdited(before, pullPictures(bill, () => {}), (p) => creditMovedTo(p, before, bill)))) {
+    return staffRefuse(res, "Your login can't edit or cancel saved invoices.");
+  }
   const sent = typeof bill.createdAt === 'string' && !isNaN(Date.parse(bill.createdAt)) ? bill.createdAt : undefined;
   const createdAt = before?.createdAt || (existed ? sent : sent || new Date().toISOString());
-  writeJSON(filePath, { ...bill, createdAt });
+  const { madeBy: _sentBy, ...rest } = bill;
+  const madeBy = madeByFor(req, before, bill);
+  const paid = limited ? staffPaidFields(before, bill, paymentStatusFor) : {};
+  writeJSON(filePath, { ...rest, ...paid, createdAt, ...(madeBy ? { madeBy } : {}) });
   res.json({ success: true });
 });
 
@@ -673,6 +739,10 @@ app.get('/api/profile', (req, res) => {
 });
 
 app.post('/api/profile', (req, res) => {
+  // v1.10.90 (#288) - without the Settings tick a staff phone may only open
+  // another saved business (its details come back unchanged).
+  if (req.staff && !can(req.staff, 'settings') && !sameDetails(req.body, readJSON(PROFILE_PATH, null))
+    && !readAllFromDir('profiles').some((p) => sameDetails(p, req.body))) return staffRefuse(res, "Your login can't change the business details.");
   writeJSON(PROFILE_PATH, req.body);
   // v1.10.89 (#151) - its copy in Your businesses too, so a switch away and
   // back, and a saved invoice opened again, have the bank accounts, logo and
@@ -712,7 +782,16 @@ app.post('/api/clients', (req, res) => {
   const client = req.body;
   if (!client.id) client.id = 'cli_' + Date.now() + crypto.randomBytes(3).toString('hex');
   const filePath = path.join(DATA_DIR, 'clients', safeFileName(client.id) + '.json');
-  writeJSON(filePath, client);
+  // v1.10.90 (#288, review) - a client's opening balance and credit limit are
+  // the Clients' balances tick; billing may add and edit the rest. Without it
+  // a change there is refused (fail closed: a saved client that can't be read
+  // counts as one), and the saved balance fields are written, never the sent.
+  const limited = req.staff && !can(req.staff, 'balances');
+  const clientBefore = limited ? readJSON(filePath, null) : null;
+  if (limited && ((!clientBefore && fs.existsSync(filePath)) || clientBalanceEdited(clientBefore, client))) {
+    return staffRefuse(res, "Your login can't set a client's opening balance or credit limit.");
+  }
+  writeJSON(filePath, limited ? keepBalances(clientBefore, client) : client);
   res.json({ success: true, id: client.id });
 });
 
@@ -780,6 +859,11 @@ app.post('/api/products', (req, res) => {
   // bill adds quantities to every product on it).
   if (product.kind === 'service') delete product.stock;
   const filePath = path.join(DATA_DIR, 'products', safeFileName(product.id) + '.json');
+  // v1.10.90 (#288) - selling moves stock; adding or changing a product is
+  // Products and stock (or Purchases, whose bills update their products).
+  if (req.staff && !canAny(req.staff, ['stock', 'purchases']) && productEdited(readJSON(filePath, null), product)) {
+    return staffRefuse(res, "Your login can't add or change products, only sell them.");
+  }
   writeJSON(filePath, product);
   res.json({ success: true, id: product.id });
 });
@@ -934,7 +1018,15 @@ app.post('/api/receipts', (req, res) => {
   const receipt = req.body;
   if (!receipt.id) receipt.id = 'rcp_' + Date.now() + crypto.randomBytes(3).toString('hex');
   const filePath = path.join(DATA_DIR, 'receipts', safeFileName(receipt.id) + '.json');
-  writeJSON(filePath, receipt);
+  const before = readJSON(filePath, null);
+  // v1.10.90 (#288, review) - a new receipt is selling; changing a saved one
+  // (or one that cannot be read) is editing.
+  if (req.staff && !can(req.staff, 'editBills') && ((!before && fs.existsSync(filePath)) || receiptEdited(before, receipt))) {
+    return staffRefuse(res, "Your login can't change saved receipts.");
+  }
+  const { madeBy: _sentBy, ...rest } = receipt;
+  const madeBy = madeByFor(req, before, receipt);
+  writeJSON(filePath, { ...rest, ...(madeBy ? { madeBy } : {}) });
   res.json({ success: true, id: receipt.id });
 });
 
@@ -962,7 +1054,9 @@ app.post('/api/purchases', (req, res) => {
   if (problem) return res.status(400).json({ error: problem, code: 'bad-request' });
   if (!purchase.id) purchase.id = 'pur_' + Date.now() + crypto.randomBytes(3).toString('hex');
   const filePath = path.join(DATA_DIR, 'purchases', safeFileName(purchase.id) + '.json');
-  writeJSON(filePath, purchase);
+  const { madeBy: _sentBy, ...rest } = purchase;
+  const madeBy = madeByFor(req, readJSON(filePath, null), purchase);
+  writeJSON(filePath, { ...rest, ...(madeBy ? { madeBy } : {}) });
   res.json({ success: true, id: purchase.id });
 });
 
@@ -1181,6 +1275,49 @@ app.delete('/api/transfers/:id', (req, res) => {
   }
 });
 
+// v1.10.90 (#298, #297) - Staff & salary and Job work (src/utils/staffSalary.js,
+// jobWork.js): one file per record, checked with the screens' own rules; only
+// known fields are stored. `key` is the record list's name in a backup.
+// Money paid to staff or for a job is an expense (/api/expenses), not here.
+const WORK_FOLDERS = {
+  staff: { key: 'staff', prefix: 'stf_', check: validateStaff, clean: cleanStaff },
+  attendance: { key: 'attendance', check: validateAttendance, clean: cleanAttendance }, // id: <staffId>_<YYYY-MM>
+  'job-work': { key: 'jobWork', prefix: 'job_', check: validateJob, clean: cleanJob },
+  'client-material': { key: 'clientMaterial', prefix: 'mat_', check: validateMaterial, clean: cleanMaterial },
+};
+for (const [dir, { prefix, check, clean }] of Object.entries(WORK_FOLDERS)) {
+  const folder = path.join(DATA_DIR, dir);
+  app.get(`/api/${dir}`, (req, res) => {
+    const list = readAllFromDir(dir);
+    list.sort((a, b) => String(b.date || b.month || '').localeCompare(String(a.date || a.month || '')) || String(a.name || '').localeCompare(String(b.name || '')));
+    res.json(list);
+  });
+  app.post(`/api/${dir}`, (req, res) => {
+    const problem = check(req.body);
+    if (problem) return res.status(400).json({ error: problem, code: 'bad-request' });
+    const record = clean(req.body);
+    if (!record.id) record.id = prefix + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
+    const filePath = path.join(folder, safeFileName(record.id) + '.json');
+    if (!isPathInside(filePath, folder)) return errRes(res, 400, 'invalid-path');
+    try {
+      writeJSON(filePath, record);
+      res.json({ success: true, id: record.id, record });
+    } catch (err) {
+      errRes(res, 500, 'server-error', err);
+    }
+  });
+  app.delete(`/api/${dir}/:id`, (req, res) => {
+    const filePath = path.join(folder, safeFileName(req.params.id) + '.json');
+    if (!isPathInside(filePath, folder)) return errRes(res, 400, 'invalid-path');
+    try {
+      deleteFile(filePath);
+      res.json({ success: true });
+    } catch (err) {
+      errRes(res, 500, 'server-error', err);
+    }
+  });
+}
+
 // v1.10.85 (#175) - Bank matching: each imported bank statement, with what
 // each of its lines was matched to, ignored or added as. One file per
 // statement, kept per business (ownerGstin / ownerName, as expenses are).
@@ -1281,6 +1418,20 @@ app.post('/api/profiles', (req, res) => {
   // The hide PIN is set only through /api/profiles/:id/hide-pin; a save from
   // the screen (which never has it) keeps the one on file.
   const { hideLock: _lock, hidden: _hidden, isActive: _active, ...prof } = req.body || {};
+  // v1.10.90 (#288) - opening another business keeps the open one in Your
+  // businesses, unchanged; anything else here needs the Settings tick.
+  // (review) A saved business may only get its own details back, or the open
+  // business's when it is the same business; a new copy only for the open
+  // business, when it has none yet.
+  if (req.staff && !can(req.staff, 'settings')) {
+    const active = readJSON(PROFILE_PATH, null);
+    const file = prof.id ? readJSON(profilePath(prof.id), null) : null;
+    const isActive = sameDetails(prof, active);
+    const ok = file
+      ? sameDetails(prof, file) || (isActive && sameBusiness(file, active))
+      : isActive && !readAllFromDir('profiles').some((p) => sameBusiness(p, active));
+    if (!ok) return staffRefuse(res, "Your login can't change the business details.");
+  }
   if (!prof.id) prof.id = 'biz_' + Date.now() + crypto.randomBytes(3).toString('hex');
   if (hiddenLocked(req, prof.id)) return res.status(403).json({ error: 'This company is hidden: open it with its PIN first', code: 'hidden-locked' });
   const filePath = profilePath(prof.id);
@@ -1345,12 +1496,18 @@ const META_PATH = path.join(DATA_DIR, 'meta.json');
 
 // v1.10.77 (#84) - the PIN lock lives in meta.json too, but only the
 // /api/lock routes below may read or change it.
+// v1.10.90 (#288) - so do the staff logins (their PINs' hashes): never in a
+// backup file, never changed by restoring one, never read through /api/meta.
 const LOCK_KEY = 'appLock';
-const withoutLock = (meta) => { const { [LOCK_KEY]: _lock, ...rest } = meta || {}; return rest; };
-const withLock = (meta, lock) => (lock ? { ...withoutLock(meta), [LOCK_KEY]: lock } : withoutLock(meta));
+const STAFF_KEY = 'staffLogins';
+const LOCK_KEYS = [LOCK_KEY.toLowerCase(), STAFF_KEY.toLowerCase()];
+const withoutLock = (meta) => { const { [LOCK_KEY]: _lock, [STAFF_KEY]: _staff, ...rest } = meta || {}; return rest; };
+const withLock = (meta, lock, staff) => ({
+  ...withoutLock(meta), ...(lock ? { [LOCK_KEY]: lock } : {}), ...(Array.isArray(staff) && staff.length ? { [STAFF_KEY]: staff } : {}),
+});
 
 app.get('/api/meta/:key', (req, res) => {
-  if (req.params.key === LOCK_KEY) return errRes(res, 403, 'forbidden');
+  if (LOCK_KEYS.includes(req.params.key.toLowerCase())) return errRes(res, 403, 'forbidden');
   const meta = readJSON(META_PATH, {});
   res.json({ value: meta[req.params.key] ?? null });
 });
@@ -1359,7 +1516,9 @@ app.post('/api/meta/:key', (req, res) => {
   // v1.10.85 (review) - the backup folder is set only through /api/backup-folder,
   // which checks it and is PC-only: through here a paired phone could point the
   // daily copy of every book at a share of its own.
-  if (req.params.key === LOCK_KEY || req.params.key.toLowerCase() === BACKUP_FOLDER_KEY.toLowerCase()
+  // v1.10.90 - nor each company's backup folder (/api/control-panel/company-backup-folder).
+  if (LOCK_KEYS.includes(req.params.key.toLowerCase()) || req.params.key.toLowerCase() === BACKUP_FOLDER_KEY.toLowerCase()
+    || req.params.key.toLowerCase() === COMPANY_FOLDERS_KEY.toLowerCase()
     || req.params.key.toLowerCase() === PERIOD_LOCK_KEY.toLowerCase()) return errRes(res, 403, 'forbidden'); // v1.10.85: /api/period-lock only
   if (!req.body || !('value' in req.body)) return errRes(res, 400, 'bad-request');
   const meta = readJSON(META_PATH, {});
@@ -1414,8 +1573,10 @@ app.post(LOCAL_PREFS_ROUTE, express.json({ limit: '25mb' }), (req, res) => {
   const { set = {}, remove = [] } = req.body || {};
   if (!set || typeof set !== 'object' || Array.isArray(set) || !Array.isArray(remove)) return errRes(res, 400, 'bad-request');
   const prefs = readJSON(LOCAL_PREFS_PATH, {});
-  for (const [k, v] of Object.entries(set)) if (typeof v === 'string') prefs[k] = v;
-  for (const k of remove) delete prefs[String(k)];
+  // v1.10.90 (#288, review) - a staff phone: only the keys its login may write.
+  const mine = (k) => !req.staff || mayWritePref(req.staff, k);
+  for (const [k, v] of Object.entries(set)) if (typeof v === 'string' && mine(k)) prefs[k] = v;
+  for (const k of remove) if (mine(k)) delete prefs[String(k)];
   writeJSON(LOCAL_PREFS_PATH, prefs);
   return res.json({ success: true });
 });
@@ -1462,14 +1623,77 @@ const currentLock = () => {
 };
 // Checks a PIN; answers the response itself (and returns false) when it is
 // wrong or the user must wait.
-const checkPin = (res, lock, pin) => {
+// v1.10.90 (#288) - match() says whose it is; one wrong PIN is one wrong try,
+// however many staff PINs it was compared with.
+const checkPinWith = (res, match) => {
   const tries = res.req?.socket.encrypted ? networkPinTries : pinTries;
   const wait = tries.wait();
-  if (wait > 0) { res.status(429).json({ ok: false, error: 'Too many wrong tries', code: 'wait', wait }); return false; }
-  if (pinMatches(lock, pin)) { tries.reset(); return true; }
+  if (wait > 0) { res.status(429).json({ ok: false, error: 'Too many wrong tries', code: 'wait', wait }); return null; }
+  const who = match();
+  // Only the owner's PIN clears the wrong tries: a staff member typing their
+  // own PIN between guesses must not reset the count and so brute-force the
+  // owner's PIN (security review, v1.10.90).
+  if (who) { if (who === true || who.owner) tries.reset(); return who; }
   const triesLeft = tries.fail();
   res.status(401).json({ ok: false, error: 'wrong-pin', code: 'wrong-pin', triesLeft });
-  return false;
+  return null;
+};
+const checkPin = (res, lock, pin) => !!checkPinWith(res, () => pinMatches(lock, pin));
+
+// ---- staff logins (v1.10.90, #288) ----
+// meta.json staffLogins: [{ id, name, salt, hash, length, can: [ticks] }]. Each
+// PIN is stored as the owner's is (a salted scrypt hash), never in plain text,
+// and never sent to the browser (staffPublic). They work only while the owner
+// has a PIN: without one there is no lock screen to type them on.
+const staffList = () => {
+  const v = readJSON(META_PATH, {})[STAFF_KEY];
+  return Array.isArray(v) ? v.filter((x) => x && typeof x.id === 'string' && x.salt && x.hash) : [];
+};
+const staffPublic = (x) => (x ? { id: x.id, name: x.name, length: x.length, can: cleanTicks(x.can) } : null);
+// { owner: true } for the owner's PIN, the staff entry for a staff PIN, else null.
+const whosePin = (lock, pin) => (pinMatches(lock, pin) ? { owner: true } : staffList().find((x) => pinMatches(x, pin)) || null);
+const checkAnyPin = (res, lock, pin) => checkPinWith(res, () => whosePin(lock, pin));
+// The staff member a request comes from: a paired device opened with a staff
+// PIN (the PC's own requests: null, see the staff check near the top). One
+// whose login was removed may do nothing until the owner's PIN is typed.
+function staffOf(req) {
+  const id = req.device?.staffId;
+  if (!id) return null;
+  return staffPublic(staffList().find((x) => x.id === id)) || { id, name: '', length: 0, can: [] };
+}
+// v1.10.90 (#288, review) - a "credit-transferred-out" entry a staff login adds
+// to a saved invoice: its overpayment moved to a new invoice, saved just before
+// (utils/clientCredit.js), which must already take at least that much from it.
+function creditMovedTo(entry, before, after) {
+  const amt = Number(entry?.amount);
+  if (!Number.isFinite(amt) || amt >= 0 || typeof entry.creditTargetBillId !== 'string' || entry.creditTargetBillId === before.id) return false;
+  const sum = (list) => list.reduce((s, p) => s + (Number(p?.amount) || 0), 0);
+  const saved = Array.isArray(before.payments) ? before.payments : [];
+  const all = Array.isArray(after.payments) ? after.payments : [];
+  const isOut = (p) => p?.mode === 'credit-transferred-out' && Number(p.amount) < 0;
+  // All new transfers together: no more than the saved overpayment.
+  const overpaid = Math.max(0, sum(saved) - amountDue(before));
+  if (-sum(all.slice(saved.length).filter(isOut)) > overpaid + 0.01) return false;
+  // All transfers to this target, old and new: no more than it took from here.
+  const target = readJSON(path.join(DATA_DIR, 'bills', safeFileName(entry.creditTargetBillId) + '.json'), null);
+  const taken = sum((target?.payments || []).filter((p) => p?.mode === 'credit-applied' && (p.creditSourceBillIds || []).includes(before.id)));
+  const moved = -sum(all.filter((p) => isOut(p) && p.creditTargetBillId === entry.creditTargetBillId));
+  return moved <= taken + 0.01;
+}
+// Who made a saved invoice, receipt or purchase: kept from its first save. A
+// staff phone's name comes from the server; the PC's app sends its own.
+function madeByFor(req, before, sent) {
+  if (before) return before.madeBy || '';
+  return req.staff ? req.staff.name : cleanStaffName(sent?.madeBy);
+}
+const setDeviceStaff = (deviceId, staffId) => {
+  if (!deviceId) return;
+  const devices = phoneState.devices.map((d) => {
+    if (d.id !== deviceId) return d;
+    const { staffId: _was, ...rest } = d;
+    return staffId ? { ...rest, staffId } : rest;
+  });
+  savePhoneState({ ...phoneState, devices });
 };
 
 app.get('/api/lock', (req, res) => {
@@ -1478,7 +1702,15 @@ app.get('/api/lock', (req, res) => {
   // this PC only (a paired phone is told to do it on the PC; its requests come
   // over the encrypted phone connection).
   const onPc = lock && !req.socket.encrypted;
-  res.json({ enabled: !!lock, length: lock?.length || 0, ...(onPc ? { resetFolder: RESET_PIN_FOLDER, os: process.platform } : {}) });
+  // v1.10.90 (#288) - every PIN length in use, and on a paired phone whose
+  // PIN it was opened with (`me`: null = the owner).
+  const staff = lock ? staffList() : [];
+  res.json({
+    enabled: !!lock, length: lock?.length || 0,
+    lengths: [...new Set([lock?.length, ...staff.map((x) => x.length)].filter(Boolean))], staffOn: staff.length > 0,
+    ...(req.device ? { me: staffOf(req) } : {}),
+    ...(onPc ? { resetFolder: RESET_PIN_FOLDER, os: process.platform } : {}),
+  });
 });
 // The folder named on the lock screen: the books folder, except on a ZIP copy,
 // where that is the hidden _system folder - there the visible folder above it
@@ -1498,10 +1730,70 @@ app.post('/api/control-panel/open-reset-folder', (req, res) => {
   } catch (e) { res.json({ ok: false, error: e.message }); }
 });
 
+// v1.10.90 (#288) - answers whose PIN it is (staff: null = the owner). On a
+// paired phone the device is that person from now on, checked by the server.
 app.post('/api/lock/verify', (req, res) => {
   const lock = currentLock();
-  if (!lock) return res.json({ ok: true });
-  if (checkPin(res, lock, req.body?.pin)) res.json({ ok: true });
+  if (!lock) return res.json({ ok: true, staff: null });
+  const who = checkAnyPin(res, lock, req.body?.pin);
+  if (!who) return undefined;
+  const staff = who.owner ? null : staffPublic(who);
+  if (req.device && (req.device.staffId || null) !== (staff?.id || null)) setDeviceStaff(req.device.id, staff?.id);
+  return res.json({ ok: true, staff });
+});
+
+// The staff list for Settings (no hashes). The owner's only: a staff phone is refused.
+app.get('/api/lock/staff', (req, res) => {
+  if (req.staff) return staffRefuse(res);
+  return res.json({ pinSet: !!currentLock(), staff: staffList().map(staffPublic) });
+});
+
+// Add ({ staff: { name, pin, can } }) or change ({ staff: { id, name, pin?, can } })
+// a staff login. The owner's PIN must come with it (ownerPin), on the lock
+// screen's wrong-try counter. A staff PIN must differ from the owner's and from
+// every other staff PIN: the PIN says who is opening the app.
+app.post('/api/lock/staff', (req, res) => {
+  const lock = currentLock();
+  if (!lock) return res.status(409).json({ error: 'Set your own PIN first', code: 'pin-needed' });
+  const sent = req.body?.staff;
+  if (!sent || typeof sent !== 'object') return errRes(res, 400, 'bad-request');
+  const name = cleanStaffName(sent.name);
+  const pin = sent.pin === undefined || sent.pin === null || sent.pin === '' ? null : String(sent.pin);
+  const list = staffList();
+  const old = sent.id ? list.find((x) => x.id === sent.id) : null;
+  if (sent.id && !old) return errRes(res, 404, 'not-found');
+  if (!name) return res.status(400).json({ error: 'Type a name', code: 'name-needed' });
+  if ((!old && !pin) || (pin !== null && !PIN_RE.test(pin))) return res.status(400).json({ error: 'The PIN must be 6 or 8 digits', code: 'bad-pin' });
+  if (!checkPin(res, lock, req.body?.ownerPin)) return undefined;
+  if (list.some((x) => x.id !== old?.id && x.name.toLowerCase() === name.toLowerCase())) return res.status(409).json({ error: 'Another staff login has this name', code: 'name-taken' });
+  if (pin !== null && (pinMatches(lock, pin) || list.some((x) => x.id !== old?.id && pinMatches(x, pin)))) {
+    return res.status(409).json({ error: 'This PIN is already used. Pick another one.', code: 'pin-taken' });
+  }
+  const salt = pin !== null ? crypto.randomBytes(16).toString('hex') : old.salt;
+  const entry = {
+    id: old?.id || `stl_${Date.now().toString(36)}${crypto.randomBytes(3).toString('hex')}`,
+    name, can: cleanTicks(sent.can),
+    salt, hash: pin !== null ? pinHash(pin, salt) : old.hash, length: pin !== null ? pin.length : old.length,
+  };
+  const meta = readJSON(META_PATH, {});
+  meta[STAFF_KEY] = old ? list.map((x) => (x.id === old.id ? entry : x)) : [...list, entry];
+  writeJSON(META_PATH, meta);
+  return res.json({ ok: true, staff: staffPublic(entry) });
+});
+
+// Remove a staff login ({ ownerPin }); the phones it opened are unpaired.
+app.post('/api/lock/staff/:id/remove', (req, res) => {
+  const lock = currentLock();
+  const list = staffList();
+  if (!list.some((x) => x.id === req.params.id)) return errRes(res, 404, 'not-found');
+  if (lock && !checkPin(res, lock, req.body?.ownerPin)) return undefined;
+  const meta = readJSON(META_PATH, {});
+  const rest = list.filter((x) => x.id !== req.params.id);
+  if (rest.length) meta[STAFF_KEY] = rest; else delete meta[STAFF_KEY];
+  writeJSON(META_PATH, meta);
+  const devices = phoneState.devices.filter((d) => d.staffId !== req.params.id);
+  if (devices.length !== phoneState.devices.length) savePhoneState({ ...phoneState, devices });
+  return res.json({ ok: true });
 });
 
 // Turn on, change ({ pin }) or turn off ({ pin: null }). When a PIN is
@@ -1511,6 +1803,10 @@ app.post('/api/lock/set', (req, res) => {
   if (pin !== null && !PIN_RE.test(String(pin ?? ''))) return errRes(res, 400, 'bad-request');
   const lock = currentLock();
   if (lock && !checkPin(res, lock, currentPin)) return undefined;
+  // v1.10.90 (#288, review) - the owner's PIN must not open a staff login too.
+  if (pin !== null && staffList().some((x) => pinMatches(x, pin))) {
+    return res.status(409).json({ error: 'This PIN is already used. Pick another one.', code: 'pin-taken' });
+  }
   const meta = readJSON(META_PATH, {});
   if (pin === null) delete meta[LOCK_KEY];
   else {
@@ -1745,7 +2041,11 @@ const phoneStatus = (req) => ({
   fingerprint: phone.fingerprint,
   shortFingerprint: shortFingerprint(phone.fingerprint),
   pinSet: !!currentLock(),
-  devices: phoneState.devices.map(({ id, name, pairedAt, lastSeen }) => ({ id, name, pairedAt, lastSeen, thisDevice: req.device?.id === id })),
+  // v1.10.90 (#288) - login: the staff member it was last opened as ('' = the owner).
+  devices: phoneState.devices.map(({ id, name, pairedAt, lastSeen, staffId }) => ({
+    id, name, pairedAt, lastSeen, thisDevice: req.device?.id === id,
+    login: staffId ? (staffList().find((x) => x.id === staffId)?.name || 'a removed staff login') : '',
+  })),
 });
 
 app.get('/api/phone-access', (req, res) => res.json(phoneStatus(req)));
@@ -1809,10 +2109,12 @@ app.post('/api/pair', (req, res) => {
       ? 'This pairing code has run out (10 minutes). On the PC, show a new QR code and scan it again.'
       : 'This pairing link is not valid any more. On the PC, show a new QR code and scan it again.' });
   }
-  if (!checkPin(res, lock, req.body?.pin)) { if (res.statusCode === 401) pairing.wrongPin(); return undefined; }
+  // v1.10.90 (#288) - a staff member's PIN pairs the device as that person.
+  const who = checkAnyPin(res, lock, req.body?.pin);
+  if (!who) { if (res.statusCode === 401) pairing.wrongPin(); return undefined; }
   pairing.consume();
   const token = newToken();
-  const device = { id: crypto.randomUUID(), name: cleanDeviceName(req.body?.name, req.headers['user-agent']), hash: hashToken(token), pairedAt: Date.now(), lastSeen: Date.now() };
+  const device = { id: crypto.randomUUID(), name: cleanDeviceName(req.body?.name, req.headers['user-agent']), hash: hashToken(token), pairedAt: Date.now(), lastSeen: Date.now(), ...(who.owner ? {} : { staffId: who.id }) };
   savePhoneState({ ...phoneState, devices: [...phoneState.devices, device] });
   console.log(`[phone] Paired: ${device.name}`);
   res.setHeader('Set-Cookie', deviceCookie(token));
@@ -1822,33 +2124,34 @@ app.post('/api/pair', (req, res) => {
 // ========================
 // EXPORT / IMPORT
 // ========================
-app.get('/api/export', (req, res) => {
-  const data = {
-    bills: readAllFromDir('bills'),
-    profile: readJSON(PROFILE_PATH, DEFAULT_PROFILE),
-    clients: readAllFromDir('clients'),
-    termsTemplates: readAllFromDir('templates'),
-    products: readAllFromDir('products'),
-    expenses: readAllFromDir('expenses'),
-    recurring: readAllFromDir('recurring'),
-    receipts: readAllFromDir('receipts'),
-    profiles: readAllFromDir('profiles'),
-    purchases: readAllFromDir('purchases'),
-    productions: readAllFromDir('productions'), // v1.10.83 (#115)
-    purchaseOrders: readAllFromDir('purchase-orders'),
-    debitNotes: readAllFromDir('debit-notes'), // v1.10.85 (#168)
-    suppliers: readAllFromDir('suppliers'), // v1.10.87 (#194)
-    stockAdjustments: readAllFromDir('stock-adjustments'), // v1.10.85
-    cashBook: readAllFromDir('cash-book'),
-    bankStatements: readAllFromDir('bank-statements'), // v1.10.85 (#175)
-    transfers: readAllFromDir('transfers'), // v1.10.88 (#245)
-    pictures: pictures.all(), // v1.10.90 (ERR-122) - the records hold only their addresses
-    // v1.10.77 - never the PIN hash: a backup file can travel (email, Drive).
-    meta: withoutLock(readJSON(META_PATH, {})),
-    exportedAt: new Date().toISOString(),
-  };
-  res.json(data);
+// v1.10.90 - also what the daily one-company backups are made from.
+const exportAll = () => ({
+  bills: readAllFromDir('bills'),
+  profile: readJSON(PROFILE_PATH, DEFAULT_PROFILE),
+  clients: readAllFromDir('clients'),
+  termsTemplates: readAllFromDir('templates'),
+  products: readAllFromDir('products'),
+  expenses: readAllFromDir('expenses'),
+  recurring: readAllFromDir('recurring'),
+  receipts: readAllFromDir('receipts'),
+  profiles: readAllFromDir('profiles'),
+  purchases: readAllFromDir('purchases'),
+  productions: readAllFromDir('productions'), // v1.10.83 (#115)
+  purchaseOrders: readAllFromDir('purchase-orders'),
+  debitNotes: readAllFromDir('debit-notes'), // v1.10.85 (#168)
+  suppliers: readAllFromDir('suppliers'), // v1.10.87 (#194)
+  stockAdjustments: readAllFromDir('stock-adjustments'), // v1.10.85
+  cashBook: readAllFromDir('cash-book'),
+  bankStatements: readAllFromDir('bank-statements'), // v1.10.85 (#175)
+  transfers: readAllFromDir('transfers'), // v1.10.88 (#245)
+  // v1.10.90 (#298, #297) - staff, attendance, job work, client material
+  ...Object.fromEntries(Object.entries(WORK_FOLDERS).map(([dir, f]) => [f.key, readAllFromDir(dir)])),
+  pictures: pictures.all(), // v1.10.90 (ERR-122) - the records hold only their addresses
+  // v1.10.77 - never the PIN hash: a backup file can travel (email, Drive).
+  meta: withoutLock(readJSON(META_PATH, {})),
+  exportedAt: new Date().toISOString(),
 });
+app.get('/api/export', (req, res) => res.json(exportAll()));
 
 app.post('/api/import', (req, res) => {
   // v1.10.0 — Match POST /api/bills' overwrite semantics for bills.
@@ -1929,6 +2232,11 @@ app.post('/api/import', (req, res) => {
   (data.bankStatements || []).forEach(b => { if (badBankStatement(b) || !b.id) counts.bankStatementSkipped++; else upsertOne('bank-statements', b, 'bankStatementCount', 'bankStatementSkipped'); });
   // v1.10.88 (#245) - transfers and opening balances; one that fails the checks is skipped.
   (data.transfers || []).forEach(t => { if (validateTransfer(t) || !t.id) counts.transferSkipped++; else upsertOne('transfers', cleanTransfer(t), 'transferCount', 'transferSkipped'); });
+  // v1.10.90 (#298, #297) - staff, attendance, job work, client material; one that fails the checks is skipped.
+  for (const [dir, { key, check, clean }] of Object.entries(WORK_FOLDERS)) {
+    counts[`${key}Count`] = 0; counts[`${key}Skipped`] = 0;
+    (Array.isArray(data[key]) ? data[key] : []).forEach(r => { if (check(r) || !r.id) counts[`${key}Skipped`]++; else upsertOne(dir, clean(r), `${key}Count`, `${key}Skipped`); });
+  }
 
   // meta.json — same gating. Previously always overwrote → counters could
   // regress below existing bill numbers → collision loop on next save.
@@ -1938,8 +2246,10 @@ app.post('/api/import', (req, res) => {
       // brings back an old PIN.
       // v1.10.85 - nor this PC's backup folder (as a restore keeps it).
       const here = readJSON(META_PATH, {});
-      const { [BACKUP_FOLDER_KEY]: _folder, ...fromBackup } = withLock(withoutLock(data.meta), here[LOCK_KEY]);
-      const kept = here[BACKUP_FOLDER_KEY] ? { ...fromBackup, [BACKUP_FOLDER_KEY]: here[BACKUP_FOLDER_KEY] } : fromBackup;
+      // v1.10.90 - nor its backup folder for each company.
+      const { [BACKUP_FOLDER_KEY]: _folder, [COMPANY_FOLDERS_KEY]: _companyFolders, ...fromBackup } = withLock(data.meta, here[LOCK_KEY], here[STAFF_KEY]);
+      const keptFolder = here[BACKUP_FOLDER_KEY] ? { ...fromBackup, [BACKUP_FOLDER_KEY]: here[BACKUP_FOLDER_KEY] } : fromBackup;
+      const kept = here[COMPANY_FOLDERS_KEY] ? { ...keptFolder, [COMPANY_FOLDERS_KEY]: here[COMPANY_FOLDERS_KEY] } : keptFolder;
       // v1.10.85 - and the books stay closed (or open) as they are on this PC.
       const { [PERIOD_LOCK_KEY]: _theirLock, ...noPeriod } = kept;
       writeJSON(META_PATH, here[PERIOD_LOCK_KEY] ? { ...noPeriod, [PERIOD_LOCK_KEY]: here[PERIOD_LOCK_KEY] } : noPeriod);
@@ -1955,6 +2265,13 @@ app.post('/api/import', (req, res) => {
         const have = new Set((meta.costCentres || []).map((c) => c?.id));
         const added = data.meta.costCentres.filter((c) => c?.id && !have.has(c.id));
         if (added.length) meta.costCentres = [...(meta.costCentres || []), ...added];
+      }
+      // v1.10.90 - and Your fields this PC does not have (by id), so the
+      // values the records bring in still show. A field here is kept as it is.
+      if (Array.isArray(data.meta.customFieldDefs)) {
+        const have = new Set((Array.isArray(meta.customFieldDefs) ? meta.customFieldDefs : []).map((f) => f?.id));
+        const added = data.meta.customFieldDefs.filter((f) => f && typeof f === 'object' && typeof f.id === 'string' && !have.has(f.id));
+        if (added.length) meta.customFieldDefs = [...(Array.isArray(meta.customFieldDefs) ? meta.customFieldDefs : []), ...added].slice(0, 60);
       }
       for (const [k, v] of Object.entries(data.meta)) {
         if (k.startsWith('counter_') && Number(v) > (Number(meta[k]) || 0)) meta[k] = Number(v);
@@ -2024,6 +2341,17 @@ app.post('/api/import', (req, res) => {
 const INVOICES_DIR = path.join(APP_HOME, 'Saved Invoices');
 if (!fs.existsSync(INVOICES_DIR)) makeDir(INVOICES_DIR);
 
+// v1.10.90 - copies kept when Settings -> Print & PDF -> Invoice PDFs says so:
+// Saved Invoices\<Company>\<YYYY>\<MM Month>\<name>. { company, year, month }
+// come from the page; each is made one safe folder name. null: no company.
+function companyPdfFolder({ company, year, month } = {}) {
+  if (!company || typeof company !== 'string') return null;
+  const [thisYear, thisMonth] = yearMonthFolders('');
+  const y = /^\d{4}$/.test(String(year || '')) ? String(year) : thisYear;
+  const dir = path.join(INVOICES_DIR, safePathSegment(companySafeName(company), 'Company'), y, safePathSegment(month, thisMonth));
+  return isPathInside(dir, INVOICES_DIR) ? dir : null;
+}
+
 app.post('/api/save-pdf', express.raw({ type: 'application/pdf', limit: '20mb' }), (req, res) => {
   try {
     // v1.10.0 — Path traversal fix. Previous filter stripped
@@ -2033,15 +2361,24 @@ app.post('/api/save-pdf', express.raw({ type: 'application/pdf', limit: '20mb' }
     // chars; the resolved-path guard below rejects anything that still
     // escapes INVOICES_DIR.
     const rawName = req.query.name || `invoice-${Date.now()}.pdf`;
-    const safeClient = safePathSegment(req.query.client, 'General');
-    const safeMonth = safePathSegment(req.query.month, new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' }));
     let safeName = safePathSegment(rawName, `invoice-${Date.now()}.pdf`);
     if (!safeName.toLowerCase().endsWith('.pdf')) safeName += '.pdf';
 
-    const folderPath = path.join(INVOICES_DIR, safeClient, safeMonth);
+    // v1.10.90 - by company, year and month; without a company, the old
+    // <client>\<Month Year> folders (older pages and the tests).
+    const folderPath = req.query.company
+      ? companyPdfFolder(req.query)
+      : path.join(INVOICES_DIR, safePathSegment(req.query.client, 'General'),
+        safePathSegment(req.query.month, new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' })));
+    if (!folderPath) return errRes(res, 400, 'invalid-path');
     const filePath = path.join(folderPath, safeName);
     if (!isPathInside(filePath, INVOICES_DIR)) return errRes(res, 400, 'invalid-path');
 
+    // v1.10.90 (#288, review) - a staff phone without Edit or cancel saved
+    // invoices adds PDFs but never replaces one; its save goes on quietly.
+    if (req.staff && !can(req.staff, 'editBills') && fs.existsSync(filePath)) {
+      return res.json({ saved: false, kept: true, relPath: path.relative(APP_HOME, filePath).split(path.sep).join('/') });
+    }
     if (!fs.existsSync(folderPath)) makeDir(folderPath);
     fs.writeFileSync(filePath, req.body);
     // v1.10.79 (#94) - a PDF saved now replaces any original kept for Undo of
@@ -2093,12 +2430,16 @@ app.post('/api/number-series/rename', (req, res) => {
 // kept under data/ (so backups carry it), never in the folder people browse.
 const PDF_ORIGINALS_DIR = path.join(DATA_DIR, 'cancelled-pdf-originals');
 
-// The copies of one invoice's PDF in Saved Invoices: <client>/<month>/<name>,
-// or loose in the folder. Same lookup as Move saved PDF to Trash below.
-function findSavedPdfs(fileName, clientName) {
+// The copies of one invoice's PDF in Saved Invoices: <company>/<YYYY>/<MM Month>/<name>
+// (v1.10.90, `where` = { company, year, month }), <client>/<month>/<name>, or
+// loose in the folder.
+function findSavedPdfs(fileName, clientName, where) {
   const safeClient = safePathSegment(clientName, 'General');
   const safeName = safePathSegment(fileName, 'Untitled.pdf');
   const out = [];
+  const companyDir = companyPdfFolder(where);
+  const byCompany = companyDir && path.join(companyDir, safeName);
+  if (byCompany && isPathInside(byCompany, INVOICES_DIR) && fs.existsSync(byCompany)) out.push(byCompany);
   const clientDir = path.join(INVOICES_DIR, safeClient);
   if (isPathInside(clientDir, INVOICES_DIR) && fs.existsSync(clientDir)) {
     for (const month of fs.readdirSync(clientDir)) {
@@ -2139,7 +2480,7 @@ app.post('/api/saved-pdf/cancel-mark', express.json(), async (req, res) => {
     if (!fileName || typeof cancelled !== 'boolean') return errRes(res, 400, 'bad-request');
     let updated = 0;
     let failed = 0;
-    for (const file of findSavedPdfs(fileName, clientName)) {
+    for (const file of findSavedPdfs(fileName, clientName, req.body)) {
       const original = path.join(PDF_ORIGINALS_DIR, path.relative(INVOICES_DIR, file));
       if (!isPathInside(original, PDF_ORIGINALS_DIR)) continue;
       // One copy that cannot be written (open in a PDF reader) never stops the rest.
@@ -2188,7 +2529,22 @@ app.post('/api/trash-pdf', express.json(), (req, res) => {
     if (!isPathInside(clientDir, INVOICES_DIR)) return errRes(res, 400, 'invalid-path');
     let found = false;
 
-    if (fs.existsSync(clientDir)) {
+    // v1.10.90 - a copy filed by company, year and month goes to the same folders in Trash.
+    const companyDir = companyPdfFolder(req.body);
+    const byCompany = companyDir && path.join(companyDir, safeName);
+    const byCompanyTrash = byCompany && path.join(TRASH_DIR, path.relative(INVOICES_DIR, byCompany));
+    if (byCompany && isPathInside(byCompany, INVOICES_DIR) && isPathInside(byCompanyTrash, TRASH_DIR) && fs.existsSync(byCompany)) {
+      makeDir(path.dirname(byCompanyTrash));
+      try {
+        fs.renameSync(byCompany, byCompanyTrash);
+      } catch {
+        fs.copyFileSync(byCompany, byCompanyTrash);
+        fs.unlinkSync(byCompany);
+      }
+      found = true;
+    }
+
+    if (!found && fs.existsSync(clientDir)) {
       const months = fs.readdirSync(clientDir).filter(f => {
         try { return fs.statSync(path.join(clientDir, f)).isDirectory(); } catch { return false; }
       });
@@ -2286,22 +2642,11 @@ app.post('/api/client-errors', (req, res) => {
   res.json({ ok: true });
 });
 
-// v1.10.83 - read-only tail of errors.log for the Problem log page: last 100
-// lines, each redacted and cut to 500 characters. Reads only the last 64 KB.
+// v1.10.83 - read-only tail of errors.log for the Problem log page, each line
+// redacted and cut to 500 characters. Reads only the last 64 KB.
+// v1.10.90 - tidied (tidyErrorLog): one line per problem, last 30 days.
 app.get('/api/errors-log', (req, res) => {
-  try {
-    if (!fs.existsSync(ERRORS_LOG)) return res.json({ lines: [] });
-    const size = fs.statSync(ERRORS_LOG).size;
-    const len = Math.min(size, 64 * 1024);
-    const buf = Buffer.alloc(len);
-    const fd = fs.openSync(ERRORS_LOG, 'r');
-    try { fs.readSync(fd, buf, 0, len, size - len); } finally { fs.closeSync(fd); }
-    let lines = buf.toString('utf-8').split(/\r?\n/);
-    if (len < size) lines = lines.slice(1); // first line is cut in half
-    res.json({ lines: lines.filter((l) => l.trim()).slice(-100).map((l) => redact(l).slice(0, 500)) });
-  } catch (err) {
-    errRes(res, 500, 'server-error', err);
-  }
+  res.json({ lines: tidyErrorLog(tailLines(ERRORS_LOG, 2000).join('\n')).map((l) => redact(l).slice(0, 500)) });
 });
 
 // Naive semver compare — returns +1 if a > b, -1 if a < b, 0 if equal.
@@ -2604,6 +2949,14 @@ app.post('/api/control-panel/open-backups-folder', (req, res) => {
 // only hand WhatsApp text). PC-only: it lives under /api/control-panel/.
 // Never takes a path from the page; only the file just written is copied.
 const SHARE_TMP = path.join(os.tmpdir(), 'free-gst-billing-share');
+// v1.10.90 - at every start (so after every update): what the app left behind
+// and nothing reads any more (leftovers.js), and old copied PDFs.
+setTimeout(() => {
+  try {
+    tidyLeftovers({ tmpDir: os.tmpdir(), dataDir: DATA_DIR });
+    if (fs.existsSync(SHARE_TMP)) cleanShareTmp(SHARE_TMP);
+  } catch { /* never stop the app for a clean-up */ }
+}, 30_000).unref();
 function runClipboard({ cmd, args, env, input }) {
   return new Promise((resolve) => {
     let child;
@@ -2622,7 +2975,9 @@ app.post('/api/control-panel/copy-pdf', express.raw({ type: 'application/pdf', l
     if (!fs.existsSync(SHARE_TMP)) makeDir(SHARE_TMP);
     cleanShareTmp(SHARE_TMP);
     const fileName = sanitizePdfName(req.query.name);
-    const file = path.join(SHARE_TMP, fileName);
+    // v1.10.90 (#313) - each copy in a folder of its own: the same invoice sent
+    // again used to be written over the file WhatsApp was still sending.
+    const file = path.join(fs.mkdtempSync(path.join(SHARE_TMP, 's-')), fileName);
     fs.writeFileSync(file, req.body);
     const error = await runClipboard(clipboardCommand(process.platform, file));
     res.json(error ? { ok: false, error } : { ok: true, fileName });
@@ -2651,7 +3006,9 @@ async function fetchFromGitHub(url, timeoutMs) {
   throw new Error('Too many redirects.');
 }
 
-async function updateWithSetup() {
+// v1.10.90 (#292) - local: the Setup's bytes from "Update from a file",
+// already checked (updateFile.js); nothing is downloaded then.
+async function updateWithSetup(local = null) {
   // The Setup of the last update cannot delete itself: tidy those up first.
   for (const old of fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('fgsb-update-'))) {
     try { fs.rmSync(path.join(os.tmpdir(), old), { recursive: true, force: true }); } catch { /* in use */ }
@@ -2659,8 +3016,11 @@ async function updateWithSetup() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsb-update-'));
   const exe = path.join(dir, SETUP_NAME);
   let checked = 'test mode (a local file)';
-  setUpdateStep('Checking GitHub for the new version...', 5);
-  if (INSTALL_TEST_ROOT) {
+  if (!local) setUpdateStep('Checking GitHub for the new version...', 5);
+  if (local) {
+    checked = 'a file picked on this PC (not checked against GitHub)';
+    fs.writeFileSync(exe, local);
+  } else if (INSTALL_TEST_ROOT) {
     // The Setup's test mode: the new Setup is a file in the test folder, so the
     // whole update can be tried without publishing a release.
     fs.copyFileSync(path.join(INSTALL_TEST_ROOT, SETUP_NAME), exe);
@@ -2737,6 +3097,129 @@ app.post('/api/control-panel/launch-script', async (req, res) => {
 });
 
 app.get('/api/control-panel/update-progress', (req, res) => res.json(updateProgress));
+
+// ============================================================
+// v1.10.90 (support) - Report a problem, and Update from a file.
+// ============================================================
+// GET /api/report-details: what the gear menu's "Report a problem" adds to
+// a report: version, install type, Windows version, and the last lines of
+// errors.log, startup-problem.txt and startup-errors.log (the Windows launcher
+// writes those two when the engine stops while starting, #292). Every line is
+// scrubbed (src/utils/reportScrub.js): the books, app and home folders, the
+// computer and user names, GSTIN, PAN, phone, email, account numbers. A paired
+// phone may read it too: nothing in it names a folder.
+const reportUser = (() => { try { return os.userInfo().username; } catch { return ''; } })();
+const scrubReport = makeScrubber({
+  paths: [[APP_HOME, '<books>'], [__dirname, '<app>'], [path.dirname(__dirname), '<app>'], [os.homedir(), '<user>']],
+  words: [[os.hostname(), '<pc>'], [reportUser, '<user>']],
+});
+// The last n lines of a text file (reads at most its last 64 KB), or [].
+function tailLines(file, n) {
+  try {
+    const size = fs.statSync(file).size;
+    const len = Math.min(size, 64 * 1024);
+    const buf = Buffer.alloc(len);
+    const fd = fs.openSync(file, 'r');
+    try { fs.readSync(fd, buf, 0, len, size - len); } finally { fs.closeSync(fd); }
+    let lines = buf.toString('utf-8').replace(/^\uFEFF/, '').split(/\r?\n/);
+    if (len < size) lines = lines.slice(1); // cut in half
+    return lines.filter((l) => l.trim()).slice(-n);
+  } catch { return []; }
+}
+const scrubbedTail = (file, n) => tailLines(file, n).map((l) => scrubReport(l).slice(0, 500));
+app.get('/api/report-details', (req, res) => {
+  const installType = INSTALLED ? 'Windows Setup'
+    : ({ deb: 'Linux .deb', appimage: 'Linux AppImage', docker: 'Docker', macapp: 'Mac app' })[INSTALL_KIND]
+      || (path.basename(__dirname) === '_system' ? 'ZIP' : 'Source code');
+  const osName = isWindows ? `${windowsName(os.release())} (${os.release()})` : `${isMac ? 'macOS' : os.type()} ${os.release()}`;
+  res.json({
+    version: pkg.version,
+    installType,
+    platform: process.platform,
+    os: `${osName}, ${process.arch}, Node.js ${process.version}`,
+    errors: tidyErrorLog(tailLines(ERRORS_LOG, 2000).join('\n'), { max: 30 }).map((l) => scrubReport(l).slice(0, 500)),
+    startupProblem: scrubbedTail(path.join(DATA_DIR, 'startup-problem.txt'), 40),
+    startupErrors: scrubbedTail(path.join(DATA_DIR, 'startup-errors.log'), 30),
+  });
+});
+
+// POST /api/control-panel/update-from-file (PC-only: under /api/control-panel/).
+// A PC with no internet (#292): the Setup or ZIP downloaded on another PC.
+// The body is the file. It is checked again here (updateFile.js: the right
+// kind for this copy, not older, a sane size), then goes the online update's
+// own way: the Setup through updateWithSetup, the ZIP through the update
+// script with FGSB_UPDATE_ZIP (the script skips its download then). The page
+// then waits and reloads exactly as for the online update (store.js).
+// Security review: the checks prove the right KIND of file, not that it is
+// genuine (the Setup is not signed yet), and any local program can post here.
+// So nothing runs until the user says Yes in a window this server opens on
+// the PC's desktop (confirmDialog.js), and the file is written to a fresh
+// temp folder only after that. The client never names a path.
+const CONFIRM_TIMEOUT_MS = 2 * 60 * 1000;
+// -> true (Yes), false (No, closed, timed out) or null (no window possible here).
+async function confirmOnDesktop(text) {
+  if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) return null;
+  for (const { cmd, args } of confirmCommands(process.platform, text)) {
+    const answer = await new Promise((resolve) => {
+      let out = '';
+      let child;
+      try {
+        child = spawn(cmd, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, FGSB_CONFIRM_TEXT: text } });
+      } catch { resolve(null); return; }
+      const timer = setTimeout(() => { try { child.kill(); } catch { /* gone */ } }, CONFIRM_TIMEOUT_MS);
+      child.stdout.setEncoding('utf8');
+      child.stdout.on('data', (d) => { out += d; });
+      child.on('error', (e) => { clearTimeout(timer); resolve(e.code === 'ENOENT' ? null : false); });
+      child.on('close', (code) => { clearTimeout(timer); resolve(saidYes(process.platform, code, out)); });
+    });
+    if (answer !== null) return answer;
+  }
+  return null;
+}
+const sentName = (req) => { try { return decodeURIComponent(String(req.headers['x-file-name'] || '')); } catch { return ''; } };
+let fileUpdateRunning = false;
+app.post('/api/control-panel/update-from-file', express.raw({ type: 'application/octet-stream', limit: UPDATE_FILE_MAX }), async (req, res) => {
+  const kind = updateFileKind({ installed: INSTALLED, installKind: INSTALL_KIND });
+  if (!kind) return res.json({ ok: false, hint: true, error: updateHint() || 'This copy is not updated from a file.' });
+  if (!Buffer.isBuffer(req.body)) return res.json({ ok: false, error: 'No file arrived. Pick the file again.' });
+  const check = checkUpdateFile({
+    kind, bytes: kind === 'exe' ? req.body.subarray(0, EXE_HEAD_BYTES) : req.body, size: req.body.length, current: pkg.version, allowSame: kind === 'exe' || isWindows,
+  });
+  if (!check.ok) return res.json({ ok: false, error: `${check.problem} Nothing was changed.` });
+  if (fileUpdateRunning) return res.json({ ok: false, error: 'An update is already running.' });
+  fileUpdateRunning = true;
+  updateProgress = {};
+  setUpdateStep(`Version ${check.version}: say Yes in the window that opened on this PC to install it.`, 5);
+  try {
+    const sha256 = crypto.createHash('sha256').update(req.body).digest('hex');
+    const yes = await confirmOnDesktop(confirmText({ version: check.version, name: sentName(req), sha256 }));
+    if (yes === null) {
+      return res.json({ ok: false, error: kind === 'exe'
+        ? 'No confirmation window could be shown on this PC. Run the Setup file yourself to update. Nothing was changed.'
+        : 'No confirmation window could be shown on this PC. Update with the ZIP by hand (see the guide). Nothing was changed.' });
+    }
+    if (!yes) return res.json({ ok: false, error: 'Update cancelled. Nothing was changed.' });
+    setUpdateStep(`Installing version ${check.version}...`, 8);
+    if (kind === 'exe') {
+      const { log, checked } = await updateWithSetup(req.body);
+      return res.json({ ok: true, installer: true, version: pkg.version, log, checked, stdout: 'The new version is installing. The app restarts by itself in about a minute.' });
+    }
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsb-update-file-'));
+    try {
+      const zip = path.join(dir, 'Free-GST-Billing.zip');
+      fs.writeFileSync(zip, req.body);
+      const onLine = (line) => { const s = updateStepFromLine(line); if (s) setUpdateStep(s.step, s.pct); };
+      return res.json(await runControlScript(pickScript('update'), onLine, { FGSB_UPDATE_ZIP: zip }));
+    } finally {
+      try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* in use: the next one tidies */ }
+    }
+  } catch (e) {
+    return res.json({ ok: false, error: e.message });
+  } finally {
+    fileUpdateRunning = false;
+  }
+});
+// ============================ end v1.10.90 (support) ============================
 
 // v1.10.83 - Restart from the Control Panel ("if something is not working").
 // A new copy is started with --after-pid and waits for this one to exit, so
@@ -2839,7 +3322,8 @@ const BILL_TRASH_DIR = path.join(DATA_DIR, 'trash');
 // Never copied into a backup (or the pre-restore snapshot), so a restore never
 // touches them either. v1.10.85 - phone-access: the HTTPS private key and the
 // paired devices stay on this PC (a backup can travel: a USB drive, Drive).
-const NOT_BACKED_UP = new Set(['backups', 'errors.log', 'port.txt', LOCK_NAME, 'phone-access']);
+// v1.10.90 (#292) - and the start-up logs (start-windows.ps1): node.exe holds them open.
+const NOT_BACKED_UP = new Set(['backups', 'errors.log', 'port.txt', LOCK_NAME, 'phone-access', 'startup.log', 'startup-errors.log', 'startup-problem.txt']);
 function ensureDir(p) { if (!fs.existsSync(p)) makeDir(p); }
 
 function copyDirRecursive(src, dst) {
@@ -2867,6 +3351,10 @@ function todayLocalIso() {
 // copies go in "<folder>/FreeGSTBill Backups/<date>", 30 days kept, and are
 // listed and restorable like the ones in data/backups.
 const BACKUP_FOLDER_KEY = 'backupFolder';
+// v1.10.90 - and a backup folder for each company: { [business key]: folder }.
+// Set only through /api/control-panel/company-backup-folder (PC-only), kept
+// out of imports and restores as backupFolder is.
+const COMPANY_FOLDERS_KEY = 'companyBackupFolders';
 const EXTRA_BACKUP_SUBDIR = 'FreeGSTBill Backups';
 const DATE_DIR = /^\d{4}-\d{2}-\d{2}$/;
 const extraBackupsDir = () => {
@@ -2967,7 +3455,8 @@ function runDailyBackup() {
       const today = todayLocalIso();
       const target = path.join(BACKUPS_DIR, today);
       // Returns the copy's promise, so POST /api/backup-folder can report it.
-      if (fs.existsSync(target)) return copyBackupToExtraFolder(today);
+      // v1.10.90 - each company with a backup folder gets its file too (once a day).
+      if (fs.existsSync(target)) { backUpCompanies(today); return copyBackupToExtraFolder(today); }
       const tmp = `${target}.partial`;
       await fs.promises.rm(tmp, { recursive: true, force: true });
       await makeDirAsync(tmp);
@@ -2983,12 +3472,17 @@ function runDailyBackup() {
         if (NOT_BACKED_UP.has(entry.name)) continue;
         const src = path.join(DATA_DIR, entry.name);
         const dst = path.join(tmp, entry.name);
-        if (entry.isDirectory()) await copyDirAsync(src, dst);
+        // v1.10.90 (#288, review) - without the PIN and staff PIN hashes (a
+        // restore keeps this PC's own); copied as is when it cannot be read.
+        const meta = entry.name === 'meta.json' ? readJSON(src, null) : null;
+        if (meta) await fs.promises.writeFile(dst, JSON.stringify(withoutLock(meta), null, 2));
+        else if (entry.isDirectory()) await copyDirAsync(src, dst);
         else await fs.promises.copyFile(src, dst);
       }
       await fs.promises.rename(tmp, target);
       console.log(`[backup] Daily snapshot saved: ${target}`);
       const copied = copyBackupToExtraFolder(today);
+      backUpCompanies(today);
       const all = fs.readdirSync(BACKUPS_DIR).filter(n => /^\d{4}-\d{2}-\d{2}$/.test(n));
       for (const oldest of backupsToDelete(all)) {
         const oldestPath = path.join(BACKUPS_DIR, oldest);
@@ -3086,7 +3580,9 @@ app.post('/api/backups/:date/restore', (req, res) => {
     // The PIN on this PC survives the restore (see withLock), and so does the
     // backup folder setting (the backup may be older than it).
     const lockBefore = readJSON(META_PATH, {})[LOCK_KEY];
+    const staffBefore = readJSON(META_PATH, {})[STAFF_KEY]; // v1.10.90 (#288)
     const backupFolderBefore = readJSON(META_PATH, {})[BACKUP_FOLDER_KEY];
+    const companyFoldersBefore = readJSON(META_PATH, {})[COMPANY_FOLDERS_KEY]; // v1.10.90
     const periodLockBefore = readJSON(META_PATH, {})[PERIOD_LOCK_KEY]; // v1.10.85
 
     // Make a snapshot of live data before touching anything.
@@ -3123,9 +3619,11 @@ app.post('/api/backups/:date/restore', (req, res) => {
       restoredDirs.push(entry.name);
     }
     {
-      const restoredMeta = withLock(readJSON(META_PATH, {}), lockBefore);
+      const restoredMeta = withLock(readJSON(META_PATH, {}), lockBefore, staffBefore);
       if (backupFolderBefore) restoredMeta[BACKUP_FOLDER_KEY] = backupFolderBefore;
       else delete restoredMeta[BACKUP_FOLDER_KEY];
+      if (companyFoldersBefore) restoredMeta[COMPANY_FOLDERS_KEY] = companyFoldersBefore;
+      else delete restoredMeta[COMPANY_FOLDERS_KEY];
       if (periodLockBefore) restoredMeta[PERIOD_LOCK_KEY] = periodLockBefore;
       else delete restoredMeta[PERIOD_LOCK_KEY];
       writeJSON(META_PATH, restoredMeta);
@@ -3187,21 +3685,287 @@ app.post('/api/backup-folder', async (req, res) => {
     lastExtraBackupError = '';
     return res.json({ ok: true, path: '' });
   }
-  if (!path.isAbsolute(raw)) return res.status(400).json({ ok: false, error: 'Give the full folder path, for example D:\\Backups' });
   const dir = path.join(raw, EXTRA_BACKUP_SUBDIR);
-  if (isPathInside(dir, DATA_DIR)) return res.status(400).json({ ok: false, error: 'Choose a folder outside the app\'s data folder.' });
+  const problem = backupFolderProblem(raw, dir);
+  if (problem) return res.status(400).json({ ok: false, error: problem });
+  meta[BACKUP_FOLDER_KEY] = raw;
+  writeJSON(META_PATH, meta);
+  await runDailyBackup(); // copies today's backup there now
+  return res.json({ ok: !lastExtraBackupError, path: raw, copiesIn: dir, error: lastExtraBackupError });
+});
+
+// ============================================================
+// v1.10.90 - the data folders (asked: "an option to choose which folder to use
+// as backup, so data is not saved in a temp folder"):
+//   - a folder that Windows can empty (Temp, a ZIP opened without extracting,
+//     the Recycle Bin) is refused for backups, and the books in one get a red
+//     banner on every screen (GET /api/folder-safety, utils/safeFolder.js);
+//   - Browse: the system's folder window, opened on the PC;
+//   - a backup folder per company: each day a one-company backup file, the
+//     same as Settings -> One company -> Back up this company;
+//   - Settings -> Where your data is (GET /api/control-panel/data-folders).
+// Everything that sets or opens a folder is under /api/control-panel/, so
+// PC-only (phoneAccess.js isPcOnly).
+// ============================================================
+
+// Why a folder cannot take backups, or '' (it is made and test-written).
+// dir: the folder the backups go in, inside the chosen one.
+function backupFolderProblem(raw, dir) {
+  if (!path.isAbsolute(raw)) return 'Give the full folder path, for example D:\\Backups';
+  if (isPathInside(dir, DATA_DIR)) return 'Choose a folder outside the app\'s data folder.';
+  const unsafe = unsafeReason(raw);
+  if (unsafe) return `That folder is ${UNSAFE_TEXT[unsafe]}, which Windows can empty without asking. Choose a folder in Documents or on another drive.`;
   try {
     ensureDir(dir);
     const probe = path.join(dir, `.write-test-${Date.now()}`);
     fs.writeFileSync(probe, 'ok');
     fs.unlinkSync(probe);
   } catch (err) {
-    return res.status(400).json({ ok: false, error: `Cannot write to that folder: ${err.code || err.message}` });
+    return `Cannot write to that folder: ${err.code || err.message}`;
   }
-  meta[BACKUP_FOLDER_KEY] = raw;
-  writeJSON(META_PATH, meta);
-  await runDailyBackup(); // copies today's backup there now
-  return res.json({ ok: !lastExtraBackupError, path: raw, copiesIn: dir, error: lastExtraBackupError });
+  return '';
+}
+
+// The books folder. Not checked when FGSB_HOME names it: the Linux packages,
+// the NAS image and the tests choose it on purpose.
+const booksReason = () => (process.env[HOME_ENV] ? '' : unsafeReason(APP_HOME));
+{
+  const r = booksReason();
+  if (r) console.warn(`\n  [folders] Your books are ${UNSAFE_TEXT[r]}: ${APP_HOME}\n  Windows can empty it. The app shows how to move them.\n`);
+}
+
+const companyFolders = () => {
+  const v = readJSON(META_PATH, {})[COMPANY_FOLDERS_KEY];
+  return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+};
+// Your businesses, and the business on screen (after the first-run setup it
+// is only in profile.json).
+const allCompanies = () => {
+  const list = readAllFromDir('profiles').filter((p) => businessKeyOf(p));
+  const current = readJSON(PROFILE_PATH, null);
+  return current && businessKeyOf(current) && !list.some((p) => businessKeyOf(p) === businessKeyOf(current)) ? [...list, current] : list;
+};
+const companyName = (c) => c?.businessName || c?.gstin || 'Company';
+// "<folder>\<Company name>": the company's own folder inside the one chosen.
+const companyDirOf = (folder, company) => path.join(folder, companySafeName(companyName(company)));
+// The company's backup files in its folder: Map date -> [paths]. Filed in
+// <YYYY>\<MM Month> folders from v1.10.90; files written loose before are found too.
+const companyBackupFiles = (dir, company) => datedFiles(dir, `${companySafeName(companyName(company))} backup `, fs.promises.readdir, path.join);
+
+// The last run for each company: { at, error } (shown in Where your data is).
+const companyResults = new Map();
+const companyError = (err) => (err.plain ? err.message
+  : `The last backup of this company failed (${err.code || err.message}). Is the drive connected and not full?`);
+async function backUpOneCompany(key, folder, company, today, made) {
+  if (!company) throw Object.assign(new Error('This company is no longer in Your businesses, so it is not backed up.'), { plain: true });
+  if (typeof folder !== 'string' || !path.isAbsolute(folder)) throw Object.assign(new Error('The folder is not a full path. Choose it again.'), { plain: true });
+  const dir = companyDirOf(folder, company);
+  const file = path.join(dir, ...yearMonthFolders(today), companyFileName(companyName(company), today));
+  if ((await companyBackupFiles(dir, company)).has(today)) return;
+  // Read once for all companies, and only when one needs a new file.
+  made.all ||= exportAll();
+  made.prefs ||= readJSON(LOCAL_PREFS_PATH, {});
+  const body = JSON.stringify(pickCompany(made.all, company, made.prefs, { exportedAt: new Date().toISOString(), version: pkg.version }), null, 2);
+  await makeDirAsync(path.dirname(file));
+  // Written under a temporary name and renamed: a half-written file (disk
+  // removed) never looks like a backup.
+  const tmp = `${file}.partial`;
+  await fs.promises.writeFile(tmp, body);
+  await fs.promises.rename(tmp, file);
+  const files = await companyBackupFiles(dir, company);
+  for (const old of backupsToDelete([...files.keys()])) {
+    for (const f of files.get(old)) {
+      await fs.promises.rm(f, { force: true });
+      // A month folder, then its year folder, left empty goes too (rmdir refuses a full one).
+      for (const d of [path.dirname(f), path.dirname(path.dirname(f))]) {
+        if (d !== dir && isPathInside(d, dir)) await fs.promises.rmdir(d).catch(() => {});
+      }
+    }
+  }
+  console.log(`[backup] Company backup saved: ${file}`);
+}
+// Async (the folder can be a USB or network drive); one run at a time. A
+// company that fails is recorded and the others still run; the daily backup
+// never waits on this.
+let companyRun = null;
+function backUpCompanies(today) {
+  companyRun ||= (async () => {
+    const folders = companyFolders();
+    if (!Object.keys(folders).length) return;
+    const companies = allCompanies();
+    const made = {};
+    for (const [key, folder] of Object.entries(folders)) {
+      try {
+        await backUpOneCompany(key, folder, companies.find((c) => businessKeyOf(c) === key), today, made);
+        companyResults.set(key, { at: new Date().toISOString(), error: '' });
+      } catch (err) {
+        companyResults.set(key, { at: new Date().toISOString(), error: companyError(err) });
+        console.warn(`[backup] Company backup failed (${key}):`, err.message || err);
+      }
+    }
+  })().catch((err) => console.warn('[backup] Company backups failed:', err.message || err))
+    .finally(() => { companyRun = null; });
+  return companyRun;
+}
+
+// POST { key, path }: the company's backup folder ('' turns it off). Checked
+// as the backup copy folder is; today's file is made at once.
+app.post('/api/control-panel/company-backup-folder', async (req, res) => {
+  const key = String(req.body?.key ?? '');
+  const raw = String(req.body?.path ?? '').trim();
+  const company = key ? allCompanies().find((c) => businessKeyOf(c) === key) : null;
+  if (!company) return res.status(400).json({ ok: false, error: 'That company is not in Your businesses. Save its business details first.' });
+  const meta = readJSON(META_PATH, {});
+  const { [key]: _old, ...others } = companyFolders();
+  companyResults.delete(key);
+  if (!raw) {
+    writeJSON(META_PATH, { ...meta, [COMPANY_FOLDERS_KEY]: others });
+    return res.json({ ok: true, path: '' });
+  }
+  const dir = companyDirOf(raw, company);
+  const problem = backupFolderProblem(raw, dir);
+  if (problem) return res.status(400).json({ ok: false, error: problem });
+  writeJSON(META_PATH, { ...meta, [COMPANY_FOLDERS_KEY]: { ...others, [key]: raw } });
+  const today = todayLocalIso();
+  await backUpCompanies(today);
+  if (!companyResults.has(key)) await backUpCompanies(today); // a run had started before
+  const error = companyResults.get(key)?.error || '';
+  return res.json({ ok: !error, path: raw, copiesIn: dir, error });
+});
+
+// Every folder on the card, by name: a path from the page is never opened.
+const knownFolder = async (which, key) => {
+  if (which === 'books') return DATA_DIR;
+  if (which === 'daily') return BACKUPS_DIR;
+  if (which === 'invoices') return INVOICES_DIR;
+  if (which === 'extra') {
+    const dir = extraBackupsDir();
+    return dir && (await exists(dir)) ? dir : readJSON(META_PATH, {})[BACKUP_FOLDER_KEY] || '';
+  }
+  if (which === 'company') {
+    const folder = companyFolders()[key];
+    const company = allCompanies().find((c) => businessKeyOf(c) === key);
+    if (typeof folder !== 'string' || !folder) return '';
+    const dir = company ? companyDirOf(folder, company) : folder;
+    return (await exists(dir)) ? dir : folder;
+  }
+  return '';
+};
+app.post('/api/control-panel/open-folder', async (req, res) => {
+  const folder = await knownFolder(String(req.body?.which || ''), String(req.body?.key || ''));
+  if (!folder || !path.isAbsolute(folder)) return res.status(400).json({ ok: false, error: 'There is no such folder.' });
+  // A folder only: explorer.exe would open (run) a file.
+  const isDir = await fs.promises.stat(folder).then((st) => st.isDirectory(), () => false);
+  if (!isDir) return res.json({ ok: false, error: `The folder is not there now: ${folder}. If it is on a USB or network drive, connect it.` });
+  try {
+    spawn(isWindows ? 'explorer.exe' : isMac ? 'open' : 'xdg-open', [folder], { detached: true, stdio: 'ignore' }).unref();
+    res.json({ ok: true, path: folder });
+  } catch (e) { res.json({ ok: false, error: e.message }); }
+});
+
+// The size of a folder (minus one subfolder), without blocking the server.
+async function folderBytes(dir, skip = '') {
+  let total = 0;
+  for (const e of await fs.promises.readdir(dir, { withFileTypes: true }).catch(() => [])) {
+    if (e.name === skip) continue;
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) total += await folderBytes(p);
+    else if (e.isFile()) total += (await fs.promises.stat(p).catch(() => ({ size: 0 }))).size;
+  }
+  return total;
+}
+// Kept 10 minutes: big books take a while to add up.
+let sizes = { at: 0, value: null, run: null };
+function folderSizes() {
+  if (sizes.value && Date.now() - sizes.at < 10 * 60 * 1000) return Promise.resolve(sizes.value);
+  sizes.run ||= Promise.all([folderBytes(DATA_DIR, 'backups'), folderBytes(BACKUPS_DIR)])
+    .then(([books, daily]) => { sizes = { at: Date.now(), value: { books, daily }, run: null }; return sizes.value; },
+      () => { sizes = { ...sizes, run: null }; return { books: null, daily: null }; });
+  return sizes.run;
+}
+const problemOf = (folder) => { const r = folder ? unsafeReason(folder) : ''; return r ? UNSAFE_TEXT[r] : ''; };
+
+app.get('/api/control-panel/data-folders', async (req, res) => {
+  try {
+    const meta = readJSON(META_PATH, {});
+    const extra = typeof meta[BACKUP_FOLDER_KEY] === 'string' ? meta[BACKUP_FOLDER_KEY] : '';
+    const folders = companyFolders();
+    const { books, daily } = await folderSizes();
+    const dailyCount = (await fs.promises.readdir(BACKUPS_DIR).catch(() => [])).filter((n) => DATE_DIR.test(n)).length;
+    const companies = await Promise.all(allCompanies().map(async (c) => {
+      const key = businessKeyOf(c);
+      const folder = typeof folders[key] === 'string' ? folders[key] : '';
+      const dir = folder ? companyDirOf(folder, c) : '';
+      const dates = dir ? [...(await companyBackupFiles(dir, c)).keys()] : [];
+      return { key, name: companyName(c), hidden: !!c.hidden, path: folder, copiesIn: dir, lastDate: dates.sort().pop() || '', error: companyResults.get(key)?.error || '', problem: problemOf(folder) };
+    }));
+    res.json({
+      books: { path: DATA_DIR, sizeBytes: books, problem: booksReason() ? UNSAFE_TEXT[booksReason()] : '' },
+      daily: { path: BACKUPS_DIR, sizeBytes: daily, count: dailyCount },
+      invoices: { path: INVOICES_DIR },
+      extra: extra ? { path: extra, copiesIn: extraBackupsDir(), error: lastExtraBackupError, problem: problemOf(extra) } : null,
+      companies,
+      suggested: path.join(os.homedir(), 'Documents', 'Free GST Billing Backups'),
+      installed: INSTALLED,
+    });
+  } catch (err) { errRes(res, 500, 'server-error', err); }
+});
+
+// For the red banner on every screen. A paired phone gets no paths.
+app.get('/api/folder-safety', (req, res) => {
+  const pc = !req.socket.encrypted;
+  const r = booksReason();
+  const extra = readJSON(META_PATH, {})[BACKUP_FOLDER_KEY];
+  const folders = companyFolders();
+  const companies = allCompanies();
+  const backups = [
+    ...(typeof extra === 'string' && problemOf(extra) ? [{ name: 'The backup copy folder', problem: problemOf(extra), ...(pc ? { path: extra } : {}) }] : []),
+    ...Object.entries(folders).filter(([, f]) => typeof f === 'string' && problemOf(f)).map(([key, f]) => ({
+      name: `The backup folder of ${companyName(companies.find((c) => businessKeyOf(c) === key))}`, problem: problemOf(f), ...(pc ? { path: f } : {}),
+    })),
+  ];
+  res.json({
+    books: r ? { reason: r, problem: UNSAFE_TEXT[r], ...(pc ? { path: APP_HOME } : {}) } : null,
+    backups, installed: INSTALLED, platform: process.platform,
+  });
+});
+
+// Browse: the system's folder window on the PC -> { path } or { cancelled: true };
+// 501 where there is none (the page keeps the typed box). One window at a time.
+const PICK_TIMEOUT_MS = 5 * 60 * 1000;
+let picking = false;
+function runPicker(cmd, args, start) {
+  // -> what it printed, '' (cancelled or closed), or null (not installed here).
+  return new Promise((resolve) => {
+    let out = '';
+    let child;
+    try {
+      child = spawn(cmd, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, FGSB_PICK_START: start } });
+    } catch { resolve(null); return; }
+    const timer = setTimeout(() => { try { child.kill(); } catch { /* gone */ } }, PICK_TIMEOUT_MS);
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (d) => { out += d; });
+    child.on('error', (e) => { clearTimeout(timer); resolve(e.code === 'ENOENT' ? null : ''); });
+    child.on('close', (code) => { clearTimeout(timer); resolve(code === 0 ? out : ''); });
+  });
+}
+app.post('/api/control-panel/pick-folder', async (req, res) => {
+  const none = 'No folder window is available on this computer. Type the folder path in the box.';
+  if (picking) return res.status(409).json({ error: 'A folder window is already open. Look for it on the taskbar.' });
+  if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) return res.status(501).json({ error: none });
+  const start = String(req.body?.start || '').trim();
+  picking = true;
+  try {
+    for (const { cmd, args } of folderPickerCommands(process.platform, os.homedir())) {
+      const printed = await runPicker(cmd, args, path.isAbsolute(start) ? start : '');
+      if (printed === null) continue;
+      const folder = pickedFolder(printed);
+      return res.json(folder ? { path: folder } : { cancelled: true });
+    }
+    return res.status(501).json({ error: none });
+  } finally {
+    picking = false;
+  }
 });
 
 let __lastBackupNowMs = 0;
@@ -3437,7 +4201,9 @@ if (process.env.FGSB_ALLOW_UNSAFE_LAN) {
 // FGSB_PIN (a server with no screen): the app's PIN, used only while none is set.
 if (PHONE_HEADLESS && process.env.FGSB_PIN && !currentLock()) {
   const pin = String(process.env.FGSB_PIN).trim();
-  if (PIN_RE.test(pin)) {
+  if (PIN_RE.test(pin) && staffList().some((x) => pinMatches(x, pin))) {
+    console.warn('  FGSB_PIN is the PIN of a staff login; no PIN was set. Pick another one.');
+  } else if (PIN_RE.test(pin)) {
     const salt = crypto.randomBytes(16).toString('hex');
     writeJSON(META_PATH, { ...readJSON(META_PATH, {}), [LOCK_KEY]: { salt, hash: pinHash(pin, salt), length: pin.length } });
     console.log('  PIN set from FGSB_PIN. You can now delete that line: the PIN is kept with the books.');
