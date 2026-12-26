@@ -255,6 +255,22 @@ try {
   const moved = Object.keys(again).filter((k) => settled[k] !== again[k] && !/separate-books-report|meta\.json/.test(k));
   ok(!moved.length, 'starting again changes nothing', moved.join(', '));
 
+  // 4. #328 - one business with its books closed to 15 December, renamed (no
+  // entry in Your businesses): the books stay closed.
+  const lk = path.join(T, 'lock', 'data');
+  fs.mkdirSync(lk, { recursive: true });
+  fs.writeFileSync(path.join(lk, 'port.txt'), String(PORT));
+  const L = { businessName: 'DiceCodes Desk', gstin: '' };
+  put(lk, 'profile.json', L);
+  put(lk, 'meta.json', { periodLock: { upTo: '', by: { 'NAME:dicecodes desk': { upTo: '2026-12-15', at: '2026-12-16' } } } });
+  put(lk, 'bills/L-1.json', { ...bill('L-1', L, 1), data: { profile: L, items: [] } });
+  await withServer(path.join(T, 'lock'), async () => {
+    ok((await call('DELETE', '/bills/L-1')).status === 423, '#328 before: its closed books hold');
+    await call('POST', '/profile', { businessName: 'DiceCodes Desk Co', gstin: '', formerNames: ['DiceCodes Desk'] });
+    const gone = await call('DELETE', '/bills/L-1');
+    ok(gone.status === 423 && fs.existsSync(path.join(lk, 'bills', 'L-1.json')), '#328 renamed: an invoice in its closed books still cannot be deleted', `${gone.status} ${JSON.stringify(gone.json)}`);
+  });
+
   // 3. #328 - a business with no GSTIN renamed: its older invoices stay its own.
   const N = { businessName: 'DiceCodes Studio', gstin: '' };
   const N2 = { businessName: 'DiceCodes Studio LLP', gstin: '', formerNames: ['DiceCodes Studio'] }; // as Settings saves it
@@ -311,6 +327,13 @@ try {
     ok((await call('POST', '/import', { profiles: [{ id: 'biz_y', businessName: 'DiceCodes Imports', gstin: '', formerNames: ['DiceCodes Studio LLP', 'DiceCodes Old', 7] }] })).status === 200, '#328 a backup with former names imports');
     const imported = JSON.parse(fs.readFileSync(path.join(ren, 'profiles', 'biz_y.json'), 'utf8'));
     ok((imported.formerNames || []).join() === 'DiceCodes Old', '#328 and keeps none another business uses now', JSON.stringify(imported.formerNames));
+    // A name spaced differently is the same name (as records are matched).
+    const spaced = await call('POST', '/profiles', { businessName: 'DiceCodes   studio', gstin: '', id: 'biz_sp' });
+    ok(spaced.status === 409, '#328 the old name with other spacing or capitals is refused too', JSON.stringify(spaced.json));
+    // A backup's open business: its former names are cleaned too.
+    await call('POST', '/import?overwrite=1', { profile: { businessName: 'DiceCodes Studio LLP', gstin: '', formerNames: ['DiceCodes Studio', 'DiceCodes Labs', { x: 1 }] } });
+    const openNow = JSON.parse(fs.readFileSync(path.join(ren, 'profile.json'), 'utf8'));
+    ok((openNow.formerNames || []).join() === 'DiceCodes Studio', '#328 a backup\'s open business keeps no other business\'s name', JSON.stringify(openNow.formerNames));
   });
 } catch (e) {
   failed++;

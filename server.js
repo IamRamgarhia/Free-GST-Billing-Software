@@ -865,6 +865,9 @@ app.post('/api/profile', (req, res) => {
     if (owner) return refuseFormer(res, owner, req.body);
   }
   const body = keepOwnFormers(req.body, [...(sameOne ? [was, wasEntry] : []), target]);
+  // Renamed: its closed books stay closed (with no entry in Your businesses
+  // nothing else carries the lock - security review).
+  if (sameOne) carryLock(businessKeyOf(was), businessKeyOf(body));
   writeJSON(PROFILE_PATH, body);
   // v1.10.89 (#151) - its copy in Your businesses too, so a switch away and
   // back, and a saved invoice opened again, have the bank accounts, logo and
@@ -895,7 +898,8 @@ const separateBooks = () => allCompanies().length > 1;
 // business uses now; and a business may not be saved under a name or GSTIN
 // another business had before (formerOwner: refused, never moved silently -
 // security review). So one business's records can never show in another.
-const low = (v) => String(v ?? '').trim().toLowerCase();
+// Compared as records are matched (utils normaliseName): spaces collapsed.
+const low = (v) => String(v ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 const arr = (v) => (Array.isArray(v) ? v : []);
 const isCorrection = (a, b) => !!a && !!b && (businessKeyOf(a) === businessKeyOf(b) || (!!low(a.businessName) && low(a.businessName) === low(b.businessName)) || low(a.gstin) === low(b.gstin));
 const keepOwnFormers = (body, sources) => {
@@ -928,13 +932,15 @@ const refuseFormer = (res, owner, body) => res.status(409).json({
 });
 // A backup's businesses: their former details cleaned the same way.
 const tidyFormerDetails = () => {
-  for (const p of readAllFromDir('profiles').filter((x) => x?.id && ('formerNames' in x || 'formerGstins' in x))) {
-    const others = allCompanies().filter((c) => c.id !== p.id && businessKeyOf(c) !== businessKeyOf(p));
+  const open = readJSON(PROFILE_PATH, null);
+  const files = [...readAllFromDir('profiles').filter((x) => x?.id).map((p) => [profilePath(p.id), p]), [PROFILE_PATH, open]];
+  for (const [file, p] of files.filter(([, x]) => x && typeof x === 'object' && ('formerNames' in x || 'formerGstins' in x))) {
+    const others = allCompanies().filter((c) => !(p.id && c.id === p.id) && businessKeyOf(c) !== businessKeyOf(p));
     const used = (field) => new Set(others.map((c) => low(c[field])).filter(Boolean));
     const clean = (list, field) => [...new Map(arr(list).filter((x) => typeof x === 'string' && low(x) && !used(field).has(low(x)) && low(x) !== low(p[field])).map((x) => [low(x), x.trim().slice(0, 200)])).values()].slice(-20);
     const { formerNames, formerGstins, ...rest } = p;
     const names = clean(formerNames, 'businessName'), gstins = clean(formerGstins, 'gstin');
-    writeJSON(profilePath(p.id), { ...rest, ...(names.length ? { formerNames: names } : {}), ...(gstins.length ? { formerGstins: gstins } : {}) });
+    writeJSON(file, { ...rest, ...(names.length ? { formerNames: names } : {}), ...(gstins.length ? { formerGstins: gstins } : {}) });
   }
   invalidateCache('profiles');
 };
