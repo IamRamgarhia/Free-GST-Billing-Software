@@ -1208,7 +1208,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
 
       {/* v1.10.83 - Business type (first tab) and Features: FeatureSettings.jsx. */}
       <BusinessTypePanel features={features} />
-      <FeaturesPanel features={features} regionMode={regionMode} />
+      <FeaturesPanel features={features} regionMode={regionMode} canApply={!!businessKeyOf(activeBusiness) || !liveBusiness()} />
 
       {/* v1.10.83 (#112) - only while the feature is on, right under Features. */}
       {isModuleEnabled('costCentres', features.saved.modules) && (

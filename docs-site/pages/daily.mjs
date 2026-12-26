@@ -217,7 +217,7 @@ export default [
 
 <section id="returns-and-rto">
 <h2>Online orders: returns and RTO</h2>
-<p>For Amazon, Flipkart, Meesho and courier orders. It is off to start: turn on <b>Online orders: returns and RTO</b> in <a href="settings.html#features-inside-screens">Settings → Features</a> (under Invoice screen) and save. Turned off, nothing of it shows; returns already entered stay saved as the credit notes they are.</p>
+<p>For Amazon, Flipkart, Meesho and courier orders. It is off to start: turn on <b>Online orders: returns and RTO</b> in <a href="settings.html#features-inside-screens">Settings → Features</a> (under Invoice screen); it works at once. Turned off, nothing of it shows; returns already entered stay saved as the credit notes they are.</p>
 <h3>Recording a returned parcel</h3>
 <ol>
   <li><strong>Find the invoice</strong>Scan the parcel's label, or type its order ID or AWB, in the Invoices search, as in <a href="#scan-a-return">Scan a return</a>. The card shows the invoice.</li>

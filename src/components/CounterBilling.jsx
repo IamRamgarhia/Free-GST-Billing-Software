@@ -5,7 +5,9 @@
 // counterSave.js), its thermal receipt, then an empty cart for the next customer.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Minus, Plus, Search, Trash2 } from 'lucide-react';
-import { getAllProducts, getAllClients, getAllBills, getInvoiceDisplayOptions, getTermsTemplates, getDefaultTermsId, getLastTermsPreset, getEnabledModules, getBusinessType, activePriceLevels } from '../store';
+import { getAllProducts, getAllClients, getAllBills, getInvoiceDisplayOptions, getTermsTemplates, getDefaultTermsId, getLastTermsPreset, getEnabledModules, setEnabledModules, getBusinessType, activePriceLevels } from '../store';
+import { currentStaff } from '../utils/appLock';
+import { can } from '../utils/staffAccess';
 import { findByBarcode } from '../utils/barcode';
 import { isModuleEnabled, businessKeyOf, formatCurrency, localToday, getPaperSize, amountDue, clientYearToDate, trackedStock, TERMS_PRESETS } from '../utils';
 import { priceForLevel } from '../utils/priceLevels';
@@ -226,6 +228,17 @@ export default function CounterBilling({ profile, onExit }) {
   }, []);
   useEffect(() => { if (setup) focusSearch(); }, [setup, focusSearch]);
 
+  const turnOff = async () => {
+    if (!await confirmAction({
+      title: 'Turn off the Counter?',
+      message: 'It leaves the menu. Bills already made stay. Switch it on again any time in Settings, Features.',
+      confirmLabel: 'Turn off', cancelLabel: 'Keep it',
+    })) return;
+    setEnabledModules({ ...getEnabledModules(), counter: false });
+    toast('Counter is off: it left the menu. Nothing is deleted; switch it on again in Settings, Features.', 'success', 6000);
+    onExit();
+  };
+
   return (
     <div className="counter-screen" role="dialog" aria-label="Counter billing">
       <header className="counter-head">
@@ -235,6 +248,13 @@ export default function CounterBilling({ profile, onExit }) {
         <h1>Counter</h1>
         <span className="counter-sub">{profile?.businessName || ''} · {client.name} · {details.invoiceDate.split('-').reverse().join('-')}</span>
         <span className="counter-keys">Enter adds · F9 save and print · Esc back</span>
+        {/* v1.10.90 - asked for: the counter "should be easy to enable disable". */}
+        {can(currentStaff(), 'settings') && (
+          <button type="button" className="btn btn-secondary counter-off" onClick={turnOff}
+            title="Take the Counter out of the menu. Your sales stay; switch it on again in Settings, Features.">
+            Turn off Counter
+          </button>
+        )}
       </header>
 
       <main className="counter-body">

@@ -1,6 +1,6 @@
 import { useState, useEffect, Fragment } from 'react';
 import { ChevronUp, ChevronDown } from 'lucide-react';
-import { FEATURE_GROUPS, isModuleEnabled } from '../utils';
+import { FEATURE_GROUPS, MENU_ITEMS, isModuleEnabled } from '../utils';
 import { BUSINESS_TYPES, businessTypeById, applyBusinessType, featureChanges, moduleLabel, orderedMenu, moveMenuItem, invoiceDefaultsForType, printStyleForType } from '../utils/businessTypes';
 import { getPrintSettings, savePrintSettings, PRINT_SETTINGS_EVENT } from '../utils/printSettings';
 import { menuGroups, normalOrder, stepGroup, hiddenItems } from '../utils/menuGroups';
@@ -20,6 +20,22 @@ import SettingsFold from './SettingsFold';
 // and picking a business type only change a draft; the page's one
 // "Save all changes" bar applies it (and lists it as unsaved until then,
 // like the Company form). The sidebar follows the saved copy only.
+// v1.10.90 - a feature switch and the menu arrows now work at once and say
+// what changed and where to find it (asked for: "easy to enable disable ...
+// so they know what they are doing"). Business type and price level names
+// still wait for Save all changes.
+
+// What a switch just did, in words: where the screen is now, or that it went.
+export const switchMessage = (id, on, order, hidden = []) => {
+  const label = moduleLabel(id);
+  const item = MENU_ITEMS.find((m) => m.module === id && !m.core);
+  if (!on) return `${label} is off${item ? ': it left the menu' : ''}. Nothing is deleted; switch it on again any time.`;
+  if (!item) return `${label} is on.`;
+  if (hidden.includes(item.id)) return `${label} is on, but taken out of the menu in Customise menu: put it back there, or find it with Ctrl+K.`;
+  const group = item.section === 'main' ? menuGroups(order).find((g) => g.items.includes(item.id))?.label : '';
+  const where = group ? `under ${group} in the menu` : item.section === 'bottom' ? 'at the bottom of the menu' : item.section === 'top' ? 'at the top right' : 'in the menu';
+  return `${label} is on: find it ${where}.`;
+};
 
 const muted = { fontSize: '0.72rem', color: 'var(--text-muted)', lineHeight: 1.4 };
 // v1.10.85 - levels: the price level names (shown under Price levels).
@@ -59,6 +75,28 @@ export function useFeatureDraft() {
     toast('Features saved. The menu now shows your choices.', 'success');
   };
   const discard = () => setDraft(saved);
+  // v1.10.90 - switches apply at once. `canApply` is false for a business that is
+  // added but not saved yet (its features would change the previous one's).
+  // `draftOf` gives the draft's switches after the change (by default the same).
+  const applyModules = (modules, canApply, message, draftOf = () => modules) => {
+    if (!canApply) { toast('Save the new business first: each business keeps its own features.', 'warning', 6000); return; }
+    setEnabledModules(modules);
+    setSaved((sv) => ({ ...sv, modules }));
+    setDraft((d) => ({ ...d, modules: draftOf(d.modules) }));
+    toast(message, 'success', 6000);
+  };
+  const apply = (id, canApply = true) => {
+    const on = !isModuleEnabled(id, draft.modules);
+    // A business type picked but not saved keeps its draft: only this switch changes in it.
+    applyModules({ ...saved.modules, [id]: on }, canApply, switchMessage(id, on, saved.order, hiddenItems(getMenuHidden())),
+      (dm) => ({ ...dm, [id]: on }));
+  };
+  const applyOrder = (order) => {
+    setMenuOrder(order);
+    if (!order.length) { setMenuClosed([]); setMenuHidden([]); } // Reset menu also opens every group and shows every item
+    setSaved((sv) => ({ ...sv, order }));
+    setDraft((d) => ({ ...d, order }));
+  };
   // v1.10.86 - the menu can now be arranged in Customise menu; this list follows
   // it straight away, unless the order here has unsaved changes of its own.
   useEffect(() => onMenuChanged(() => {
@@ -79,7 +117,7 @@ export function useFeatureDraft() {
     window.addEventListener(BUSINESS_SETTINGS_EVENT, reload);
     return () => window.removeEventListener(BUSINESS_SETTINGS_EVENT, reload);
   }, [saved]);
-  return { draft, setDraft, saved, changes, unsaved, save, discard };
+  return { draft, setDraft, saved, changes, unsaved, save, discard, apply, applyModules, applyOrder };
 }
 
 // Recurring invoices are made by the server (server.js processDueRecurring)
@@ -155,14 +193,18 @@ const PURPOSES = [
   { id: 'extras', label: 'Extras', lead: 'Buttons at the top right, the help and Google Drive.', mods: ['notifications', 'darkMode', 'phoneButton', 'offlineButton', 'guide', 'googleDrive'] },
 ];
 
+// v1.10.90 - an on/off switch (the same one as Customise menu) that works at once.
 function Check({ id, label, help, modules, onToggle, note }) {
   const on = isModuleEnabled(id, modules);
   return (
-    <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.8rem', cursor: 'pointer', flex: 1, minWidth: 0 }}>
-      <input type="checkbox" checked={on} onChange={() => onToggle(id)}
-        style={{ width: 15, height: 15, accentColor: 'var(--primary)', marginTop: '2px', flexShrink: 0 }} />
+    <label data-feature={id} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', fontSize: '0.8rem', cursor: 'pointer', flex: 1, minWidth: 0 }}>
+      <span className="mc-switch" style={{ marginTop: 1 }}>
+        <input type="checkbox" role="switch" checked={on} onChange={() => onToggle(id)} aria-label={`${label}: ${on ? 'on' : 'off'}`} />
+        <span className="mc-switch-track" aria-hidden="true" />
+      </span>
       <span>
         <span style={{ fontWeight: 600 }}>{label}</span>
+        <span style={{ ...muted, marginLeft: '0.4rem', fontWeight: 600, color: on ? 'var(--success, #15803d)' : 'var(--text-muted)' }}>{on ? 'On' : 'Off'}</span>
         {help && <span style={{ ...muted, display: 'block' }}>{help}</span>}
         {!on && note && <span style={{ ...muted, display: 'block', color: 'var(--warn-text)' }}>{note}</span>}
       </span>
@@ -170,8 +212,8 @@ function Check({ id, label, help, modules, onToggle, note }) {
   );
 }
 
-export function FeaturesPanel({ features, regionMode }) {
-  const { draft, setDraft } = features;
+export function FeaturesPanel({ features, regionMode, canApply = true }) {
+  const { draft, setDraft, saved } = features;
   const recurring = useActiveRecurringCount();
   // v1.10.86 - items taken out of the menu in Customise menu (menu only, the
   // switch here stays as it is); redrawn when that window changes them.
@@ -181,16 +223,22 @@ export function FeaturesPanel({ features, regionMode }) {
   const notes = { recurring: recurring > 0 ? recurringNote(recurring) : '' };
   const type = businessTypeById(draft.type);
 
-  const setModules = (modules) => setDraft({ ...draft, modules });
-  const toggle = (id) => setModules({ ...draft.modules, [id]: !isModuleEnabled(id, draft.modules) });
-  const move = (id, dir) => setDraft({ ...draft, order: moveMenuItem(draft.order, id, dir) });
-  const reset = () => setModules(type ? applyBusinessType(type.id, draft.modules) : {});
+  // v1.10.90 - each of these works at once (see switchMessage).
+  const toggle = (id) => features.apply(id, canApply);
+  const move = (id, dir) => features.applyOrder(moveMenuItem(draft.order, id, dir));
+  const reset = () => {
+    const modules = type ? applyBusinessType(type.id, saved.modules) : {};
+    const { turnOn, turnOff } = featureChanges(saved.modules, modules);
+    if (!turnOn.length && !turnOff.length) { toast('Already the usual set: nothing changed.', 'info'); return; }
+    features.applyModules(modules, canApply, [turnOn.length && `Switched on: ${turnOn.map(moduleLabel).join(', ')}.`,
+      turnOff.length && `Switched off: ${turnOff.map(moduleLabel).join(', ')}.`, 'Nothing is deleted.'].filter(Boolean).join(' '));
+  };
 
   // Data-driven: every module in FEATURE_GROUPS and every item in MENU_ITEMS
   // shows up here, so a module added later needs no change to this screen.
   const menu = orderedMenu(draft.order);
   const menuModules = FEATURE_GROUPS.find(g => g.id === 'menu')?.modules || [];
-  const moveGroup = (id, dir) => setDraft({ ...draft, order: stepGroup(draft.order, id, dir) });
+  const moveGroup = (id, dir) => features.applyOrder(stepGroup(draft.order, id, dir));
   // v1.10.86 - the top part in its groups; an item's arrows go on into the
   // next group at the end of one, as in Customise menu.
   const groups = menuGroups(draft.order);
@@ -266,9 +314,9 @@ export function FeaturesPanel({ features, regionMode }) {
         <div style={{ flex: '1 1 320px', minWidth: 0 }}>
           <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>Features <HelpButton title="Features" doc="settings#features" size={16} style={{ marginLeft: 6 }} /></h3>
           <p className="settings-lead" style={{ marginBottom: '0.35rem' }}>
-            Turn on what you use, turn off what you never use, then click <strong>Save all changes</strong>. What is off leaves the menu and the screens; your data stays.
+            Switch on what you use and off what you never use. Each switch works at once and tells you where to find it. What is off leaves the menu and the screens; your data stays.
           </p>
-          <p className="save-note">Click Save all changes at the bottom. Customise menu… saves at once.</p>
+          <p className="save-note">Switches and the menu order save at once. Business type and price level names wait for Save all changes.</p>
         </div>
         <button title="Tick and untick features back to the usual set" type="button" className="btn btn-secondary" onClick={reset} style={{ fontSize: '0.78rem', padding: '0.35rem 0.7rem' }}>
           {type ? 'Reset to my business type' : 'Reset to default'}
@@ -315,7 +363,7 @@ export function FeaturesPanel({ features, regionMode }) {
           <span style={muted}>
             {/* v1.10.86 - groups; Customise menu changes this same order. */}
             Use the arrows to change the order and the groups.{' '}
-            {draft.order.length > 0 && <button title="Put the menu back in its usual order" type="button" onClick={() => setDraft({ ...draft, order: [] })} style={{ fontSize: '0.72rem', background: 'none', border: 0, color: 'var(--primary)', cursor: 'pointer', padding: 0 }}>Reset menu</button>}
+            {draft.order.length > 0 && <button title="Put the menu back in its usual order" type="button" onClick={() => features.applyOrder([])} style={{ fontSize: '0.72rem', background: 'none', border: 0, color: 'var(--primary)', cursor: 'pointer', padding: 0 }}>Reset menu</button>}
           </span>
           {/* v1.10.86 - the same window as the pencil at the top of the menu: open / closed groups and items out of the menu. */}
           <button title="Open the window to group, order and hide menu items" type="button" className="btn btn-secondary" onClick={openCustomiseMenu} style={{ fontSize: '0.78rem', padding: '0.35rem 0.7rem', marginLeft: 'auto' }}>Customise menu…</button>

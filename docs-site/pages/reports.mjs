@@ -496,7 +496,7 @@ export default [
 <h2>By cost centre</h2>
 <p>A cost centre is a branch, a site or a project: "Branch: Jalandhar", "Site A - Ludhiana", "Project Mehta House". Tag your invoices, purchase bills and expenses with one, and this tab shows what each one sold, spent and earned. The feature is off to start.</p>
 <ol>
-  <li><b>Turn it on.</b> Settings, Features, under Reports tick <b>Cost centres</b>.</li>
+  <li><b>Turn it on.</b> Settings, Features, under Money switch on <b>Cost centres</b>.</li>
   <li><b>Add your cost centres.</b> A <b>Cost centres</b> section appears in Settings, under Features. Type a <b>Name</b>, an optional <b>Code</b>, and click ${ui('+ Add cost centre')}. Each business has its own list.</li>
   <li><b>Tag your documents.</b> The new invoice form (Invoice Details), the purchase bill form and the expense form get a <b>Cost centre</b> box. Pick one, or leave it on <b>None</b>. A document has one cost centre; to split one bill between two sites, enter it as two bills.</li>
   <li><b>Tag old invoices in one go.</b> On the Dashboard, tick the invoices, then pick a centre from <b>Set cost centre…</b> in the bar that appears. <b>Remove cost centre</b> takes it off.</li>

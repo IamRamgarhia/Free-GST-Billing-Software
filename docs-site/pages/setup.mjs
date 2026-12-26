@@ -501,18 +501,18 @@ export default [
 <h2>Features</h2>
 <p>The ${ui('Features')} tab: what shows in the menu and on the screens, and in what order. Turn off what you never use to keep the app simple, or turn on extras such as Purchase orders or E-invoicing.</p>
 <ol class="steps">
-  <li><strong>Tick and untick</strong>Tick what you want to see and untick what you do not. A yellow box, <b>Not saved yet</b>, lists what will be turned on and off.</li>
-  <li><strong>Save</strong>Click ${ui('Save all changes')} at the bottom. Only then does the menu change. ${ui('Discard')} undoes your ticks.</li>
+  <li><strong>Switch on or off</strong>Click the switch beside a feature. It works at once: a message says what happened and where to find it, for example <i>Counter is on: find it under Sales in the menu</i>. Each switch shows <b>On</b> or <b>Off</b> beside its name.</li>
+  <li><strong>Nothing to save</strong>From version 1.10.90 switches and the menu order save at once. Only the <a href="#business-type">business type</a> and price level names wait for ${ui('Save all changes')}.</li>
 </ol>
-<p>Unticked things disappear from the menu and the screens. <b>Nothing is deleted</b>: your data is kept, and ticking it again brings it all back. Each switch has a line saying what it does.</p>
+<p>Switched-off things disappear from the menu and the screens. <b>Nothing is deleted</b>: your data is kept, and switching it on again brings it all back. Each switch has a line saying what it does.</p>
 <p id="features-groups">From version 1.10.90 the box at the top, <b>On now</b>, lists what is switched on. Below it, every switch is shown once, in groups by what it is for: <b>Billing</b>, <b>Stock</b>, <b>Money</b>, <b>Staff and work</b>, <b>GST and tax</b> and <b>Extras</b>, each with a line saying what the group covers. A switch that shows a screen in the menu says <i>In the menu</i>. The order of the menu is under ${ui('Order of the menu')} at the bottom.</p>
 <figure><img src="assets/img/settings-features.png" alt="Settings, Features tab: tick boxes for the top of the menu, the bottom of the menu and the The bell and the gear menu (top right) (the bell and the gear menu), each with arrows to change the order." loading="lazy"><figcaption>The Features tab. Tick what you want in the menu, and use the arrows to change its order.</figcaption></figure>
-<p>${ui('Reset to my business type')}, at the top right, sets every switch back to what your <a href="#business-type">business type</a> gives; save to apply it. Before a business type is chosen, the button is ${ui('Reset to default')}.</p>
+<p>${ui('Reset to my business type')}, at the top right, sets every switch back to what your <a href="#business-type">business type</a> gives, at once, and says what it switched on and off. Before a business type is chosen, the button is ${ui('Reset to default')}.</p>
 <p><b>Start with "Cash Sale"</b> (off to start) makes every new invoice start with the customer <b>Cash Sale</b>, for walk-in counter sales; type or pick a name to bill someone else. It is not added to your Clients.</p>
 <p>When <b>Cost centres</b> is on, a <b>Cost centres</b> card appears under Features on this tab, to add your branches, sites or projects: see <a href="reports.html#cost-centres">Cost centres</a>.</p>
 <h3>Something wrong?</h3>
 <ul>
-  <li><b>I ticked it but it is not in the menu</b>: click ${ui('Save all changes')}.</li>
+  <li><b>I switched it on but it is not in the menu</b>: it may have been taken out of the menu in ${ui('Customise menu')} (the message says so). Put it back there, or find it with Ctrl+K.</li>
   <li><b>Recurring invoices still arrive after I hid Recurring</b>: hiding a screen does not stop recurring invoices being made, and the switch says so. Pause them on the Recurring screen.</li>
   <li><b>A switch is missing</b>: India-only switches (TDS / TCS, E-way bill, E-invoicing, UPI QR code, GSTR-2B matching) are not listed when <a href="#region">Region</a> is International.</li>
 </ul>

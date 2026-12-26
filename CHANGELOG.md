@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] - planned for Saturday 26 December 2026 (v1.10.90)
 
 ### Fixed
+- **Features switch on and off at once**: Settings, Features has on/off
+  switches (with On or Off beside each name) that work straight away, no Save
+  needed, and a message says what happened and where to find it ("Counter is
+  on: find it under Sales in the menu"). The menu order and Reset to my
+  business type also apply at once. The Counter screen has a **Turn off
+  Counter** button. Business type and price level names still wait for Save all
+  changes.
 - **TDS on an invoice says what it comes to**: under the TDS box a line gives
   the TDS on this invoice. Under Purchase of goods it is 0 until the client
   buys more than Rs 50 lakh in the year, which looked like "TDS does not print";

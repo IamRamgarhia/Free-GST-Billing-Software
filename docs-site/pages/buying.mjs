@@ -523,7 +523,7 @@ export default [
 <section id="purchase-orders">
 <h2>Purchase orders</h2>
 <p>A purchase order (PO) is what you send a supplier <b>before</b> the goods come: what you want, how many, at what rate. It is not a bill, so it changes neither your stock nor your GST returns. When the goods come, you turn it into a purchase bill in one click.</p>
-<p>Turn it on in <a href="settings.html#features">Settings, Features</a>: tick <b>Purchase orders</b> under <b>Purchases screen</b>, and save. It is on to start if you picked <b>Wholesale / trading</b> or <b>Manufacturing</b> as your <a href="settings.html#business-type">business type</a>. Purchases then has two buttons under the title, ${ui('Purchase bills')} and ${ui('Purchase orders')}. On the purchase orders tab, the top-right button is ${ui('New purchase order')}.</p>
+<p>Turn it on in <a href="settings.html#features">Settings, Features</a>: switch on <b>Purchase orders</b> under <b>Purchases screen</b> (it works at once). It is on to start if you picked <b>Wholesale / trading</b> or <b>Manufacturing</b> as your <a href="settings.html#business-type">business type</a>. Purchases then has two buttons under the title, ${ui('Purchase bills')} and ${ui('Purchase orders')}. On the purchase orders tab, the top-right button is ${ui('New purchase order')}.</p>
 <ol class="steps">
   <li><strong>Make one</strong>Click ${ui('New purchase order')}, fill in the supplier and items, and ${ui('Save')}. See <a href="#new-po">The purchase order form</a>.</li>
   <li><strong>Send it</strong>Click the eye to view it, then ${ui('WhatsApp')}, ${ui('Email')}, ${ui('Print')} or ${ui('Download PDF')}. See <a href="#po-view">Viewing and sending a purchase order</a>.</li>
