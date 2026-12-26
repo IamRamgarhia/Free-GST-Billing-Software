@@ -16,6 +16,7 @@
 
 import { mkdirSync, writeFileSync, copyFileSync, rmSync, readdirSync, existsSync, readFileSync } from 'fs';
 import { join, dirname } from 'path';
+import { createHash } from 'crypto';
 import { fileURLToPath } from 'url';
 import sharp from 'sharp';
 import { NAV, SITE, SEO } from './site.mjs';
@@ -407,6 +408,25 @@ for (const p of PAGES) {
 }
 writeFileSync(join(OUT, 'assets', 'search-index.js'), `window.DOCS_INDEX=${JSON.stringify(index)};\n`);
 for (const f of ['style.css', 'docs.js']) copyFileSync(join(HERE, 'assets', f), join(OUT, 'assets', f));
+
+// Every assets/ link gets ?v=<hash of the file>. The host's CDN kept serving
+// browsers the 1 December style.css, docs.js and search index for weeks
+// after new ones were uploaded (26 Dec 2026), so the landing page lost its
+// layout and search missed new pages. A new hash is a new URL, so a changed
+// file is always fetched fresh and an unchanged one stays cached.
+const assetHash = new Map();
+const versioned = (path) => {
+  if (!assetHash.has(path)) {
+    const file = join(OUT, path);
+    assetHash.set(path, existsSync(file) ? createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 10) : '');
+  }
+  const h = assetHash.get(path);
+  return h ? `${path}?v=${h}` : path;
+};
+for (const p of PAGES) {
+  const file = join(OUT, `${p.slug}.html`);
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/assets\/[\w./-]+\.(?:css|js|png|webp|jpe?g|svg|avif|ico)(?![\w?])/g, versioned));
+}
 
 const priority = (slug) => (slug === 'index' ? '1.0'
   : ['start', 'install', 'first-invoice', 'invoices', 'gst-returns'].includes(slug) ? '0.9' : '0.7');
