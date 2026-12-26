@@ -503,9 +503,11 @@ const carryLock = (fromKey, toKey) => {
 };
 // The later lock of the business(es) a save touches (a record moved from one
 // business to another is checked against both); no business named: the open one.
+// A new record lands in the open business whatever it names (security review).
 const lockFor = (before, after) => {
   const keys = [...new Set([before, after].filter(Boolean).map(recordBusinessKey))];
-  return (keys.length ? keys : ['']).map((k) => (k ? lockedUpTo(k) : lockedUpTo())).sort().pop() || '';
+  if (!before || !keys.length) keys.push('');
+  return keys.map((k) => (k ? lockedUpTo(k) : lockedUpTo())).sort().pop() || '';
 };
 const recordTotal = (kind, r) => {
   if (!r) return null;
@@ -532,6 +534,31 @@ const writeHistory = (entry) => {
     fs.appendFileSync(path.join(HISTORY_DIR, `${entry.at.slice(0, 7)}.jsonl`), JSON.stringify(entry) + '\n');
   } catch (err) { console.warn('[history] could not write:', err.message); }
 };
+// v1.10.90 (#326, audit) - a save over, or a delete of, another business's
+// record is refused (the lists show only the open business's: mineOnly).
+const OWNED_ROUTE = /^\/api\/(bills|expenses|receipts|purchases|purchase-orders|debit-notes|recurring|productions|templates|cash-book|transfers|bank-statements|job-work|client-material|staff|attendance)(?:\/([^/]+))?$/i;
+app.use((req, res, next) => {
+  if ((req.method !== 'POST' && req.method !== 'DELETE') || !separateBooks()) return next();
+  const open = openBusiness();
+  // (security review) The Trash: only the open business's invoices.
+  const t = /^\/api\/trash\/([^/]+)(?:\/restore)?$/i.exec(routePath(req));
+  if (t) {
+    const trashed = readJSON(path.join(BILL_TRASH_DIR, safeFileName(t[1]) + '.json'), null);
+    return trashed && !belongsToProfile(trashed, open) ? notYours(res) : next();
+  }
+  const m = OWNED_ROUTE.exec(routePath(req));
+  if (!m || (req.method === 'POST' && m[2])) return next();
+  // A save naming another business is refused, new ones too (security review).
+  if (req.method === 'POST' && req.body && typeof req.body === 'object' && !belongsToProfile(req.body, open)) return notYours(res);
+  // A new invoice whose number is taken gets the usual 409 (the app then
+  // takes the next number), whichever business has it.
+  if (req.method === 'POST' && m[1].toLowerCase() === 'bills' && !req.query.overwrite) return next();
+  const id = req.method === 'DELETE' ? m[2] : String(req.body?.id || '');
+  const onFile = id ? readJSON(path.join(DATA_DIR, m[1].toLowerCase(), safeFileName(id) + '.json'), null) : null;
+  if (onFile && !belongsToProfile(onFile, open)) return notYours(res);
+  return next();
+});
+
 app.use((req, res, next) => {
   if (req.method !== 'POST' && req.method !== 'DELETE') return next();
   const p = routePath(req);
@@ -570,22 +597,6 @@ app.use((req, res, next) => {
   return next();
 });
 
-// v1.10.90 (#326, audit) - a save over, or a delete of, another business's
-// record is refused (the lists show only the open business's: mineOnly).
-const OWNED_ROUTE = /^\/api\/(bills|expenses|receipts|purchases|purchase-orders|debit-notes|recurring|productions|templates|cash-book|transfers|bank-statements|job-work|client-material|staff|attendance)(?:\/([^/]+))?$/i;
-app.use((req, res, next) => {
-  if ((req.method !== 'POST' && req.method !== 'DELETE') || !separateBooks()) return next();
-  const m = OWNED_ROUTE.exec(routePath(req));
-  if (!m || (req.method === 'POST' && m[2])) return next();
-  // A new invoice whose number is taken gets the usual 409 (the app then
-  // takes the next number), whichever business has it.
-  if (req.method === 'POST' && m[1].toLowerCase() === 'bills' && !req.query.overwrite) return next();
-  const id = req.method === 'DELETE' ? m[2] : String(req.body?.id || '');
-  const onFile = id ? readJSON(path.join(DATA_DIR, m[1].toLowerCase(), safeFileName(id) + '.json'), null) : null;
-  if (onFile && !belongsToProfile(onFile, openBusiness())) return notYours(res);
-  return next();
-});
-
 // The lock date ({ upTo: 'YYYY-MM-DD' } or { upTo: '' } to open the books).
 app.get('/api/period-lock', (req, res) => res.json({ upTo: lockedUpTo() }));
 app.post('/api/period-lock', (req, res) => {
@@ -599,8 +610,10 @@ app.post('/api/period-lock', (req, res) => {
   const open = businessKeyOf(readJSON(PROFILE_PATH, null));
   const was = meta[PERIOD_LOCK_KEY] || {};
   if (!open || allCompanies().length < 2) {
-    if (upTo) meta[PERIOD_LOCK_KEY] = { ...was, upTo, at };
-    else meta[PERIOD_LOCK_KEY] = { ...was, upTo: '' };
+    // (security review) Its own entry from when there were two counts first.
+    const by = was.by && open ? { by: { ...was.by, [open]: { upTo, at } } } : {};
+    if (upTo) meta[PERIOD_LOCK_KEY] = { ...was, upTo, at, ...by };
+    else meta[PERIOD_LOCK_KEY] = { ...was, upTo: '', ...by };
   } else {
     // The others keep a lock from before as their own; then only `by` counts.
     const by = { ...(was.by || {}) };
@@ -719,7 +732,7 @@ app.post('/api/bills', (req, res) => {
   // send the stock an invoice moves only as the app works it out from its lines
   // (stockEffect), none, what it already moved, or what its delete put back: the
   // product saves that follow are allowed by this figure (allowStock below).
-  if (req.staff && !mayMoveStockFreely(req.staff) && bill.data && !stockFigureOk(bill, before)) {
+  if (req.staff && !mayMoveStockFreely(req.staff) && bill.data && !stockFigureOk(bill, before, req.staff)) {
     return staffRefuse(res, "Your login can't change how much stock an invoice moves.");
   }
   const sent = typeof bill.createdAt === 'string' && !isNaN(Date.parse(bill.createdAt)) ? bill.createdAt : undefined;
@@ -893,7 +906,7 @@ const stockAllowance = makeStockAllowance();
 const mayMoveStockFreely = (staff) => !staff || canAny(staff, ['stock', 'purchases']);
 const allowStock = (staff, changes) => { if (!mayMoveStockFreely(staff)) stockAllowance.allow(staff.id, changes); };
 const takeStock = (staff, id, change) => stockAllowance.take(staff.id, id, change);
-const stockFigureOk = (bill, before) => stockFigureAllowed(bill, before, { stockEffect, appliedStock, stockDelta });
+const stockFigureOk = (bill, before, staff) => stockFigureAllowed(bill, before, { stockEffect, appliedStock, stockDelta, mayDelete: can(staff, 'delete') });
 
 // ========================
 // CLIENTS
@@ -4753,7 +4766,7 @@ async function processDueRecurring() {
 app.post('/api/recurring/:id/generate', (req, res) => {
   try {
     const tpl = readAllFromDir('recurring').find(t => t && t.id === req.params.id);
-    if (!tpl) return res.status(404).json({ error: 'Recurring template not found' });
+    if (!tpl || (separateBooks() && !belongsToProfile(tpl, openBusiness()))) return res.status(404).json({ error: 'Recurring template not found' });
     const today = localToday();
     if (templateHasEnded(tpl, today)) {
       return res.status(409).json({ error: 'This template has reached its end date or number of invoices' });

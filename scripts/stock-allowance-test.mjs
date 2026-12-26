@@ -67,8 +67,10 @@ test('no stock figure of its own making (review)', () => {
   // a "returned on delete" it makes up, on a new or a saved invoice: refused
   assert.equal(stockFigureAllowed(next({ stockApplied: { p1: -2 }, stockReturnedOnDelete: { p1: 500 } }), null, fns), false);
   assert.equal(stockFigureAllowed(next({ stockApplied: { p1: -2 }, stockReturnedOnDelete: { p1: 500 } }), saved, fns), false);
-  // the app's save before a delete: moves nothing, records what it moved
-  assert.equal(stockFigureAllowed(next({ stockApplied: {}, stockReturnedOnDelete: { p1: -2 } }), saved, fns), true);
+  // the app's save before a delete: moves nothing, records what it moved -
+  // only for a login that may delete (security review)
+  assert.equal(stockFigureAllowed(next({ stockApplied: {}, stockReturnedOnDelete: { p1: -2 } }), saved, { ...fns, mayDelete: true }), true);
+  assert.equal(stockFigureAllowed(next({ stockApplied: {}, stockReturnedOnDelete: { p1: -2 } }), saved, fns), false);
   // moving nothing on a saved sale, any other way: refused (stock would go back up)
   assert.equal(stockFigureAllowed(next({ stockApplied: {} }), saved, fns), false);
   assert.equal(stockFigureAllowed(next({ stockApplied: {} }, { convertedTo: 'X-1' }), saved, fns), false); // not a challan

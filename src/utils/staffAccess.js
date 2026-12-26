@@ -323,7 +323,7 @@ export function makeStockAllowance({ ms = 15 * 60 * 1000, now = () => Date.now()
 // lines (stockEffect), what it already moved, or what its delete put back
 // (restored from the Trash). Anything else would let it set stock.
 // `fns`: stockEffect, appliedStock and stockDelta from utils.js.
-export function stockFigureAllowed(bill, before, { stockEffect, appliedStock, stockDelta }) {
+export function stockFigureAllowed(bill, before, { stockEffect, appliedStock, stockDelta, mayDelete = false }) {
   const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
   const same = (a, b) => !Object.keys(stockDelta(a || {}, b || {})).length;
   const type = bill?.invoiceType || bill?.data?.invoiceType;
@@ -339,10 +339,11 @@ export function stockFigureAllowed(bill, before, { stockEffect, appliedStock, st
   if (!plain(sent)) return false;
   // Moving nothing: a new invoice, one that moved nothing, one that moves
   // nothing now (cancelled, a quotation), a challan taken into an invoice, or
-  // the save just before its delete.
+  // the save just before its delete (only a login that may delete: security
+  // review - else it puts the stock back while the sale stands).
   if (same(sent, {})) {
     return !before || same(had, {}) || same(effect, {}) || (type === 'delivery-challan' && !!bill.convertedTo)
-      || (back !== undefined && same(back, had));
+      || (mayDelete && back !== undefined && same(back, had));
   }
   return same(sent, effect) || (!!before && (same(sent, had) || same(sent, before.data?.stockReturnedOnDelete)));
 }

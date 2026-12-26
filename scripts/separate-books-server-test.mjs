@@ -167,11 +167,20 @@ try {
     // Closing DiceCodes Retail's books does not close DiceCodes's.
     ok((await call('POST', '/period-lock', { upTo: '2026-12-31' })).status === 200, 'close DiceCodes Retail\'s books up to 31 Dec');
     ok((await call('POST', '/bills', bill('B-9', B, 1))).status === 423, 'a DiceCodes Retail invoice dated 1 Dec: refused');
-    ok((await call('POST', '/bills', bill('A-9', A, 1))).status === 200, 'a DiceCodes invoice dated 1 Dec: saves (its books are open)');
+    ok((await call('POST', '/bills', bill('A-9', A, 1))).status === 404, 'an invoice for DiceCodes cannot be saved while DiceCodes Retail is open');
+    await call('POST', '/profile', A);
+    ok((await call('POST', '/bills', bill('A-9', A, 1))).status === 200, 'with DiceCodes open, its invoice dated 1 Dec saves (its books are open)');
+    await call('POST', '/profile', B);
+    // (security review) Another business's trashed invoice and recurring invoice.
+    put(two, 'trash/A-T.json', bill('A-T', A, 1));
+    put(two, 'recurring/r-a.json', { id: 'r-a', clientName: 'DiceCodes Labs', frequency: 'monthly', nextDate: '2027-01-01', data: { profile: A, items: [] } });
+    ok((await call('POST', '/trash/A-T/restore')).status === 404, 'its trashed DiceCodes invoice cannot be brought back');
+    ok((await call('DELETE', '/trash/A-T')).status === 404 && fs.existsSync(path.join(two, 'trash', 'A-T.json')), 'nor deleted for good');
+    ok((await call('POST', '/recurring/r-a/generate')).status === 404, 'nor a DiceCodes recurring invoice made');
     // (security review) A seller that is no saved business fails closed, and a
     // corrected GSTIN keeps the closed books.
     const ghost = { businessName: 'Nobody Traders', gstin: '29ZZZZZ9999Z1Z5' };
-    ok((await call('POST', '/bills', bill('G-1', ghost, 1))).status === 423, 'an invoice naming no saved business, dated 1 Dec: refused');
+    ok([404, 423].includes((await call('POST', '/bills', bill('G-1', ghost, 1))).status), 'an invoice naming no saved business, dated 1 Dec: refused');
     const B4 = { ...B, gstin: '29ABCDE1234F9ZQ' };
     await call('POST', '/profile', B4);
     await call('POST', '/profiles', { ...B4, id: 'biz_1' });
