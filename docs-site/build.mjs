@@ -139,13 +139,14 @@ async function makeSocialImage(file) {
 }
 
 // ---- structured data ----------------------------------------------------------
-const publisher = { '@type': 'Organization', name: SITE.publisher.name, url: SITE.publisher.url };
+const ORG_ID = `${SITE.publisher.url}/#organization`;
+const publisher = { '@type': 'Organization', '@id': ORG_ID, name: SITE.publisher.name, url: SITE.publisher.url };
 function jsonLd(p, title, description) {
   const group = NAV.find((g) => g.pages.includes(p.slug));
   const graph = [{
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Documentation', item: SITE.url },
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
       ...(p.slug === 'index' ? [] : [
         { '@type': 'ListItem', position: 2, name: group.title, item: pageUrl(group.pages[0]) },
         { '@type': 'ListItem', position: 3, name: p.title, item: pageUrl(p.slug) },
@@ -154,11 +155,13 @@ function jsonLd(p, title, description) {
   }];
   if (p.slug === 'index') {
     graph.push({
+      ...publisher, logo: `${SITE.url}assets/img/apple-touch-icon.png`, sameAs: [SITE.repo],
+    }, {
       '@type': 'SoftwareApplication',
       name: BRAND,
       applicationCategory: 'BusinessApplication',
       applicationSubCategory: 'GST billing and invoicing',
-      operatingSystem: 'Windows 10, Windows 11, macOS, Linux',
+      operatingSystem: 'Windows, macOS, Linux',
       softwareVersion: SITE.version,
       license: 'https://opensource.org/licenses/MIT',
       isAccessibleForFree: true,
@@ -167,9 +170,18 @@ function jsonLd(p, title, description) {
       url: SITE.url,
       sameAs: [SITE.repo],
       description,
-      publisher,
+      screenshot: `${SITE.url}assets/img/app-invoice-editor.webp`,
+      image: `${SITE.url}assets/img/og.png`,
+      inLanguage: 'en-IN',
+      publisher: { '@id': ORG_ID },
     }, {
-      '@type': 'WebSite', name: `${BRAND} documentation`, url: SITE.url, inLanguage: 'en-IN', publisher,
+      '@type': 'WebSite', name: BRAND, url: SITE.url, inLanguage: 'en-IN', publisher: { '@id': ORG_ID },
+    });
+    if (p.faq) graph.push({
+      '@type': 'FAQPage',
+      mainEntity: p.faq.map((f) => ({
+        '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: text(f.a) },
+      })),
     });
   } else {
     graph.push({
@@ -199,6 +211,14 @@ const sidebar = (current) => NAV.map((g) => `
         }).join('')}</ul>
       </div>`).join('');
 
+// The home page's list of every guide, by sidebar group.
+const guides = () => `<div class="guide-groups">${NAV.map((g) => {
+  const pages = g.pages.filter((slug) => slug !== 'index');
+  return pages.length ? `
+  <div class="guide-group"><h3>${esc(g.title)}</h3><ul>${pages.map((slug) => `<li><a href="${slug}.html">${esc(bySlug.get(slug).nav || bySlug.get(slug).title)}</a></li>`).join('')}</ul></div>` : '';
+}).join('')}
+</div>`;
+
 function page(p) {
   const sections = sectionsOf(p).filter((s) => s.level === 2); // TOC: groups only
   const i = order.indexOf(p.slug);
@@ -210,6 +230,12 @@ function page(p) {
   const description = seo.description || clip(text(p.lead));
   const url = pageUrl(p.slug);
   const group = NAV.find((g) => g.pages.includes(p.slug));
+  const footer = `    <footer class="foot">
+      <p>${esc(BRAND)} is free and open source under the MIT licence, made by <a href="${SITE.publisher.url}">${esc(SITE.publisher.name)}</a>. Something wrong or missing on this page?
+      <a href="${SITE.repo}/issues">Tell us on GitHub</a>.</p>
+      <p><a class="foot-star" href="${SITE.repo}" target="_blank" rel="noopener" title="Open the project on GitHub and click Star"><span aria-hidden="true">⭐</span> Star on GitHub</a> <span>· it helps other businesses find the app.</span></p>
+    </footer>
+`;
   const body = withImages(p.body).replace(/<section id="([a-z0-9-]+)"([^>]*)>\s*<(h[23])>/g,
     (_, id, rest, h) => `<section id="${id}"${rest}>\n<${h}><a class="anchor" href="#${id}" aria-label="Link to this section">#</a>`);
   return `<!doctype html>
@@ -245,12 +271,12 @@ function page(p) {
 <link rel="stylesheet" href="assets/style.css">
 <script>try{var t=localStorage.getItem('fgb-docs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 </head>
-<body>
+<body${p.landing ? ' class="home"' : ''}>
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
-  <button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open the menu">
+  ${p.landing ? '' : `<button class="menu-btn" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open the menu">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-  </button>
+  </button>`}
   <a class="brand" href="index.html">
     <img src="assets/img/icon.svg" alt="" width="30" height="30">
     <span>${esc(SITE.name)}</span>
@@ -267,13 +293,18 @@ function page(p) {
   </button>
   <a class="download" href="${SITE.download}">Download</a>
 </header>
-<div class="shell">
+${p.landing ? `<main id="main" class="landing">
+${body.replace('<!--guides-->', guides())}
+  <div class="landing-foot">
+${footer}  </div>
+</main>
+` : `<div class="shell">
   <nav class="sidebar" id="sidebar" aria-label="Documentation">${sidebar(p.slug)}
     <p class="sidebar-foot">Written for version ${esc(SITE.version)}. <a href="${SITE.repo}/blob/main/CHANGELOG.md">Changelog: what changed in each version</a></p>
   </nav>
   <div class="scrim" hidden></div>
   <main id="main" class="doc">
-    ${p.slug === 'index' ? '' : `<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Documentation</a> <span aria-hidden="true">/</span> ${esc(group.title)}</nav>`}
+    ${p.slug === 'index' ? '' : `<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> <span aria-hidden="true">/</span> ${esc(group.title)}</nav>`}
     <h1>${esc(p.title)}</h1>
     <p class="lead">${p.lead}</p>
     <div class="ledger">
@@ -283,18 +314,13 @@ ${body}
       ${prev ? `<a class="prev" href="${prev.slug}.html"><span>Previous</span>${esc(prev.nav || prev.title)}</a>` : '<span></span>'}
       ${next ? `<a class="next" href="${next.slug}.html"><span>Next</span>${esc(next.nav || next.title)}</a>` : '<span></span>'}
     </nav>
-    <footer class="foot">
-      <p>${esc(BRAND)} is free and open source under the MIT licence, made by <a href="${SITE.publisher.url}">${esc(SITE.publisher.name)}</a>. Something wrong or missing on this page?
-      <a href="${SITE.repo}/issues">Tell us on GitHub</a>.</p>
-      <p><a class="foot-star" href="${SITE.repo}" target="_blank" rel="noopener" title="Open the project on GitHub and click Star"><span aria-hidden="true">⭐</span> Star on GitHub</a> <span>· it helps other businesses find the app.</span></p>
-    </footer>
-  </main>
+${footer}  </main>
   <aside class="toc" aria-label="On this page">
     ${sections.length > 1 ? `<p class="toc-heading">On this page</p>
     <ul>${sections.map((s) => `<li><a href="#${s.id}">${esc(s.title)}</a></li>`).join('')}</ul>` : ''}
   </aside>
 </div>
-<script src="assets/search-index.js" defer></script>
+`}<script src="assets/search-index.js" defer></script>
 <script src="assets/docs.js" defer></script>
 </body>
 </html>
@@ -326,7 +352,15 @@ function llmsTxt() {
   const lines = [
     `# ${BRAND}`,
     '',
-    `> Free, open-source GST billing and invoicing software for small businesses in India, also usable in 20 currencies. It runs on the user's own Windows, macOS or Linux computer and opens in the web browser; there is no account, no subscription and no cloud. Version ${SITE.version}, made by ${SITE.publisher.name}.`,
+    `> ${bySlug.get('index').lead}`,
+    '',
+    `- Price: free (₹0), no subscription, no invoice limit, no paid version`,
+    `- Licence: MIT, open source (${SITE.repo})`,
+    `- Runs on: Windows 10 and 11, macOS, Linux; opens in Chrome, Edge, Firefox or Brave`,
+    `- Latest version: ${SITE.version}`,
+    `- Data: stored on the user's own computer; no account, no cloud; works offline`,
+    `- Made by: ${SITE.publisher.name} (${SITE.publisher.url})`,
+    `- Home page: ${SITE.url}`,
     '',
     'It makes GST tax invoices, bills of supply, proforma estimates, credit notes and delivery challans; works out CGST, SGST, UTGST and IGST; tracks payments, clients, products and stock, purchases and expenses; and prepares GSTR-1 and GSTR-3B JSON for the GST portal. It does not file returns itself and does not generate e-invoice IRNs.',
     '',
@@ -375,7 +409,7 @@ writeFileSync(join(OUT, 'assets', 'search-index.js'), `window.DOCS_INDEX=${JSON.
 for (const f of ['style.css', 'docs.js']) copyFileSync(join(HERE, 'assets', f), join(OUT, 'assets', f));
 
 const priority = (slug) => (slug === 'index' ? '1.0'
-  : ['install', 'first-invoice', 'invoices', 'gst-returns'].includes(slug) ? '0.9' : '0.7');
+  : ['start', 'install', 'first-invoice', 'invoices', 'gst-returns'].includes(slug) ? '0.9' : '0.7');
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${order.map((slug) => `  <url><loc>${pageUrl(slug)}</loc><lastmod>${TODAY}</lastmod><priority>${priority(slug)}</priority></url>`).join('\n')}
@@ -383,7 +417,11 @@ ${order.map((slug) => `  <url><loc>${pageUrl(slug)}</loc><lastmod>${TODAY}</last
 `);
 // Search engines only read robots.txt at the root of the domain. This copy is
 // a ready-made block to add to https://dicecodes.com/robots.txt.
-writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE.url}sitemap.xml\n`);
+// Search engines and AI answer engines are named so a stricter rule for "*"
+// elsewhere on the domain does not shut them out of the guide.
+const CRAWLERS = ['Googlebot', 'Google-Extended', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User',
+  'PerplexityBot', 'ClaudeBot', 'Claude-SearchBot', 'Applebot', 'Applebot-Extended', 'DuckDuckBot'];
+writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\n${CRAWLERS.map((b) => `User-agent: ${b}\nAllow: /${SITE.url.replace(/^https?:\/\/[^/]+\//, '')}\n`).join('\n')}\nSitemap: ${SITE.url}sitemap.xml\n`);
 writeFileSync(join(OUT, 'llms.txt'), llmsTxt());
 writeFileSync(join(OUT, 'llms-full.txt'), llmsFullTxt());
 

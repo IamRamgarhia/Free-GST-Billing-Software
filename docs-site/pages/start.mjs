@@ -6,8 +6,8 @@ const img = (f) => `assets/img/${f}`;
 export default [
 // =============================================================================
 {
-  slug: 'index',
-  title: 'Free GST Billing documentation',
+  slug: 'start',
+  title: 'Welcome to the Free GST Billing guide',
   nav: 'Welcome',
   lead: 'Make GST invoices, keep track of who owes you, and prepare your GST returns. On your own computer, with no account and no monthly fee.',
   body: `

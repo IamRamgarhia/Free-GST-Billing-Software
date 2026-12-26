@@ -20,8 +20,12 @@ export const SITE = {
 // Other pages use their own title and the first ~155 characters of their lead.
 export const SEO = {
   index: {
-    title: 'Free GST Billing Software for India: documentation and user guide',
-    description: 'Free, open-source GST billing software for Windows, Mac and Linux. Make GST invoices, track payments and stock, and prepare GSTR-1 and GSTR-3B. No signup, works offline.',
+    title: 'Free GST Billing Software for India: Offline Invoice Maker',
+    description: 'Download free GST billing software for Windows, Mac and Linux. Make GST invoices, track stock and payments, export GSTR-1. Works offline, no subscription.',
+  },
+  start: {
+    title: 'Start here: user guide and first steps',
+    description: 'New to Free GST Billing? What the app does, what you need, where your data lives, and the three first steps: install it, make your first invoice, get help.',
   },
   install: {
     title: 'How to install Free GST Billing Software on Windows, Mac and Linux',
@@ -46,7 +50,7 @@ export const SEO = {
 };
 
 export const NAV = [
-  { title: 'Start here', pages: ['index', 'install', 'install-mac', 'install-linux', 'update', 'first-run', 'first-invoice', 'gst-basics', 'security'] },
+  { title: 'Start here', pages: ['index', 'start', 'install', 'install-mac', 'install-linux', 'update', 'first-run', 'first-invoice', 'gst-basics', 'security'] },
   { title: 'Invoicing', pages: ['invoices', 'invoice-options', 'thermal-printing', 'dashboard'] },
   { title: 'Clients, stock and payments', pages: ['clients', 'products', 'receipts', 'cash-book', 'recurring'] },
   { title: 'Buying', pages: ['purchases', 'expenses', 'staff-salary', 'job-work'] },
