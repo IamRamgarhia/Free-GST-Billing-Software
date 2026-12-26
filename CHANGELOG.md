@@ -7,7 +7,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased] - planned for Saturday 26 December 2026 (v1.10.90)
+## [1.10.90] - 2026-12-26
+
+### How to update
+
+**Current version:** 1.10.89  →  **New version:** 1.10.90
+
+**With two or more businesses:** the first start after this update sorts out
+each business's own clients, products, suppliers and stock (a product or
+client used by more than one business gets a copy for each). It takes a few
+seconds; today's backup is made first, and the files it changes are copied to
+`backups/before-separate-...` in your books folder. Check your stock report
+once after it.
+
+#### If the in-app Update button works for you (1.10.73 and later)
+1. Open the app and click **Update to v1.10.90** in the menu, or
+   **Settings → App & updates → Update Now**.
+2. A progress screen shows while it updates. When it says it is done, reload
+   the page.
+
+#### Installed with the Windows Setup
+Click **Update Now** in the app (or right-click the icon near the clock →
+**Check for updates**). Nothing to download by hand. If the update stops,
+download `Free-GST-Billing-Windows-Setup.exe` from the Releases page and run
+it once.
+
+#### On 1.10.72 or older
+Use the launcher: **More options → Update to the latest version**, then
+**Open App**.
+
+#### If that does not work (or you are unsure)
+1. Download `Free-GST-Billing.zip` from the
+   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+2. Close the app (**Settings → App & updates → Stop Server**, or the launcher's
+   **More options → Stop the app**).
+3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
+4. Extract over your existing Free GST Billing folder, replacing files when asked.
+5. Double-click **Free GST Billing - WINDOWS**.
+
+#### No internet on this PC
+Download `Free-GST-Billing.zip` on another computer, copy it over, then
+**Settings → App & updates → Update from a file** (new in this version; on
+1.10.89 use the steps above).
+
+#### Mac
+Use the **Update** button in the app. **Never drag the new folder over the
+old one on a Mac**: Finder's Replace swaps the whole folder, including
+`_system/data` with your invoices. Step by step:
+[Updating on a Mac](https://dicecodes.com/free-gst-software-documentation/update.html#mac).
+
+#### Linux / NAS
+Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
+the old folder. Restart the app afterwards. The `.deb` and the AppImage:
+download the new file and install or use it instead of the old one.
+**Docker:** put `1.10.90` in the `image:` line of your `docker-compose.yml`,
+then `docker compose pull` and `docker compose up -d`.
+
+Your invoices, clients, products and settings are never touched by an update;
+a backup is made first.
+
+New features come **once a month**, on the first Saturday; the next one is planned for **Saturday 6 February 2027**. Bug fixes come **every week**, and urgent fixes straight away.
+
+If the app helps you, a ⭐ on [GitHub](https://github.com/IamRamgarhia/Free-GST-Billing-Software) helps other businesses find it.
 
 ### Changed
 - **Each business keeps its own books (#326)**: with two or more businesses,
