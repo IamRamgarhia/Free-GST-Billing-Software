@@ -173,7 +173,7 @@ try {
     await call('POST', '/profile', B);
     // (security review) Another business's trashed invoice and recurring invoice.
     put(two, 'trash/A-T.json', bill('A-T', A, 1));
-    put(two, 'recurring/r-a.json', { id: 'r-a', clientName: 'DiceCodes Labs', frequency: 'monthly', nextDate: '2027-01-01', data: { profile: A, items: [] } });
+    put(two, 'recurring/r-a.json', { id: 'r-a', clientName: 'DiceCodes Labs', frequency: 'monthly', nextDate: '2027-01-01', ownerGstin: A.gstin, ownerName: A.businessName, items: [] });
     ok((await call('POST', '/trash/A-T/restore')).status === 404, 'its trashed DiceCodes invoice cannot be brought back');
     ok((await call('DELETE', '/trash/A-T')).status === 404 && fs.existsSync(path.join(two, 'trash', 'A-T.json')), 'nor deleted for good');
     ok((await call('POST', '/recurring/r-a/generate')).status === 404, 'nor a DiceCodes recurring invoice made');
@@ -199,6 +199,9 @@ try {
     ok((await call('DELETE', '/bills/A-1')).status === 404, 'it cannot delete a DiceCodes invoice');
     ok((await call('POST', '/bills?overwrite=1', bill('A-1', A, 5))).status === 404, 'nor save over one');
     ok(fs.existsSync(path.join(two, 'bills', 'A-1.json')), 'the DiceCodes invoice is still there');
+    // (security review) A number with "/" in it, sent as %2F, is checked too.
+    put(two, 'bills/A_S.json', { ...bill('A/S', A, 1), invoiceDate: '2026-12-02' });
+    ok((await call('DELETE', '/bills/A%2FS')).status === 404 && fs.existsSync(path.join(two, 'bills', 'A_S.json')), 'a DiceCodes invoice numbered A/S cannot be deleted either');
 
     // DiceCodes hidden behind a PIN (not opened): its GSTIN is not in the
     // numbering settings, and a save from the screen keeps its numbering.

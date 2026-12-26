@@ -471,9 +471,11 @@ const HISTORY_DIR = path.join(DATA_DIR, 'edit-history');
 const DATED_ROUTE = /^\/api\/(bills|expenses|receipts|purchases|debit-notes|cash-book|stock-adjustments|transfers|job-work|client-material)(?:\/([^/]+))?$/i;
 const TRASH_RESTORE_ROUTE = /^\/api\/trash\/([^/]+)\/restore$/i;
 // The path as Express matches it: any case, %-decoded, no doubled or trailing slash.
-const routePath = (req) => {
-  try { return decodeURIComponent(String(req.path || '')).replace(/\/+/g, '/').replace(/(.)\/$/, '$1'); } catch { return ''; }
-};
+// Matched as Express matches its routes: on the path as sent, with only the
+// id decoded (security review: decoding first made INV%2F2026-27%2F0001
+// three parts, so these checks missed an invoice the route still reached).
+const routePath = (req) => String(req.path || '').replace(/\/+/g, '/').replace(/(.)\/$/, '$1');
+const idPart = (s) => { try { return decodeURIComponent(s); } catch { return ''; } };
 // v1.10.90 (#326) - each business closes its own books: { upTo, by: { [key]:
 // { upTo, at } } }. A lock from before (upTo alone) holds for every business
 // until one sets its own (closing or opening), when the others keep it as theirs.
@@ -543,17 +545,18 @@ app.use((req, res, next) => {
   // (security review) The Trash: only the open business's invoices.
   const t = /^\/api\/trash\/([^/]+)(?:\/restore)?$/i.exec(routePath(req));
   if (t) {
-    const trashed = readJSON(path.join(BILL_TRASH_DIR, safeFileName(t[1]) + '.json'), null);
+    const trashed = readJSON(path.join(BILL_TRASH_DIR, safeFileName(idPart(t[1])) + '.json'), null);
     return trashed && !belongsToProfile(trashed, open) ? notYours(res) : next();
   }
   const m = OWNED_ROUTE.exec(routePath(req));
   if (!m || (req.method === 'POST' && m[2])) return next();
   // A save naming another business is refused, new ones too (security review).
-  if (req.method === 'POST' && req.body && typeof req.body === 'object' && !belongsToProfile(req.body, open)) return notYours(res);
+  if (req.method === 'POST' && req.body && typeof req.body === 'object' && (!belongsToProfile(req.body, open)
+    || (hasOwner(req.body) && !belongsToProfile({ ownerGstin: req.body.ownerGstin, ownerName: req.body.ownerName }, open)))) return notYours(res);
   // A new invoice whose number is taken gets the usual 409 (the app then
   // takes the next number), whichever business has it.
   if (req.method === 'POST' && m[1].toLowerCase() === 'bills' && !req.query.overwrite) return next();
-  const id = req.method === 'DELETE' ? m[2] : String(req.body?.id || '');
+  const id = req.method === 'DELETE' ? idPart(m[2]) : String(req.body?.id || '');
   const onFile = id ? readJSON(path.join(DATA_DIR, m[1].toLowerCase(), safeFileName(id) + '.json'), null) : null;
   if (onFile && !belongsToProfile(onFile, open)) return notYours(res);
   return next();
@@ -567,7 +570,7 @@ app.use((req, res, next) => {
   if (!m) return next();
   const kind = m[1].toLowerCase();
   if (req.method === 'POST' && m[2] && !restore) return next(); // no such save route
-  const id = req.method === 'DELETE' || restore ? m[2] : String(req.body?.id || ''); // p is decoded already
+  const id = req.method === 'DELETE' || restore ? idPart(m[2]) : String(req.body?.id || '');
   const dir = path.join(DATA_DIR, kind);
   const onFile = id ? readJSON(path.join(dir, safeFileName(id) + '.json'), null) : null;
   const before = restore ? null : onFile;
@@ -732,7 +735,7 @@ app.post('/api/bills', (req, res) => {
   // send the stock an invoice moves only as the app works it out from its lines
   // (stockEffect), none, what it already moved, or what its delete put back: the
   // product saves that follow are allowed by this figure (allowStock below).
-  if (req.staff && !mayMoveStockFreely(req.staff) && bill.data && !stockFigureOk(bill, before, req.staff)) {
+  if (req.staff && !mayMoveStockFreely(req.staff) && !stockFigureOk(bill, before, req.staff)) {
     return staffRefuse(res, "Your login can't change how much stock an invoice moves.");
   }
   const sent = typeof bill.createdAt === 'string' && !isNaN(Date.parse(bill.createdAt)) ? bill.createdAt : undefined;
@@ -4626,14 +4629,17 @@ const templateHasEnded = (tpl, today) =>
 // daily auto-fire and by the app's "Generate Now", so both produce the same
 // invoice (Generate Now used to do its own simplified maths in the browser:
 // no CGST/SGST/IGST split, no end conditions, interval ignored).
+// The business a template bills for: the one it was assigned to (ownerGstin),
+// else its saved profile id / name, else the active one.
+function templateBusiness(tpl) {
+  const profiles = readAllFromDir('profiles').map(publicProfile); // never the hide PIN's hash
+  return profiles.find(p => p.gstin && tpl.ownerGstin && p.gstin === tpl.ownerGstin)
+    || profiles.find(p => p.id && tpl.profileId && p.id === tpl.profileId)
+    || profiles.find(p => p.businessName && p.businessName === (tpl.profileBusinessName || tpl.ownerName))
+    || readJSON(PROFILE_PATH, {});
+}
 function generateFromTemplate(tpl, today) {
-      // The business this template bills for: the one it was assigned to
-      // (ownerGstin), else its saved profile id / name, else the active one.
-      const profiles = readAllFromDir('profiles').map(publicProfile); // never the hide PIN's hash
-      let profile = profiles.find(p => p.gstin && tpl.ownerGstin && p.gstin === tpl.ownerGstin)
-                 || profiles.find(p => p.id && tpl.profileId && p.id === tpl.profileId)
-                 || profiles.find(p => p.businessName && p.businessName === (tpl.profileBusinessName || tpl.ownerName))
-                 || readJSON(PROFILE_PATH, {});
+      const profile = templateBusiness(tpl);
 
       const prefix = (tpl.invoiceType === 'proforma' ? 'EST'
                    : tpl.invoiceType === 'quotation' ? 'QUO'
@@ -4766,7 +4772,8 @@ async function processDueRecurring() {
 app.post('/api/recurring/:id/generate', (req, res) => {
   try {
     const tpl = readAllFromDir('recurring').find(t => t && t.id === req.params.id);
-    if (!tpl || (separateBooks() && !belongsToProfile(tpl, openBusiness()))) return res.status(404).json({ error: 'Recurring template not found' });
+    // Checked with the business the invoice will be made for (security review).
+    if (!tpl || (separateBooks() && businessKeyOf(templateBusiness(tpl)) !== businessKeyOf(openBusiness()))) return res.status(404).json({ error: 'Recurring template not found' });
     const today = localToday();
     if (templateHasEnded(tpl, today)) {
       return res.status(409).json({ error: 'This template has reached its end date or number of invoices' });
