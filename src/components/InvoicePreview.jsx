@@ -95,7 +95,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   const freeText = (item) => (freeQtyOf(item) > 0 ? roundQty(freeQtyOf(item)) : '-');
   const printedQty = (item) => (item.size ? sizePieces(item)
     : item.rft ? rftLabel(item) // v1.10.85 - "19.5 sqft" / "27 rft"
-    : item.unit === 'NA' ? ''
+    : item.unit === 'NA' ? '-'
       : `${item.quantity}${showItemUnit && item.unit ? ` ${item.unit}` : ''}`);
   const showState = opt('showState');
   const showGSTIN = opt('showGSTIN');
