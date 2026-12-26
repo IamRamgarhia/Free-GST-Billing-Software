@@ -53,10 +53,11 @@ test('a product sold by both: home keeps the original, the copy holds its own mo
   assert.deepEqual(b1.data.stockApplied, { [copyId('P', KB)]: -2 });
   assert.equal(b1.data.items[0].productId, copyId('P', KB));
   assert.equal(byId(writes, 'a1'), undefined);
-  // a service copy has no stock; a product nobody uses stays with the active business
+  // a service copy has no stock; a product nobody uses goes to the business
+  // with the most invoices (A, 2 to 1), not to B although B is open (audit)
   assert.equal('stock' in byId(writes, copyId('S', KB)), false);
-  assert.equal(byId(writes, 'X').ownerName, B.businessName);
-  assert.equal(byId(writes, copyId('X', KA)), undefined);
+  assert.equal(byId(writes, 'X').ownerName, A.businessName);
+  assert.equal(byId(writes, copyId('X', KB)), undefined);
   // order: copies, then rewritten references, then originals
   const at = (id) => writes.findIndex((w) => w.id === id);
   assert.ok(at(copyId('P', KB)) < at('b1') && at('b1') < at('P'));
@@ -170,4 +171,66 @@ test('stock that is not a number fails the check: nothing is written', () => {
   assert.equal(report.ok, false);
   assert.deepEqual(report.products, ['P']);
   assert.match(report.reason, /add up/);
+});
+
+test('a new business with no invoices takes nothing nobody used', () => {
+  const C = { businessName: 'Brand New', gstin: '29ABCDE1234F3ZU' };
+  const { writes } = planSeparation(shared, [A, B, C], C);
+  assert.equal(byId(writes, 'X').ownerName, A.businessName);
+  assert.ok(!writes.some((w) => w.record.ownerName === C.businessName));
+});
+
+test("a supplier's copy does not carry the home business's payments made before", () => {
+  const books = {
+    suppliers: [{ id: 'sup1', name: 'Paper Mart', openingBalance: 500, openingPayments: [{ date: '2026-04-02', amount: 200 }] }],
+    purchases: [
+      { id: 'pa', date: '2026-04-01', ...own(A), supplierName: 'Paper Mart', items: [] },
+      { id: 'pa2', date: '2026-04-03', ...own(A), supplierName: 'Paper Mart', items: [] },
+      { id: 'pb', date: '2026-04-01', ...own(B), supplierName: 'Paper Mart', items: [] },
+    ],
+  };
+  const { writes } = planSeparation(books, [A, B], A);
+  const copy = byId(writes, copyId('sup1', KB));
+  assert.deepEqual(copy.openingPayments, []);
+  assert.equal(byId(writes, 'sup1').openingPayments.length, 1);
+});
+
+test("an invoice in the Trash points at its own business's copy", () => {
+  const trashed = { ...sale('b0', B, {}, [{ productId: 'P', quantity: 1 }]), data: { ...sale('b0', B, {}, [{ productId: 'P', quantity: 1 }]).data, stockApplied: {}, stockReturnedOnDelete: { P: -1 } } };
+  const { writes, report } = planSeparation({ ...shared, trash: [trashed] }, [A, B], A);
+  assert.equal(report.ok, true);
+  const t = writes.find((w) => w.folder === 'trash' && w.id === 'b0')?.record;
+  assert.equal(t.data.items[0].productId, copyId('P', KB));
+  assert.deepEqual(t.data.stockReturnedOnDelete, { [copyId('P', KB)]: -1 });
+  // and it does not change the stock split (P: home 6 + copy -2 as before)
+  assert.equal(byId(writes, 'P').stock + byId(writes, copyId('P', KB)).stock, 4);
+});
+
+test('an old receipt goes to the business of its invoice, or the one that billed the client', () => {
+  const books = {
+    bills: [sale('a1', A, {}, [], 'Ravi Stores'), sale('b1', B, {}, [], 'Ravi Stores'), sale('b2', B, {}, [], 'Only B Client')],
+    receipts: [
+      { id: 'r1', clientName: 'Ravi Stores', amount: 100, billId: 'b1' }, // settles B's invoice
+      { id: 'r2', clientName: 'Only B Client', amount: 50 }, // only B billed this client
+      { id: 'r3', clientName: 'Ravi Stores', amount: 20 }, // both billed: left as it is
+      { id: 'r4', clientName: 'Ravi Stores', amount: 30, ...own(A) }, // has its business already
+    ],
+  };
+  const { writes } = planSeparation(books, [A, B], A);
+  const r = (id) => writes.find((w) => w.folder === 'receipts' && w.id === id)?.record;
+  assert.equal(r('r1').ownerName, B.businessName);
+  assert.equal(r('r2').ownerName, B.businessName);
+  assert.equal(r('r3'), undefined);
+  assert.equal(r('r4'), undefined);
+});
+
+test('a saved template goes to the business whose products it uses', () => {
+  const books = { ...shared, templates: [
+    { id: 't1', name: 'Pens', items: [{ productId: 'X', quantity: 1 }] }, // X: nobody used it -> A
+    { id: 't2', name: 'Labour', items: [{ name: 'Fitting charge', quantity: 1 }] }, // no products: for all
+  ] };
+  const { writes } = planSeparation(books, [A, B], B);
+  const t = (id) => writes.find((w) => w.folder === 'templates' && w.id === id)?.record;
+  assert.equal(t('t1').ownerName, A.businessName);
+  assert.equal(t('t2'), undefined);
 });

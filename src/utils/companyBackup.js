@@ -65,7 +65,9 @@ function ownMeta(meta, key) {
   const out = {};
   const series = meta?.invoiceNumberSeries?.[key];
   if (series) out.invoiceNumberSeries = { [key]: series };
-  if (Array.isArray(meta?.costCentres) && meta.costCentres.length) out.costCentres = meta.costCentres;
+  // Its own cost centres (and any filed under no business), not every company's.
+  const centres = (Array.isArray(meta?.costCentres) ? meta.costCentres : []).filter((c) => !c?.business || c.business === key);
+  if (centres.length) out.costCentres = centres;
   // v1.10.90 - Your fields: one list for all companies (a field can be limited to some).
   if (Array.isArray(meta?.customFieldDefs) && meta.customFieldDefs.length) out.customFieldDefs = meta.customFieldDefs;
   for (const [k, v] of Object.entries(meta || {})) {

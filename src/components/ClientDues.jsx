@@ -16,6 +16,9 @@ export default function ClientDues({ clientName, savedClient, bills, profile, ex
   const [open, setOpen] = useState(false);
   useEffect(() => { getAllReceipts().then((r) => setReceipts(r || [])).catch(() => {}); }, []);
   const name = String(clientName || '').trim();
+  // v1.10.90 - this business's receipts only: the payment history lists no
+  // other business's money from a client of the same name.
+  const ownReceipts = useMemo(() => receipts.filter((r) => belongsToProfile(r, profile)), [receipts, profile]);
   const dues = useMemo(() => {
     if (!name) return null;
     // v1.10.90 (#318) - less receipts on no invoice (an advance), as on Clients.
@@ -37,7 +40,7 @@ export default function ClientDues({ clientName, savedClient, bills, profile, ex
         Owes {fmt(dues.owes)}{count ? ` · ${count} unpaid` : ''}{!count && dues.opening ? ' · opening balance' : ''}
       </button>
       {open && <DuesDialog name={name} dues={dues} fmt={fmt} onClose={() => setOpen(false)}
-        historyRows={clientPaymentHistory(name, (bills || []).filter((b) => belongsToProfile(b, profile)), receipts)} />}
+        historyRows={clientPaymentHistory(name, (bills || []).filter((b) => belongsToProfile(b, profile)), ownReceipts)} />}
     </>
   );
 }

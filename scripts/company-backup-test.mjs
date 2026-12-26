@@ -45,6 +45,14 @@ test('a company backup holds that company only, with the old unowned clients and
   assert.deepEqual(Object.keys(f.pictures), [PIC]);
 });
 
+test('a company backup carries its own cost centres and the unfiled ones, not another company\'s', () => {
+  const costCentres = [{ id: 'cc1', business: DICE.gstin }, { id: 'cc2', business: OTHER.gstin }, { id: 'cc3' }];
+  const f = pickCompany({ ...all, meta: { ...all.meta, costCentres } }, DICE, prefs);
+  assert.deepEqual(f.meta.costCentres.map((c) => c.id), ['cc1', 'cc3']);
+  const none = pickCompany({ ...all, meta: { ...all.meta, costCentres: [{ id: 'cc2', business: OTHER.gstin }] } }, DICE, prefs);
+  assert.equal(none.meta.costCentres, undefined);
+});
+
 test('a restore lets through only the company\'s records, and never replaces another company\'s', () => {
   const file = readCompanyBackup(JSON.stringify(pickCompany(all, DICE, prefs)));
   // A changed file: another company's bill, and a DiceCodes bill whose id is taken here by Other Traders.

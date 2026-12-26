@@ -9,7 +9,7 @@ import { getAllProducts, getAllClients, getAllBills, getInvoiceDisplayOptions, g
 import { currentStaff } from '../utils/appLock';
 import { can } from '../utils/staffAccess';
 import { findByBarcode } from '../utils/barcode';
-import { isModuleEnabled, businessKeyOf, formatCurrency, localToday, getPaperSize, amountDue, clientYearToDate, trackedStock, TERMS_PRESETS } from '../utils';
+import { isModuleEnabled, businessKeyOf, formatCurrency, localToday, getPaperSize, amountDue, clientYearToDate, trackedStock, TERMS_PRESETS, belongsToProfile } from '../utils';
 import { priceForLevel } from '../utils/priceLevels';
 import { buildProductLine } from '../utils/productLine';
 import { printReceiptHtml } from '../utils/thermalPrint';
@@ -124,7 +124,9 @@ export default function CounterBilling({ profile, onExit }) {
     return new Map(products.filter(tracksBatches).map((p) => [p.id, productBatches(p, moves)]));
   }, [batchOn, batchDocs, products]);
 
-  const clientYtd = setup?.bills?.length ? clientYearToDate(setup.bills, client.name, details.invoiceDate) : 0;
+  // v1.10.90 - at this business only: a client of the same name at another does not count.
+  const ownBills = useMemo(() => (setup?.bills || []).filter((b) => belongsToProfile(b, profile)), [setup, profile]);
+  const clientYtd = ownBills.length ? clientYearToDate(ownBills, client.name, details.invoiceDate) : 0;
   const lines = saleLines(cart);
   const totals = options ? counterTotals({ items: lines, profile, client, details, options, clientYtd }) : null;
   const currency = options?.currency || 'INR';

@@ -17,8 +17,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   start after the update, a client or product used by more than one business
   gets a copy for each, and each copy's stock is worked out from that
   business's own bills and purchases (the stocks add up to what you had).
-  Today's backup is made first; the app changes nothing if the stock would not
-  add up. With one business nothing changes.
+  Every file it changes is copied first, exactly as it was, to
+  backups/before-separate-<time>; the app changes nothing if the stock would
+  not add up. With one business nothing changes.
+- **Everything else is each business's own too**: invoices, receipts,
+  expenses, purchases, recurring invoices, templates, the cash book and the
+  Trash show only the open business's (records from before that name no
+  business still show under every business, ready to assign). Another
+  business's record cannot be changed or deleted from here, also not from a
+  phone. **Close the books** is per business, and so is the edit history. Old
+  receipts and saved templates are given the business they belong to, and a
+  sale to a client billed by both no longer counts toward the other
+  business's Rs 50 lakh TDS/TCS limit.
+- **Staff phones**: a login without Products and stock (or Purchases) changes
+  stock only by selling; a stock figure typed in is refused by the server.
+  A business hidden behind a PIN no longer shows its GSTIN in the numbering
+  settings.
 - **No more numbering clash between businesses**: the business with the most
   invoices keeps the shared numbering; every other business numbers on its own,
   with its initials (such as DR) at the front of its numbers, and is told so
@@ -110,6 +124,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   due; a fully paid invoice says Total, not Total Due (#318).
 
 ### Added
+- Delivery charges on purchase bills (#325): a **Delivery charges** button
+  next to Add Item adds a line (SAC 996812, at the goods' GST rate) that counts
+  in the total and GST but never in stock.
 - Counter billing (#288): a full-screen counter for walk-in sales. Scan or
   type items, take Cash (with change), UPI (QR) or Card, then save and print
   the receipt and start the next bill (F9). On for Retail shop and Restaurant;

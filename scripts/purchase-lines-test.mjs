@@ -229,6 +229,9 @@ console.log('\n[#199] One product per item from Purchases');
   eq(add.writes.find((p) => p.id === 'p_pen').purchasePrice, 6, 'Latest cost on the existing product');
   eq(purchaseStockPlan(products, [{ name: 'DiceCodes Pen', barcode: '8901234567890', quantity: 1, rate: 5 }], [], newId).writes.map((p) => p.id), ['p_pen'], 'Same barcode: linked, no new product');
   eq(purchaseStockPlan(products, [{ name: 'Blue Pen (from GSTR-2B)', quantity: 1, rate: 5 }], [], newId).writes.length, 0, 'A GSTR-2B placeholder line moves no stock');
+  // v1.10.90 (#325) - delivery charges on a purchase bill are no product.
+  const withCharge = purchaseStockPlan(products, [{ name: 'Blue Pen', quantity: 1, rate: 6 }, { name: 'Delivery charges', hsn: '996812', quantity: 1, rate: 150, taxPercent: 18, isCharge: true }], [], newId);
+  eq([withCharge.writes.map((p) => p.id).join(), withCharge.items[1].productId], ['p_pen', undefined], 'Delivery charges: no new product, no stock');
 
   // Editing: the line renamed but still the same product (productId kept).
   const saved = add.items;

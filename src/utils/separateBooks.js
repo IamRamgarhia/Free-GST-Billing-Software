@@ -20,7 +20,9 @@ import { ownedBy } from './companyBackup.js';
 const BEFORE_ALL = '0000-00-00'; // every dated move is after it
 const round3 = (n) => Math.round(n * 1000) / 1000;
 const nameKey = (v) => String(v || '').trim().toLowerCase();
-const OPENING = ['openingBalance', 'openingBalanceDate', 'openingBalanceType', 'openingBalanceBusiness'];
+// A copy starts with none of these: the opening balance, and a supplier's
+// payments made before (they are the home business's, audit).
+const OPENING = ['openingBalance', 'openingBalanceDate', 'openingBalanceType', 'openingBalanceBusiness', 'openingPayments'];
 // folder name on disk -> key in `all`
 const OWNED_FOLDERS = {
   bills: 'bills', purchases: 'purchases', 'purchase-orders': 'purchaseOrders', recurring: 'recurring',
@@ -55,7 +57,9 @@ const sellerKeyOf = (record, companies) => {
 // open must pick the same one, review).
 function pickHome(counts, billCount, activeKey, order = []) {
   const keys = [...counts.keys()];
-  if (!keys.length) return activeKey;
+  // Used by no business: the one with the most invoices (then the first), never
+  // simply the one open - a new, empty business must not take the catalogue (audit).
+  if (!keys.length) return [...order].sort((a, b) => (billCount.get(b) || 0) - (billCount.get(a) || 0))[0] ?? activeKey;
   const score = (k) => [counts.get(k) || 0, billCount.get(k) || 0, -(order.includes(k) ? order.indexOf(k) : order.length)];
   return keys.reduce((best, k) => {
     const [a, b] = [score(k), score(best)];
@@ -245,7 +249,7 @@ function partyWrites(ctx, folder, parties, countsFor, homeHint) {
     originals.push({ folder, id: party.id, record: versionOf(party, companyOf(ctx, home), {}) });
     for (const k of others) {
       const id = copyId(party.id, k);
-      const blank = Object.fromEntries(OPENING.filter((f) => f in party).map((f) => [f, '']));
+      const blank = Object.fromEntries(OPENING.filter((f) => f in party).map((f) => [f, Array.isArray(party[f]) ? [] : '']));
       copies.push({ folder, id, record: versionOf(party, companyOf(ctx, k), { ...blank, id, copiedFrom: party.id }) });
     }
   }
@@ -313,6 +317,67 @@ function rewrites(ctx, productPlan, clients, suppliers) {
   return out;
 }
 
+// Invoices in the Trash: pointed at their own business's copy, where it has
+// one, so one brought back moves that copy's stock (audit). Not counted.
+function trashWrites(ctx, productPlan) {
+  const mapId = (id, key) => {
+    const p = productPlan.get(id);
+    return p && p.home !== key && p.users.has(key) ? copyId(id, key) : id;
+  };
+  return list(ctx.all, 'trash').flatMap((r) => {
+    const key = r?.id && r.data ? sellerKeyOf(r, ctx.companies) : '';
+    if (!key) return [];
+    const to = (id) => mapId(id, key);
+    const moved = remapProducts('bills', r, to, ctx.byName);
+    const back = r.data.stockReturnedOnDelete;
+    const next = back ? { ...moved, data: { ...moved.data, stockReturnedOnDelete: remapApplied(back, to) } } : moved;
+    return changed(r, next) ? [{ folder: 'trash', id: r.id, record: next }] : [];
+  });
+}
+
+// A receipt from before businesses were kept apart (no owner) shows under
+// every business, so one payment lowered the client's dues in both (audit).
+// It goes to the business of the invoice it settles; failing that, to the one
+// business that billed that client. Billed by both: left for the user to
+// assign (Receipts, Assign to a business).
+function receiptWrites(ctx) {
+  const bills = new Map(list(ctx.all, 'bills').map((b) => [b.id, b]));
+  const billedBy = new Map(); // client name -> Set of business keys
+  for (const { folder, record, key } of ctx.owned) {
+    if (folder !== 'bills' || !clientKey(record.clientName)) continue;
+    const k = clientKey(record.clientName);
+    if (!billedBy.has(k)) billedBy.set(k, new Set());
+    billedBy.get(k).add(key);
+  }
+  return list(ctx.all, 'receipts').flatMap((r) => {
+    if (!r?.id || hasOwner(r)) return [];
+    const linked = [r.billId, ...(Array.isArray(r.allocations) ? r.allocations.map((a) => a?.billId) : []), r.againstInvoice]
+      .map((id) => id && bills.get(id)).find(Boolean);
+    const byBill = linked ? sellerKeyOf(linked, ctx.companies) : '';
+    const by = billedBy.get(clientKey(r.clientName));
+    const key = byBill || (by?.size === 1 ? [...by][0] : '');
+    return key ? [{ folder: 'receipts', id: r.id, record: versionOf(r, companyOf(ctx, key), {}) }] : [];
+  });
+}
+
+// A saved invoice template with no business: the business whose products its
+// items are (all the same one); its items' products are then that business's.
+// A template with no products, or another business's too, is left for all.
+function templateWrites(ctx, productPlan) {
+  const homeOf = (id) => {
+    const p = ctx.productMap.get(id);
+    if (!p) return '';
+    return productPlan.get(id)?.home || (hasOwner(p) ? sellerKeyOf(p, ctx.companies) : '');
+  };
+  return list(ctx.all, 'templates').flatMap((t) => {
+    if (!t?.id || hasOwner(t)) return [];
+    const items = [...(t.items || []), ...(t.data?.items || [])];
+    const homes = new Set(items.map((it) => it?.productId).filter(Boolean).map(homeOf));
+    const key = homes.size === 1 ? [...homes][0] : '';
+    return key ? [{ folder: 'templates', id: t.id, record: versionOf(t, companyOf(ctx, key), {}) }] : [];
+  });
+}
+
 // A stock adjustment with no owner goes to its product's home (else the active business).
 function adjustmentWrites(ctx, productPlan) {
   return list(ctx.all, 'stockAdjustments').filter((a) => a?.id && !hasOwner(a)).map((a) => {
@@ -355,8 +420,9 @@ export function planSeparation(all, companies, active) {
   const suppliers = supplierPlan(ctx);
   const writes = [
     ...prods.copies, ...clients.copies, ...suppliers.copies,
-    ...rewrites(ctx, productPlan, clients, suppliers),
+    ...rewrites(ctx, productPlan, clients, suppliers), ...trashWrites(ctx, productPlan),
     ...prods.originals, ...clients.originals, ...suppliers.originals, ...adjustmentWrites(ctx, productPlan),
+    ...receiptWrites(ctx), ...templateWrites(ctx, productPlan),
   ];
   const openingHomeOnly = [...clients.plan.values()]
     .filter(({ party, others }) => others.length && Number(party.openingBalance) > 0 && !party.openingBalanceBusiness)

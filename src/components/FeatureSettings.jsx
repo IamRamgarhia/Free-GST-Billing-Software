@@ -1,11 +1,11 @@
 import { useState, useEffect, Fragment } from 'react';
 import { ChevronUp, ChevronDown } from 'lucide-react';
-import { FEATURE_GROUPS, MENU_ITEMS, isModuleEnabled } from '../utils';
+import { FEATURE_GROUPS, MENU_ITEMS, isModuleEnabled, belongsToProfile } from '../utils';
 import { BUSINESS_TYPES, businessTypeById, applyBusinessType, featureChanges, moduleLabel, orderedMenu, moveMenuItem, invoiceDefaultsForType, printStyleForType } from '../utils/businessTypes';
 import { getPrintSettings, savePrintSettings, PRINT_SETTINGS_EVENT } from '../utils/printSettings';
 import { menuGroups, normalOrder, stepGroup, hiddenItems } from '../utils/menuGroups';
 import { openCustomiseMenu } from './MenuCustomise';
-import { getEnabledModules, setEnabledModules, getBusinessType, setBusinessType, getMenuOrder, setMenuOrder, onMenuChanged, setMenuClosed, getMenuHidden, setMenuHidden, getAllRecurring, patchInvoiceDefaults, getPriceLevelNames, setPriceLevelNames, applyTypeTerms } from '../store';
+import { getEnabledModules, setEnabledModules, getBusinessType, setBusinessType, getMenuOrder, setMenuOrder, onMenuChanged, setMenuClosed, getMenuHidden, setMenuHidden, getAllRecurring, getProfile, patchInvoiceDefaults, getPriceLevelNames, setPriceLevelNames, applyTypeTerms } from '../store';
 import { BUSINESS_SETTINGS_EVENT } from '../utils/businessSwitch';
 import { PriceLevelNames } from './PriceLevelFields';
 import { levelNameProblem } from '../utils/listCsv';
@@ -125,7 +125,9 @@ export function useFeatureDraft() {
 function useActiveRecurringCount() {
   const [count, setCount] = useState(0);
   useEffect(() => {
-    getAllRecurring().then(list => setCount((list || []).filter(t => t && t.active !== false).length)).catch(() => {});
+    // v1.10.90 - the open business's only: each business has its own features.
+    Promise.all([getAllRecurring(), getProfile().catch(() => null)])
+      .then(([list, prof]) => setCount((list || []).filter(t => t && t.active !== false && belongsToProfile(t, prof)).length)).catch(() => {});
   }, []);
   return count;
 }

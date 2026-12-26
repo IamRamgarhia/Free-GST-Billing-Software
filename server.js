@@ -22,7 +22,7 @@ import { validateTransfer, cleanTransfer } from './src/utils/transfers.js';
 import { validateStaff, cleanStaff, validateAttendance, cleanAttendance } from './src/utils/staffSalary.js';
 import { validateJob, cleanJob, validateMaterial, cleanMaterial } from './src/utils/jobWork.js';
 import { validatePurchasePayments, validateSupplierOpening } from './src/utils/purchasePayments.js';
-import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, copyOfBusiness, getFinancialYearLabel, INVOICE_TYPES, withNewActSections, paymentStatusFor, amountDue, belongsToProfile, appliedStock, stockDelta, stockEffect } from './src/utils.js';
+import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, copyOfBusiness, getFinancialYearLabel, INVOICE_TYPES, withNewActSections, paymentStatusFor, amountDue, belongsToProfile, appliedStock, stockDelta, stockEffect, getRecordSeller } from './src/utils.js';
 import { resolveAppHome, HOME_ENV } from './src/utils/appHome.js';
 import { makeDir, makeDirAsync } from './src/utils/makeDir.js';
 import { lockProblem, bookedOn, isLockDate } from './src/utils/periodLock.js';
@@ -474,9 +474,38 @@ const TRASH_RESTORE_ROUTE = /^\/api\/trash\/([^/]+)\/restore$/i;
 const routePath = (req) => {
   try { return decodeURIComponent(String(req.path || '')).replace(/\/+/g, '/').replace(/(.)\/$/, '$1'); } catch { return ''; }
 };
-const lockedUpTo = () => {
+// v1.10.90 (#326) - each business closes its own books: { upTo, by: { [key]:
+// { upTo, at } } }. A lock from before (upTo alone) holds for every business
+// until one sets its own (closing or opening), when the others keep it as theirs.
+const recordBusinessKey = (r) => {
+  const s = getRecordSeller(r);
+  return businessKeyOf({ gstin: s.gstin, businessName: s.name });
+};
+// (security review) A record naming no saved business fails closed: the
+// latest lock of any business, never none.
+const lockedUpTo = (key = businessKeyOf(readJSON(PROFILE_PATH, null))) => {
   const v = readJSON(path.join(DATA_DIR, 'meta.json'), {})[PERIOD_LOCK_KEY];
-  return isLockDate(v?.upTo) ? v.upTo : '';
+  const by = v?.by && typeof v.by === 'object' ? v.by : {};
+  const known = !key || !Object.keys(by).length || allCompanies().some((c) => businessKeyOf(c) === key);
+  const own = !known ? [v?.upTo, ...Object.values(by).map((x) => x?.upTo)].filter(isLockDate).sort().pop()
+    : key && Object.hasOwn(by, key) ? by[key]?.upTo : v?.upTo;
+  return isLockDate(own) ? own : '';
+};
+// A business whose GSTIN or name is corrected keeps its closed books (only
+// ever raises the new key's lock).
+const carryLock = (fromKey, toKey) => {
+  if (!fromKey || !toKey || fromKey === toKey) return;
+  const meta = readJSON(META_PATH, {});
+  const lock = meta[PERIOD_LOCK_KEY];
+  const had = lock?.by && Object.hasOwn(lock.by, fromKey) ? lock.by[fromKey] : null;
+  if (!isLockDate(had?.upTo) || (lock.by[toKey]?.upTo || '') >= had.upTo) return;
+  writeJSON(META_PATH, { ...meta, [PERIOD_LOCK_KEY]: { ...lock, by: { ...lock.by, [toKey]: had } } });
+};
+// The later lock of the business(es) a save touches (a record moved from one
+// business to another is checked against both); no business named: the open one.
+const lockFor = (before, after) => {
+  const keys = [...new Set([before, after].filter(Boolean).map(recordBusinessKey))];
+  return (keys.length ? keys : ['']).map((k) => (k ? lockedUpTo(k) : lockedUpTo())).sort().pop() || '';
 };
 const recordTotal = (kind, r) => {
   if (!r) return null;
@@ -518,7 +547,7 @@ app.use((req, res, next) => {
   const after = req.method === 'DELETE' ? null
     : restore ? readJSON(path.join(BILL_TRASH_DIR, safeFileName(id) + '.json'), null)
       : req.body;
-  const upTo = lockedUpTo();
+  const upTo = lockFor(before, after);
   const problem = lockProblem(kind, before, after, upTo);
   // 423 Locked, never 409: a 409 means 'this number is taken' to the screens,
   // which then try the next number (a back-dated invoice burned 1000 numbers).
@@ -532,11 +561,28 @@ app.use((req, res, next) => {
       id: String(id).slice(0, 120),
       number: recordNumber(kind, after || before),
       date: bookedOn(kind, after || before),
+      business: recordBusinessKey(after || before) || businessKeyOf(readJSON(PROFILE_PATH, null)), // v1.10.90 (#326)
       ...(before ? { totalBefore: recordTotal(kind, before), dateBefore: bookedOn(kind, before) } : {}),
       ...(after ? { total: recordTotal(kind, after) } : {}),
       from: req.socket.encrypted ? 'phone' : 'pc',
     });
   });
+  return next();
+});
+
+// v1.10.90 (#326, audit) - a save over, or a delete of, another business's
+// record is refused (the lists show only the open business's: mineOnly).
+const OWNED_ROUTE = /^\/api\/(bills|expenses|receipts|purchases|purchase-orders|debit-notes|recurring|productions|templates|cash-book|transfers|bank-statements|job-work|client-material|staff|attendance)(?:\/([^/]+))?$/i;
+app.use((req, res, next) => {
+  if ((req.method !== 'POST' && req.method !== 'DELETE') || !separateBooks()) return next();
+  const m = OWNED_ROUTE.exec(routePath(req));
+  if (!m || (req.method === 'POST' && m[2])) return next();
+  // A new invoice whose number is taken gets the usual 409 (the app then
+  // takes the next number), whichever business has it.
+  if (req.method === 'POST' && m[1].toLowerCase() === 'bills' && !req.query.overwrite) return next();
+  const id = req.method === 'DELETE' ? m[2] : String(req.body?.id || '');
+  const onFile = id ? readJSON(path.join(DATA_DIR, m[1].toLowerCase(), safeFileName(id) + '.json'), null) : null;
+  if (onFile && !belongsToProfile(onFile, openBusiness())) return notYours(res);
   return next();
 });
 
@@ -549,10 +595,22 @@ app.post('/api/period-lock', (req, res) => {
   const appLock = currentLock();
   if (appLock && !checkPin(res, appLock, req.body?.pin)) return undefined;
   const meta = readJSON(path.join(DATA_DIR, 'meta.json'), {});
-  if (upTo) meta[PERIOD_LOCK_KEY] = { upTo, at: new Date().toISOString() };
-  else delete meta[PERIOD_LOCK_KEY];
+  const at = new Date().toISOString();
+  const open = businessKeyOf(readJSON(PROFILE_PATH, null));
+  const was = meta[PERIOD_LOCK_KEY] || {};
+  if (!open || allCompanies().length < 2) {
+    if (upTo) meta[PERIOD_LOCK_KEY] = { ...was, upTo, at };
+    else meta[PERIOD_LOCK_KEY] = { ...was, upTo: '' };
+  } else {
+    // The others keep a lock from before as their own; then only `by` counts.
+    const by = { ...(was.by || {}) };
+    if (isLockDate(was.upTo)) for (const c of allCompanies()) { const k = businessKeyOf(c); if (k && !Object.hasOwn(by, k)) by[k] = { upTo: was.upTo, at: was.at || at }; }
+    by[open] = { upTo, at };
+    meta[PERIOD_LOCK_KEY] = { upTo: '', by };
+  }
+  if (!meta[PERIOD_LOCK_KEY].upTo && !Object.keys(meta[PERIOD_LOCK_KEY].by || {}).length) delete meta[PERIOD_LOCK_KEY];
   writeJSON(path.join(DATA_DIR, 'meta.json'), meta);
-  writeHistory({ at: new Date().toISOString(), kind: 'books', action: upTo ? 'closed' : 'opened', id: '', number: '', date: upTo, from: req.socket.encrypted ? 'phone' : 'pc' });
+  writeHistory({ at: new Date().toISOString(), kind: 'books', action: upTo ? 'closed' : 'opened', id: '', number: '', date: upTo, business: open, from: req.socket.encrypted ? 'phone' : 'pc' });
   res.json({ ok: true, upTo });
 });
 
@@ -560,6 +618,9 @@ app.post('/api/period-lock', (req, res) => {
 // months before until enough are found).
 app.get('/api/edit-history', (req, res) => {
   const limit = Math.min(1000, Math.max(1, parseInt(req.query.limit, 10) || 200));
+  // v1.10.90 (#326) - the open business's edits (and those from before, which name none).
+  const open = separateBooks() ? businessKeyOf(openBusiness()) : '';
+  const mine = (entry) => !open || !entry.business || entry.business === open;
   let files = [];
   try { files = fs.readdirSync(HISTORY_DIR).filter((f) => /^\d{4}-\d{2}\.jsonl$/.test(f)).sort().reverse(); } catch { /* none yet */ }
   const out = [];
@@ -567,7 +628,7 @@ app.get('/api/edit-history', (req, res) => {
     let lines = [];
     try { lines = readHistoryTail(path.join(HISTORY_DIR, f)).split('\n').filter(Boolean); } catch { continue; }
     for (let i = lines.length - 1; i >= 0 && out.length < limit; i--) {
-      try { out.push(JSON.parse(lines[i])); } catch { /* a torn line */ }
+      try { const entry = JSON.parse(lines[i]); if (mine(entry)) out.push(entry); } catch { /* a torn line */ }
     }
     if (out.length >= limit) break;
   }
@@ -580,7 +641,7 @@ app.get('/api/edit-history', (req, res) => {
 // ERR-122 - sent one invoice at a time: a list in one string stops at about
 // 500 MB, however few invoices make it up.
 app.get('/api/bills', (req, res) => {
-  const bills = readAllFromDir('bills');
+  const bills = mineOnly(readAllFromDir('bills'));
   bills.sort((a, b) => new Date(b.invoiceDate) - new Date(a.invoiceDate));
   res.type('application/json');
   res.write('[');
@@ -798,6 +859,16 @@ const onlyMine = (list) => {
   const open = openBusiness();
   return list.filter((r) => belongsToProfile(ownerOf(r), open));
 };
+// v1.10.90 (#326, audit) - every other list (invoices, receipts, expenses,
+// purchases...) is the open business's too, by the business each record names
+// (an invoice's seller); one naming none shows under every business, as before.
+// So a phone, or a hidden business not opened, never gets another's records.
+// /api/export stays whole: backups need every business.
+const mineOnly = (list) => {
+  if (!separateBooks()) return list;
+  const open = openBusiness();
+  return list.filter((r) => belongsToProfile(r, open));
+};
 const stampOwner = (record, before) => {
   const { ownerGstin: _g, ownerName: _n, ...rest } = record;
   if (hasOwner(before)) return { ...rest, ownerGstin: before.ownerGstin || '', ownerName: before.ownerName || '' };
@@ -877,7 +948,7 @@ app.delete('/api/clients/:id', (req, res) => {
 // TERMS TEMPLATES
 // ========================
 app.get('/api/templates', (req, res) => {
-  let templates = readAllFromDir('templates');
+  let templates = mineOnly(readAllFromDir('templates'));
   if (templates.length === 0) {
     // Seed default template
     const defaultTpl = {
@@ -905,7 +976,8 @@ app.post('/api/templates', (req, res) => {
   const tpl = req.body;
   if (!tpl.id) tpl.id = 'tpl_' + Date.now() + crypto.randomBytes(3).toString('hex');
   const filePath = path.join(DATA_DIR, 'templates', safeFileName(tpl.id) + '.json');
-  writeJSON(filePath, tpl);
+  // v1.10.90 (#326) - a new template is the open business's (its items are its products).
+  writeJSON(filePath, stampOwner(tpl, readJSON(filePath, null)));
   res.json({ success: true, id: tpl.id });
 });
 
@@ -999,7 +1071,7 @@ function commitStock(moves, finish) {
 }
 
 app.get('/api/productions', (req, res) => {
-  const rows = readAllFromDir('productions');
+  const rows = mineOnly(readAllFromDir('productions'));
   rows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   res.json(rows);
 });
@@ -1044,7 +1116,7 @@ app.delete('/api/productions/:id', (req, res) => {
 // EXPENSES
 // ========================
 app.get('/api/expenses', (req, res) => {
-  const expenses = readAllFromDir('expenses');
+  const expenses = mineOnly(readAllFromDir('expenses'));
   expenses.sort((a, b) => new Date(b.date) - new Date(a.date));
   res.json(expenses);
 });
@@ -1067,7 +1139,7 @@ app.delete('/api/expenses/:id', (req, res) => {
 // RECURRING INVOICES
 // ========================
 app.get('/api/recurring', (req, res) => {
-  const items = readAllFromDir('recurring');
+  const items = mineOnly(readAllFromDir('recurring'));
   items.sort((a, b) => (a.clientName || '').localeCompare(b.clientName || ''));
   res.json(items);
 });
@@ -1090,7 +1162,7 @@ app.delete('/api/recurring/:id', (req, res) => {
 // RECEIPTS / PAYMENT VOUCHERS
 // ========================
 app.get('/api/receipts', (req, res) => {
-  const receipts = readAllFromDir('receipts');
+  const receipts = mineOnly(readAllFromDir('receipts'));
   receipts.sort((a, b) => new Date(b.date) - new Date(a.date));
   res.json(receipts);
 });
@@ -1121,7 +1193,7 @@ app.delete('/api/receipts/:id', (req, res) => {
 // PURCHASES (Purchase Bills for ITC)
 // ========================
 app.get('/api/purchases', (req, res) => {
-  const purchases = readAllFromDir('purchases');
+  const purchases = mineOnly(readAllFromDir('purchases'));
   purchases.sort((a, b) => new Date(b.date) - new Date(a.date));
   res.json(purchases);
 });
@@ -1151,7 +1223,7 @@ app.delete('/api/purchases/:id', (req, res) => {
 // reports read data/purchases, and an order is not a bill. Never deleted:
 // a PO is cancelled instead, so its number stays accounted for.
 app.get('/api/purchase-orders', (req, res) => {
-  const orders = readAllFromDir('purchase-orders');
+  const orders = mineOnly(readAllFromDir('purchase-orders'));
   orders.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.poNumber || '').localeCompare(String(a.poNumber || '')));
   res.json(orders);
 });
@@ -1174,7 +1246,7 @@ app.post('/api/purchase-orders', (req, res) => {
 // ones keep their number; Delete removes the file (the page puts the stock
 // back first, as for a purchase bill).
 app.get('/api/debit-notes', (req, res) => {
-  const notes = readAllFromDir('debit-notes');
+  const notes = mineOnly(readAllFromDir('debit-notes'));
   notes.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.dnNumber || '').localeCompare(String(a.dnNumber || '')));
   res.json(notes);
 });
@@ -1292,7 +1364,7 @@ app.delete('/api/stock-adjustments/:id', (req, res) => {
 // and expenses is read from those, never copied here). Checked with the same
 // rules as the form, and only known fields are stored.
 app.get('/api/cash-book', (req, res) => {
-  const entries = readAllFromDir('cash-book');
+  const entries = mineOnly(readAllFromDir('cash-book'));
   entries.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   res.json(entries);
 });
@@ -1330,7 +1402,7 @@ app.delete('/api/cash-book/:id', (req, res) => {
 // owner's money in and out, and opening balances (src/utils/transfers.js).
 // Checked with the same rules as the form; only known fields are stored.
 app.get('/api/transfers', (req, res) => {
-  const entries = readAllFromDir('transfers');
+  const entries = mineOnly(readAllFromDir('transfers'));
   entries.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   res.json(entries);
 });
@@ -1377,7 +1449,7 @@ const WORK_FOLDERS = {
 for (const [dir, { prefix, check, clean }] of Object.entries(WORK_FOLDERS)) {
   const folder = path.join(DATA_DIR, dir);
   app.get(`/api/${dir}`, (req, res) => {
-    const list = readAllFromDir(dir);
+    const list = mineOnly(readAllFromDir(dir));
     list.sort((a, b) => String(b.date || b.month || '').localeCompare(String(a.date || a.month || '')) || String(a.name || '').localeCompare(String(b.name || '')));
     res.json(list);
   });
@@ -1422,7 +1494,7 @@ const badBankStatement = (st) => {
 };
 
 app.get('/api/bank-statements', (req, res) => {
-  const statements = readAllFromDir('bank-statements');
+  const statements = mineOnly(readAllFromDir('bank-statements'));
   statements.sort((a, b) => String(b.importedAt || '').localeCompare(String(a.importedAt || '')));
   res.json(statements);
 });
@@ -1524,8 +1596,10 @@ app.post('/api/profiles', (req, res) => {
   if (!prof.id) prof.id = 'biz_' + Date.now() + crypto.randomBytes(3).toString('hex');
   if (hiddenLocked(req, prof.id)) return res.status(403).json({ error: 'This company is hidden: open it with its PIN first', code: 'hidden-locked' });
   const filePath = profilePath(prof.id);
-  const kept = readJSON(filePath, null)?.hideLock;
+  const onFile = readJSON(filePath, null);
+  const kept = onFile?.hideLock;
   writeJSON(filePath, kept ? { ...prof, hideLock: kept } : prof);
+  if (onFile) carryLock(businessKeyOf(onFile), businessKeyOf(prof)); // v1.10.90 (#326)
   res.json({ success: true, id: prof.id });
 });
 
@@ -1616,10 +1690,16 @@ const maskKeys = (value, codes) => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
   return Object.fromEntries(Object.entries(value).map(([k, v]) => [codes.get(k) || k, v]));
 };
-function unmaskKeys(sent, saved, codes) {
+function unmaskKeys(sent, saved, codes, isMap) {
   const real = new Map([...codes].map(([key, code]) => [code, key]));
-  if (typeof sent === 'string') return sent.startsWith('hidden-') ? (real.get(sent) || saved) : sent;
-  if (!sent || typeof sent !== 'object' || Array.isArray(sent)) return sent;
+  if (!isMap) {
+    // numberSeriesOwner: a hidden business keeps it; a code turns back into its key.
+    if (typeof saved === 'string' && codes.has(saved)) return saved;
+    return typeof sent === 'string' && sent.startsWith('hidden-') ? (real.get(sent) || saved) : sent;
+  }
+  // A list kept per business: anything else counts as empty, and the hidden
+  // businesses' entries are still kept (review).
+  if (!sent || typeof sent !== 'object' || Array.isArray(sent)) sent = {};
   const out = {};
   for (const [k, v] of Object.entries(sent)) {
     if (k.startsWith('hidden-')) { if (real.has(k)) out[real.get(k)] = v; } else if (!codes.has(k)) out[k] = v;
@@ -1650,7 +1730,7 @@ app.post('/api/meta/:key', (req, res) => {
   if (!req.body || !('value' in req.body)) return errRes(res, 400, 'bad-request');
   const meta = readJSON(META_PATH, {});
   meta[req.params.key] = BUSINESS_KEYED.has(req.params.key)
-    ? unmaskKeys(req.body.value, meta[req.params.key], hiddenCodes(req))
+    ? unmaskKeys(req.body.value, meta[req.params.key], hiddenCodes(req), req.params.key !== 'numberSeriesOwner')
     : req.body.value;
   writeJSON(META_PATH, meta);
   res.json({ success: true });
@@ -2405,7 +2485,7 @@ app.post('/api/import', (req, res) => {
       for (const [k, v] of Object.entries(data.meta)) {
         if (k.startsWith('counter_') && Number(v) > (Number(meta[k]) || 0)) meta[k] = Number(v);
         // v1.10.89 (#279) - what each business's new invoices start with.
-        if (/^(invoiceDisplayOptions|defaultTermsId|lastTermsPreset)@@/.test(k) && meta[k] == null) meta[k] = v;
+        if (/^(invoiceDisplayOptions|defaultTermsId|lastTermsPreset|stockAlertSettings)@@/.test(k) && meta[k] == null) meta[k] = v;
       }
       writeJSON(META_PATH, meta);
     }
@@ -2561,6 +2641,7 @@ app.post('/api/business-owner/rename', (req, res) => {
     }
     invalidateCache(folder);
   }
+  carryLock(fromKey, businessKeyOf(to));
   res.json({ success: true, moved });
 });
 
@@ -4161,7 +4242,7 @@ app.get('/api/trash', (req, res) => {
         } catch { return null; }
       })
       .filter(Boolean);
-    res.json(files);
+    res.json(mineOnly(files));
   } catch (err) { errRes(res, 500, 'server-error', err); }
 });
 
@@ -4568,7 +4649,8 @@ function generateFromTemplate(tpl, today) {
       // invoice screen. templateTotals (src/utils.js) is shared with the
       // Recurring screen, so the amount it shows is the amount billed.
       // The client's sales so far this year, for the ₹50L TCS/TDS threshold.
-      const ytd = clientYearToDate(readAllFromDir('bills'), tpl.clientName, today);
+      // v1.10.90 (#326, audit) - this business's sales only: the limit is per seller.
+      const ytd = clientYearToDate(readAllFromDir('bills').filter((b) => belongsToProfile(b, profile)), tpl.clientName, today);
       // v1.10.85 (#180) - a template made before 1 April 2026 bills under the 2025 Act's sections.
       // v1.10.88 - a new invoice: CGST + SGST add up to its tax exactly (GST_SPLIT_EXACT).
       const opts = { ...withNewActSections(tpl.invoiceOptions || {}, invoiceDate), gstSplit: GST_SPLIT_EXACT };
@@ -4700,6 +4782,9 @@ const SEPARATE_FOLDERS = {
   products: 'products', clients: 'clients', suppliers: 'suppliers', stockAdjustments: 'stock-adjustments',
   bills: 'bills', purchases: 'purchases', purchaseOrders: 'purchase-orders', recurring: 'recurring',
   debitNotes: 'debit-notes', productions: 'productions', clientMaterial: 'client-material', jobWork: 'job-work',
+  trash: 'trash', // invoices in the Trash: pointed at their business's copies, never counted
+  receipts: 'receipts', // old receipts with no business: given the one they belong to
+  templates: 'templates', // a saved template goes to the business whose products it uses
 };
 const SEPARATE_REPORT = path.join(DATA_DIR, 'separate-books-report.json');
 async function separateOwnRecords(why) {
@@ -4708,7 +4793,7 @@ async function separateOwnRecords(why) {
   // backups/before-separate-<time> first: the way back. (Not waiting for the
   // daily backup: its copy to an extra folder can take long, review.)
   // Nothing without an owner: nothing to plan (each later start is quick).
-  if (!['clients', 'products', 'suppliers', 'stock-adjustments'].some((f) => readAllFromDir(f).some((r) => r?.id && !hasOwner(r)))) return;
+  if (!['clients', 'products', 'suppliers', 'stock-adjustments', 'receipts'].some((f) => readAllFromDir(f).some((r) => r?.id && !hasOwner(r)))) return;
   const companies = allCompanies();
   const all = Object.fromEntries(Object.entries(SEPARATE_FOLDERS).map(([key, folder]) => [key, readAllFromDir(folder)]));
   const { writes, report } = planSeparation(all, companies, readJSON(PROFILE_PATH, null));
@@ -4729,7 +4814,12 @@ async function separateOwnRecords(why) {
     fs.mkdirSync(path.join(before, t.folder), { recursive: true });
     fs.copyFileSync(t.file, path.join(before, t.folder, path.basename(t.file)));
   }
-  for (const t of targets) writeJSON(t.file, t.record);
+  for (const t of targets) {
+    // A trashed invoice keeps its date: the Trash is emptied 30 days after it (ERR-084).
+    const when = t.folder === 'trash' && fs.existsSync(t.file) ? fs.statSync(t.file).mtime : null;
+    writeJSON(t.file, t.record);
+    if (when) { try { fs.utimesSync(t.file, when, when); } catch { /* the date only */ } }
+  }
   for (const folder of new Set(targets.map((t) => t.folder))) invalidateCache(folder);
   writeJSON(SEPARATE_REPORT, { ...report, at: new Date().toISOString(), why, before: path.basename(before) });
   console.log(`[separate] each business now has its own clients, products and suppliers (${targets.length} files; the files before are in backups/${path.basename(before)})`);

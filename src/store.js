@@ -183,8 +183,8 @@ export const saveCostCentres = (list) => apiFetch(`${API}/meta/costCentres`, {
 
 // ---- Stock-alert Settings ----
 // Master on/off for the low-stock alert + the threshold below which a product
-// counts as "low". Stored at app level (not per-business profile) because the
-// alerting behaviour is a UX preference, not a business rule.
+// counts as "low". v1.10.90 - each business has its own (utils/bizKeys.js); the
+// shared copy from before is read until the business saves its own.
 const DEFAULT_STOCK_ALERT_SETTINGS = {
   enabled: true,
   threshold: 5,    // products with `stock <= threshold` are flagged
@@ -192,15 +192,13 @@ const DEFAULT_STOCK_ALERT_SETTINGS = {
 };
 
 export const getStockAlertSettings = async () => {
-  const { value } = await apiFetch(`${API}/meta/stockAlertSettings`);
+  const biz = liveBusiness();
+  const value = (biz && await getMeta(copyKey('stockAlertSettings', biz))) || await getMeta('stockAlertSettings');
   return { ...DEFAULT_STOCK_ALERT_SETTINGS, ...(value || {}) };
 };
 
-export const saveStockAlertSettings = async (settings) => {
-  await apiFetch(`${API}/meta/stockAlertSettings`, {
-    method: 'POST',
-    body: JSON.stringify({ value: settings }),
-  });
+export const saveStockAlertSettings = async (settings, biz = liveBusiness()) => {
+  await setMeta(biz ? copyKey('stockAlertSettings', biz) : 'stockAlertSettings', settings);
 };
 
 // v1.10.76 (#80) - add { productId: change } to product stock (see

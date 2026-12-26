@@ -3,7 +3,7 @@ import { Maximize2, ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Setting
 import { jsPDF } from 'jspdf';
 import html2canvas from '../utils/invoiceCanvas';
 import { saveBill, saveProduct, deleteBill, applyStockChanges, getNextInvoiceNumber, typedNumberInSeries, raiseInvoiceCounter, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, getLastTermsPreset, setLastTermsPreset, saveTermsTemplate, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, patchInvoiceDefaults, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType, activePriceLevels, saveReceipt, deleteReceipt, reserveReceiptNo, getAllReceipts } from '../store';
-import { trackedStock, clientPaperPrefs, clientPaperOptions, INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TDS_SECTIONS_2025, TCS_SECTIONS_2025, tdsSectionsFor, tcsSectionsFor, movedSection, sectionOptionLabel, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, GST_SPLIT_EXACT, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, SALES_INVOICE_TYPES, spreadBillDiscount, amountDue, withReceivedNow, receivedNowPayment, printsCopies, ROUND_OFF_MODES, manualRoundOff, pdfFileName, isPurchaseOfGoodsTds } from '../utils';
+import { trackedStock, clientPaperPrefs, clientPaperOptions, INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TDS_SECTIONS_2025, TCS_SECTIONS_2025, tdsSectionsFor, tcsSectionsFor, movedSection, sectionOptionLabel, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, GST_SPLIT_EXACT, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, SALES_INVOICE_TYPES, spreadBillDiscount, amountDue, withReceivedNow, receivedNowPayment, printsCopies, ROUND_OFF_MODES, manualRoundOff, pdfFileName, isPurchaseOfGoodsTds, belongsToProfile } from '../utils';
 import { receiptForPayment, withNextReceiptNo } from '../utils/bankMatch';
 import { PAID_MODES, lastPaidMode, rememberPaidMode } from './askPaidMode';
 import { restAfter } from '../utils/splitPayment';
@@ -2119,9 +2119,12 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // This client's sales so far this financial year, for the ₹50L threshold of
   // 194Q / 206C(1H). Not stored in invoiceOptions (it changes with every
   // invoice); fed to the calculation only.
+  // v1.10.90 - this business's bills only: a client of the same name at
+  // another business does not count towards this one's threshold.
+  const ownBills = useMemo(() => allBillsForCredit.filter((b) => belongsToProfile(b, profile)), [allBillsForCredit, profile]);
   const clientYtd = useMemo(
-    () => clientYearToDate(allBillsForCredit, client?.name, details?.invoiceDate, editingBill?.id),
-    [allBillsForCredit, client?.name, details?.invoiceDate, editingBill?.id],
+    () => clientYearToDate(ownBills, client?.name, details?.invoiceDate, editingBill?.id),
+    [ownBills, client?.name, details?.invoiceDate, editingBill?.id],
   );
   const totals = useMemo(() => computeInvoiceTotals({
     items, profile, client, details, showGST, taxInclusive,
@@ -2430,9 +2433,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const cnFromSerials = useMemo(() => {
     const ref = String(details.originalInvoiceRef || '').trim().toLowerCase();
     if (invoiceType !== 'credit-note' || !ref) return null;
-    const inv = allBillsForCredit.find((b) => b.invoiceType !== 'credit-note' && String(b.invoiceNumber || '').trim().toLowerCase() === ref);
+    const inv = ownBills.find((b) => b.invoiceType !== 'credit-note' && String(b.invoiceNumber || '').trim().toLowerCase() === ref);
     return inv ? new Map((inv.data?.items || []).filter((it) => it.serialNo).map((it) => [it.id, it.serialNo])) : null;
-  }, [invoiceType, details.originalInvoiceRef, allBillsForCredit]);
+  }, [invoiceType, details.originalInvoiceRef, ownBills]);
   const addDeliveryCharge = () => {
     if (hasDeliveryCharge) return;
     setItems((prev) => [...prev, deliveryChargeLine(prev)]);

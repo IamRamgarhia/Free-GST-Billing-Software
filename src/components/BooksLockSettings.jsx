@@ -82,6 +82,7 @@ export default function BooksLockSettings() {
       <p className="save-note">Nothing to save: each button works when you click it.</p>
       <p className="page-subtitle mb-4">
         After you file a month&apos;s GST returns, close the books up to its last day so nothing in it changes by mistake.
+        With more than one business, each closes its own books: this closes the business open now.
       </p>
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
         <label htmlFor="books-upto" className="form-label" style={{ margin: 0 }}>Closed up to</label>

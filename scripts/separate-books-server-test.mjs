@@ -164,6 +164,33 @@ try {
     await call('POST', '/business-owner/rename', { from: B3, to: B });
     await call('POST', '/number-series/rename', { from: B3.gstin, to: B.gstin });
 
+    // Closing DiceCodes Retail's books does not close DiceCodes's.
+    ok((await call('POST', '/period-lock', { upTo: '2026-12-31' })).status === 200, 'close DiceCodes Retail\'s books up to 31 Dec');
+    ok((await call('POST', '/bills', bill('B-9', B, 1))).status === 423, 'a DiceCodes Retail invoice dated 1 Dec: refused');
+    ok((await call('POST', '/bills', bill('A-9', A, 1))).status === 200, 'a DiceCodes invoice dated 1 Dec: saves (its books are open)');
+    // (security review) A seller that is no saved business fails closed, and a
+    // corrected GSTIN keeps the closed books.
+    const ghost = { businessName: 'Nobody Traders', gstin: '29ZZZZZ9999Z1Z5' };
+    ok((await call('POST', '/bills', bill('G-1', ghost, 1))).status === 423, 'an invoice naming no saved business, dated 1 Dec: refused');
+    const B4 = { ...B, gstin: '29ABCDE1234F9ZQ' };
+    await call('POST', '/profile', B4);
+    await call('POST', '/profiles', { ...B4, id: 'biz_1' });
+    await call('POST', '/business-owner/rename', { from: B, to: B4 });
+    await sleep(300);
+    ok((await call('POST', '/bills', bill('B-10', B4, 1))).status === 423, 'after its GSTIN is corrected, its books stay closed');
+    await call('POST', '/profile', B);
+    await call('POST', '/profiles', { ...B, id: 'biz_1' });
+    await call('POST', '/business-owner/rename', { from: B4, to: B });
+    await sleep(300);
+    await call('POST', '/period-lock', { upTo: '' });
+
+    // Every list is the open business's; another business's invoice cannot be deleted or saved over.
+    const ids = ((await call('GET', '/bills')).json || []).map((b) => b.id).sort();
+    ok(ids.join() === 'B-1,B-2', 'DiceCodes Retail\'s invoice list has only its own', ids.join());
+    ok((await call('DELETE', '/bills/A-1')).status === 404, 'it cannot delete a DiceCodes invoice');
+    ok((await call('POST', '/bills?overwrite=1', bill('A-1', A, 5))).status === 404, 'nor save over one');
+    ok(fs.existsSync(path.join(two, 'bills', 'A-1.json')), 'the DiceCodes invoice is still there');
+
     // DiceCodes hidden behind a PIN (not opened): its GSTIN is not in the
     // numbering settings, and a save from the screen keeps its numbering.
     const bizA = path.join(two, 'profiles', 'biz_0.json');

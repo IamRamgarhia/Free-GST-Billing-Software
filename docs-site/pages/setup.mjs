@@ -253,7 +253,8 @@ export default [
 
 <section id="own-numbering">
 <h3>Shared numbering or own numbering for this business</h3>
-<p>Shown under <b>Numbering for <i>your business</i></b> when you have more than one business in <a href="#business-profiles">Your businesses</a>. Every business uses <b>Shared numbering</b> to start: one series for all of them. The line below names who shares it, such as <i>Shared by Firm 1, Firm 2</i>; saving a change then asks <b>Change numbering for all 2 businesses?</b></p>
+<p><b>Since version 1.10.90 each business numbers on its own.</b> When you have two or more businesses, the one with the most invoices keeps the shared numbering, and every other business gets its own series with its initials at the front (for example <code>DR</code> for DiceCodes Retail). It is told once when it opens; change the prefix under <b>Prefix for this business</b>. With each business on its own series, the Shared/Own buttons below no longer show: there is nothing to choose.</p>
+<p>The buttons show only while two businesses still share one series. <b>Numbering for <i>your business</i></b> then names who shares it, such as <i>Shared by Firm 1, Firm 2</i>; saving a change asks <b>Change numbering for all 2 businesses?</b></p>
 <p>To keep one business's numbers separate:</p>
 <ol class="steps">
   <li><strong>Select the business</strong>Pick it at the top of the sidebar.</li>
@@ -357,7 +358,15 @@ export default [
 <h3>More than one business: separate books</h3>
 <p>Each business has its <b>own books</b>. Invoices, totals, purchases, expenses, receipts, recurring invoices, reports and GST returns all follow the business selected at the top of the sidebar. ${ui('+ Add another business')} there opens an empty Business details form for a new one (the same as ${ui('Add another business')} in Your businesses), and ${ui('Manage businesses…')} opens Your businesses.</p>
 <p id="settings-per-business">Each business also keeps its <b>own settings</b> for these, and they change when you switch business: the <a href="#business-type">business type</a>, the <a href="#features">Features</a> switches, everything in <a href="print-settings.html">Print &amp; PDF</a>, what a <a href="#new-invoice">new invoice starts with</a>, and the <a href="#terms">terms</a> a new invoice starts with. A business you have not set up yet starts with the settings in use, and from then on keeps its own. The menu order, price level names, region and your terms templates are shared by all.</p>
-<p>Your client list is shared by all businesses. Records made before you had several businesses show under all of them until you <a href="purchases.html#unassigned">assign them</a>.</p>
+<p id="own-clients-products"><b>Clients, products, suppliers and stock are each business's own</b> (since version 1.10.90). A sale in one business changes only that business's stock, and the stock report, product history and balance sheet count only its own. Close the books (Settings, Data &amp; Backups) and the edit history are per business too. A phone or staff login sees and changes only the business open on it.</p>
+<p><b>On the first start of version 1.10.90</b> with two or more businesses, the app sorts out the books you already have, once:</p>
+<ul>
+  <li>A client, product or supplier used by more than one business gets a copy for each. Each copy's stock is worked out from that business's own bills and purchases, so the stocks add up to what you had. A business that only sold an item can start below zero for it, and the business that bought it has that much more.</li>
+  <li>One nobody has used yet goes to the business with the most invoices.</li>
+  <li>Old receipts go to the business of the invoice they settle, and saved templates to the business whose products they use.</li>
+  <li>Every file it changes is first copied, as it was, to the <code>backups</code> folder, in a folder named <code>before-separate-…</code>. If the stock would not add up, it changes nothing.</li>
+</ul>
+<p>Records made before you had several businesses, which name no business, show under all of them until you <a href="purchases.html#unassigned">assign them</a>.</p>
 </section>
 
 <section id="terms">
@@ -1070,7 +1079,7 @@ export default [
   <tr><th>In the file</th><th>On restore</th></tr>
   <tr><td>The company's invoices, receipts, expenses, purchase bills and orders, purchase returns, suppliers, recurring invoices, production entries, cash book, bank statements and transfers</td><td>Brought back for that company only. Other companies' records are never changed.</td></tr>
   <tr><td>The company's business details, its invoice number series and its own settings</td><td>Added when missing. Number counters only go up, so no invoice number is used twice.</td></tr>
-  <tr><td>The clients and products its records use (shared by all companies), and their pictures</td><td>Added when missing; ones already in the app are not changed.</td></tr>
+  <tr><td>The company's own clients, products and stock adjustments, and their pictures</td><td>Brought back for that company only, like its other records.</td></tr>
 </table></div>
 <p>Records made after the backup stay. Old records saved before businesses were kept apart (they show under every company) are not in a one-company file: they are in the full backup. Restore a one-company file with ${ui('Restore one company…')}, not ${ui('Import Backup…')}.</p>
 </section>
@@ -1098,7 +1107,7 @@ export default [
 
 <section id="close-books">
 <h2>Close the books</h2>
-<p>After you file a month's GST returns, close the books up to its last day, so nothing in a filed month changes by mistake. In Settings, on the ${ui('Data & Backups')} tab, under <b>Close the books</b>, pick the last day (for example 31 October 2026) and click ${ui('Close the books')}.</p>
+<p>After you file a month's GST returns, close the books up to its last day, so nothing in a filed month changes by mistake. In Settings, on the ${ui('Data & Backups')} tab, under <b>Close the books</b>, pick the last day (for example 31 October 2026) and click ${ui('Close the books')}. With more than one business, each closes its own books: this closes the business open now (a date set before version 1.10.90 holds for all of them until one sets its own).</p>
 <ul>
   <li>Invoices, purchase bills, expenses, debit notes, stock adjustments and cash book entries dated on or before that day can no longer be <b>added</b>, <b>deleted</b>, or <b>changed</b> in their date, number, items, amounts, GST (including SEZ, export and reverse charge) or cancellation. The message says why, for example <i>the books are closed up to 2026-10-31</i>.</li>
   <li>What does not change the accounts still works: recording a <b>payment</b> or a <b>receipt</b> against an old invoice or purchase bill, printing, sharing and notes.</li>

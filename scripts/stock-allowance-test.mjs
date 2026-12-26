@@ -58,3 +58,22 @@ test('an invoice may only carry the stock its lines move', () => {
   const trashed = { ...bill({}), data: { items, stockApplied: {}, stockReturnedOnDelete: { p1: -2 } } };
   assert.equal(stockFigureAllowed(bill({ p1: -2 }), trashed, fns), true); // back from the Trash
 });
+
+test('no stock figure of its own making (review)', () => {
+  const fns = { stockEffect, appliedStock, stockDelta };
+  const items = [{ productId: 'p1', name: 'DiceCodes Pen', quantity: 2, rate: 10 }];
+  const saved = { id: 'A-1', invoiceType: 'tax-invoice', status: 'unpaid', data: { items, stockApplied: { p1: -2 } } };
+  const next = (data, extra = {}) => ({ ...saved, ...extra, data: { items, ...data } });
+  // a "returned on delete" it makes up, on a new or a saved invoice: refused
+  assert.equal(stockFigureAllowed(next({ stockApplied: { p1: -2 }, stockReturnedOnDelete: { p1: 500 } }), null, fns), false);
+  assert.equal(stockFigureAllowed(next({ stockApplied: { p1: -2 }, stockReturnedOnDelete: { p1: 500 } }), saved, fns), false);
+  // the app's save before a delete: moves nothing, records what it moved
+  assert.equal(stockFigureAllowed(next({ stockApplied: {}, stockReturnedOnDelete: { p1: -2 } }), saved, fns), true);
+  // moving nothing on a saved sale, any other way: refused (stock would go back up)
+  assert.equal(stockFigureAllowed(next({ stockApplied: {} }), saved, fns), false);
+  assert.equal(stockFigureAllowed(next({ stockApplied: {} }, { convertedTo: 'X-1' }), saved, fns), false); // not a challan
+  // ... but fine when cancelled, or a challan taken into an invoice
+  assert.equal(stockFigureAllowed(next({ stockApplied: {} }, { status: 'cancelled' }), saved, fns), true);
+  const dc = { ...saved, invoiceType: 'delivery-challan' };
+  assert.equal(stockFigureAllowed({ ...dc, convertedTo: 'INV-9', data: { items, stockApplied: {} } }, dc, fns), true);
+});

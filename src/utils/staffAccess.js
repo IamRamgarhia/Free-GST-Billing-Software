@@ -324,10 +324,25 @@ export function makeStockAllowance({ ms = 15 * 60 * 1000, now = () => Date.now()
 // (restored from the Trash). Anything else would let it set stock.
 // `fns`: stockEffect, appliedStock and stockDelta from utils.js.
 export function stockFigureAllowed(bill, before, { stockEffect, appliedStock, stockDelta }) {
+  const plain = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
   const same = (a, b) => !Object.keys(stockDelta(a || {}, b || {})).length;
+  const type = bill?.invoiceType || bill?.data?.invoiceType;
+  const effect = stockEffect(bill?.data?.items, type, bill?.status);
+  const had = before ? appliedStock(before) : {};
+  // What its delete puts back is only ever what it had moved (review): the app
+  // records it in the save just before the delete; restoring takes exactly it.
+  const back = bill?.data?.stockReturnedOnDelete;
+  const backOk = back === undefined || (!!before && plain(back) && (same(back, before.data?.stockReturnedOnDelete) || same(back, had)));
+  if (!backOk) return false;
   const sent = bill?.data?.stockApplied;
-  if (sent === undefined || (sent && typeof sent === 'object' && !Array.isArray(sent) && same(sent, {}))) return true;
-  if (!sent || typeof sent !== 'object' || Array.isArray(sent)) return false;
-  return same(sent, stockEffect(bill.data.items, bill.invoiceType || bill.data.invoiceType, bill.status))
-    || (!!before && (same(sent, appliedStock(before)) || same(sent, before.data?.stockReturnedOnDelete)));
+  if (sent === undefined) return true;
+  if (!plain(sent)) return false;
+  // Moving nothing: a new invoice, one that moved nothing, one that moves
+  // nothing now (cancelled, a quotation), a challan taken into an invoice, or
+  // the save just before its delete.
+  if (same(sent, {})) {
+    return !before || same(had, {}) || same(effect, {}) || (type === 'delivery-challan' && !!bill.convertedTo)
+      || (back !== undefined && same(back, had));
+  }
+  return same(sent, effect) || (!!before && (same(sent, had) || same(sent, before.data?.stockReturnedOnDelete)));
 }

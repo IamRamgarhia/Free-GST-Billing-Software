@@ -277,7 +277,12 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
   // v1.10.89 (#279) - another business opened: every panel reads its settings afresh.
   const [bizTick, setBizTick] = useState(0);
   useEffect(() => {
-    const on = () => { setBizTick((n) => n + 1); loadTemplates().catch(() => {}); };
+    const on = () => {
+      setBizTick((n) => n + 1);
+      loadTemplates().catch(() => {});
+      // v1.10.90 - each business has its own low-stock settings.
+      getStockAlertSettings().then((v) => { setStockAlerts(v); setStockSaved(JSON.stringify(v)); }).catch(() => {});
+    };
     window.addEventListener(BUSINESS_SETTINGS_EVENT, on);
     return () => window.removeEventListener(BUSINESS_SETTINGS_EVENT, on);
   }, []);
