@@ -560,6 +560,7 @@ app.use((req, res, next) => {
   const id = req.method === 'DELETE' ? idPart(m[2]) : String(req.body?.id || '');
   const onFile = id ? readJSON(path.join(DATA_DIR, m[1].toLowerCase(), safeFileName(id) + '.json'), null) : null;
   if (onFile && !belongsToProfile(onFile, open)) return notYours(res);
+  if (onFile && m[1].toLowerCase() === 'recurring' && !templateIsMine(onFile, open)) return notYours(res);
   return next();
 });
 
@@ -1156,7 +1157,9 @@ app.delete('/api/expenses/:id', (req, res) => {
 // RECURRING INVOICES
 // ========================
 app.get('/api/recurring', (req, res) => {
-  const items = mineOnly(readAllFromDir('recurring'));
+  const all = readAllFromDir('recurring');
+  // v1.10.90 (security review) - the same rule as billing and saving.
+  const items = separateBooks() ? all.filter((t) => t && templateIsMine(t, openBusiness())) : all;
   items.sort((a, b) => (a.clientName || '').localeCompare(b.clientName || ''));
   res.json(items);
 });
@@ -4639,19 +4642,26 @@ const templateHasEnded = (tpl, today) =>
 // no CGST/SGST/IGST split, no end conditions, interval ignored).
 // The business a template bills for: the one it was assigned to (ownerGstin),
 // else its saved profile id / name, else the active one.
+// (security review) Names compared as business keys are; with separate books
+// a template naming a business no longer saved bills none (null), never the
+// one that happens to be open.
 function templateBusiness(tpl) {
-  const profiles = readAllFromDir('profiles').map(publicProfile); // never the hide PIN's hash
+  const profiles = allCompanies().map(publicProfile); // never the hide PIN's hash
   const g = (x) => String(x || '').trim().toUpperCase();
-  return profiles.find(p => g(p.gstin) && g(p.gstin) === g(tpl.ownerGstin))
+  const n = (x) => (String(x || '').trim() ? businessKeyOf({ businessName: x }) : '');
+  const found = profiles.find(p => g(p.gstin) && g(p.gstin) === g(tpl.ownerGstin))
     || profiles.find(p => p.id && tpl.profileId && p.id === tpl.profileId)
-    || profiles.find(p => p.businessName && p.businessName === (tpl.profileBusinessName || tpl.ownerName))
-    || readJSON(PROFILE_PATH, {});
+    || profiles.find(p => n(p.businessName) && n(p.businessName) === n(tpl.profileBusinessName || tpl.ownerName));
+  if (found) return found;
+  const namesOne = tpl.ownerGstin || tpl.ownerName || tpl.profileId || tpl.profileBusinessName;
+  return namesOne && separateBooks() ? null : readJSON(PROFILE_PATH, {});
 }
 // A template is the open business's only when both its seller and the
 // business it will bill say so (security review).
 const templateIsMine = (tpl, open) => belongsToProfile(tpl, open) && businessKeyOf(templateBusiness(tpl)) === businessKeyOf(open);
 function generateFromTemplate(tpl, today) {
       const profile = templateBusiness(tpl);
+      if (!profile) throw new Error(`Recurring invoice for ${tpl.clientName || tpl.id} not made: the business it bills is no longer saved. Open the template and save it again.`);
 
       const prefix = (tpl.invoiceType === 'proforma' ? 'EST'
                    : tpl.invoiceType === 'quotation' ? 'QUO'
