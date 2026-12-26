@@ -28,7 +28,7 @@ export const SEO = {
     description: 'New to Free GST Billing? What the app does, what you need, where your data lives, and the three first steps: install it, make your first invoice, get help.',
   },
   install: {
-    title: 'How to install Free GST Billing Software on Windows, Mac and Linux',
+    title: 'Install Free GST Billing Software on Windows, Mac and Linux',
     description: 'Download one ZIP, extract it and click Install. Sets up everything on Windows without admin rights. Step-by-step install for Windows, macOS and Linux.',
   },
   'first-invoice': {
@@ -37,7 +37,7 @@ export const SEO = {
   },
   invoices: {
     title: 'How to make a GST tax invoice: every field explained',
-    description: 'Every part of the invoice screen: document types, GSTIN check, HSN codes, discounts, CGST/SGST/IGST, reverse charge, TDS and TCS, e-way bill, print and WhatsApp.',
+    description: 'Every part of the invoice screen: document types, GSTIN check, HSN codes, discounts, CGST/SGST/IGST, reverse charge, TDS/TCS, e-way bill, print, WhatsApp.',
   },
   'gst-returns': {
     title: 'GSTR-1 and GSTR-3B JSON from your invoices, and GSTR-2B matching',
@@ -45,7 +45,7 @@ export const SEO = {
   },
   'thermal-printing': {
     title: 'GST bill printing on 58 mm and 80 mm thermal receipt printers',
-    description: 'Print GST bills on 58 mm and 80 mm thermal printers: set up the printer, the print preview, auto-print on save, what a receipt shows, and fixes for faint or cut-off prints.',
+    description: 'Print GST bills on 58 mm and 80 mm thermal printers: printer setup, preview, auto-print on save, what a receipt shows, and fixes for faint or cut-off prints.',
   },
 };
 

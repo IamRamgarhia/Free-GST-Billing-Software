@@ -227,7 +227,10 @@ function page(p) {
   const next = i < order.length - 1 ? bySlug.get(order[i + 1]) : null;
   const seo = SEO[p.slug] || {};
   const title = seo.title || p.title;
-  const docTitle = p.slug === 'index' ? title : `${title} | ${BRAND}`;
+  // Search results cut titles at about 60-65 characters: a long title gets
+  // the short brand, or none, so the words people search for still show.
+  const docTitle = p.slug === 'index' ? title
+    : [`${title} | ${BRAND}`, `${title} | Free GST Billing`].find((t) => t.length <= 65) || title;
   const description = seo.description || clip(text(p.lead));
   const url = pageUrl(p.slug);
   const group = NAV.find((g) => g.pages.includes(p.slug));
