@@ -552,7 +552,8 @@ app.use((req, res, next) => {
   if (!m || (req.method === 'POST' && m[2])) return next();
   // A save naming another business is refused, new ones too (security review).
   if (req.method === 'POST' && req.body && typeof req.body === 'object' && (!belongsToProfile(req.body, open)
-    || (hasOwner(req.body) && !belongsToProfile({ ownerGstin: req.body.ownerGstin, ownerName: req.body.ownerName }, open)))) return notYours(res);
+    || (hasOwner(req.body) && !belongsToProfile({ ownerGstin: req.body.ownerGstin, ownerName: req.body.ownerName }, open))
+    || (m[1].toLowerCase() === 'recurring' && !templateIsMine(req.body, open)))) return notYours(res);
   // A new invoice whose number is taken gets the usual 409 (the app then
   // takes the next number), whichever business has it.
   if (req.method === 'POST' && m[1].toLowerCase() === 'bills' && !req.query.overwrite) return next();
@@ -4638,6 +4639,9 @@ function templateBusiness(tpl) {
     || profiles.find(p => p.businessName && p.businessName === (tpl.profileBusinessName || tpl.ownerName))
     || readJSON(PROFILE_PATH, {});
 }
+// A template is the open business's only when both its seller and the
+// business it will bill say so (security review).
+const templateIsMine = (tpl, open) => belongsToProfile(tpl, open) && businessKeyOf(templateBusiness(tpl)) === businessKeyOf(open);
 function generateFromTemplate(tpl, today) {
       const profile = templateBusiness(tpl);
 
@@ -4773,7 +4777,7 @@ app.post('/api/recurring/:id/generate', (req, res) => {
   try {
     const tpl = readAllFromDir('recurring').find(t => t && t.id === req.params.id);
     // Checked with the business the invoice will be made for (security review).
-    if (!tpl || (separateBooks() && businessKeyOf(templateBusiness(tpl)) !== businessKeyOf(openBusiness()))) return res.status(404).json({ error: 'Recurring template not found' });
+    if (!tpl || (separateBooks() && !templateIsMine(tpl, openBusiness()))) return res.status(404).json({ error: 'Recurring template not found' });
     const today = localToday();
     if (templateHasEnded(tpl, today)) {
       return res.status(409).json({ error: 'This template has reached its end date or number of invoices' });

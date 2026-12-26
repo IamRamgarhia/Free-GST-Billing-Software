@@ -41,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stock adjustments.
 
 ### Fixed
+- A proforma in the Modern design now says "This is not a tax invoice", as the
+  other designs do (it said only "For estimation purposes only").
 - **Features switch on and off at once**: Settings, Features has on/off
   switches (with On or Off beside each name) that work straight away, no Save
   needed, and a message says what happened and where to find it ("Counter is

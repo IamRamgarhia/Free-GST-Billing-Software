@@ -423,8 +423,9 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
             <img src={profile.logo} alt="Logo" style={{ maxHeight: `${profile.logoHeight || 48}px`, maxWidth: '180px', objectFit: 'contain', marginBottom: '0.5rem', display: 'block', filter: 'brightness(0) invert(1)' }} />
           )}
           <h1 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0, letterSpacing: '0.08em' }}>{customTitle}</h1>
+          {/* v1.10.90 - every design says it is not a tax invoice (Modern said only the second half). */}
           {invoiceType === 'proforma' && (
-            <p style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.7)', fontStyle: 'italic', margin: '0.25rem 0 0' }}>For estimation purposes only</p>
+            <p style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.85)', fontStyle: 'italic', margin: '0.25rem 0 0' }}>This is not a tax invoice. For estimation purposes only.</p>
           )}
         </div>
         <div style={{ textAlign: 'right' }}>

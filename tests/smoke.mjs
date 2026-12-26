@@ -173,6 +173,21 @@ const browser = await firefox.launch({ headless: true });
 // 1366x768 is the resolution the preview-clipping bug needed (ERR-005).
 // It is also the most common laptop size among this app's users.
 const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, acceptDownloads: true });
+// v1.10.90 (#326) - each business keeps its own books: the server refuses a
+// record for a business that is not open. Fixtures for another business are
+// saved with it open for that one save, then the one open before is opened again.
+await ctx.addInitScript(() => {
+  window.__seedPost = async (u, b) => {
+    const send = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const s = b && typeof b === 'object' ? (b.data?.profile || { gstin: b.ownerGstin, businessName: b.ownerName }) : null;
+    if (!s?.gstin && !s?.businessName) return send(u, b);
+    const key = (p) => String(p?.gstin || '').trim().toUpperCase() || `NAME:${String(p?.businessName || '').trim().toLowerCase()}`;
+    const open = await (await fetch('/api/profile')).json().catch(() => null);
+    if (!open || key(open) === key(s)) return send(u, b);
+    await send('/api/profile', { gstin: s.gstin || '', businessName: s.businessName || '' });
+    try { return await send(u, b); } finally { await send('/api/profile', open); }
+  };
+});
 // Playwright gives a page 30 s to load. On a busy machine - another dev
 // server pinning three cores was enough - a reload under the release gate ran
 // past that and aborted the whole suite, twice in a row, with code that had
@@ -218,7 +233,7 @@ try {
 
   // ---- Seed fixtures -----------------------------------------------------
   await page.evaluate(async () => {
-    const post = (u, b) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+    const post = (u, b) => window.__seedPost(u, b);
     await post('/api/products', { id: 'smoketest-m', name: 'Mouse', hsn: 'sdf', purchasePrice: 250, taxPercent: 18, stock: 0 });
     await post('/api/products', { id: 'smoketest-p', name: 'Pen drive', hsn: 's', purchasePrice: 399, taxPercent: 12, stock: 0 });
     await post('/api/purchases', {
@@ -435,6 +450,13 @@ try {
   // v1.10.86 - 300 KB -> 200 KB: the styled A4 invoice is about 277 KB now
   // (lighter fonts/images); an unstyled one is far smaller, so it still fails.
   check('PDF downloads and is styled', pdfBytes > 200_000, `${pdfBytes} bytes`);
+  // v1.10.90 - the first PDF asks once where PDFs go; answered as a user would.
+  const where = page.locator('[role="dialog"][aria-labelledby="pdf-copies-ask-title"]');
+  await where.waitFor({ state: 'visible', timeout: 5_000 }).catch(() => {});
+  const asked = await where.isVisible().catch(() => false);
+  if (asked) await where.getByRole('button', { name: /Downloads folder only/i }).click();
+  await sleep(400);
+  check('the first PDF asks where PDFs go, and the answer closes it', asked && !(await where.isVisible().catch(() => false)));
 
   // #161: with the preview hidden, Save PDF leaves it hidden (it used
   // to open and close again), and the PDF is still a full, styled page.
@@ -523,6 +545,11 @@ try {
   await page.getByRole('button', { name: /Save business details/i }).first().click();
   await sleep(2500);
   check('#44 bar clears after saving', !(await barShown()));
+  // v1.10.90 - a new business's first save offers a backup folder once: Not now.
+  const backupAsk = page.locator('.modal-overlay').filter({ hasText: /to a folder\?/ });
+  const offered = await backupAsk.isVisible().catch(() => false);
+  if (offered) { await backupAsk.getByRole('button', { name: /^Not now$/i }).click(); await sleep(400); }
+  check('a new business is offered a backup folder once, and Not now closes it', offered && !(await backupAsk.isVisible().catch(() => false)));
 
   await page.locator('.sidebar .nav-btn', { hasText: 'Dashboard' }).first().click();
   await sleep(1200);
@@ -619,9 +646,7 @@ try {
   }, { prof: originalProfile, gstin: TEST_GSTIN });
   const activeProfile = { gstin: TEST_GSTIN };
   await page.evaluate(async (gstin) => {
-    const post = (b) => fetch('/api/bills', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b),
-    });
+    const post = (b) => window.__seedPost('/api/bills', b);
     // Belongs to the active business.
     await post({ id: 'smoketest-mine', invoiceNumber: 'SMOKE-MINE/1', clientName: 'Smoke Test Client',
       status: 'unpaid', totalAmount: 1000, payments: [], items: [], invoiceDate: new Date().toISOString().slice(0,10),
@@ -667,9 +692,7 @@ try {
   // company's invoices on screen until a manual reload.
   const OTHER_GSTIN = '29BBBBB2222B2Z2';
   await page.evaluate(async ({ a, b }) => {
-    const post = (u, body) => fetch(u, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-    });
+    const post = (u, body) => window.__seedPost(u, body);
     await post('/api/profiles', { id: 'smoketest-pa', businessName: 'Smoke Alpha', gstin: a });
     await post('/api/profiles', { id: 'smoketest-pb', businessName: 'Smoke Beta', gstin: b });
     await post('/api/bills', {
@@ -753,9 +776,7 @@ try {
   // that never updates at all would pass the first check.
   const today = new Date().toISOString().slice(0, 10);
   const THIRD_GSTIN = '27CCCCC3333C3Z3';
-  const api = (url, body) => page.evaluate(async ({ url, body }) => (await fetch(url, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  })).ok, { url, body });
+  const api = (url, body) => page.evaluate(async ({ url, body }) => (await window.__seedPost(url, body)).ok, { url, body });
   const openView = async (label) => {
     await page.evaluate((label) => {
       const b = [...document.querySelectorAll('.sidebar .nav-btn')].find((x) => x.innerText.trim() === label);
@@ -1248,11 +1269,12 @@ try {
   });
   const own = await page.evaluate(() => ({
     text: document.querySelector('#invoice-preview')?.innerText || '',
-    inForm: [...document.querySelectorAll('input[placeholder="Field name, e.g. R SPH"]')].map((i) => i.value),
+    // v1.10.90 - fields from before Your fields show as "Fields saved on this invoice", one input each.
+    inForm: [...document.querySelectorAll('input[aria-label="R SPH"], input[aria-label="L SPH"]')].map((i) => i.getAttribute('aria-label')),
   }));
   check('#126 your own fields: filled one printed, empty one not, both in the form',
     /R SPH:?\s*-1\.25/.test(own.text) && !/L SPH/.test(own.text) && own.inForm.join() === 'R SPH,L SPH',
-    own.inForm.join());
+    `form: ${own.inForm.join()} | printed R SPH: ${/R SPH:?\s*-1\.25/.test(own.text)} | L SPH printed: ${/L SPH/.test(own.text)}`);
 
   await openDraft({
     invoiceType: 'proforma',
@@ -1601,8 +1623,9 @@ try {
   const dataCards = await page.evaluate(() => ['section-backups', 'section-backupzip', 'section-cloud', 'section-data', 'section-company']
     .map((id) => { const el = document.getElementById(id); return !!el && getComputedStyle(el).display !== 'none'; }));
   const inOneCard = await page.evaluate(() => ['section-backupzip', 'section-data'].every((id) => !!document.getElementById(id)?.closest('#section-backups')));
-  check('v84 Settings has 8 tabs, and Data & Backups shows one Backups card (with the ZIP and export rows) and Google Drive (not Business)',
-    tabs84.names.join('|') === 'Business|Invoices|Print & PDF|Features|Privacy & Security|Data & Backups|Appearance|App & updates' && dataCards.join() === 'true,true,true,true,false' && inOneCard,
+  // v1.10.90 - Your fields (#126) is a tab of its own: 9 tabs.
+  check('v84 Settings has 9 tabs, and Data & Backups shows one Backups card (with the ZIP and export rows) and Google Drive (not Business)',
+    tabs84.names.join('|') === 'Business|Invoices|Print & PDF|Your fields|Data & Backups|Features|Privacy & Security|Appearance|App & updates' && dataCards.join() === 'true,true,true,true,false' && inOneCard,
     JSON.stringify({ ...tabs84, dataCards, inOneCard }));
   // v1.10.86 - the Control Panel moved into Settings: a tab still on it opens App & updates.
   await page.evaluate(() => { sessionStorage.setItem('gst_currentView', 'controlpanel'); sessionStorage.setItem('gst_settingsTab', 'tab-company'); });
