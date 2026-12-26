@@ -1948,6 +1948,30 @@ export const isUnassignedToBusiness = (record) => {
  * Returns TRUE when it cannot be determined, so an un-attributable record is
  * always visible rather than silently lost.
  */
+const wasCalled = (list, value, norm) => Array.isArray(list) && list.some((x) => norm(x) === value);
+
+// v1.10.91 (#328) - reported: "business name change karne ke bad sara data
+// delete ho ja raha hai". Records keep the details they were made under (an
+// issued invoice prints the old name), so a business saved under a corrected
+// name or GSTIN remembers the old ones and belongsToProfile still counts those
+// records as its own. A correction keeps the name or the GSTIN (no GSTIN on
+// either side counts as the same); both new is another business typed over
+// this one, which gets nothing. The server drops a former detail that another
+// saved business uses now.
+export const withFormerDetails = (next, prev) => {
+  const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  if (!next || !prev || !businessKeyOf(prev) || !businessKeyOf(next) || businessKeyOf(prev) === businessKeyOf(next)
+    || !(same(next.businessName, prev.businessName) || same(next.gstin, prev.gstin))) return next;
+  const add = (list, old, now) => {
+    const all = [...(Array.isArray(list) ? list : []), old].map((x) => String(x || '').trim()).filter((x) => x && !same(x, now));
+    return [...new Map(all.map((x) => [x.toLowerCase(), x])).values()].slice(-20);
+  };
+  const formerNames = add(prev.formerNames, prev.businessName, next.businessName);
+  const formerGstins = add(prev.formerGstins, prev.gstin, next.gstin).map(normaliseGstin);
+  const { formerNames: _n, formerGstins: _g, ...rest } = next;
+  return { ...rest, ...(formerNames.length ? { formerNames } : {}), ...(formerGstins.length ? { formerGstins } : {}) };
+};
+
 export const belongsToProfile = (record, profile) => {
   if (!profile) return true;                     // no active business — show everything
   const seller = getRecordSeller(record);
@@ -1955,9 +1979,11 @@ export const belongsToProfile = (record, profile) => {
   const activeName = normaliseName(profile.businessName);
 
   // Prefer GSTIN: unique per taxpayer, and unaffected by renames.
-  if (seller.gstin && activeGstin) return seller.gstin === activeGstin;
-  // Fall back to the business name when either side has no GSTIN.
-  if (seller.name && activeName) return seller.name === activeName;
+  // v1.10.91 (#328) - or one it was saved under before (a corrected GSTIN).
+  if (seller.gstin && activeGstin) return seller.gstin === activeGstin || wasCalled(profile.formerGstins, seller.gstin, normaliseGstin);
+  // Fall back to the business name when either side has no GSTIN - or a
+  // name it had before: renaming hid every older record (#328).
+  if (seller.name && activeName) return seller.name === activeName || wasCalled(profile.formerNames, seller.name, normaliseName);
   // Not attributable — show it.
   return true;
 };

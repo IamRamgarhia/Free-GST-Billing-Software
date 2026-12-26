@@ -239,12 +239,14 @@ try {
 
     // Renaming moves only this business's own records, never another saved one's.
     ok((await call('POST', '/business-owner/rename', { from: A, to: B })).status === 409, 'another saved business\'s records cannot be pulled in');
-    const B2 = { ...B, gstin: '29ABCDE1234F3ZU' }; // a mistyped GSTIN corrected
+    const B2 = { ...B, gstin: '29ABCDE1234F3ZU', formerGstins: [B.gstin] }; // a mistyped GSTIN corrected, as Settings saves it
     await call('POST', '/profile', B2);
     await call('POST', '/profiles', { ...B2, id: 'biz_1' });
     const renamed = await call('POST', '/business-owner/rename', { from: B, to: B2 });
     ok(renamed.status === 200 && renamed.json?.moved >= 2, 'a corrected GSTIN takes its own records along', JSON.stringify(renamed.json));
     ok(((await call('GET', '/products')).json || []).length === 2, 'and they still show');
+    const billIds = ((await call('GET', '/bills')).json || []).map((b) => b.id);
+    ok(billIds.includes('B-1') && billIds.includes('B-2') && !billIds.includes('A-1'), '#328 its bills made under the old GSTIN still show, never the other business\'s', billIds.join(','));
   });
   // A restart writes nothing more.
   const settled = snapshot(two);
@@ -252,6 +254,64 @@ try {
   const again = snapshot(two);
   const moved = Object.keys(again).filter((k) => settled[k] !== again[k] && !/separate-books-report|meta\.json/.test(k));
   ok(!moved.length, 'starting again changes nothing', moved.join(', '));
+
+  // 3. #328 - a business with no GSTIN renamed: its older invoices stay its own.
+  const N = { businessName: 'DiceCodes Studio', gstin: '' };
+  const N2 = { businessName: 'DiceCodes Studio LLP', gstin: '', formerNames: ['DiceCodes Studio'] }; // as Settings saves it
+  const ren = path.join(T, 'rename', 'data');
+  fs.mkdirSync(ren, { recursive: true });
+  fs.writeFileSync(path.join(ren, 'port.txt'), String(PORT));
+  put(ren, 'profile.json', { ...N, id: 'biz_n' });
+  put(ren, 'profiles/biz_n.json', { ...N, id: 'biz_n' });
+  put(ren, 'profiles/biz_a.json', { ...A, id: 'biz_a' });
+  put(ren, 'meta.json', {});
+  put(ren, 'bills/N-1.json', { ...bill('N-1', N, 1), data: { profile: N, items: [] } });
+  put(ren, 'bills/A-1.json', { ...bill('A-1', A, 1), data: { profile: A, items: [] } });
+  await withServer(path.join(T, 'rename'), async () => {
+    ok(((await call('GET', '/bills')).json || []).some((b) => b.id === 'N-1'), '#328 before: its invoice shows');
+    // In the order Settings saves: details, its entry, its own records.
+    await call('POST', '/profile', { ...N2, id: 'biz_n' });
+    await call('POST', '/profiles', { ...N2, id: 'biz_n' });
+    await call('POST', '/business-owner/rename', { from: N, to: N2 });
+    const ids = ((await call('GET', '/bills')).json || []).map((b) => b.id);
+    ok(ids.includes('N-1') && !ids.includes('A-1'), '#328 renamed: the invoice made under the old name still shows, the other business\'s does not', ids.join(','));
+    const edited = await call('POST', '/bills?overwrite=1', { ...JSON.parse(fs.readFileSync(path.join(ren, 'bills', 'N-1.json'), 'utf8')), notes: 'edited' });
+    ok(edited.status === 200, '#328 and it can still be edited and saved', `${edited.status} ${JSON.stringify(edited.json)}`);
+    const shown = JSON.parse(fs.readFileSync(path.join(ren, 'bills', 'N-1.json'), 'utf8'));
+    ok(shown.data.profile.businessName === 'DiceCodes Studio', '#328 the invoice keeps the name it was made with');
+    // A former name may only be one this business had: never another saved business's.
+    await call('POST', '/profile', { ...N2, id: 'biz_n', formerNames: ['DiceCodes Studio', 'DiceCodes'] });
+    const kept = JSON.parse(fs.readFileSync(path.join(ren, 'profile.json'), 'utf8')).formerNames || [];
+    ok(kept.join() === 'DiceCodes Studio', '#328 another business\'s name is not taken as a former one', kept.join());
+    ok(!((await call('GET', '/bills')).json || []).some((b) => b.id === 'A-1'), '#328 so its invoices stay out');
+    // A new business may not take the old name: its invoices would show in both (security review).
+    const taken = await call('POST', '/profiles', { businessName: 'DiceCodes Studio', gstin: '', id: 'biz_new' });
+    ok(taken.status === 409 && /DiceCodes Studio LLP/.test(taken.json?.error || ''), '#328 a new business under the old name is refused, naming the business', JSON.stringify(taken.json));
+    ok(!fs.existsSync(path.join(ren, 'profiles', 'biz_new.json')), '#328 and nothing is saved');
+    // "Add another business", then the old name typed in: the open business is
+    // kept in Your businesses first, then the new one saved with no former names.
+    await call('POST', '/profiles', { ...N2, id: 'biz_n' });
+    const fresh = await call('POST', '/profile', { businessName: 'DiceCodes Studio', gstin: '' });
+    ok(fresh.status === 409, '#328 a new business typed in under the open one\'s old name is refused', JSON.stringify(fresh.json));
+    ok(JSON.parse(fs.readFileSync(path.join(ren, 'profile.json'), 'utf8')).businessName === 'DiceCodes Studio LLP', '#328 and the open business is unchanged');
+    // Its own old name is fine: renaming back.
+    const back = await call('POST', '/profile', { ...N, id: 'biz_n', formerNames: ['DiceCodes Studio LLP'] });
+    ok(back.status === 200 && ((await call('GET', '/bills')).json || []).some((b) => b.id === 'N-1'), '#328 renaming back to its own old name works and keeps its invoice', JSON.stringify(back.json));
+    await call('POST', '/profile', { ...N2, id: 'biz_n' });
+    ok(((await call('GET', '/bills')).json || []).some((b) => b.id === 'N-1'), '#328 the renamed business still lists its invoice');
+    // Typing a saved business's name over the open one is a switch, never a rename: no former names taken (security review).
+    await call('POST', '/profile', { ...A, id: 'biz_a', formerNames: ['DiceCodes Studio LLP'] });
+    const typedOver = JSON.parse(fs.readFileSync(path.join(ren, 'profile.json'), 'utf8'));
+    ok(!typedOver.formerNames, '#328 another saved business typed over this one gets none of its names', JSON.stringify(typedOver.formerNames));
+    ok(!((await call('GET', '/bills')).json || []).some((b) => b.id === 'N-1'), '#328 so it does not list the other\'s invoices');
+    await call('POST', '/profile', { ...N2, id: 'biz_n' });
+    // A backup with a broken former list: saving still works, and the list is cleaned.
+    put(ren, 'profiles/biz_x.json', { id: 'biz_x', businessName: 'DiceCodes Labs', gstin: '', formerNames: 'Old Name', formerGstins: { x: 1 } });
+    ok((await call('POST', '/profiles', { ...A, id: 'biz_a' })).status === 200, '#328 a broken former list elsewhere does not stop saving');
+    ok((await call('POST', '/import', { profiles: [{ id: 'biz_y', businessName: 'DiceCodes Imports', gstin: '', formerNames: ['DiceCodes Studio LLP', 'DiceCodes Old', 7] }] })).status === 200, '#328 a backup with former names imports');
+    const imported = JSON.parse(fs.readFileSync(path.join(ren, 'profiles', 'biz_y.json'), 'utf8'));
+    ok((imported.formerNames || []).join() === 'DiceCodes Old', '#328 and keeps none another business uses now', JSON.stringify(imported.formerNames));
+  });
 } catch (e) {
   failed++;
   console.log(`  FAIL the test could not finish: ${e.message}`);

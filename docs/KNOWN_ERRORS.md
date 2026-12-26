@@ -730,6 +730,47 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-129 - All data gone after changing the business name
+
+**Version:** v1.10.81, still in v1.10.90 (#328)
+**Reported by:** @rachanabmw0-lgtm, issue #328 (26 Dec 2026)
+
+**Symptom.** "Business name change karne ke bad business ka sara data delete
+ho ja raha hai": after saving a new business name, every invoice, purchase,
+receipt and expense vanished. Nothing was deleted: the files were all there.
+
+**Cause.** Each record keeps the business details it was made under (an
+issued invoice prints them). belongsToProfile matches a record to a business
+by GSTIN, else by name. A business with no GSTIN that changed its name no
+longer matched any of its older records, so every screen hid them and, with
+separate books, the server refused them as another business's. A corrected
+GSTIN did the same. The v1.10.90 rename moved only clients, products,
+suppliers and stock adjustments.
+
+**Rule.** A business's identity can change; its records must not depend on
+the details staying the same. Never rewrite an issued invoice's seller details
+to follow a rename.
+
+**Fix (v1.10.91).** A business saved under a corrected name or GSTIN keeps the
+old ones (formerNames / formerGstins, utils withFormerDetails, saved by
+Settings), and belongsToProfile counts records made under them as its own. The
+server keeps only former details that business really had, never one another
+saved business uses (keepOwnFormers); a save counts as a rename only when it
+names the old details as former ones, and never when the new details are
+another saved business's (that is a switch). A business may not be saved
+under a name or GSTIN another business had before: refused with a message
+naming it (formerOwner), never moved silently. A backup's former lists are
+cleaned on import (tidyFormerDetails). Period locks (recordBusinessKey) and
+recurring templates (templateBusiness) follow too.
+
+**Guard.** separate-books-test (#328 cases) and separate-books-server-test:
+rename with no GSTIN, a corrected GSTIN, renaming back, another business's
+name refused as a former one, a saved business typed over the open one, a new
+business under an old name refused (from both save routes), a broken former
+list, and a backup's former names.
+
+---
+
 ## ERR-128 - "Change numbering for all 2 businesses?" would not close
 
 **Version:** v1.10.89 - not reproduced

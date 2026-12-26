@@ -481,7 +481,12 @@ const idPart = (s) => { try { return decodeURIComponent(s); } catch { return '';
 // until one sets its own (closing or opening), when the others keep it as theirs.
 const recordBusinessKey = (r) => {
   const s = getRecordSeller(r);
-  return businessKeyOf({ gstin: s.gstin, businessName: s.name });
+  const key = businessKeyOf({ gstin: s.gstin, businessName: s.name });
+  const companies = key ? allCompanies() : [];
+  if (!key || companies.some((c) => businessKeyOf(c) === key)) return key;
+  // v1.10.91 (#328) - made under a name or GSTIN its business had before.
+  const owner = companies.find((c) => (c.formerNames || c.formerGstins) && belongsToProfile(r, c));
+  return owner ? businessKeyOf(owner) : key;
 };
 // (security review) A record naming no saved business fails closed: the
 // latest lock of any business, never none.
@@ -842,13 +847,31 @@ app.post('/api/profile', (req, res) => {
   // another saved business (its details come back unchanged).
   if (req.staff && !can(req.staff, 'settings') && !sameDetails(req.body, readJSON(PROFILE_PATH, null))
     && !readAllFromDir('profiles').some((p) => sameDetails(p, req.body))) return staffRefuse(res, "Your login can't change the business details.");
-  writeJSON(PROFILE_PATH, req.body);
+  // v1.10.91 (#328) - former names: only this business's own (see keepOwnFormers).
+  // Details of another saved business are a switch to it, never a correction
+  // of this one (security review: that gave it the other's invoices).
+  const list = readAllFromDir('profiles');
+  const was = readJSON(PROFILE_PATH, null);
+  const target = copyOfBusiness(list, req.body);
+  const wasEntry = copyOfBusiness(list, was) || (was?.id ? list.find((p) => p.id === was.id) : null);
+  // A rename says so: Settings sends the old name or GSTIN as a former one. A
+  // new business typed in after "Add another business" never does, so it can't
+  // take a name the open one had before (security review).
+  const declares = !!was && (arr(req.body?.formerNames).some((x) => low(x) && low(x) === low(was.businessName))
+    || arr(req.body?.formerGstins).some((x) => low(x) && low(x) === low(was.gstin)));
+  const sameOne = (businessKeyOf(was) === businessKeyOf(req.body) || (isCorrection(was, req.body) && declares)) && (!target || target.id === wasEntry?.id);
+  if (!target) {
+    const owner = formerOwner(req.body, (c) => sameOne && (businessKeyOf(c) === businessKeyOf(was) || (wasEntry && c.id === wasEntry.id)));
+    if (owner) return refuseFormer(res, owner, req.body);
+  }
+  const body = keepOwnFormers(req.body, [...(sameOne ? [was, wasEntry] : []), target]);
+  writeJSON(PROFILE_PATH, body);
   // v1.10.89 (#151) - its copy in Your businesses too, so a switch away and
   // back, and a saved invoice opened again, have the bank accounts, logo and
   // address saved here. A hidden business's copy changes only with its key.
-  const copy = copyOfBusiness(readAllFromDir('profiles'), req.body);
+  const copy = copyOfBusiness(readAllFromDir('profiles'), body);
   if (copy?.id && !hiddenLocked(req, copy.id)) {
-    const { hideLock: _lock, hidden: _hidden, isActive: _active, ...prof } = req.body;
+    const { hideLock: _lock, hidden: _hidden, isActive: _active, ...prof } = body;
     writeJSON(profilePath(copy.id), { ...prof, id: copy.id, ...(copy.hideLock ? { hideLock: copy.hideLock } : {}) });
   }
   res.json({ success: true });
@@ -865,6 +888,56 @@ app.post('/api/profile', (req, res) => {
 // With one business the lists are answered whole, as before.
 const openBusiness = () => readJSON(PROFILE_PATH, null);
 const separateBooks = () => allCompanies().length > 1;
+// v1.10.91 (#328) - a business keeps the names and GSTINs it was saved under
+// before (formerNames / formerGstins, utils withFormerDetails), so the
+// invoices made under them stay its own. A save keeps only ones this same
+// business really had (its copies on file: `sources`), never one another saved
+// business uses now; and a business may not be saved under a name or GSTIN
+// another business had before (formerOwner: refused, never moved silently -
+// security review). So one business's records can never show in another.
+const low = (v) => String(v ?? '').trim().toLowerCase();
+const arr = (v) => (Array.isArray(v) ? v : []);
+const isCorrection = (a, b) => !!a && !!b && (businessKeyOf(a) === businessKeyOf(b) || (!!low(a.businessName) && low(a.businessName) === low(b.businessName)) || low(a.gstin) === low(b.gstin));
+const keepOwnFormers = (body, sources) => {
+  if (!body || typeof body !== 'object' || !('formerNames' in body || 'formerGstins' in body)) return body;
+  const own = sources.filter(Boolean);
+  const ownKeys = new Set([body, ...own].map(businessKeyOf).filter(Boolean));
+  const others = allCompanies().filter((c) => !ownKeys.has(businessKeyOf(c)));
+  const pick = (list, field, listField) => {
+    const had = new Set(own.flatMap((s) => [s[field], ...(Array.isArray(s[listField]) ? s[listField] : [])]).map(low).filter(Boolean));
+    const used = new Set(others.map((c) => low(c[field])).filter(Boolean));
+    const kept = (Array.isArray(list) ? list : []).map((x) => String(x ?? '').trim().slice(0, 200))
+      .filter((x) => x && had.has(low(x)) && !used.has(low(x)) && low(x) !== low(body[field]));
+    return [...new Map(kept.map((x) => [low(x), x])).values()].slice(-20);
+  };
+  const { formerNames, formerGstins, ...rest } = body;
+  const names = pick(formerNames, 'businessName', 'formerNames');
+  const gstins = pick(formerGstins, 'gstin', 'formerGstins');
+  return { ...rest, ...(names.length ? { formerNames: names } : {}), ...(gstins.length ? { formerGstins: gstins } : {}) };
+};
+// The other business that had this name or GSTIN before, if any (`self`: the
+// saved copies of the business being saved).
+const formerOwner = (body, self) => {
+  const name = low(body?.businessName), gstin = low(body?.gstin), key = businessKeyOf(body);
+  return allCompanies().find((c) => !self(c) && businessKeyOf(c) !== key
+    && ((name && arr(c.formerNames).some((x) => low(x) === name)) || (gstin && arr(c.formerGstins).some((x) => low(x) === gstin))));
+};
+const refuseFormer = (res, owner, body) => res.status(409).json({
+  code: 'former-details',
+  error: `"${String(body.businessName || body.gstin || '').trim()}" is what ${owner.hideLock ? 'another business' : `"${owner.businessName || owner.gstin}"`} was called before, and its old invoices still use it. Pick another name or GSTIN.`,
+});
+// A backup's businesses: their former details cleaned the same way.
+const tidyFormerDetails = () => {
+  for (const p of readAllFromDir('profiles').filter((x) => x?.id && ('formerNames' in x || 'formerGstins' in x))) {
+    const others = allCompanies().filter((c) => c.id !== p.id && businessKeyOf(c) !== businessKeyOf(p));
+    const used = (field) => new Set(others.map((c) => low(c[field])).filter(Boolean));
+    const clean = (list, field) => [...new Map(arr(list).filter((x) => typeof x === 'string' && low(x) && !used(field).has(low(x)) && low(x) !== low(p[field])).map((x) => [low(x), x.trim().slice(0, 200)])).values()].slice(-20);
+    const { formerNames, formerGstins, ...rest } = p;
+    const names = clean(formerNames, 'businessName'), gstins = clean(formerGstins, 'gstin');
+    writeJSON(profilePath(p.id), { ...rest, ...(names.length ? { formerNames: names } : {}), ...(gstins.length ? { formerGstins: gstins } : {}) });
+  }
+  invalidateCache('profiles');
+};
 const ownerFields = (p) => ({ ownerGstin: String(p?.gstin || '').trim().toUpperCase(), ownerName: String(p?.businessName || '').trim() });
 const hasOwner = (r) => !!(r && (r.ownerGstin || r.ownerName));
 // Is this saved record one the open business may see and change?
@@ -1625,7 +1698,14 @@ app.post('/api/profiles', (req, res) => {
   const filePath = profilePath(prof.id);
   const onFile = readJSON(filePath, null);
   const kept = onFile?.hideLock;
-  writeJSON(filePath, kept ? { ...prof, hideLock: kept } : prof);
+  // v1.10.91 (#328) - former names: only this business's own (see keepOwnFormers).
+  const open = readJSON(PROFILE_PATH, null);
+  if (!onFile || businessKeyOf(onFile) !== businessKeyOf(prof)) {
+    const owner = formerOwner(prof, (c) => c.id === prof.id || (!!onFile && businessKeyOf(c) === businessKeyOf(onFile)));
+    if (owner) return refuseFormer(res, owner, prof);
+  }
+  const toSave = keepOwnFormers(prof, [onFile, businessKeyOf(open) === businessKeyOf(prof) ? open : null]);
+  writeJSON(filePath, kept ? { ...toSave, hideLock: kept } : toSave);
   if (onFile) carryLock(businessKeyOf(onFile), businessKeyOf(prof)); // v1.10.90 (#326)
   res.json({ success: true, id: prof.id });
 });
@@ -2450,6 +2530,7 @@ app.post('/api/import', (req, res) => {
   (data.recurring || []).forEach(r => upsertOne('recurring', r, 'recurringCount', 'recurringSkipped'));
   (data.receipts || []).forEach(r => upsertOne('receipts', r, 'receiptCount', 'receiptSkipped'));
   (data.profiles || []).forEach(p => upsertOne('profiles', p, 'profileCount', 'profileSkipped'));
+  tidyFormerDetails(); // v1.10.91 (#328, security review)
   (data.purchases || []).forEach(p => upsertOne('purchases', p, 'purchaseCount', 'purchaseSkipped'));
   // v1.10.83 (#115) - saved as they are: the products in the same backup
   // already hold the stock these entries moved, so nothing is applied again.
@@ -4651,7 +4732,10 @@ function templateBusiness(tpl) {
   const n = (x) => (String(x || '').trim() ? businessKeyOf({ businessName: x }) : '');
   const found = profiles.find(p => g(p.gstin) && g(p.gstin) === g(tpl.ownerGstin))
     || profiles.find(p => p.id && tpl.profileId && p.id === tpl.profileId)
-    || profiles.find(p => n(p.businessName) && n(p.businessName) === n(tpl.profileBusinessName || tpl.ownerName));
+    || profiles.find(p => n(p.businessName) && n(p.businessName) === n(tpl.profileBusinessName || tpl.ownerName))
+    // v1.10.91 (#328) - or a name or GSTIN its business had before.
+    || ((tpl.ownerGstin || tpl.ownerName || tpl.profileBusinessName)
+      && profiles.find(p => (p.formerNames || p.formerGstins) && belongsToProfile({ ownerGstin: tpl.ownerGstin, ownerName: tpl.profileBusinessName || tpl.ownerName }, p)));
   if (found) return found;
   const namesOne = tpl.ownerGstin || tpl.ownerName || tpl.profileId || tpl.profileBusinessName;
   return namesOne && separateBooks() ? null : readJSON(PROFILE_PATH, {});

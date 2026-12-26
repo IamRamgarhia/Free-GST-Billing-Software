@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planSeparation, copyId } from '../src/utils/separateBooks.js';
-import { businessKeyOf } from '../src/utils.js';
+import { businessKeyOf, belongsToProfile, withFormerDetails } from '../src/utils.js';
 
 const A = { id: 'p1', businessName: 'DiceCodes', gstin: '29ABCDE1234F1ZW' };
 const B = { id: 'p2', businessName: 'Other Traders', gstin: '' }; // no GSTIN: by name
@@ -233,4 +233,35 @@ test('a saved template goes to the business whose products it uses', () => {
   const t = (id) => writes.find((w) => w.folder === 'templates' && w.id === id)?.record;
   assert.equal(t('t1').ownerName, A.businessName);
   assert.equal(t('t2'), undefined);
+});
+
+// #328 - "business name change karne ke bad sara data delete ho ja raha hai":
+// a business with no GSTIN renamed, and every older record (filed under the
+// old name) vanished from it. A corrected GSTIN did the same.
+test('#328 a renamed business keeps its older records; old invoices keep the name they were made with', () => {
+  const before = { businessName: 'DiceCodes Studio', gstin: '' };
+  const after = withFormerDetails({ ...before, businessName: 'DiceCodes Studio LLP' }, before);
+  assert.deepEqual(after.formerNames, ['DiceCodes Studio']);
+  const old = sale('s1', before, {});
+  assert.equal(belongsToProfile(old, after), true, 'an invoice made under the old name');
+  assert.equal(old.data.profile.businessName, 'DiceCodes Studio', 'and it still prints the old name');
+  assert.equal(belongsToProfile(sale('s2', { businessName: 'Other Traders', gstin: '' }, {}), after), false, 'never another business');
+  // Renamed back: the name in use is never a former one.
+  const back = withFormerDetails({ ...after, businessName: 'DiceCodes Studio' }, after);
+  assert.deepEqual(back.formerNames, ['DiceCodes Studio LLP']);
+  assert.equal(belongsToProfile(sale('s3', after, {}), back), true);
+});
+
+test('#328 a corrected GSTIN keeps the bills made under the old one', () => {
+  const fixed = withFormerDetails({ ...A, gstin: '29ABCDE1234F9ZQ' }, A);
+  assert.deepEqual(fixed.formerGstins, ['29ABCDE1234F1ZW']);
+  assert.equal(belongsToProfile(sale('s1', A, {}), fixed), true);
+  assert.equal(belongsToProfile(sale('s2', { businessName: 'DiceCodes', gstin: '29ABCDE1234F2ZV' }, {}), fixed), false, 'a third GSTIN is not this business');
+});
+
+test('#328 a different business typed over this one (name and GSTIN both new) gets no former details', () => {
+  const other = withFormerDetails({ businessName: 'Other Traders', gstin: '27ABCDE1234F1ZX' }, A);
+  assert.equal(other.formerNames, undefined);
+  assert.equal(other.formerGstins, undefined);
+  assert.equal(withFormerDetails(A, A), A, 'nothing changed: nothing added');
 });

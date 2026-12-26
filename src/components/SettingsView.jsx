@@ -4,7 +4,7 @@ import { getProfile, saveProfile, exportAllData, importData, inspectBackup, getT
 import RichEditor from './RichEditor';
 import { htmlLines } from '../utils/invoiceStart';
 import { ensureToken, findOrCreateFolder, uploadJSON } from '../services/googleDrive';
-import { getCountryConfig, getStatesForCountry, validateTaxId, gstinFill, getCountriesForRegion, isModuleEnabled, getPaymentAccounts, createEmptyAccount, maskAccountNumber, reorderAccounts, setDefaultAccount, isValidUpiId, findSameBusiness, copyOfBusiness, businessKeyOf, localToday, decodeGstin } from '../utils';
+import { getCountryConfig, getStatesForCountry, validateTaxId, gstinFill, getCountriesForRegion, isModuleEnabled, getPaymentAccounts, createEmptyAccount, maskAccountNumber, reorderAccounts, setDefaultAccount, isValidUpiId, findSameBusiness, copyOfBusiness, businessKeyOf, localToday, decodeGstin, withFormerDetails } from '../utils';
 import { normaliseLutArn, isLikelyLutArn, lutFyOptions, fyOf } from '../utils/lut';
 // v1.10.36 — lucide's `Image` icon was imported as `Image`, which
 // SHADOWED the browser's `HTMLImageElement` constructor. Reported:
@@ -459,7 +459,11 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
     e.preventDefault();
     profileSaveRef.current = saveBusinessDetails();
   };
+  // v1.10.91 (#328) - a corrected name or GSTIN is saved with the old one, so
+  // the invoices, purchases and receipts made under it stay this business's.
+  const detailsToSave = () => withFormerDetails(profile, activeBusiness);
   const saveBusinessDetails = async () => {
+    const profile = detailsToSave();
     // v1.10.89 - the books go by GSTIN, so a new business with the GSTIN of a
     // saved one would take that one's place.
     const taken = !businessKeyOf(activeBusiness) && profile.gstin?.trim()
@@ -537,6 +541,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
       if (onSaved) await onSaved(profile);
       // v1.10.55 (#43) — mark this state as the persisted baseline so the
       // unsaved-changes bar disappears.
+      setProfile(profile);
       markProfileSaved(profile);
       toast('Business details saved!', 'success');
       if (!oldKey && newKey) setAskFolderFor(profile);

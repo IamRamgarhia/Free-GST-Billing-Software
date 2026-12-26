@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased] - planned for Saturday 2 January 2027 (v1.10.91)
+
+### Fixed
+- Changing a business's name (or correcting its GSTIN) no longer hides all its invoices, purchases, receipts and expenses. The business remembers its old name and GSTIN, and old invoices keep printing the name they were made with (#328).
+- The January-March TCS and TDS returns (Form 27EQ on 15 May, Form 26Q on 31 May) no longer drop out of the bell on 1 May (#327, thanks @imeerkhurram).
+- A blank entry in the clients list no longer breaks client groups (#301, thanks @kaileyventures).
+
+---
+
 ## [1.10.90] - 2026-12-26
 
 ### How to update
