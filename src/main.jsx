@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App.jsx'
 import AppLockGate from './components/AppLock.jsx'
+import WebAuthGate from './components/WebAuthGate.jsx'
+import { isWebMode } from './utils/authSession'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { toast } from './components/Toast.jsx'
 import { logProblem } from './utils/problemLog'
@@ -188,24 +190,35 @@ window.addEventListener('unhandledrejection', (e) => {
 // throwing (storage blocked by a privacy setting, say) used to leave a blank
 // window with no message.
 const safely = (fn) => { try { fn() } catch (err) { try { logProblem({ kind: 'start-up', message: err?.message || String(err), stack: err?.stack }) } catch { /* never throw here */ } } }
-restorePrefs().catch(() => false).then((restored) => {
+const mountApp = (restored) => {
   safely(() => startMirroring(restored))
   // v1.10.86 - App colour, Text size and Compact lists (Settings ->
   // Appearance), before the first paint so the app never flashes the default.
   safely(applyAppLook)
   safely(startTooltips)
   safely(startSpelling)
+  const webMode = isWebMode();
+  const Gate = webMode ? WebAuthGate : AppLockGate;
+  const gateProps = webMode
+    ? { onAuthenticated: () => { restorePrefs().catch(() => false).then((ok) => safely(() => startMirroring(ok))) } }
+    : {};
   createRoot(document.getElementById('root')).render(
     <StrictMode>
       {/* v1.10.83 - two last lines against a white screen: around the
-          PIN gate, and around the app inside it. */}
+          auth/PIN gate, and around the app inside it. */}
       <ErrorBoundary>
-        <AppLockGate>
+        <Gate {...gateProps}>
           <ErrorBoundary>
             <App />
           </ErrorBoundary>
-        </AppLockGate>
+        </Gate>
       </ErrorBoundary>
     </StrictMode>,
   )
-})
+};
+
+if (isWebMode()) {
+  mountApp(false);
+} else {
+  restorePrefs().catch(() => false).then(mountApp);
+}

@@ -9,7 +9,7 @@
 // ZIP ships it (build-release-zip.mjs).
 
 export const MAC_DMG_NAME = 'Free-GST-Billing-Mac.dmg';
-export const MAC_DMG_URL = `https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest/download/${MAC_DMG_NAME}`;
+export const MAC_DMG_URL = `https://github.com/gdc137/GST-Billing-Software/releases/latest/download/${MAC_DMG_NAME}`;
 
 // What to tell the user instead of running the updater, or null (the ZIP).
 export function updateHintFor(kind, latest) {

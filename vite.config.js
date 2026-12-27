@@ -24,11 +24,14 @@ const readActivePort = () => {
 };
 const activeExpressPort = readActivePort();
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const isWebMode = mode === 'web';
+  return {
   // v1.10.83 - the Problem log stamps each entry with the version of the
   // bundle that failed; it must not depend on reaching the server.
   define: {
     __APP_VERSION__: JSON.stringify(JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf-8')).version),
+    __WEB_MODE__: JSON.stringify(isWebMode),
   },
   // Vite source root lives in src/ rather than the project root. Reason:
   // the project root holds the user-facing Launcher (renamed to index.html
@@ -209,7 +212,8 @@ export default defineConfig({
           // TypeError as soon as the network drops. NetworkFirst means
           // fresh data online, cached-fallback offline. GETs only —
           // POST/DELETE would need a background-sync queue (future).
-          {
+          // Never cache authenticated /api/* responses in web mode (shared browsers).
+          ...(!isWebMode ? [{
             urlPattern: ({ url, request }) =>
               request.method === 'GET' && url.pathname.startsWith('/api/'),
             handler: 'NetworkFirst',
@@ -222,7 +226,7 @@ export default defineConfig({
               },
               cacheableResponse: { statuses: [0, 200] },
             },
-          },
+          }] : []),
           // v1.10.2 — Lazy-loaded JS chunks (pdf, qr, html2canvas ESM)
           // are NOT precached but are cached on first use so the second
           // print offline works.
@@ -297,4 +301,5 @@ export default defineConfig({
       }
     }
   }
+  };
 })

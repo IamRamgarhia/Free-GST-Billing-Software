@@ -17,7 +17,7 @@ import { getPrintSettings } from '../utils/printSettings';
 import { APP_VERSION } from '../utils/problemLog';
 
 export const SEEN_KEY = 'freegstbill_lastSeenVersion';
-const REPO = 'https://github.com/IamRamgarhia/Free-GST-Billing-Software';
+const REPO = 'https://github.com/gdc137/GST-Billing-Software';
 const notesUrl = (version) => `${REPO}/releases/tag/v${encodeURIComponent(version)}`;
 
 // v1.10.88 - a thank-you slide for a version, written here (the CHANGELOG

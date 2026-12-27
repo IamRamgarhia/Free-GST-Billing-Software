@@ -30,7 +30,7 @@ set -eu
 # installing dependencies is worse than one that finishes or rolls back.
 trap '' HUP PIPE
 
-REPO_API='https://api.github.com/repos/IamRamgarhia/Free-GST-Billing-Software/releases/latest'
+REPO_API="https://api.github.com/repos/${FGSB_UPDATE_REPO:-gdc137/GST-Billing-Software}/releases/latest"
 
 say()  { printf '  %s\n' "$*" 2>/dev/null || true; }
 fail() { printf '\n  ERROR: %s\n\n' "$*" >&2 2>/dev/null || true; exit 1; }
@@ -118,7 +118,7 @@ else
     Alpine:           apk add unzip
   Nothing was changed.
   (Or update with the one-line install, which needs neither:
-    curl -fsSL https://raw.githubusercontent.com/IamRamgarhia/Free-GST-Billing-Software/main/install.sh | FREEGSTBILL_DIR="'"$(dirname "$SYSTEM_DIR")"'" sh )'
+    curl -fsSL https://raw.githubusercontent.com/gdc137/GST-Billing-Software/main/install.sh | FREEGSTBILL_DIR="'"$(dirname "$SYSTEM_DIR")"'" sh )'
 fi
 
 FROM=$(version_of "$SYSTEM_DIR")
@@ -148,6 +148,12 @@ const agent = { 'User-Agent': 'FreeGSTBill-Updater' };
   if (!res.ok) throw new Error(`The download failed with ${res.status}.`);
   const buf = Buffer.from(await res.arrayBuffer());
   if (asset.size && buf.length !== asset.size) throw new Error(`The download is incomplete (${buf.length} of ${asset.size} bytes).`);
+  const digestMatch = /^sha256:([0-9a-f]{64})$/i.exec(String(asset.digest || ''));
+  if (digestMatch) {
+    const got = require('crypto').createHash('sha256').update(buf).digest('hex');
+    if (got !== digestMatch[1].toLowerCase()) throw new Error('The download SHA-256 does not match the release digest.');
+    console.log('  SHA-256 verified.');
+  }
   fs.writeFileSync(out, buf);
   console.log(`  Downloaded ${(buf.length / 1048576).toFixed(1)} MB`);
 })().catch((e) => { console.error(`  ${e.message}`); process.exit(1); });

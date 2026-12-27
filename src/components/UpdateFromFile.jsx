@@ -10,7 +10,7 @@ import { runUpdateFromFile } from '../store';
 import { confirmAction } from './ConfirmModal';
 import { checkUpdateFile, updateFileKind, sha256Hex, EXE_HEAD_BYTES, FILE_NAMES } from '../utils/updateFile';
 
-const RELEASES = 'github.com/IamRamgarhia/Free-GST-Billing-Software/releases';
+const RELEASES = 'github.com/gdc137/GST-Billing-Software/releases';
 
 export default function UpdateFromFile({ status, busy, setBusy, setLastResult }) {
   const input = useRef(null);

@@ -49,7 +49,7 @@ export default function PdfPreviewModal({ doc, fileName, title, message, phone, 
     // Only a plain address is used, so a stray "?" or "&" can't break the link.
     const to = /^[^\s@?&#]+@[^\s@?&#]+$/.test(String(email || '').trim()) ? String(email).trim() : '';
     const body = `Dear Sir/Madam,\n\n${message.replace(/\*/g, '')}\n\nRegards`;
-    window.open(`mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank');
+    window.open(`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank');
     download();
     toast('PDF downloaded. Attach it to the email.', 'info', 6000);
   };

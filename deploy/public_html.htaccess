@@ -1,0 +1,39 @@
+# =============================================================================
+# Hostinger Shared Hosting .htaccess (place in public_html/.htaccess)
+# =============================================================================
+
+Options -Indexes
+RewriteEngine On
+
+# 1. Force HTTPS
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# 2. Block hidden files (.env, .git, etc.) and sensitive extensions
+RewriteRule (^|/)\. - [F,L]
+<FilesMatch "(\.(env|sql|log|bak|ini|sh|ps1|md)|composer\.(json|lock)|package(-lock)?\.json)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# 3. Security headers
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+# 4. Route all /api/* requests to PHP front controller
+RewriteRule ^api(/.*)?$ api/index.php [QSA,L]
+
+# 5. React SPA fallback (serve index.html for client routes)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]

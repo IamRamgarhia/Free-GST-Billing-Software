@@ -1,4 +1,5 @@
 import { BIZ_PREFS, BIZ_MARK, copyKey, hasCopy, liveBusiness } from './bizKeys.js';
+import { csrfHeaders } from './authSession.js';
 
 // v1.10.77 (#84) - settings that lived ONLY in this browser's storage are now
 // also kept in the app's data folder, and put back if the browser loses them.
@@ -48,7 +49,7 @@ export async function restorePrefs() {
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 2500); // never hold up start-up
-    const res = await fetch(ENDPOINT, { signal: ctrl.signal });
+    const res = await fetch(ENDPOINT, { signal: ctrl.signal, credentials: 'include' });
     clearTimeout(timer);
     if (!res.ok) return false;
     const { value } = await res.json();
@@ -80,12 +81,17 @@ let timer = null;
 let mirroring = false;
 export const isMirroring = () => mirroring;
 export const readPrefs = async () => {
-  const res = await fetch(ENDPOINT, { cache: 'no-store' });
+  const res = await fetch(ENDPOINT, { cache: 'no-store', credentials: 'include' });
   if (!res.ok) throw new Error(`settings copy: ${res.status}`);
   return (await res.json()).value || {};
 };
 export const writePrefs = async (set, remove = []) => {
-  const res = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ set, remove }) });
+  const res = await fetch(ENDPOINT, {
+    method: 'POST',
+    credentials: 'include',
+    headers: csrfHeaders('POST', { 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ set, remove }),
+  });
   if (!res.ok) throw new Error(`settings copy: ${res.status}`);
 };
 const push = async () => {

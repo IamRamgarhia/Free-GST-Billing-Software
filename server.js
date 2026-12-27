@@ -8,6 +8,8 @@ import { planOwnSeries } from './src/utils/autoSeries.js';
 import fs from 'fs';
 import crypto from 'crypto';
 import path from 'path';
+import os from 'os';
+import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 // v1.10.31 — Data-F3.1: share computeInvoiceTotals with the client so
 // server-generated recurring invoices honour UTGST, cess, RCM, TDS/TCS,
@@ -1746,11 +1748,13 @@ app.get('/api/meta/:key', (req, res) => {
   res.json({ value: BUSINESS_KEYED.has(req.params.key) ? maskKeys(value, hiddenCodes(req)) : value });
 });
 
+const FORBIDDEN_META_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 app.post('/api/meta/:key', (req, res) => {
   // v1.10.85 (review) - the backup folder is set only through /api/backup-folder,
   // which checks it and is PC-only: through here a paired phone could point the
   // daily copy of every book at a share of its own.
   // v1.10.90 - nor each company's backup folder (/api/control-panel/company-backup-folder).
+  if (FORBIDDEN_META_KEYS.has(req.params.key)) return errRes(res, 400, 'bad-request');
   if (LOCK_KEYS.includes(req.params.key.toLowerCase()) || req.params.key.toLowerCase() === BACKUP_FOLDER_KEY.toLowerCase()
     || req.params.key.toLowerCase() === COMPANY_FOLDERS_KEY.toLowerCase()
     || req.params.key.toLowerCase() === PERIOD_LOCK_KEY.toLowerCase()) return errRes(res, 403, 'forbidden'); // v1.10.85: /api/period-lock only
@@ -2944,7 +2948,16 @@ app.get('/api/changelog', (req, res) => {
   });
 });
 
+const UPDATER_ENABLED = process.env.UPDATER_ENABLED === 'true';
+const UPDATE_REPO = /^[\w.-]+\/[\w.-]+$/.test(String(process.env.UPDATE_REPO || '').trim())
+  ? String(process.env.UPDATE_REPO).trim()
+  : 'gdc137/GST-Billing-Software';
+
 app.get('/api/check-update', async (req, res) => {
+  if (!UPDATER_ENABLED) {
+    res.json({ current: pkg.version, updateAvailable: false, disabled: true });
+    return;
+  }
   // v1.10.83 - Offline mode (Settings → Privacy & internet): no automatic
   // check. ?now=1 is the Check for Updates button, which the user clicked.
   if (readJSON(LOCAL_PREFS_PATH, {}).gst_offlineMode === '1' && req.query.now !== '1') {
@@ -2956,7 +2969,7 @@ app.get('/api/check-update', async (req, res) => {
     // so a flaky network can't lock the UI.
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 4000);
-    const relRes = await fetch('https://api.github.com/repos/IamRamgarhia/Free-GST-Billing-Software/releases/latest', {
+    const relRes = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, {
       signal: ctrl.signal,
       headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'FreeGSTBill-update-check' },
     }).catch(() => null);
@@ -3006,8 +3019,7 @@ app.get('/api/check-update', async (req, res) => {
 // `_system/` in a release install, or `release-templates/_system-scripts/`
 // when running from the source repo.
 // ============================================================
-import { spawn } from 'child_process';
-import os from 'os';
+// (child_process.spawn and os are imported at top of file)
 
 const isWindows = process.platform === 'win32';
 const isMac = process.platform === 'darwin';
@@ -3300,7 +3312,7 @@ async function updateWithSetup(local = null) {
   } else {
     let asset;
     try {
-      const rel = await fetch('https://api.github.com/repos/IamRamgarhia/Free-GST-Billing-Software/releases/latest', {
+      const rel = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, {
         signal: AbortSignal.timeout(20000), headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'FreeGSTBill-updater' },
       });
       asset = rel.ok ? setupAssetFrom(await rel.json()) : null;
@@ -3351,7 +3363,13 @@ app.post('/api/control-panel/launch-script', async (req, res) => {
     setTimeout(() => process.exit(0), 400);
     return;
   }
-  if (action === 'update') updateProgress = {};
+  if (action === 'update') {
+    if (!UPDATER_ENABLED) {
+      res.json({ ok: false, disabled: true, error: 'In-app updater is disabled in this deployment.' });
+      return;
+    }
+    updateProgress = {};
+  }
   if (action === 'update' && INSTALLED) {
     try {
       const { log, checked } = await updateWithSetup();
@@ -3452,6 +3470,7 @@ async function confirmOnDesktop(text) {
 const sentName = (req) => { try { return decodeURIComponent(String(req.headers['x-file-name'] || '')); } catch { return ''; } };
 let fileUpdateRunning = false;
 app.post('/api/control-panel/update-from-file', express.raw({ type: 'application/octet-stream', limit: UPDATE_FILE_MAX }), async (req, res) => {
+  if (!UPDATER_ENABLED) return res.json({ ok: false, disabled: true, error: 'In-app updater is disabled in this deployment.' });
   const kind = updateFileKind({ installed: INSTALLED, installKind: INSTALL_KIND });
   if (!kind) return res.json({ ok: false, hint: true, error: updateHint() || 'This copy is not updated from a file.' });
   if (!Buffer.isBuffer(req.body)) return res.json({ ok: false, error: 'No file arrived. Pick the file again.' });

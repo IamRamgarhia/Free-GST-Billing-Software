@@ -18,7 +18,7 @@ assert.match(mac, /drag Free GST Billing to Applications \(replace\)/);
 assert.match(mac, /Application Support/);
 assert.ok(mac.includes(MAC_DMG_NAME));
 assert.equal(MAC_DMG_NAME, 'Free-GST-Billing-Mac.dmg', 'the name the workflow uploads');
-assert.equal(updateDownloadUrlFor('macapp'), 'https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest/download/Free-GST-Billing-Mac.dmg');
+assert.equal(updateDownloadUrlFor('macapp'), 'https://github.com/gdc137/GST-Billing-Software/releases/latest/download/Free-GST-Billing-Mac.dmg');
 assert.equal(MAC_DMG_URL, updateDownloadUrlFor('macapp'));
 
 // The Linux packages and Docker keep their words; only one link for the Mac.

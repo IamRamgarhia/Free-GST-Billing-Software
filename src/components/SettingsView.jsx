@@ -24,6 +24,8 @@ import HelpButton from './HelpButton';
 import PageHeader from './PageHeader';
 import BooksLockSettings from './BooksLockSettings';
 import AppLockSettings from './AppLockSettings';
+import WebUsersSettings from './WebUsersSettings';
+import { isWebMode } from '../utils/authSession';
 import StaffLogins from './StaffLogins';
 import { currentStaff } from '../utils/appLock';
 import { hiddenSettings } from '../utils/staffAccess';
@@ -1225,7 +1227,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
 
       {/* v1.10.77 (#84) - optional PIN lock. */}
       <div id="section-lock" className="glass-panel p-6 mb-6" style={{ order: 7 }}>
-        <AppLockSettings />
+        {isWebMode() ? <WebUsersSettings /> : <AppLockSettings />}
       </div>
       {/* v1.10.90 (#288) - each staff member's own PIN and what they may do. */}
       <div id="section-staff" className="glass-panel p-6 mb-6" style={{ order: 7 }}>

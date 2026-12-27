@@ -146,7 +146,7 @@ test('reportIssueUrl fills the bug form and keeps under the limit', () => {
   const { url, pasteDetails } = reportIssueUrl({ title: 'It broke', version: '1.10.90', computer: 'Windows 11', what: 'x', details: 'What happened:\nx' });
   assert.equal(pasteDetails, false);
   const u = new URL(url);
-  assert.equal(u.origin + u.pathname, 'https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues/new');
+  assert.equal(u.origin + u.pathname, 'https://github.com/gdc137/GST-Billing-Software/issues/new');
   assert.equal(u.searchParams.get('template'), 'bug_report.yml');
   assert.equal(u.searchParams.get('title'), '[Problem] It broke');
   assert.equal(u.searchParams.get('version'), '1.10.90');

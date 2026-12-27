@@ -13,7 +13,7 @@ import HelpButton from './HelpButton';
 import WhatsNewSlides from './WhatsNewSlides';
 import { APP_VERSION } from '../utils/problemLog';
 
-const REPO = 'https://github.com/IamRamgarhia/Free-GST-Billing-Software';
+const REPO = 'https://github.com/gdc137/GST-Billing-Software';
 const CHANGELOG_URL = `${REPO}/blob/main/CHANGELOG.md`;
 const card = { padding: '1.25rem 1.5rem' };
 

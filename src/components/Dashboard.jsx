@@ -1565,7 +1565,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     // stray "?" or "&" can't break the mailto link.
     const rawTo = (bill.data?.client?.email || clients.find(c => clientKey(c.name) === clientKey(bill.clientName))?.email || '').trim();
     const to = /^[^\s@?&#]+@[^\s@?&#]+$/.test(rawTo) ? rawTo : '';
-    window.open(`mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank');
+    window.open(`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank');
   };
 
   const clearFilters = () => {

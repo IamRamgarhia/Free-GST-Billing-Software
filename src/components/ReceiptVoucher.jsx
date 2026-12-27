@@ -141,10 +141,12 @@ export default function ReceiptVoucher() {
           @media print { body { margin: 0; } .receipt-box { border: none; } }
         </style></head><body>
         ${el.innerHTML}
-        <script>window.print(); window.close();</script>
         </body></html>
       `);
       printWindow.document.close();
+      printWindow.focus();
+      printWindow.print();
+      setTimeout(() => { try { printWindow.close(); } catch { /* ignore */ } }, 1000);
       setPreviewReceipt(null);
     }, 100);
   };

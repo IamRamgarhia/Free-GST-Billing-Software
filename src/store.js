@@ -17,6 +17,7 @@ import { pickCompany, planCompanyRestore } from './utils/companyBackup';
 import { pdfCopyWhere } from './utils/pdfCopies';
 import { currentStaff } from './utils/appLock';
 import { mayChange, changeNeeds, NO_ACCESS } from './utils/staffAccess';
+import { csrfHeaders, notifyAuthRequired } from './utils/authSession';
 
 const API = '/api';
 
@@ -55,8 +56,12 @@ async function apiFetch(url, options = {}) {
   let res;
   try {
     res = await fetch(url, {
-      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       ...options,
+      headers: csrfHeaders(options.method, {
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+      }),
     });
   } catch (e) {
     logApiProblem(options, url, 0, e?.message || 'Network error');
@@ -71,6 +76,8 @@ async function apiFetch(url, options = {}) {
     // v1.10.85 - a phone removed on the PC (or whose pairing ran out): back to
     // the pairing page instead of every screen failing.
     if (res.status === 401 && body?.code === 'not-paired' && typeof location !== 'undefined') location.assign('/pair');
+    // Web mode: session expired or signed out -> show LoginPage cleanly.
+    if (res.status === 401 && body?.code === 'unauthenticated') notifyAuthRequired();
     // v1.10.90 (#288) - the server refused a staff phone's change.
     if (res.status === 403 && body?.code === 'staff-no-access') throw refuseForLogin(body.error);
     const err = new Error(`${body?.error || `API error: ${res.status}`}${body?.detail ? ` (${body.detail})` : ''}`);

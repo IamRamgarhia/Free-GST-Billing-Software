@@ -108,27 +108,53 @@ if ($env:FGSB_UPDATE_ZIP) {
 } else {
 # --- Step 2: Find latest release ---
 Write-Host '  Checking latest release from GitHub...'
+$AllowedHosts = @('github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com')
+$RepoApi = if ($env:FGSB_UPDATE_REPO) { "https://api.github.com/repos/$($env:FGSB_UPDATE_REPO)/releases/latest" } else { 'https://api.github.com/repos/gdc137/GST-Billing-Software/releases/latest' }
 try {
-  $api = Invoke-RestMethod -Uri 'https://api.github.com/repos/IamRamgarhia/Free-GST-Billing-Software/releases/latest' -Headers @{ 'User-Agent' = 'FreeGSTBill-Updater' }
+  $api = Invoke-RestMethod -Uri $RepoApi -Headers @{ 'User-Agent' = 'FreeGSTBill-Updater' }
   $tag = $api.tag_name
   $zipAsset = $api.assets | Where-Object { $_.name -like '*.zip' } | Select-Object -First 1
   if (-not $zipAsset) {
     # Fall back to source-code ZIP if no release asset uploaded
     $zipUrl = $api.zipball_url
+    $expectedSize = 0
+    $expectedSha = ''
   } else {
     $zipUrl = $zipAsset.browser_download_url
+    $expectedSize = [int64]($zipAsset.size)
+    $expectedSha = if ($zipAsset.digest -match '^sha256:([0-9a-fA-F]{64})$') { $Matches[1].ToLower() } else { '' }
+  }
+  $uri = [Uri]$zipUrl
+  if ($uri.Scheme -ne 'https' -or $AllowedHosts -notcontains $uri.Host.ToLower()) {
+    throw "Refusing download from untrusted host: $zipUrl"
   }
   Write-Host "  Latest: $tag"
 } catch {
-  Write-Host "  ERROR: could not reach GitHub. Are you online?" -ForegroundColor Red
+  Write-Host "  ERROR: could not reach GitHub or untrusted download host. Are you online?" -ForegroundColor Red
   Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
   Read-Host '  Press Enter to close'
   exit 1
 }
 
-# --- Step 3: Download + extract to a staging folder ---
+# --- Step 3: Download + verify + extract to a staging folder ---
 Write-Host '  Downloading update...'
 Invoke-WebRequest -Uri $zipUrl -OutFile $zipPath -UseBasicParsing
+if ($expectedSize -gt 0 -and (Get-Item -LiteralPath $zipPath).Length -ne $expectedSize) {
+  Write-Host '  ERROR: downloaded file size does not match GitHub release metadata.' -ForegroundColor Red
+  Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+  Read-Host '  Press Enter to close'
+  exit 1
+}
+if ($expectedSha) {
+  $actualSha = (Get-FileHash -Algorithm SHA256 -LiteralPath $zipPath).Hash.ToLower()
+  if ($actualSha -ne $expectedSha) {
+    Write-Host '  ERROR: downloaded file SHA-256 does not match GitHub release digest. Nothing was installed.' -ForegroundColor Red
+    Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+    Read-Host '  Press Enter to close'
+    exit 1
+  }
+  Write-Host '  SHA-256 verified.'
+}
 }
 
 Write-Host '  Extracting...'

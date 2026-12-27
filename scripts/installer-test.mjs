@@ -213,7 +213,7 @@ try {
     [['dist/assets/old-1234.js', 'node_modules/gone-package/index.js'], true, false], 'After an update: only stale files in dist, node_modules and src go; home.txt and the rest stay');
 
   // ---- review M5: what the updater accepts ------------------------------
-  eq(['https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/download/v1/x.exe', 'https://objects.githubusercontent.com/a', 'https://release-assets.githubusercontent.com/b',
+  eq(['https://github.com/gdc137/GST-Billing-Software/releases/download/v1/x.exe', 'https://objects.githubusercontent.com/a', 'https://release-assets.githubusercontent.com/b',
     'http://github.com/x', 'https://evil.example/x', 'https://github.com.evil.example/x'].map(allowedDownloadUrl), [true, true, true, false, false, false], 'Downloads only over https, only from GitHub\'s release hosts');
   const exe = Buffer.concat([Buffer.from('MZ'), Buffer.alloc(100)]);
   const sum = crypto.createHash('sha256').update(exe).digest('hex');
@@ -223,8 +223,8 @@ try {
   eq(checkSetupBytes(Buffer.from('<html>'), {}).ok, false, 'Not a Windows program (an error page): refused');
   eq(checkSetupBytes(exe, { size: 102 }), { ok: true, checked: 'size only (no SHA-256 published)' }, 'No SHA-256 published: the gap is said');
   eq(setupAssetFrom({ assets: [{ name: 'Free-GST-Billing.zip' }, { name: 'Free-GST-Billing-Windows-Setup.exe', size: 9, digest: `sha256:${sum}`,
-    browser_download_url: 'https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/download/v1.10.85/Free-GST-Billing-Windows-Setup.exe' }] }),
-  { url: 'https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/download/v1.10.85/Free-GST-Billing-Windows-Setup.exe', size: 9, sha256: sum }, 'The Setup is found in the release, with its size and SHA-256');
+    browser_download_url: 'https://github.com/gdc137/GST-Billing-Software/releases/download/v1.10.85/Free-GST-Billing-Windows-Setup.exe' }] }),
+  { url: 'https://github.com/gdc137/GST-Billing-Software/releases/download/v1.10.85/Free-GST-Billing-Windows-Setup.exe', size: 9, sha256: sum }, 'The Setup is found in the release, with its size and SHA-256');
   eq(setupAssetFrom({ assets: [{ name: 'Free-GST-Billing-Windows-Setup.exe', browser_download_url: 'https://github.com/someone-else/x/releases/download/v1/Free-GST-Billing-Windows-Setup.exe' }] }), null, 'A Setup from another repository is never used');
 
   // ---- review M6: folder names with spaces, apostrophes and Hindi -------

@@ -52,3 +52,12 @@ docs-site/out/
 
 # Playwright MCP browser-tool scratch files
 .playwright-mcp/
+
+# Environment secrets & PHP backend runtime files
+.env
+.env.*
+!.env.example
+backend/storage/
+vendor/
+*.sql.gz
+*.bak

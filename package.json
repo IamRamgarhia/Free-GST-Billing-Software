@@ -84,6 +84,7 @@
     "dev": "node scripts/bundle-tesseract-assets.mjs && node server.js & vite",
     "dev:win": "node scripts/bundle-tesseract-assets.mjs && (start /b node server.js) && vite",
     "build": "vite build",
+    "build:web": "vite build --mode web",
     "start": "vite build && node server.js",
     "lint": "eslint .",
     "preview": "vite preview",
@@ -112,7 +113,6 @@
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
-    "cors": "^2.8.6",
     "dompurify": "^3.5.0",
     "express": "^5.3.0",
     "fflate": "^0.8.3",
