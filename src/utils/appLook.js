@@ -14,9 +14,10 @@
 // 4.3:1 against the dark page, which is where the default blue sits.
 
 export const APP_COLOUR_KEY = 'freegstbill_appColour';
-export const DEFAULT_COLOUR = '#2563eb';
+export const DEFAULT_COLOUR = '#0a7d4a';
 export const APP_COLOURS = [
-  { name: 'Blue', hex: DEFAULT_COLOUR },
+  { name: 'Emerald', hex: DEFAULT_COLOUR },
+  { name: 'Blue', hex: '#2563eb' },
   { name: 'Indigo', hex: '#4f46e5' },
   { name: 'Purple', hex: '#7c3aed' },
   { name: 'Teal', hex: '#0f766e' },

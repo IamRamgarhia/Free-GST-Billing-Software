@@ -16,7 +16,7 @@ export function notifyUpdate(latest) {
   try {
     const n = new Notification(`Free GST Billing ${latest} is available`, {
       body: 'Open the app and click "Update to v' + latest + '". Your books are kept.',
-      icon: '/icons/icon-192.png',
+      icon: '/icons/logo.png',
       tag: 'freegstbill-update',
     });
     n.onclick = () => { window.focus(); n.close(); };

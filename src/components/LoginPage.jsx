@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Lock, Mail, User, Building2, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { Lock, Mail, User, Building2, Eye, EyeOff } from 'lucide-react';
 import { setCsrfToken, setWebUser } from '../utils/authSession';
 
 export default function LoginPage({ needsSetup = false, allowRegistration = false, onSuccess }) {
@@ -64,13 +64,13 @@ export default function LoginPage({ needsSetup = false, allowRegistration = fals
         boxShadow: '0 12px 32px rgba(15, 23, 42, 0.08)',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem' }}>
-          <div style={{
-            width: 44, height: 44, borderRadius: 12,
-            background: 'var(--primary, #1e40af)', color: '#fff',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            <ShieldCheck size={24} />
-          </div>
+          <img
+            src="/icons/logo.png"
+            alt="Logo"
+            width={48}
+            height={48}
+            style={{ width: 48, height: 48, objectFit: 'contain', borderRadius: 10 }}
+          />
           <div>
             <h1 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700 }}>
               {mode === 'setup' ? 'Create Owner Account' : isRegister ? 'Create Account' : 'Sign in'}
@@ -83,8 +83,8 @@ export default function LoginPage({ needsSetup = false, allowRegistration = fals
 
         {mode === 'setup' && (
           <div style={{
-            background: 'rgba(30, 64, 175, 0.08)',
-            border: '1px solid rgba(30, 64, 175, 0.2)',
+            background: 'rgba(10, 125, 74, 0.08)',
+            border: '1px solid rgba(10, 125, 74, 0.25)',
             borderRadius: 10,
             padding: '0.75rem 0.9rem',
             fontSize: '0.85rem',
@@ -190,7 +190,7 @@ export default function LoginPage({ needsSetup = false, allowRegistration = fals
               padding: '0.75rem 1rem',
               borderRadius: 8,
               border: 'none',
-              background: 'var(--primary, #1e40af)',
+              background: 'var(--primary, #0a7d4a)',
               color: '#fff',
               fontWeight: 600,
               fontSize: '0.95rem',
@@ -207,7 +207,7 @@ export default function LoginPage({ needsSetup = false, allowRegistration = fals
             <button
               type="button"
               onClick={() => { setError(''); setMode(isRegister ? 'login' : 'register'); }}
-              style={{ border: 'none', background: 'transparent', color: 'var(--primary, #1e40af)', cursor: 'pointer', fontWeight: 500 }}
+              style={{ border: 'none', background: 'transparent', color: 'var(--primary, #0a7d4a)', cursor: 'pointer', fontWeight: 500 }}
             >
               {isRegister ? 'Already have an account? Sign in' : 'Create a new account'}
             </button>
