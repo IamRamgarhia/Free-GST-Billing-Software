@@ -20,9 +20,18 @@ require_once $backendDir . '/src/Auth.php';
 
 Env::load();
 
-$name = trim((string) Env::get('INITIAL_ADMIN_NAME', 'Owner'));
-$email = strtolower(trim((string) Env::get('INITIAL_ADMIN_EMAIL', '')));
-$password = (string) Env::get('INITIAL_ADMIN_PASSWORD', '');
+$envOrFile = static function (string $key, string $default = ''): string {
+    $proc = getenv($key);
+    if ($proc !== false && trim($proc) !== '') {
+        return trim($proc);
+    }
+    return trim((string) Env::get($key, $default));
+};
+$name = $envOrFile('INITIAL_ADMIN_NAME', 'Owner');
+$email = strtolower($envOrFile('INITIAL_ADMIN_EMAIL', ''));
+$password = (getenv('INITIAL_ADMIN_PASSWORD') !== false && getenv('INITIAL_ADMIN_PASSWORD') !== '')
+    ? (string) getenv('INITIAL_ADMIN_PASSWORD')
+    : (string) Env::get('INITIAL_ADMIN_PASSWORD', '');
 
 if (!Validator::isEmail($email)) {
     fwrite(STDERR, "ERROR: Set a valid INITIAL_ADMIN_EMAIL in .env\n");

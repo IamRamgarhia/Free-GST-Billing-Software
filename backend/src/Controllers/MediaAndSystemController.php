@@ -69,6 +69,133 @@ final class MediaAndSystemController
     }
 
     /**
+     * Download the empty database schema (backend/database/schema.sql).
+     */
+    public static function downloadSchemaSql(): void
+    {
+        $user = Auth::requireAuth(false);
+        Auth::requireAny($user, ['backups'], "Your login can't download database files.");
+
+        $schemaFile = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . 'schema.sql';
+        if (!is_file($schemaFile)) {
+            Response::error('schema.sql not found on server.', 404, 'not-found');
+        }
+
+        header('Content-Type: application/sql; charset=utf-8');
+        header('Content-Disposition: attachment; filename="gst_billing_schema.sql"');
+        header('Cache-Control: no-store');
+        header('X-Content-Type-Options: nosniff');
+        header('Content-Length: ' . filesize($schemaFile));
+        readfile($schemaFile);
+        exit;
+    }
+
+    /**
+     * Export full MySQL dump (schema + account data) as a downloadable .sql file.
+     * Owner-only because it includes account user records (excludes live sessions & login_attempts).
+     */
+    public static function exportSql(): void
+    {
+        $user = Auth::requireAuth(false);
+        Auth::requireOwner($user, 'Only the owner can export a full SQL backup.');
+
+        $sql = self::buildSqlDump(DB::conn(), (int) $user['accountId']);
+        $fileName = 'gst_billing_backup_' . date('Y-m-d_H-i-s') . '.sql';
+
+        header('Content-Type: application/sql; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $fileName . '"');
+        header('Cache-Control: no-store');
+        header('X-Content-Type-Options: nosniff');
+        header('Content-Length: ' . strlen($sql));
+        echo $sql;
+        exit;
+    }
+
+    /**
+     * Generate a phpMyAdmin-compatible SQL dump for one workspace/account.
+     */
+    public static function buildSqlDump(PDO $pdo, int $accountId): string
+    {
+        $tables = [
+            'accounts', 'users', 'sessions', 'login_attempts',
+            'profiles', 'bills', 'records', 'meta_kv',
+            'counters', 'local_prefs', 'edit_history', 'pictures', 'error_logs',
+        ];
+        // Live session tokens & failed-attempt logs are intentionally excluded from data rows
+        $schemaOnly = ['sessions', 'login_attempts'];
+
+        $lines = [
+            '-- =============================================================================',
+            '-- GST Billing Software — MySQL Backup Dump',
+            '-- Generated: ' . date('c'),
+            '-- Account ID: ' . $accountId,
+            '-- Import via phpMyAdmin or: mysql -u <user> -p <db_name> < backup.sql',
+            '-- =============================================================================',
+            '',
+            'SET NAMES utf8mb4;',
+            'SET FOREIGN_KEY_CHECKS = 0;',
+            '',
+        ];
+
+        foreach ($tables as $table) {
+            $check = $pdo->query("SHOW TABLES LIKE " . $pdo->quote($table));
+            if (!$check || !$check->fetchColumn()) {
+                continue;
+            }
+            $createRow = $pdo->query("SHOW CREATE TABLE `{$table}`")->fetch(PDO::FETCH_NUM);
+            if ($createRow && isset($createRow[1])) {
+                $createSql = preg_replace('/^CREATE TABLE /i', 'CREATE TABLE IF NOT EXISTS ', (string) $createRow[1]) ?? (string) $createRow[1];
+                $lines[] = "-- Table: `{$table}`";
+                $lines[] = $createSql . ';';
+                $lines[] = '';
+            }
+
+            if (in_array($table, $schemaOnly, true)) {
+                continue;
+            }
+
+            if ($table === 'accounts') {
+                $stmt = $pdo->prepare('SELECT * FROM `accounts` WHERE `id` = ?');
+                $stmt->execute([$accountId]);
+            } elseif ($table === 'error_logs') {
+                $stmt = $pdo->prepare('SELECT * FROM `error_logs` WHERE `account_id` = ? OR `account_id` IS NULL');
+                $stmt->execute([$accountId]);
+            } else {
+                $stmt = $pdo->prepare("SELECT * FROM `{$table}` WHERE `account_id` = ?");
+                $stmt->execute([$accountId]);
+            }
+
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            if (!$rows) {
+                continue;
+            }
+
+            $cols = array_map(fn (string $c) => "`{$c}`", array_keys($rows[0]));
+            $colList = implode(', ', $cols);
+
+            foreach ($rows as $row) {
+                $vals = [];
+                foreach ($row as $v) {
+                    if ($v === null) {
+                        $vals[] = 'NULL';
+                    } elseif (is_int($v) || is_float($v)) {
+                        $vals[] = (string) $v;
+                    } else {
+                        $vals[] = $pdo->quote((string) $v);
+                    }
+                }
+                $lines[] = "REPLACE INTO `{$table}` ({$colList}) VALUES (" . implode(', ', $vals) . ');';
+            }
+            $lines[] = '';
+        }
+
+        $lines[] = 'SET FOREIGN_KEY_CHECKS = 1;';
+        $lines[] = '';
+
+        return implode("\n", $lines);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public static function buildExportArray(PDO $pdo, int $accountId): array

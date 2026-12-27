@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { LogOut, KeyRound, UserPlus, Trash2 } from 'lucide-react';
+import { LogOut, KeyRound, UserPlus, Trash2, Database, Download } from 'lucide-react';
 import { authFetch, getWebUser, notifyAuthRequired } from '../utils/authSession';
 import { TICKS, PRESETS } from '../utils/staffAccess';
 import { toast } from './Toast';
@@ -65,6 +65,32 @@ export default function WebUsersSettings() {
     }));
   };
 
+  const downloadSqlFile = async (url, fallbackName) => {
+    try {
+      const res = await fetch(url, { credentials: 'include' });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        toast(d.error || 'Could not download SQL file', 'error');
+        return;
+      }
+      const disp = res.headers.get('Content-Disposition') || '';
+      const match = /filename="([^"]+)"/.exec(disp);
+      const fileName = match ? match[1] : fallbackName;
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+      toast(`Downloaded ${fileName}`, 'success');
+    } catch {
+      toast('Failed to download SQL file', 'error');
+    }
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       <div className="card" style={{ padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
@@ -124,6 +150,25 @@ export default function WebUsersSettings() {
             </div>
             <div><button type="submit" className="btn btn-primary" disabled={busy}>Add staff account</button></div>
           </form>
+        </div>
+      )}
+
+      {(me?.isOwner || me?.can?.includes('backups')) && (
+        <div className="card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <h4 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Database size={16} /> MySQL Database &amp; SQL Export</h4>
+          <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+            Download the empty schema to set up MySQL / phpMyAdmin manually, or export a full <code>.sql</code> backup (structure + your workspace data).
+          </p>
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-secondary" onClick={() => downloadSqlFile('/api/schema/sql', 'gst_billing_schema.sql')}>
+              <Download size={15} /> Download Empty Schema (.sql)
+            </button>
+            {me?.isOwner && (
+              <button type="button" className="btn btn-primary" onClick={() => downloadSqlFile('/api/export/sql', 'gst_billing_backup.sql')}>
+                <Download size={15} /> Export Full Backup (.sql)
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>
