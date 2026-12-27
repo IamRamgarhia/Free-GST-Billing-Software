@@ -37,11 +37,12 @@ final class Router
             $path = '/';
         }
 
-        // Normalize duplicate slashes
+        // Normalize duplicate slashes; HTTP HEAD matches GET routes (like Express)
         $path = preg_replace('#/+#', '/', $path) ?? $path;
+        $matchMethod = $method === 'HEAD' ? 'GET' : $method;
 
         foreach ($this->routes as $route) {
-            if ($route['method'] !== $method) {
+            if ($route['method'] !== $matchMethod) {
                 continue;
             }
             if (preg_match($route['pattern'], $path, $matches)) {

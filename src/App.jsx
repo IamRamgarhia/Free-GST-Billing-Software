@@ -478,7 +478,7 @@ function App() {
         // by the offline copy (the api-cache), so with the server stopped the
         // app showed old data with a green "running" dot. HEAD reaches the
         // server or fails.
-        const live = await fetch('/api/profile', { method: 'HEAD', cache: 'no-store', signal: timeoutSignal(8000) });
+        const live = await fetch('/api/profile', { method: 'HEAD', credentials: 'include', cache: 'no-store', signal: timeoutSignal(8000) });
         if (live.ok) {
           if (cancelled) return;
           misses = 0;
@@ -486,7 +486,7 @@ function App() {
           setServerCheckError('');
           setServerStatus('online');
           if (!profileLoaded.current) {
-            const res = await fetch('/api/profile', { signal: timeoutSignal(8000) });
+            const res = await fetch('/api/profile', { credentials: 'include', signal: timeoutSignal(8000) });
             if (!res.ok) throw new Error('not ok');
             const p = await res.json();
             profileLoaded.current = true; // only now: a reply cut short is asked again

@@ -10,6 +10,7 @@ import { createRoot } from 'react-dom/client';
 import { X } from 'lucide-react';
 import { getPrintSettings, savePrintSettings, PRINT_SETTINGS_EVENT } from '../utils/printSettings';
 import { pdfCopyQuery, copyFolderText } from '../utils/pdfCopies';
+import { csrfHeaders } from '../utils/authSession';
 import { getDataFolders } from '../store';
 import { toast } from './Toast';
 
@@ -79,7 +80,12 @@ export function askPdfCopies() {
 // The copy of one bill's PDF -> its path under the books folder. Replaces an
 // older copy of the same invoice (and any original kept for Undo of CANCELLED).
 export async function savePdfCopy(blob, bill) {
-  const r = await fetch(`/api/save-pdf?${pdfCopyQuery(bill)}`, { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: blob });
+  const r = await fetch(`/api/save-pdf?${pdfCopyQuery(bill)}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: csrfHeaders('POST', { 'Content-Type': 'application/pdf' }),
+    body: blob,
+  });
   if (!r.ok) throw new Error(`save-pdf ${r.status}`);
   return (await r.json()).relPath || '';
 }

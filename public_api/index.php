@@ -83,6 +83,18 @@ $router->get('/api/errors-log', fn () => MediaAndSystemController::errorsLog());
 $router->get('/api/folder-safety', fn () => MediaAndSystemController::folderSafety());
 $router->get('/api/control-panel/status', fn () => MediaAndSystemController::controlPanelStatus());
 $router->get('/api/changelog', fn () => Response::json(['text' => '']));
+$router->get('/api/report-details', function (): void {
+    Auth::requireAuth(false);
+    Response::json([
+        'version' => '1.10.90',
+        'installType' => 'Web (PHP + MySQL)',
+        'platform' => 'web',
+        'os' => PHP_OS_FAMILY . ', PHP ' . PHP_VERSION,
+        'errors' => [],
+        'startupProblem' => [],
+        'startupErrors' => [],
+    ]);
+});
 
 // --- Authentication & Staff Users ---
 $router->get('/api/auth/me', fn () => AuthController::me());
