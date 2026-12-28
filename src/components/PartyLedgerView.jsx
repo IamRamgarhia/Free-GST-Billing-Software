@@ -519,35 +519,34 @@ export default function PartyLedgerView() {
           <p className="text-muted">No party balances found yet.</p>
         </div>
       ) : (
-        <div className="glass-panel p-4 mb-6" style={{ padding: '1.25rem' }}>
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Party</th>
-                  <th className="col-right">Invoices</th>
-                  <th className="col-right">Total</th>
-                  <th className="col-right">Paid</th>
-                  <th className="col-right">Balance</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredParties.map((p) => (
-                  <tr key={p.name} style={{ cursor: 'pointer' }} onClick={() => setSelectedParty(p.name)}>
-                    <td><strong>{p.name}</strong></td>
-                    <td className="col-right">{p.bills.length}</td>
-                    <td className="col-right">{formatCurrency(p.totalBilled)}</td>
-                    <td className="col-right" style={{ color: 'var(--success, #16a34a)' }}>{formatCurrency(p.paid)}</td>
-                    <td className="col-right">
-                      <strong style={{ color: p.balance > 0 ? 'var(--danger, #dc2626)' : 'var(--success, #16a34a)' }}>
-                        {formatCurrency(p.balance)}
-                      </strong>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '0.85rem' }}>
+          {filteredParties.map((p) => (
+            <div key={p.name} className="glass-panel" style={{ padding: '1rem 1.15rem', cursor: 'pointer', border: '1px solid var(--border)' }}
+              onClick={() => setSelectedParty(p.name)}>
+              <div style={{ paddingBottom: '0.75rem', borderBottom: '1px solid var(--border)' }}>
+                <strong style={{ fontSize: '0.98rem', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</strong>
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                  {p.bills.length} invoice{p.bills.length === 1 ? '' : 's'}
+                </span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem', paddingTop: '0.75rem' }}>
+                <div>
+                  <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>TOTAL</div>
+                  <strong style={{ fontSize: '0.88rem' }}>{formatCurrency(p.totalBilled)}</strong>
+                </div>
+                <div style={{ borderLeft: '1px solid var(--border)', paddingLeft: '0.5rem' }}>
+                  <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>PAID</div>
+                  <strong style={{ fontSize: '0.88rem', color: 'var(--success, #16a34a)' }}>{formatCurrency(p.paid)}</strong>
+                </div>
+                <div style={{ borderLeft: '1px solid var(--border)', paddingLeft: '0.5rem' }}>
+                  <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>BALANCE</div>
+                  <strong style={{ fontSize: '0.88rem', color: p.balance > 0 ? 'var(--danger, #dc2626)' : 'var(--success, #16a34a)' }}>
+                    {formatCurrency(p.balance)}
+                  </strong>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </div>
