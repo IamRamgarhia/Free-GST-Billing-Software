@@ -204,10 +204,23 @@ export function setA11y(id, on) {
 // so the switch in Settings and the gear menu always agree.
 export const THEME_KEY = 'freegstbill_theme';
 export const THEME_EVENT = 'fgsb:theme';
-export const getDark = () => read(THEME_KEY) === 'dark';
+export const THEME_MODES = [
+  { id: 'light', name: 'Light' },
+  { id: 'dark', name: 'Dark' },
+  { id: 'amoled', name: 'AMOLED Black' },
+];
+export const getThemeMode = () => {
+  const v = read(THEME_KEY);
+  return v === 'dark' || v === 'amoled' ? v : 'light';
+};
+export function setThemeMode(mode) {
+  const next = mode === 'dark' || mode === 'amoled' ? mode : 'light';
+  try { window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: next })); } catch { /* no window */ }
+  return next;
+}
+export const getDark = () => getThemeMode() !== 'light';
 export function setDark(on) {
-  try { window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: !!on })); } catch { /* no window */ }
-  return !!on;
+  return setThemeMode(on ? 'dark' : 'light');
 }
 
 export function applyAppLook() {
