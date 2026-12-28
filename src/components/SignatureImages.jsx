@@ -3,11 +3,13 @@
 //   'side'  - side by side (the default, as before)
 //   'stack' - the stamp above the signature
 //   'over'  - the stamp on the signature, as a rubber stamp is put on paper
+//   'sign-over' - the signature over the stamp
 // Shared by every invoice design so they all follow the setting.
 export const SIGN_LAYOUTS = [
   { value: 'side', label: 'Side by side' },
   { value: 'stack', label: 'Stamp above the signature' },
   { value: 'over', label: 'Stamp on the signature' },
+  { value: 'sign-over', label: 'Signature on the stamp' },
 ];
 
 // spaceBelow: the gap under the images. The Tally / Boxed designs pass 0:
@@ -22,6 +24,16 @@ export default function SignatureImages({ sigImg, stampImg, sigHeight = 60, stam
   const stamp = stampImg && img(stampImg, 'Stamp', stampHeight, stampMaxWidth);
   const sign = sigImg && img(sigImg, 'Signature', sigHeight, sigMaxWidth);
 
+  if (layout === 'sign-over' && sigImg && stampImg) {
+    return (
+      <div style={{ display: 'flex', justifyContent: justify, marginBottom: spaceBelow }}>
+        <div style={{ display: 'grid', placeItems: 'center' }}>
+          {img(stampImg, 'Stamp', stampHeight, stampMaxWidth, { gridArea: '1 / 1' })}
+          {img(sigImg, 'Signature', sigHeight, sigMaxWidth, { gridArea: '1 / 1' })}
+        </div>
+      </div>
+    );
+  }
   if (layout === 'stack' || (layout === 'over' && !(sigImg && stampImg))) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: justify, gap: Math.round(gap / 2), marginBottom: spaceBelow }}>

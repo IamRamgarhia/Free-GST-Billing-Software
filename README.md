@@ -225,6 +225,10 @@ Real screens from the app, with a made-up demo business (DiceCodes, fake GSTIN a
     <td width="50%"><img src="docs-site/assets/img/cash-book.png" alt="The Cash book with a running balance"><br><sub><b>Cash book</b>: cash in and out, with the cash in hand.</sub></td>
     <td width="50%"><img src="docs-site/assets/img/invoice-editor-dark.png" alt="The invoice screen in dark mode"><br><sub><b>Dark mode</b>: invoices still print in normal colours.</sub></td>
   </tr>
+  <tr>
+    <td width="50%"><img src="docs-site/assets/img/signature-layout-setting.png" alt="Signature and stamp layout setting with signature on the stamp selected"><br><sub><b>Signature and stamp</b>: choose the overlapping layout in Settings.</sub></td>
+    <td width="50%"><img src="docs-site/assets/img/signature-layout-invoice-detail.png" alt="Invoice signature printed over the company stamp"><br><sub><b>On the invoice</b>: the signature appears over the stamp. <a href="docs-site/assets/img/signature-layout-invoice.png">See the full invoice</a>.</sub></td>
+  </tr>
 </table>
 
 More screenshots, next to the steps they show, in the [documentation](https://dicecodes.com/free-gst-software-documentation/).
