@@ -388,13 +388,13 @@ export default function PartyLedgerView() {
 
         <div ref={ledgerRef} style={{ padding: '0.25rem' }}>
           <div style={{ marginBottom: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '0.5rem' }}>
-            <strong style={{ fontSize: '1.05rem' }}>{activeParty.name} — Party Ledger</strong>
+            <strong style={{ fontSize: '1.05rem' }}>{activeParty.name} LEDGER</strong>
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{fmtDate(new Date().toISOString().slice(0, 10))}</span>
           </div>
 
         <div className="stats-grid" style={{ marginBottom: '1.25rem' }}>
           <div className="stat-card">
-            <div style={{ flex: 1 }}><p className="stat-label">Total Invoiced (+ Old Bal)</p><h3 className="stat-value" style={{ fontSize: '1.15rem' }}>{formatCurrency(activeParty.totalBilled)}</h3></div>
+            <div style={{ flex: 1 }}><p className="stat-label">Total Balance</p><h3 className="stat-value" style={{ fontSize: '1.15rem' }}>{formatCurrency(activeParty.totalBilled)}</h3></div>
           </div>
           <div className="stat-card">
             <div style={{ flex: 1 }}><p className="stat-label">Total Payments Received</p><h3 className="stat-value" style={{ fontSize: '1.15rem', color: 'var(--success, #16a34a)' }}>{formatCurrency(activeParty.paid)}</h3></div>
@@ -406,23 +406,23 @@ export default function PartyLedgerView() {
 
         <div className="glass-panel p-4 mb-6" style={{ padding: '1.25rem', marginBottom: '1.25rem' }}>
           <div className="table-scroll">
-            <table className="data-table">
+            <table className="data-table" style={{ borderCollapse: 'collapse', border: '1px solid var(--border)' }}>
               <thead>
                 <tr>
-                  <th>Date</th>
-                  <th>Inv. No.</th>
-                  <th className="col-right">Amount</th>
-                  <th>Payment Date</th>
-                  <th className="col-right">Payment</th>
+                  <th style={{ border: '1px solid var(--border)' }}>Date</th>
+                  <th style={{ border: '1px solid var(--border)' }}>Inv. No.</th>
+                  <th className="col-right" style={{ border: '1px solid var(--border)' }}>Amount</th>
+                  <th style={{ border: '1px solid var(--border)' }}>Payment Date</th>
+                  <th className="col-right" style={{ border: '1px solid var(--border)' }}>Payment</th>
                 </tr>
               </thead>
               <tbody>
                 {ledgerRows.map((r, idx) => (
                   <tr key={idx}>
-                    <td style={r.bill?.covered ? { background: 'var(--success-light, #dcfce7)', color: 'var(--success, #166534)' } : undefined}>
+                    <td style={{ border: '1px solid var(--border)', ...(r.bill?.covered ? { background: 'var(--success-light, #dcfce7)', color: 'var(--success, #166534)' } : {}) }}>
                       {r.bill ? (r.bill.isOpening ? '-' : fmtDate(r.bill.date)) : ''}
                     </td>
-                    <td style={r.bill?.covered ? { background: 'var(--success-light, #dcfce7)', color: 'var(--success, #166534)' } : undefined}>
+                    <td style={{ border: '1px solid var(--border)', ...(r.bill?.covered ? { background: 'var(--success-light, #dcfce7)', color: 'var(--success, #166534)' } : {}) }}>
                       {r.bill ? (
                         <>
                           <strong>{r.bill.invNo}</strong>
@@ -439,11 +439,11 @@ export default function PartyLedgerView() {
                         </>
                       ) : ''}
                     </td>
-                    <td className="col-right" style={r.bill?.covered ? { background: 'var(--success-light, #dcfce7)', color: 'var(--success, #166534)' } : undefined}>
+                    <td className="col-right" style={{ border: '1px solid var(--border)', ...(r.bill?.covered ? { background: 'var(--success-light, #dcfce7)', color: 'var(--success, #166534)' } : {}) }}>
                       {r.bill ? formatCurrency(r.bill.amount) : ''}
                     </td>
-                    <td>{r.pay ? fmtDate(r.pay.date) : ''}</td>
-                    <td className="col-right">{r.pay ? formatCurrency(r.pay.amount) : ''}</td>
+                    <td style={{ border: '1px solid var(--border)' }}>{r.pay ? fmtDate(r.pay.date) : ''}</td>
+                    <td className="col-right" style={{ border: '1px solid var(--border)' }}>{r.pay ? formatCurrency(r.pay.amount) : ''}</td>
                   </tr>
                 ))}
               </tbody>
@@ -488,41 +488,35 @@ export default function PartyLedgerView() {
           <p className="text-muted">No party balances found yet.</p>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {filteredParties.map((p) => (
-            <div key={p.name} className="glass-panel" style={{ padding: '1rem 1.25rem', cursor: 'pointer' }}
-              onClick={() => setSelectedParty(p.name)}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <div className="stat-icon stat-icon-purple" style={{ width: 40, height: 40, fontSize: '1rem', fontWeight: 700 }}>
-                    {p.name.charAt(0).toUpperCase()}
-                  </div>
-                  <div>
-                    <strong style={{ fontSize: '1rem' }}>{p.name}</strong>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                      {p.bills.length} invoice{p.bills.length === 1 ? '' : 's'}
-                    </div>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>TOTAL</div>
-                    <strong>{formatCurrency(p.totalBilled)}</strong>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>PAID</div>
-                    <strong style={{ color: 'var(--success, #16a34a)' }}>{formatCurrency(p.paid)}</strong>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>BALANCE</div>
-                    <strong style={{ color: p.balance > 0 ? 'var(--danger, #dc2626)' : 'var(--success, #16a34a)' }}>
-                      {formatCurrency(p.balance)}
-                    </strong>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
+        <div className="glass-panel p-4 mb-6" style={{ padding: '1.25rem' }}>
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Party</th>
+                  <th className="col-right">Invoices</th>
+                  <th className="col-right">Total</th>
+                  <th className="col-right">Paid</th>
+                  <th className="col-right">Balance</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredParties.map((p) => (
+                  <tr key={p.name} style={{ cursor: 'pointer' }} onClick={() => setSelectedParty(p.name)}>
+                    <td><strong>{p.name}</strong></td>
+                    <td className="col-right">{p.bills.length}</td>
+                    <td className="col-right">{formatCurrency(p.totalBilled)}</td>
+                    <td className="col-right" style={{ color: 'var(--success, #16a34a)' }}>{formatCurrency(p.paid)}</td>
+                    <td className="col-right">
+                      <strong style={{ color: p.balance > 0 ? 'var(--danger, #dc2626)' : 'var(--success, #16a34a)' }}>
+                        {formatCurrency(p.balance)}
+                      </strong>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
