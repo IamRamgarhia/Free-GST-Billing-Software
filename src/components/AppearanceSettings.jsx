@@ -22,6 +22,9 @@ export default function AppearanceSettings() {
   const readA11y = () => Object.fromEntries(A11Y.map((a) => [a.id, getA11y(a.id)]));
   const [a11y, setA11yState] = useState(readA11y);
   const [themeMode, setThemeModeState] = useState(getThemeMode);
+  const [trayOnClose, setTrayOnClose] = useState(() => {
+    try { return localStorage.getItem('fgsb_tray_on_close') !== '0'; } catch { return true; }
+  });
   // The gear menu at the top switches these too.
   useEffect(() => {
     const sync = () => setA11yState(readA11y());
@@ -135,6 +138,21 @@ export default function AppearanceSettings() {
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="look-row">
+        <label className="look-row-label" style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', cursor: 'pointer' }}>
+          <input type="checkbox" checked={trayOnClose} onChange={(e) => {
+            const on = e.target.checked;
+            setTrayOnClose(on);
+            try { localStorage.setItem('fgsb_tray_on_close', on ? '1' : '0'); } catch {}
+            try { window.chrome?.webview?.postMessage(`trayOnClose:${on ? '1' : '0'}`); } catch {}
+          }} style={{ marginTop: 3, width: 18, height: 18, flexShrink: 0 }} />
+          <span style={{ margin: 0 }}>
+            <b style={{ color: 'var(--text)', fontSize: '0.92rem' }}>Minimize to system tray when closing (Windows app)</b>
+            <span>When ticked, clicking X keeps the app running in the system tray. Untick to close the app completely when you click X.</span>
+          </span>
+        </label>
       </div>
 
       {/* v1.10.88 - Accessibility: also in the gear menu at the top of every screen. */}
