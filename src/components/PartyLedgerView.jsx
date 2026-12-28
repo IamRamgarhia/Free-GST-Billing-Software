@@ -285,36 +285,62 @@ export default function PartyLedgerView() {
       pdf.setFontSize(9);
       pdf.text(`Date: ${fmtDate(new Date().toISOString().slice(0, 10))}`, pageW - m, 14, { align: 'right' });
 
-      // Summary bar
-      pdf.setDrawColor(200);
-      pdf.setFillColor(245, 247, 250);
-      pdf.rect(m, 18, pageW - m * 2, 12, 'FD');
-      pdf.setFont('helvetica', 'bold');
-      pdf.setFontSize(9);
-      pdf.text(`Total: Rs. ${fmtNum(activeParty.totalBilled)}`, m + 3, 25.5);
-      pdf.text(`Paid: Rs. ${fmtNum(activeParty.paid)}`, m + 65, 25.5);
-      pdf.text(`Pending: Rs. ${fmtNum(activeParty.balance)}`, m + 128, 25.5);
+      // 3 Summary boxes (matching the app)
+      const boxW = (pageW - m * 2 - 4) / 3;
+      const boxes = [
+        ['Total Balance', `Rs. ${fmtNum(activeParty.totalBilled)}`, [30, 41, 59]],
+        ['Total Payments Received', `Rs. ${fmtNum(activeParty.paid)}`, [22, 163, 74]],
+        ['Total Outstanding Balance', `Rs. ${fmtNum(activeParty.balance)}`, [220, 38, 38]],
+      ];
+      boxes.forEach(([lbl, val, rgb], idx) => {
+        const bx = m + idx * (boxW + 2);
+        pdf.setDrawColor(203, 213, 225);
+        pdf.setFillColor(248, 250, 252);
+        pdf.rect(bx, 18, boxW, 13, 'FD');
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(7.5);
+        pdf.setTextColor(100, 116, 139);
+        pdf.text(lbl, bx + 2.5, 22.5);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(9.5);
+        pdf.setTextColor(...rgb);
+        pdf.text(val, bx + 2.5, 28);
+      });
+      pdf.setTextColor(15, 23, 42);
 
       // Table columns: Date(20), Inv & Items(86), Amount(28), Pay Date(22), Payment(28) = 184mm
       const cols = [m, m + 20, m + 106, m + 134, m + 156, pageW - m];
+      const drawGridRow = (yPos, h, fillCols = []) => {
+        pdf.setDrawColor(203, 213, 225);
+        for (let c = 0; c < 5; c++) {
+          const x = cols[c];
+          const w = cols[c + 1] - x;
+          if (fillCols[c]) {
+            pdf.setFillColor(...fillCols[c]);
+            pdf.rect(x, yPos, w, h, 'FD');
+          } else {
+            pdf.rect(x, yPos, w, h, 'D');
+          }
+        }
+      };
       const drawTableHeader = (yPos) => {
-        pdf.setFillColor(235, 238, 245);
-        pdf.rect(m, yPos, pageW - m * 2, 7, 'FD');
+        drawGridRow(yPos, 7.5, [[241, 245, 249], [241, 245, 249], [241, 245, 249], [241, 245, 249], [241, 245, 249]]);
         pdf.setFont('helvetica', 'bold');
         pdf.setFontSize(8.5);
-        pdf.text('Date', cols[0] + 1.5, yPos + 4.8);
-        pdf.text('Inv. No. & Items', cols[1] + 1.5, yPos + 4.8);
-        pdf.text('Amount', cols[3] - 1.5, yPos + 4.8, { align: 'right' });
-        pdf.text('Pay Date', cols[3] + 1.5, yPos + 4.8);
-        pdf.text('Payment', cols[5] - 1.5, yPos + 4.8, { align: 'right' });
-        return yPos + 7;
+        pdf.setTextColor(15, 23, 42);
+        pdf.text('Date', cols[0] + 1.5, yPos + 5);
+        pdf.text('Inv. No. & Items', cols[1] + 1.5, yPos + 5);
+        pdf.text('Amount', cols[3] - 1.5, yPos + 5, { align: 'right' });
+        pdf.text('Pay Date', cols[3] + 1.5, yPos + 5);
+        pdf.text('Payment', cols[5] - 1.5, yPos + 5, { align: 'right' });
+        return yPos + 7.5;
       };
 
-      let y = drawTableHeader(34);
+      let y = drawTableHeader(35);
       pdf.setFontSize(8);
 
       for (const r of ledgerRows) {
-        const invTitle = r.bill ? `${r.bill.invNo}${r.bill.covered ? ' [Paid]' : ''}` : '';
+        const invTitle = r.bill ? `${r.bill.invNo}` : '';
         const itemLines = r.bill?.items?.length
           ? pdf.splitTextToSize(
               r.bill.items.map((it) => {
@@ -333,10 +359,12 @@ export default function PartyLedgerView() {
           y = drawTableHeader(12);
         }
 
-        pdf.setDrawColor(225);
-        pdf.rect(m, y, pageW - m * 2, rowH);
+        const green = r.bill?.covered ? [220, 252, 231] : null;
+        drawGridRow(y, rowH, [green, green, green, null, null]);
         pdf.setFont('helvetica', 'normal');
+        pdf.setTextColor(15, 23, 42);
         if (r.bill) {
+          if (r.bill.covered) pdf.setTextColor(22, 101, 52);
           pdf.text(r.bill.isOpening ? '-' : fmtDate(r.bill.date), cols[0] + 1.5, y + 4.5);
           pdf.setFont('helvetica', 'bold');
           pdf.text(invTitle, cols[1] + 1.5, y + 4.5);
@@ -346,6 +374,7 @@ export default function PartyLedgerView() {
           }
           pdf.text(fmtNum(r.bill.amount), cols[3] - 1.5, y + 4.5, { align: 'right' });
         }
+        pdf.setTextColor(15, 23, 42);
         if (r.pay) {
           pdf.text(fmtDate(r.pay.date), cols[3] + 1.5, y + 4.5);
           pdf.text(fmtNum(r.pay.amount), cols[5] - 1.5, y + 4.5, { align: 'right' });
