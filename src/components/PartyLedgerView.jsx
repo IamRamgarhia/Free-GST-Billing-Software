@@ -281,9 +281,11 @@ export default function PartyLedgerView() {
       pdf.setFont('helvetica', 'bold');
       pdf.setFontSize(14);
       pdf.text(`${activeParty.name} LEDGER`, m, 14);
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
       pdf.setFont('helvetica', 'normal');
-      pdf.setFontSize(9);
-      pdf.text(`Date: ${fmtDate(new Date().toISOString().slice(0, 10))}`, pageW - m, 14, { align: 'right' });
+      pdf.setFontSize(8.5);
+      pdf.text(`Date: ${fmtDate(now.toISOString().slice(0, 10))}, ${timeStr}`, pageW - m, 14, { align: 'right' });
 
       // 3 Summary boxes (matching the app)
       const boxW = (pageW - m * 2 - 4) / 3;
