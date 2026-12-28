@@ -163,7 +163,8 @@ export default [
 <p>Shown only when the period has <a href="invoices.html#credit-note">credit notes</a>. One row per note: the client's GSTIN (or <b>Unregistered</b>), client, note number, date, taxable value, tax and total.</p>
 <ul>
   <li>Credit notes <strong>reduce</strong> your sales and tax. They are subtracted in the <a href="#gstr-1-summary">Summary Totals</a>, the <a href="#hsn-summary">HSN Summary</a> and GSTR-3B.</li>
-  <li>Notes to clients with a GSTIN go in the JSON file (CDNR). Notes to <strong>unregistered</strong> buyers are <strong>not</strong> in the JSON: download them with ${ui('CDNR')} (the file <code>GSTR1_CDNUR.csv</code>) and enter them on the portal under 9B (Unregistered), if the portal asks for them.</li>
+  <li>Notes to clients with a GSTIN go in the JSON file as CDNR. Of the notes to <strong>unregistered</strong> buyers, one against a <a href="#b2c">B2C Large</a> invoice goes in Table 9B (CDNUR), however small the note is and whichever month the invoice is from; the others reduce the B2C totals.</li>
+  <li>For that, fill <b>Original Invoice Reference</b> on the credit note with the invoice's number. When it is blank, or that invoice is not in the app for the same client, the note's own value and date decide.</li>
   <li>The app does not make debit notes. If you issue one, add it on the portal by hand.</li>
 </ul>
 </section>
