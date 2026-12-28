@@ -280,7 +280,7 @@ export default function PartyLedgerView() {
       // Header
       pdf.setFont('helvetica', 'bold');
       pdf.setFontSize(14);
-      pdf.text('LEDGER', m, 14);
+      pdf.text(`${activeParty.name} LEDGER`, m, 14);
       pdf.setFont('helvetica', 'normal');
       pdf.setFontSize(9);
       pdf.text(`Date: ${fmtDate(new Date().toISOString().slice(0, 10))}`, pageW - m, 14, { align: 'right' });
