@@ -727,7 +727,7 @@ html:not([data-theme="dark"]) .mobile-topbar .topbar-search { background: rgba(1
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: linear-gradient(135deg, var(--primary), #7c3aed);
+  background: linear-gradient(135deg, var(--primary), var(--primary-darker));
   display: flex;
   align-items: center;
   justify-content: center;
