@@ -280,7 +280,7 @@ export default function PartyLedgerView() {
       // Header
       pdf.setFont('helvetica', 'bold');
       pdf.setFontSize(14);
-      pdf.text(`${activeParty.name} - Party Ledger`, m, 14);
+      pdf.text('LEDGER', m, 14);
       pdf.setFont('helvetica', 'normal');
       pdf.setFontSize(9);
       pdf.text(`Date: ${fmtDate(new Date().toISOString().slice(0, 10))}`, pageW - m, 14, { align: 'right' });
@@ -343,13 +343,13 @@ export default function PartyLedgerView() {
         const invTitle = r.bill ? `${r.bill.invNo}` : '';
         const itemLines = r.bill?.items?.length
           ? pdf.splitTextToSize(
-              r.bill.items.map((it) => {
-                const nm = it.name || it.description || 'Item';
-                const qp = it.unit !== 'NA' && it.quantity ? ` (${it.quantity}${it.unit ? ` ${it.unit}` : ''} x ${fmtNum(it.rate)})` : '';
-                return `- ${nm}${qp}`;
-              }).join('\n'),
-              82
-            )
+            r.bill.items.map((it) => {
+              const nm = it.name || it.description || 'Item';
+              const qp = it.unit !== 'NA' && it.quantity ? ` (${it.quantity}${it.unit ? ` ${it.unit}` : ''} x ${fmtNum(it.rate)})` : '';
+              return `- ${nm}${qp}`;
+            }).join('\n'),
+            82
+          )
           : [];
         const lineCount = (invTitle ? 1 : 0) + itemLines.length;
         const rowH = Math.max(6.5, lineCount * 3.8 + 2.5);
@@ -421,64 +421,64 @@ export default function PartyLedgerView() {
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{fmtDate(new Date().toISOString().slice(0, 10))}</span>
           </div>
 
-        <div className="stats-grid" style={{ marginBottom: '1.25rem' }}>
-          <div className="stat-card">
-            <div style={{ flex: 1 }}><p className="stat-label">Total Balance</p><h3 className="stat-value" style={{ fontSize: '1.15rem' }}>{formatCurrency(activeParty.totalBilled)}</h3></div>
+          <div className="stats-grid" style={{ marginBottom: '1.25rem' }}>
+            <div className="stat-card">
+              <div style={{ flex: 1 }}><p className="stat-label">Total Balance</p><h3 className="stat-value" style={{ fontSize: '1.15rem' }}>{formatCurrency(activeParty.totalBilled)}</h3></div>
+            </div>
+            <div className="stat-card">
+              <div style={{ flex: 1 }}><p className="stat-label">Total Payments Received</p><h3 className="stat-value" style={{ fontSize: '1.15rem', color: 'var(--success, #16a34a)' }}>{formatCurrency(activeParty.paid)}</h3></div>
+            </div>
+            <div className="stat-card">
+              <div style={{ flex: 1 }}><p className="stat-label">Total Outstanding Balance</p><h3 className="stat-value" style={{ fontSize: '1.15rem', color: 'var(--danger, #dc2626)' }}>{formatCurrency(activeParty.balance)}</h3></div>
+            </div>
           </div>
-          <div className="stat-card">
-            <div style={{ flex: 1 }}><p className="stat-label">Total Payments Received</p><h3 className="stat-value" style={{ fontSize: '1.15rem', color: 'var(--success, #16a34a)' }}>{formatCurrency(activeParty.paid)}</h3></div>
-          </div>
-          <div className="stat-card">
-            <div style={{ flex: 1 }}><p className="stat-label">Total Outstanding Balance</p><h3 className="stat-value" style={{ fontSize: '1.15rem', color: 'var(--danger, #dc2626)' }}>{formatCurrency(activeParty.balance)}</h3></div>
-          </div>
-        </div>
 
-        <div className="glass-panel p-4 mb-6" style={{ padding: '1.25rem', marginBottom: '1.25rem' }}>
-          <div className="table-scroll">
-            <table className="data-table" style={{ borderCollapse: 'collapse', border: '1px solid var(--border)' }}>
-              <thead>
-                <tr>
-                  <th style={{ border: '1px solid var(--border)' }}>Date</th>
-                  <th style={{ border: '1px solid var(--border)' }}>Inv. No.</th>
-                  <th className="col-right" style={{ border: '1px solid var(--border)' }}>Amount</th>
-                  <th style={{ border: '1px solid var(--border)' }}>Payment Date</th>
-                  <th className="col-right" style={{ border: '1px solid var(--border)' }}>Payment</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ledgerRows.map((r, idx) => (
-                  <tr key={idx}>
-                    <td style={{ border: '1px solid var(--border)', ...(r.bill?.covered ? { background: 'var(--success-light, #dcfce7)', color: 'var(--success, #166534)' } : {}) }}>
-                      {r.bill ? (r.bill.isOpening ? '-' : fmtDate(r.bill.date)) : ''}
-                    </td>
-                    <td style={{ border: '1px solid var(--border)', ...(r.bill?.covered ? { background: 'var(--success-light, #dcfce7)', color: 'var(--success, #166534)' } : {}) }}>
-                      {r.bill ? (
-                        <>
-                          <strong>{r.bill.invNo}</strong>
-                          {r.bill.items?.length > 0 && (
-                            <div style={{ marginTop: 4, fontSize: '0.74rem', opacity: 0.85, lineHeight: 1.4 }}>
-                              {r.bill.items.map((it, i) => (
-                                <div key={i}>
-                                  • {it.name || it.description || 'Item'}
-                                  {it.unit !== 'NA' && it.quantity ? ` (${it.quantity}${it.unit ? ` ${it.unit}` : ''} × ${formatCurrency(Number(it.rate) || 0)})` : ''}
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </>
-                      ) : ''}
-                    </td>
-                    <td className="col-right" style={{ border: '1px solid var(--border)', ...(r.bill?.covered ? { background: 'var(--success-light, #dcfce7)', color: 'var(--success, #166534)' } : {}) }}>
-                      {r.bill ? formatCurrency(r.bill.amount) : ''}
-                    </td>
-                    <td style={{ border: '1px solid var(--border)' }}>{r.pay ? fmtDate(r.pay.date) : ''}</td>
-                    <td className="col-right" style={{ border: '1px solid var(--border)' }}>{r.pay ? formatCurrency(r.pay.amount) : ''}</td>
+          <div className="glass-panel p-4 mb-6" style={{ padding: '1.25rem', marginBottom: '1.25rem' }}>
+            <div className="table-scroll">
+              <table className="data-table" style={{ borderCollapse: 'collapse', border: '1px solid var(--border)' }}>
+                <thead>
+                  <tr>
+                    <th style={{ border: '1px solid var(--border)' }}>Date</th>
+                    <th style={{ border: '1px solid var(--border)' }}>Inv. No.</th>
+                    <th className="col-right" style={{ border: '1px solid var(--border)' }}>Amount</th>
+                    <th style={{ border: '1px solid var(--border)' }}>Payment Date</th>
+                    <th className="col-right" style={{ border: '1px solid var(--border)' }}>Payment</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {ledgerRows.map((r, idx) => (
+                    <tr key={idx}>
+                      <td style={{ border: '1px solid var(--border)', ...(r.bill?.covered ? { background: 'var(--success-light, #dcfce7)', color: 'var(--success, #166534)' } : {}) }}>
+                        {r.bill ? (r.bill.isOpening ? '-' : fmtDate(r.bill.date)) : ''}
+                      </td>
+                      <td style={{ border: '1px solid var(--border)', ...(r.bill?.covered ? { background: 'var(--success-light, #dcfce7)', color: 'var(--success, #166534)' } : {}) }}>
+                        {r.bill ? (
+                          <>
+                            <strong>{r.bill.invNo}</strong>
+                            {r.bill.items?.length > 0 && (
+                              <div style={{ marginTop: 4, fontSize: '0.74rem', opacity: 0.85, lineHeight: 1.4 }}>
+                                {r.bill.items.map((it, i) => (
+                                  <div key={i}>
+                                    • {it.name || it.description || 'Item'}
+                                    {it.unit !== 'NA' && it.quantity ? ` (${it.quantity}${it.unit ? ` ${it.unit}` : ''} × ${formatCurrency(Number(it.rate) || 0)})` : ''}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </>
+                        ) : ''}
+                      </td>
+                      <td className="col-right" style={{ border: '1px solid var(--border)', ...(r.bill?.covered ? { background: 'var(--success-light, #dcfce7)', color: 'var(--success, #166534)' } : {}) }}>
+                        {r.bill ? formatCurrency(r.bill.amount) : ''}
+                      </td>
+                      <td style={{ border: '1px solid var(--border)' }}>{r.pay ? fmtDate(r.pay.date) : ''}</td>
+                      <td className="col-right" style={{ border: '1px solid var(--border)' }}>{r.pay ? formatCurrency(r.pay.amount) : ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
         </div>
       </div>
     );
