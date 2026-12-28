@@ -51,6 +51,7 @@ const ClientsView = lazy(() => import('./components/ClientsView'));
 const InventoryView = lazy(() => import('./components/InventoryView'));
 const ReportsView = lazy(() => import('./components/ReportsView'));
 const ExpenseTracker = lazy(() => import('./components/ExpenseTracker'));
+const PartyLedgerView = lazy(() => import('./components/PartyLedgerView'));
 const RecurringInvoices = lazy(() => import('./components/RecurringInvoices'));
 const ReceiptVoucher = lazy(() => import('./components/ReceiptVoucher'));
 const CashBook = lazy(() => import('./components/CashBook'));
@@ -1404,6 +1405,9 @@ function App() {
         )}
         {currentView === 'recurring' && (
           <RecurringInvoices key={businessKey} onEdit={handleEditInvoice} />
+        )}
+        {currentView === 'partyledger' && (
+          <PartyLedgerView key={businessKey} />
         )}
         {currentView === 'receipts' && (
           <ReceiptVoucher key={businessKey} />
