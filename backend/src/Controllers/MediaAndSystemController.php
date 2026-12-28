@@ -120,6 +120,7 @@ final class MediaAndSystemController
             'accounts', 'users', 'sessions', 'login_attempts',
             'profiles', 'bills', 'records', 'meta_kv',
             'counters', 'local_prefs', 'edit_history', 'pictures', 'error_logs',
+            'notifications',
         ];
         // Live session tokens & failed-attempt logs are intentionally excluded from data rows
         $schemaOnly = ['sessions', 'login_attempts'];

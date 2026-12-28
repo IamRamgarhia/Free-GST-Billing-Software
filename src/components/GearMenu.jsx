@@ -59,7 +59,7 @@ export default function GearMenu({ slotRef, children }) {
   return (
     <div className="gear-menu" ref={box}>
       <button ref={btn} type="button" className="topbar-btn gear-btn" onClick={() => setOpen((o) => !o)}
-        title="More: this screen's other buttons, help, phone, offline mode, dark mode and accessibility"
+        title="More: keyboard shortcuts, dark mode and accessibility"
         aria-label="More options" aria-haspopup="true" aria-expanded={open}>
         <Settings size={18} />
       </button>

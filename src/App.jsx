@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
 import { PanelLeftOpen, PanelLeftClose, Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Menu, Heart, Banknote, Truck, Contact, Wrench, Bug, Store } from 'lucide-react';
-import { getAllProfilesWithHidden, getProfile, switchBusiness, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, isOpenedHidden, DATA_SAVED_EVENT, getBusinessType, setEnabledModules } from './store';
+import { getAllProfilesWithHidden, getProfile, switchBusiness, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, isOpenedHidden, DATA_SAVED_EVENT, getBusinessType, setEnabledModules, getServerNotifications, createServerNotification, markServerNotificationsRead, deleteServerNotification } from './store';
 import { counterSwitchPatch, isCounterType } from './utils/counter'; // v1.10.90 (#288 counter)
 import { slimSavedPictures } from './utils/slimPictures'; // v1.10.90 (ERR-122)
 import { isModuleEnabled, localToday, DOCS_URL, trackedStock, businessKeyOf } from './utils';
@@ -337,6 +337,23 @@ function App() {
   const modulesNow = getEnabledModules();
   const isLive = (key) => reminderOn(key, reminderSwitches, modulesNow) && !!notifSignatures[key] && dismissed[key] !== notifSignatures[key];
 
+  const [serverNotifs, setServerNotifs] = useState([]);
+  const [newReminderTitle, setNewReminderTitle] = useState('');
+  const [newReminderBody, setNewReminderBody] = useState('');
+  const [savingReminder, setSavingReminder] = useState(false);
+
+  const loadServerNotifs = async () => {
+    try {
+      const res = await getServerNotifications();
+      if (Array.isArray(res?.items)) setServerNotifs(res.items);
+      if (res?.dismissed && typeof res.dismissed === 'object') {
+        setDismissed((prev) => ({ ...prev, ...res.dismissed }));
+      }
+    } catch { /* desktop mode / offline */ }
+  };
+
+  const unreadServerNotifs = useMemo(() => serverNotifs.filter((n) => !n.isRead), [serverNotifs]);
+
   const notifTotal = (isLive('overdue') ? notifications.overdue.length : 0)
     + (isLive('dueSoon') ? notifications.dueSoon.length : 0)
     + (isLive('lowStock') ? notifications.lowStock.length : 0)
@@ -346,19 +363,45 @@ function App() {
     + (isLive('expiring') ? notifications.expiring.length : 0)
     + (isLive('expired') ? notifications.expired.length : 0)
     + (notifications.backup ? 1 : 0)
-    + MORE_KINDS.reduce((n, k) => n + (isLive(k) ? notifications[k].length : 0), 0);
+    + MORE_KINDS.reduce((n, k) => n + (isLive(k) ? notifications[k].length : 0), 0)
+    + unreadServerNotifs.length;
 
   // How many sections are currently showing something that could be cleared.
   // v1.10.88 - the backup reminder is quieted for 7 days instead (utils/backupReminder.js).
   const dismissableCount = ['overdue', 'dueSoon', 'lowStock', 'filings', 'autoFire', 'recurringDue', 'expiring', 'expired', ...MORE_KINDS]
-    .filter(isLive).length + (notifications.backup ? 1 : 0);
+    .filter(isLive).length + (notifications.backup ? 1 : 0) + unreadServerNotifs.length;
   const clearBackupNote = () => setNotifications(n => ({ ...n, backup: null }));
 
-  const markAllNotifsRead = () => {
+  const markAllNotifsRead = async () => {
     if (notifications.backup) { snoozeBackupReminder(localToday()); clearBackupNote(); }
     const next = { ...dismissed, ...notifSignatures };
     setDismissed(next);
     try { localStorage.setItem(DISMISS_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+    setServerNotifs((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    try { await markServerNotificationsRead({ all: true, dismissed: next }); } catch { /* offline */ }
+  };
+
+  const addCustomReminder = async (e) => {
+    e.preventDefault();
+    const title = newReminderTitle.trim();
+    if (!title) return;
+    setSavingReminder(true);
+    try {
+      await createServerNotification({ title, body: newReminderBody.trim(), category: 'reminder' });
+      setNewReminderTitle('');
+      setNewReminderBody('');
+      await loadServerNotifs();
+      toast('Reminder saved', 'success');
+    } catch {
+      toast('Could not save reminder', 'error');
+    } finally {
+      setSavingReminder(false);
+    }
+  };
+
+  const removeServerNotif = async (id) => {
+    setServerNotifs((prev) => prev.filter((n) => n.id !== id));
+    try { await deleteServerNotification(id); } catch { /* ignore */ }
   };
 
   // v1.10.86 - the bell and the menu's red dots both come from findAttention
@@ -413,6 +456,7 @@ function App() {
         const backup = want('backup') ? backupReminder(readBackupCopy(today), today) : null;
         const more = findReminders({ bills, templates, clients, receipts, purchases, statements, modules, profile: prof });
         setNotifications({ overdue, dueSoon, lowStock, filings, autoFire, recurringDue, expiring, expired, expiryDays: Number(stockAlertCfg?.expiryDays ?? 90), backup, ...more });
+        await loadServerNotifs();
       } catch { /* offline / server down — leave previous counts */ }
     };
     compute();
@@ -845,7 +889,7 @@ function App() {
   const dots = Object.fromEntries(Object.entries(allDots).filter(([id]) => shownIds.includes(id)));
   const anyDot = rollupDot(Object.keys(dots), dots);
   // v1.10.86 - icons and names for the Customise menu window, as in the sidebar.
-  const menuExtras = { ...NAV_EXTRAS, support: { icon: Heart, label: 'Support & About' }, settings: { icon: Settings, label: 'Settings' } };
+  const menuExtras = { ...NAV_EXTRAS, settings: { icon: Settings, label: 'Settings' } };
   // v1.10.86 - a Settings tab / section from the sidebar (as openSettingsAt below).
   const openSettingsSection = (sectionId) => {
     try { sessionStorage.setItem('gst_settingsTab', sectionId); } catch { /* storage blocked */ }
@@ -915,29 +959,12 @@ function App() {
   const row = 'topbar-btn page-bar-btn';
   const gearRows = topIds.map(id => ({
     guide: [
-      <button key="guide" type="button" className={row} onClick={openDocs} title="Open the user guide in your browser">
-        <BookOpen size={18} aria-hidden="true" /><span className="pb-label">User guide</span>
-      </button>,
       <button key="keys" type="button" className={row} onClick={() => setShowShortcutsHelp(true)} title="See all keyboard shortcuts (Ctrl+/)">
         <Command size={18} aria-hidden="true" /><span className="pb-label">Keyboard shortcuts</span>
       </button>,
-      /* v1.10.90 (support) - what happened, with the details that help fix it. */
-      <button key="report" type="button" className={row} onClick={() => setShowReport(true)} title="Tell us what went wrong: the app adds the details that help fix it">
-        <Bug size={18} aria-hidden="true" /><span className="pb-label">Report a problem</span>
-      </button>,
     ],
-    /* v1.10.86 - the pairing QR code, or why it cannot be shown yet.
-       v1.10.90 (#288) - the owner's only. */
-    phone: staff ? null : <PhonePairButton key={id} className={`${row} topbar-phone`} onOpenSettings={() => {
-      try { sessionStorage.setItem('gst_settingsTab', 'section-phone'); } catch { /* storage blocked */ }
-      setCurrentView('settings');
-      setTimeout(() => window.dispatchEvent(new CustomEvent('fgsb:settings-open', { detail: 'section-phone' })), 80);
-    }} />,
-    /* v1.10.83 - Offline mode on / off, and what it changes. */
-    offline: <OfflineModeButton key={id} className={row} onOpenSettings={() => {
-      try { sessionStorage.setItem('gst_settingsTab', 'section-privacy'); } catch { /* storage blocked */ }
-      setCurrentView('settings');
-    }} />,
+    phone: null,
+    offline: null,
     darkMode: (
       <button key={id} type="button" className={row} onClick={() => setDarkMode(d => !d)}
         title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'} aria-label={darkMode ? 'Light mode' : 'Dark mode'}>
@@ -1084,10 +1111,9 @@ function App() {
         background: darkMode ? '#0f172a' : '#f0f2f5', color: darkMode ? '#e2e8f0' : '#0f172a',
       }}>
         <img src="/icons/logo.png" alt="" width={72} height={72} style={{ objectFit: 'contain' }} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-        <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 600 }}>Free GST Billing</h2>
+        <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 600 }}>GST Billing</h2>
         <div className="server-down-waiting"><div className="server-down-spinner" /><span>Starting again…</span></div>
         {checkDetails}
-        <p style={{ position: 'absolute', bottom: 28, margin: 0, fontSize: '0.8rem', color: darkMode ? '#94a3b8' : '#64748b' }}>by DiceCodes</p>
       </div>
     );
   }
@@ -1183,10 +1209,8 @@ function App() {
               : ownBrand ? <span className="sidebar-logo-letter">{brand.businessName.trim().charAt(0).toUpperCase()}</span>
                 : <img src="/icons/logo.png" alt="Logo" />}
           </div>
-          {/* "by DiceCodes" always stays, under their name too. */}
           <div className="sidebar-brand-text">
-            <h2 className={`sidebar-title${ownBrand ? ' sidebar-title-own' : ''}`} title={ownBrand ? `${brand.businessName} - Free GST Billing` : undefined}>{ownBrand ? brand.businessName : 'GST Billing'}</h2>
-            <p className="sidebar-subtitle">by DiceCodes</p>
+            <h2 className={`sidebar-title${ownBrand ? ' sidebar-title-own' : ''}`} title={ownBrand ? brand.businessName : undefined}>{ownBrand ? brand.businessName : 'GST Billing'}</h2>
           </div>
           {/* v1.10.87 (maintainer) - collapse the menu to icons, or open it
               again (it no longer pops open on hover). Ctrl+B does the same. */}
@@ -1196,12 +1220,6 @@ function App() {
             onClick={(e) => { e.stopPropagation(); toggleSidebarAutoHide(!sidebarAutoHide); }}>
             {sidebarAutoHide ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
           </button>
-        </div>
-        {/* v1.10.86 (maintainer) - the promise sits under the app name in the
-            menu. v1.10.87 (maintainer) - on a PC it is in the top bar again,
-            before Search; the menu keeps it on a phone (index.css). */}
-        <div className="sidebar-free-row">
-          <span className="topbar-free" title="Free forever: no paid version, no locked features, no ads, no tracking. Works on this computer, even offline.">Free forever</span>
         </div>
 
         <div className="profile-switcher" ref={profileMenuRef} style={{ position: 'relative' }}>
@@ -1312,16 +1330,7 @@ function App() {
             )}
             {/* v1.10.83 - in the order chosen in Settings → Features; switched-off
                 ones are already left out of bottomIds. */}
-            {bottomIds.filter(id => !menuHidden.includes(id)).map(id => ({
-              support: (
-                <button key={id}
-                  className={`nav-btn nav-btn-support${currentView === 'support' ? ' nav-btn-support-active' : ''}`}
-                  onClick={() => setCurrentView('support')}
-                  title="Who makes this app, and how to help"
-                >
-                  <Heart size={18} /> Support &amp; About
-                </button>
-              ),
+            {bottomIds.filter(id => id !== 'support' && !menuHidden.includes(id)).map(id => ({
               settings: (
                 <button key={id}
                   className={`nav-btn ${currentView === 'settings' ? 'nav-btn-active' : ''}`}
@@ -1346,8 +1355,6 @@ function App() {
       <div className="main-content">
         <div className="app-topbar" ref={barRef}>
           <div className="page-bar-title" ref={setBarTitleEl} />
-          {/* v1.10.87 (maintainer) - the promise, just before Search. */}
-          <span className="topbar-free topbar-free-bar" title="Free forever: no paid version, no locked features, no ads, no tracking. Works on this computer, even offline.">Free forever</span>
           {searchBox}
           <LockButton />
           <div className="page-bar-actions" ref={setBarActionsEl} />
@@ -1548,6 +1555,28 @@ function App() {
                 )}
               </div>
             )}
+            {/* Server-persisted reminders & alerts (MySQL notifications table) */}
+            {unreadServerNotifs.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginTop: '0.75rem' }}>
+                {unreadServerNotifs.map((n) => (
+                  <div key={n.id} className={`notice notice-${n.category === 'danger' ? 'danger' : n.category === 'warn' ? 'warn' : 'info'}`} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
+                    <div style={{ flex: 1 }}>
+                      <strong>{n.title}</strong>
+                      {n.body && <div style={{ fontSize: '0.76rem', opacity: 0.9, marginTop: '0.15rem' }}>{n.body}</div>}
+                    </div>
+                    <button type="button" className="icon-btn" onClick={() => removeServerNotif(n.id)} title="Dismiss reminder"><X size={14} /></button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <form onSubmit={addCustomReminder} style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border)' }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)' }}>+ Add server reminder</div>
+              <input type="text" placeholder="Reminder title (e.g. Call CA for GSTR-3B)" value={newReminderTitle} onChange={(e) => setNewReminderTitle(e.target.value)} maxLength={180} style={{ fontSize: '0.82rem', padding: '0.45rem 0.6rem', borderRadius: 6, border: '1px solid var(--border)' }} />
+              <div style={{ display: 'flex', gap: '0.4rem' }}>
+                <input type="text" placeholder="Optional note" value={newReminderBody} onChange={(e) => setNewReminderBody(e.target.value)} maxLength={500} style={{ flex: 1, fontSize: '0.8rem', padding: '0.4rem 0.6rem', borderRadius: 6, border: '1px solid var(--border)' }} />
+                <button type="submit" className="btn btn-primary" disabled={savingReminder || !newReminderTitle.trim()} style={{ fontSize: '0.8rem', padding: '0.4rem 0.75rem' }}>Save</button>
+              </div>
+            </form>
           </div>
         </div>
       )}

@@ -51,6 +51,39 @@ final class DataController
         return is_array($decoded) ? $decoded : null;
     }
 
+    private static function hasSeparateBooks(int $accountId): bool
+    {
+        $stmt = DB::conn()->prepare('SELECT COUNT(*) FROM profiles WHERE account_id = ? AND id <> "active_profile"');
+        $stmt->execute([$accountId]);
+        return (int) $stmt->fetchColumn() > 1;
+    }
+
+    /**
+     * Exact parity with src/utils.js belongsToProfile():
+     * prefer GSTIN match when both sides have one, else normalized business name,
+     * else return true for unowned legacy records so nothing disappears silently.
+     *
+     * @param array<string, mixed>|null $active
+     */
+    private static function belongsToBusiness(string $ownerGstin, string $ownerName, ?array $active): bool
+    {
+        if (!$active) {
+            return true;
+        }
+        $og = strtoupper(trim($ownerGstin));
+        $on = strtolower(trim($ownerName));
+        $ag = strtoupper(trim((string) ($active['gstin'] ?? '')));
+        $an = strtolower(trim((string) ($active['businessName'] ?? '')));
+
+        if ($og !== '' && $ag !== '') {
+            return $og === $ag;
+        }
+        if ($on !== '' && $an !== '') {
+            return $on === $an;
+        }
+        return true;
+    }
+
     private static function writeHistory(int $accountId, int $userId, string $kind, string $action, string $id = '', string $number = '', string $date = '', ?float $totalBefore = null, ?string $dateBefore = null, ?float $totalAfter = null): void
     {
         try {
@@ -132,12 +165,27 @@ final class DataController
         $gstin = strtoupper(trim((string) ($body['gstin'] ?? '')));
 
         DB::transaction(function (PDO $tx) use ($accountId, $id, $businessName, $gstin, $body): void {
+            // Keep matching saved copy in Your Businesses in sync (mirrors server.js)
+            $targetId = $id;
+            if ($targetId === 'active_profile') {
+                $find = $tx->prepare('SELECT id, gstin, business_name FROM profiles WHERE account_id = ? AND id <> "active_profile"');
+                $find->execute([$accountId]);
+                $bKey = Validator::businessKey(['gstin' => $gstin, 'businessName' => $businessName]);
+                foreach ($find->fetchAll() as $row) {
+                    $rk = Validator::businessKey(['gstin' => (string) $row['gstin'], 'businessName' => (string) $row['business_name']]);
+                    if ($bKey !== '' && $rk === $bKey) {
+                        $targetId = (string) $row['id'];
+                        $body['id'] = $targetId;
+                        break;
+                    }
+                }
+            }
             $tx->prepare('UPDATE profiles SET is_active = 0 WHERE account_id = ?')->execute([$accountId]);
             $tx->prepare(
                 'INSERT INTO profiles (account_id, id, business_name, gstin, is_active, payload_json)
                  VALUES (?, ?, ?, ?, 1, ?)
                  ON DUPLICATE KEY UPDATE business_name = VALUES(business_name), gstin = VALUES(gstin), is_active = 1, payload_json = VALUES(payload_json)'
-            )->execute([$accountId, $id, substr($businessName, 0, 200), substr($gstin, 0, 32), json_encode($body, JSON_UNESCAPED_UNICODE)]);
+            )->execute([$accountId, $targetId, substr($businessName, 0, 200), substr($gstin, 0, 32), json_encode($body, JSON_UNESCAPED_UNICODE)]);
         });
 
         Response::json(['success' => true]);
@@ -209,12 +257,19 @@ final class DataController
     public static function listBills(): void
     {
         $user = Auth::requireAuth(false);
+        $accountId = (int) $user['accountId'];
+        $separate = self::hasSeparateBooks($accountId);
+        $active = $separate ? self::activeProfile($accountId) : null;
+
         $stmt = DB::conn()->prepare(
-            'SELECT payload_json FROM bills WHERE account_id = ? AND deleted_at IS NULL ORDER BY invoice_date DESC, updated_at DESC'
+            'SELECT owner_gstin, owner_name, payload_json FROM bills WHERE account_id = ? AND deleted_at IS NULL ORDER BY invoice_date DESC, updated_at DESC'
         );
-        $stmt->execute([$user['accountId']]);
+        $stmt->execute([$accountId]);
         $out = [];
         foreach ($stmt->fetchAll() as $row) {
+            if ($separate && !self::belongsToBusiness((string) $row['owner_gstin'], (string) $row['owner_name'], $active)) {
+                continue;
+            }
             $b = json_decode((string) $row['payload_json'], true);
             if (is_array($b)) {
                 $out[] = $b;
@@ -261,9 +316,18 @@ final class DataController
             $bill['madeBy'] = $user['name'];
         }
 
+        $active = self::activeProfile($accountId);
         $seller = $bill['data']['profile'] ?? [];
-        $ownerGstin = strtoupper(trim((string) ($bill['ownerGstin'] ?? $seller['gstin'] ?? '')));
-        $ownerName = trim((string) ($bill['ownerName'] ?? $seller['businessName'] ?? ''));
+        $ownerGstin = strtoupper(trim((string) ($bill['ownerGstin'] ?? $seller['gstin'] ?? $active['gstin'] ?? '')));
+        $ownerName = trim((string) ($bill['ownerName'] ?? $seller['businessName'] ?? $active['businessName'] ?? ''));
+        if ($existing && self::hasSeparateBooks($accountId) && $overwrite) {
+            $exSeller = json_decode((string) $existing['payload_json'], true)['data']['profile'] ?? [];
+            $exG = (string) ($exSeller['gstin'] ?? '');
+            $exN = (string) ($exSeller['businessName'] ?? '');
+            if (!self::belongsToBusiness($exG, $exN, $active)) {
+                Response::error('Not found in this business. Reload and try again.', 404, 'not-found');
+            }
+        }
         $totalAmount = (float) ($bill['totalAmount'] ?? $bill['data']['totals']['total'] ?? 0);
         $paidAmount = (float) ($bill['paidAmount'] ?? 0);
         $createdSql = date('Y-m-d H:i:s', strtotime((string) $createdAt) ?: time());
@@ -370,10 +434,17 @@ final class DataController
     public static function listTrash(): void
     {
         $user = Auth::requireAuth(false);
-        $stmt = DB::conn()->prepare('SELECT payload_json, deleted_at FROM bills WHERE account_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC');
-        $stmt->execute([$user['accountId']]);
+        $accountId = (int) $user['accountId'];
+        $separate = self::hasSeparateBooks($accountId);
+        $active = $separate ? self::activeProfile($accountId) : null;
+
+        $stmt = DB::conn()->prepare('SELECT owner_gstin, owner_name, payload_json, deleted_at FROM bills WHERE account_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC');
+        $stmt->execute([$accountId]);
         $out = [];
         foreach ($stmt->fetchAll() as $row) {
+            if ($separate && !self::belongsToBusiness((string) $row['owner_gstin'], (string) $row['owner_name'], $active)) {
+                continue;
+            }
             $b = json_decode((string) $row['payload_json'], true);
             if (is_array($b)) {
                 $b['_trashedAt'] = date('c', strtotime((string) $row['deleted_at']));
@@ -416,12 +487,18 @@ final class DataController
     public static function listRecords(string $collection): void
     {
         $user = Auth::requireAuth(false);
+        $accountId = (int) $user['accountId'];
+        $separate = self::hasSeparateBooks($accountId);
+        $active = $separate ? self::activeProfile($accountId) : null;
         $cfg = self::COLLECTIONS[$collection];
         $order = $cfg['sort'] === 'date' ? 'record_date DESC, updated_at DESC' : 'name_sort ASC, updated_at DESC';
-        $stmt = DB::conn()->prepare("SELECT payload_json FROM records WHERE account_id = ? AND collection = ? ORDER BY {$order}");
-        $stmt->execute([$user['accountId'], $collection]);
+        $stmt = DB::conn()->prepare("SELECT owner_gstin, owner_name, payload_json FROM records WHERE account_id = ? AND collection = ? ORDER BY {$order}");
+        $stmt->execute([$accountId, $collection]);
         $out = [];
         foreach ($stmt->fetchAll() as $row) {
+            if ($separate && !self::belongsToBusiness((string) $row['owner_gstin'], (string) $row['owner_name'], $active)) {
+                continue;
+            }
             $r = json_decode((string) $row['payload_json'], true);
             if (is_array($r)) {
                 $out[] = $r;
@@ -448,8 +525,34 @@ final class DataController
         $recordDate = Validator::isDate($dateStr) ? $dateStr : null;
         self::checkPeriodLock($user['accountId'], $collection, $recordDate);
 
-        $ownerGstin = strtoupper(trim((string) ($record['ownerGstin'] ?? '')));
-        $ownerName = trim((string) ($record['ownerName'] ?? ''));
+        $accountId = (int) $user['accountId'];
+        $separate = self::hasSeparateBooks($accountId);
+        $active = self::activeProfile($accountId);
+
+        // Protect against overwriting another business's record when separate books are active
+        $exStmt = DB::conn()->prepare('SELECT owner_gstin, owner_name FROM records WHERE account_id = ? AND collection = ? AND id = ? LIMIT 1');
+        $exStmt->execute([$accountId, $collection, $id]);
+        $existingRec = $exStmt->fetch();
+        if ($existingRec && $separate && !self::belongsToBusiness((string) $existingRec['owner_gstin'], (string) $existingRec['owner_name'], $active)) {
+            Response::error('Not found in this business. Reload and try again.', 404, 'not-found');
+        }
+
+        // Preserve existing owner or auto-stamp from the open business when multiple businesses exist
+        if ($existingRec && ((string) $existingRec['owner_gstin'] !== '' || (string) $existingRec['owner_name'] !== '')) {
+            $ownerGstin = strtoupper(trim((string) $existingRec['owner_gstin']));
+            $ownerName = trim((string) $existingRec['owner_name']);
+        } else {
+            $ownerGstin = strtoupper(trim((string) ($record['ownerGstin'] ?? '')));
+            $ownerName = trim((string) ($record['ownerName'] ?? ''));
+            if ($ownerGstin === '' && $ownerName === '' && $separate && $active) {
+                $ownerGstin = strtoupper(trim((string) ($active['gstin'] ?? '')));
+                $ownerName = trim((string) ($active['businessName'] ?? ''));
+            }
+        }
+        if ($ownerGstin !== '' || $ownerName !== '') {
+            $record['ownerGstin'] = $ownerGstin;
+            $record['ownerName'] = $ownerName;
+        }
         $nameSort = substr((string) ($record['name'] ?? $record['productName'] ?? $record['description'] ?? $record['title'] ?? ''), 0, 200);
 
         $stmt = DB::conn()->prepare(
@@ -727,12 +830,22 @@ final class DataController
     public static function getEditHistory(): void
     {
         $user = Auth::requireAuth(false);
+        $accountId = (int) $user['accountId'];
         $limit = min(1000, max(1, (int) ($_GET['limit'] ?? 200)));
-        $stmt = DB::conn()->prepare(
-            "SELECT at_time, kind, action, record_id, record_number, record_date, business_key, total_before, date_before, total_after, source
-             FROM edit_history WHERE account_id = ? ORDER BY at_time DESC LIMIT {$limit}"
-        );
-        $stmt->execute([$user['accountId']]);
+        if (self::hasSeparateBooks($accountId)) {
+            $bizKey = Validator::businessKey(self::activeProfile($accountId));
+            $stmt = DB::conn()->prepare(
+                "SELECT at_time, kind, action, record_id, record_number, record_date, business_key, total_before, date_before, total_after, source
+                 FROM edit_history WHERE account_id = ? AND (business_key = '' OR business_key = ?) ORDER BY at_time DESC LIMIT {$limit}"
+            );
+            $stmt->execute([$accountId, $bizKey]);
+        } else {
+            $stmt = DB::conn()->prepare(
+                "SELECT at_time, kind, action, record_id, record_number, record_date, business_key, total_before, date_before, total_after, source
+                 FROM edit_history WHERE account_id = ? ORDER BY at_time DESC LIMIT {$limit}"
+            );
+            $stmt->execute([$accountId]);
+        }
         $out = [];
         foreach ($stmt->fetchAll() as $r) {
             $out[] = [

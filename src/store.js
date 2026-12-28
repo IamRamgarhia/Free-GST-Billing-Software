@@ -109,6 +109,12 @@ export const getPeriodLock = () => apiFetch(`${API}/period-lock`);
 export const setPeriodLock = (upTo, pin) => apiFetch(`${API}/period-lock`, { method: 'POST', body: JSON.stringify({ upTo, ...(pin ? { pin } : {}) }) });
 export const getEditHistory = (limit = 200) => apiFetch(`${API}/edit-history?limit=${encodeURIComponent(limit)}`);
 
+// ---- Server Notifications & Reminders (web PHP + MySQL backend) ----
+export const getServerNotifications = () => apiFetch(`${API}/notifications`);
+export const createServerNotification = (payload) => apiFetch(`${API}/notifications`, { method: 'POST', body: JSON.stringify(payload) });
+export const markServerNotificationsRead = (payload) => apiFetch(`${API}/notifications/read`, { method: 'POST', body: JSON.stringify(payload) });
+export const deleteServerNotification = (id) => apiFetch(`${API}/notifications/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
 // ---- PIN lock (v1.10.77, #84; checked by the server, see AppLock.jsx) ----
 export const getLockStatus = () => apiFetch(`${API}/lock`);
 // v1.10.86 - "Forgot PIN?": opens the folder where the RESET-PIN file goes (this PC only).

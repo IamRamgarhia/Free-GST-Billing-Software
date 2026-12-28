@@ -228,4 +228,20 @@ CREATE TABLE IF NOT EXISTS error_logs (
     KEY idx_errors_created (created_at DESC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- -----------------------------------------------------------------------------
+-- 14. Server Notifications & Reminders (cross-device bell sync + cron alerts)
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS notifications (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    account_id BIGINT UNSIGNED NOT NULL,
+    business_key VARCHAR(200) NOT NULL DEFAULT '',
+    title VARCHAR(180) NOT NULL,
+    body VARCHAR(500) NOT NULL DEFAULT '',
+    category ENUM('info', 'warn', 'danger', 'reminder', 'system') NOT NULL DEFAULT 'info',
+    is_read TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_notifs_account (account_id, is_read, created_at DESC),
+    CONSTRAINT fk_notifs_account FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;

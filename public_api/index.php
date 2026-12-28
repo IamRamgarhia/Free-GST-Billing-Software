@@ -36,6 +36,7 @@ require_once $backendDir . '/src/Helpers/Pictures.php';
 require_once $backendDir . '/src/Controllers/AuthController.php';
 require_once $backendDir . '/src/Controllers/DataController.php';
 require_once $backendDir . '/src/Controllers/MediaAndSystemController.php';
+require_once $backendDir . '/src/Controllers/NotificationsController.php';
 
 Env::load();
 date_default_timezone_set(Env::get('APP_TIMEZONE', 'Asia/Kolkata') ?? 'Asia/Kolkata');
@@ -147,6 +148,12 @@ $router->post('/api/local-prefs', fn () => DataController::saveLocalPrefs());
 $router->get('/api/period-lock', fn () => DataController::getPeriodLock());
 $router->post('/api/period-lock', fn () => DataController::setPeriodLock());
 $router->get('/api/edit-history', fn () => DataController::getEditHistory());
+
+// --- Server Notifications & Reminders ---
+$router->get('/api/notifications', fn () => NotificationsController::list());
+$router->post('/api/notifications', fn () => NotificationsController::create());
+$router->post('/api/notifications/read', fn () => NotificationsController::markRead());
+$router->delete('/api/notifications/:id', fn (array $p) => NotificationsController::delete($p));
 
 // --- Pictures, PDFs, Backups, Export/Import ---
 $router->get('/api/pictures/:name', fn (array $p) => MediaAndSystemController::servePicture($p));
