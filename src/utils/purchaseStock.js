@@ -47,7 +47,8 @@ export function lineFinder(products) {
   };
 }
 
-const stocked = (it) => it?.name && !isTwoBPlaceholder(it.name); // #175 - a 2B placeholder is no product
+// #175 - a 2B placeholder is no product; v1.10.90 (#325) nor are delivery charges.
+const stocked = (it) => it?.name && !it.isCharge && !isTwoBPlaceholder(it.name);
 
 // v1.10.90 (#276, #277) - what one unit in stock cost: the line's cost spread
 // over the billed and the free units (10 + 1 at 100 each = 90.9091 a unit), per

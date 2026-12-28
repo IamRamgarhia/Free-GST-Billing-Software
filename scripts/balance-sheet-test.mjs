@@ -72,6 +72,15 @@ test('as on an earlier date: payments and stock as they were then', () => {
   assert.equal(bs.difference, 0);
 });
 
+// v1.10.90 - every business has its own products and stock: another business's
+// purchase of a "Pen" (found by name, no productId) is not a move of this Pen.
+test('two businesses: only the open one\'s moves count in the stock', () => {
+  const theirs = { id: 'PB9', date: '2026-11-20', ownerName: 'Other Traders', items: [{ name: 'Pen', quantity: 40, rate: 10, taxPercent: 18 }] };
+  const bs = sheet('2026-11-09', { ...records, purchases: [...records.purchases, theirs] });
+  assert.equal(amounts(bs.assets)['Closing stock (at purchase price)'], 1000);
+  assert.equal(amounts(bs.fromRecords)['Stock you started with (before your first bill)'], undefined);
+});
+
 test('a bank opening balance adds only what it differs from the books', () => {
   const recs = {
     products: [], purchases: [], expenses: [], receipts: [], cashEntries: [],

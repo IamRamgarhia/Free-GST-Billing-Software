@@ -41,7 +41,7 @@ function PdfCopiesAsk({ onDone }) {
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pdf-copies-ask-title" style={{ zIndex: 9600 }}
       onClick={(e) => { if (e.target === e.currentTarget) onDone(null); }}>
       <div className="modal-content" style={{ maxWidth: 480, padding: '1.5rem', position: 'relative' }}>
-        <button type="button" className="btn-icon" onClick={() => onDone(null)} aria-label="Close: ask me next time" title="Close: ask me next time"
+        <button type="button" className="icon-btn" onClick={() => onDone(null)} aria-label="Close: ask me next time" title="Close: ask me next time"
           style={{ position: 'absolute', top: 12, right: 12, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
           <X size={18} />
         </button>

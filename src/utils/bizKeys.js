@@ -1,5 +1,6 @@
 // v1.10.89 (#279) - the settings each business keeps for itself: business type,
-// features, print style, what a new invoice starts with and its terms.
+// features, print style, what a new invoice starts with, its terms and (v1.10.90)
+// the low-stock alert.
 //
 // Every screen still reads the same browser keys as before: they hold the
 // settings of the business on screen (BIZ_MARK says which one). Each business's
@@ -10,7 +11,7 @@
 // Pure apart from liveBusiness. Tested in scripts/business-settings-test.mjs.
 
 export const BIZ_PREFS = ['gst_businessType', 'gst_enabledModules', 'gst_printSettings'];
-export const BIZ_META = ['invoiceDisplayOptions', 'defaultTermsId', 'lastTermsPreset'];
+export const BIZ_META = ['invoiceDisplayOptions', 'defaultTermsId', 'lastTermsPreset', 'stockAlertSettings'];
 export const BIZ_MARK = 'gst_settingsBusiness';
 
 export const copyKey = (key, biz) => `${key}@@${biz}`;

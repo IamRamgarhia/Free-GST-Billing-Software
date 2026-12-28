@@ -2,9 +2,10 @@
 // the documents batch stock is worked out from (utils/batches.js). Nothing is
 // loaded while the switch is off, so screens without it change nothing.
 import { useState, useEffect, useCallback } from 'react';
-import { getAllProducts, getAllBills, getAllPurchases, getAllDebitNotes, getEnabledModules } from '../store';
+import { getAllProducts, getAllBills, getAllPurchases, getAllDebitNotes, getEnabledModules, getProfile } from '../store';
 import { isModuleEnabled } from '../utils';
 import { BATCH_MODULE } from '../utils/batches';
+import { businessMoves } from '../utils/products';
 
 export const batchesOn = () => isModuleEnabled(BATCH_MODULE, getEnabledModules());
 
@@ -16,9 +17,10 @@ export function useBatchDocs() {
   useEffect(() => {
     if (!on) return undefined;
     let live = true;
-    Promise.all([getAllProducts(), getAllBills(), getAllPurchases(), getAllDebitNotes().catch(() => [])])
-      .then(([products, bills, purchases, debitNotes]) => {
-        if (live) setDocs({ products: products || [], bills: bills || [], purchases: purchases || [], debitNotes: debitNotes || [] });
+    Promise.all([getAllProducts(), getAllBills(), getAllPurchases(), getAllDebitNotes().catch(() => []), getProfile().catch(() => null)])
+      .then(([products, bills, purchases, debitNotes, profile]) => {
+        // Only the open business's documents: each keeps its own products and stock.
+        if (live) setDocs({ products: products || [], ...businessMoves({ bills, purchases, debitNotes }, profile) });
       })
       .catch(() => { /* batch lists stay empty; stock itself is unaffected */ });
     return () => { live = false; };

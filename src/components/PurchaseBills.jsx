@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
-import { ShoppingCart, Plus, Edit3, Trash2, Search, X, Save, Download, Wand2, Eye, ClipboardList, IndianRupee, RotateCcw, FileText, CheckCircle, UserPlus, ArrowLeft } from 'lucide-react';
+import { ShoppingCart, Plus, Edit3, Trash2, Search, X, Save, Download, Wand2, Eye, ClipboardList, IndianRupee, RotateCcw, FileText, CheckCircle, UserPlus, ArrowLeft, Truck } from 'lucide-react';
 import HelpButton from './HelpButton';
 import PageHeader, { BarButton } from './PageHeader';
 import { getAllPurchases, savePurchase, deletePurchase, getAllProducts, saveProduct, getProfile, getEnabledModules, getAllPurchaseOrders, savePurchaseOrder, getNextPoNumber, getAllDebitNotes, saveDebitNote } from '../store';
@@ -35,7 +35,7 @@ import BarcodeLabels from './BarcodeLabels';
 import { findByBarcode } from '../utils/barcode';
 // v1.10.85 (#148) - alternate units on a purchase line, and the low-stock PO
 // handed over from Products or the Dashboard.
-import { lineFactor, altLineFields, freeQtyOf } from '../utils';
+import { lineFactor, altLineFields, freeQtyOf, deliveryChargeLine } from '../utils';
 import { hasAltUnit, lineInUnit } from '../utils/stock';
 import { takeReorderDraft } from '../utils/reorderDraft';
 // v1.10.86 - sort by a column header, remembered in this browser.
@@ -1521,6 +1521,16 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
     });
   };
 
+  // v1.10.90 (#325) - delivery charges on a purchase bill: their own line (SAC
+  // 996812, at the goods' highest GST rate, as on invoices), kept out of stock.
+  // One per bill: a second click goes to the line already there.
+  const addDeliveryCharges = () => {
+    const has = form.items.some((i) => i.isCharge);
+    if (has) { document.querySelector(`[data-charge-line] input.form-input`)?.focus(); return; }
+    const { id: _id, description: _d, discount: _disc, ...line } = deliveryChargeLine(form.items);
+    setForm((prev) => ({ ...prev, items: [...prev.items, { ...line, _auto: { taxPercent: line.taxPercent } }] }));
+  };
+
   const removeItem = (index) => {
     if (form.items.length <= 1) return;
     setForm(prev => ({ ...prev, items: prev.items.filter((_, i) => i !== index) }));
@@ -1744,7 +1754,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
               line onto two rows, and then every line shows its labels. */}
           <div className="purchase-items">
               {form.items.map((item, idx) => (
-                <div key={idx} data-focus-key={item._focusKey} className={`purchase-item-row${idx ? ' pi-later' : ''}`}>
+                <div key={idx} data-focus-key={item._focusKey} data-charge-line={item.isCharge ? '' : undefined} className={`purchase-item-row${idx ? ' pi-later' : ''}`}>
                   <div className="pi-line">
                     <div className="form-group pi-name">
                       <label className="form-label">Name</label>
@@ -1946,6 +1956,9 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
           </div>
           <button className="btn btn-secondary" title="Add another item line to this bill" style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem', marginTop: '0.25rem' }}
             onClick={addItem}><Plus size={14} /> Add Item</button>
+          <button type="button" className="btn btn-secondary" data-testid="purchase-delivery-charges" title="Adds a 'Delivery charges' line, taxed at the goods' GST rate, not counted in stock"
+            style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem', marginTop: '0.25rem', marginLeft: '0.5rem' }}
+            onClick={addDeliveryCharges}><Truck size={14} /> Delivery charges</button>
 
           {/* v1.10.86 - a discount on the whole bill, before GST: shared over
               the items, GST on what is left (as a trade discount on invoices). */}

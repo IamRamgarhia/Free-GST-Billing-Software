@@ -1548,8 +1548,9 @@ export const getUpcomingFilings = (today = new Date()) => {
   };
   // From LAST month: its returns fall due this month (GSTR-3B for September
   // is due 20 October) and are the most urgent ones. Starting at this month
-  // left them out of the list entirely.
-  for (let i = -1; i < 3; i++) {
+  // left them out of the list entirely. And from the month BEFORE it in May:
+  // the January-March TCS and TDS returns are due on 15 and 31 May.
+  for (let i = -2; i < 3; i++) {
     const nextMonth = new Date(t.getFullYear(), t.getMonth() + i, 1);
     const m = nextMonth.getMonth();
     const y = nextMonth.getFullYear();
@@ -1912,7 +1913,7 @@ export const findSameBusiness = (list, p, loaded = null) => {
 // its name. And anything we cannot attribute at all is SHOWN, never hidden —
 // if in doubt the user sees their invoice.
 const normaliseGstin = (v) => String(v || '').trim().toUpperCase();
-const normaliseName = (v) => String(v || '').trim().toLowerCase();
+const normaliseName = (v) => String(v || '').trim().toLowerCase().replace(/\s+/g, ' '); // v1.10.90 - spaces as businessKeyOf
 
 // v1.10.65 (#58 item 3) — expenses, purchase bills and recurring templates
 // have no `data.profile` block: invoices snapshot the seller onto themselves,
@@ -2975,7 +2976,7 @@ export const prefixClashWarning = (prefix) => {
 };
 export const ownPrefixProblem = (prefix, { shared, seriesMap, businessKey, customPrefixes } = {}) => {
   const p = String(prefix || '').trim().toUpperCase();
-  if (!p) return 'A business with its own numbering needs its own prefix, such as its initials.';
+  if (!p) return 'A business with its own numbering needs its own prefix, such as its initials: type it in "Prefix for this business".';
   const keptFromBefore = NEW_TYPE_PREFIXES.includes(p) && savedOwnPrefix(seriesMap, businessKey) === p;
   if (DOC_TYPE_PREFIXES.includes(p) && !keptFromBefore) return `${p} is used for every business by default. Choose another prefix.`;
   if (p === String(shared?.brandPrefix || '').trim().toUpperCase()) return `${p} is the shared numbering's prefix. Choose another.`;

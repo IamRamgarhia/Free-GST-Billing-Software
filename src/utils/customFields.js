@@ -5,8 +5,8 @@
 //
 // Rules (read before changing):
 // - Definitions are kept in the books (meta.json `customFieldDefs`), so they
-//   are in every backup, export and copy. One list for all companies (clients
-//   and products are shared); a field can be limited to some companies.
+//   are in every backup, export and copy. One list for all companies (each
+//   keeps its own clients and products); a field can be limited to some companies.
 // - Values: `custom: { [fieldId]: value }` on a client, supplier, product,
 //   purchase bill (`custom`), an invoice (`details.custom`) and an invoice line
 //   (`item.custom`). Raw values as typed: strings, numbers, 'yes' / 'no'.

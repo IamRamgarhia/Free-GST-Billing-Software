@@ -9,7 +9,7 @@ export const SITE = {
   // social previews and llms.txt, which all need full addresses.
   url: 'https://dicecodes.com/free-gst-software-documentation/',
   publisher: { name: 'DiceCodes', url: 'https://dicecodes.com' },
-  version: '1.10.89',
+  version: '1.10.90',
   repo: 'https://github.com/IamRamgarhia/Free-GST-Billing-Software',
   // Always the newest release: GitHub resolves this to the latest release's
   // file of exactly this name (see docs/RELEASE_CHECKLIST.md, step 4b).
@@ -20,11 +20,15 @@ export const SITE = {
 // Other pages use their own title and the first ~155 characters of their lead.
 export const SEO = {
   index: {
-    title: 'Free GST Billing Software for India: documentation and user guide',
-    description: 'Free, open-source GST billing software for Windows, Mac and Linux. Make GST invoices, track payments and stock, and prepare GSTR-1 and GSTR-3B. No signup, works offline.',
+    title: 'Free GST Billing Software for India: Offline Invoice Maker',
+    description: 'Download free GST billing software for Windows, Mac and Linux. Make GST invoices, track stock and payments, export GSTR-1. Works offline, no subscription.',
+  },
+  start: {
+    title: 'Start here: user guide and first steps',
+    description: 'New to Free GST Billing? What the app does, what you need, where your data lives, and the three first steps: install it, make your first invoice, get help.',
   },
   install: {
-    title: 'How to install Free GST Billing Software on Windows, Mac and Linux',
+    title: 'Install Free GST Billing Software on Windows, Mac and Linux',
     description: 'Download one ZIP, extract it and click Install. Sets up everything on Windows without admin rights. Step-by-step install for Windows, macOS and Linux.',
   },
   'first-invoice': {
@@ -33,7 +37,7 @@ export const SEO = {
   },
   invoices: {
     title: 'How to make a GST tax invoice: every field explained',
-    description: 'Every part of the invoice screen: document types, GSTIN check, HSN codes, discounts, CGST/SGST/IGST, reverse charge, TDS and TCS, e-way bill, print and WhatsApp.',
+    description: 'Every part of the invoice screen: document types, GSTIN check, HSN codes, discounts, CGST/SGST/IGST, reverse charge, TDS/TCS, e-way bill, print, WhatsApp.',
   },
   'gst-returns': {
     title: 'GSTR-1 and GSTR-3B JSON from your invoices, and GSTR-2B matching',
@@ -41,12 +45,12 @@ export const SEO = {
   },
   'thermal-printing': {
     title: 'GST bill printing on 58 mm and 80 mm thermal receipt printers',
-    description: 'Print GST bills on 58 mm and 80 mm thermal printers: set up the printer, the print preview, auto-print on save, what a receipt shows, and fixes for faint or cut-off prints.',
+    description: 'Print GST bills on 58 mm and 80 mm thermal printers: printer setup, preview, auto-print on save, what a receipt shows, and fixes for faint or cut-off prints.',
   },
 };
 
 export const NAV = [
-  { title: 'Start here', pages: ['index', 'install', 'install-mac', 'install-linux', 'update', 'first-run', 'first-invoice', 'gst-basics', 'security'] },
+  { title: 'Start here', pages: ['index', 'start', 'install', 'install-mac', 'install-linux', 'update', 'first-run', 'first-invoice', 'gst-basics', 'security'] },
   { title: 'Invoicing', pages: ['invoices', 'invoice-options', 'thermal-printing', 'dashboard'] },
   { title: 'Clients, stock and payments', pages: ['clients', 'products', 'receipts', 'cash-book', 'recurring'] },
   { title: 'Buying', pages: ['purchases', 'expenses', 'staff-salary', 'job-work'] },

@@ -8,7 +8,7 @@
 import { normaliseCategory, categoryProblem, categoryOptions, inCategory, brandOptions, productMatches, hasAltUnit, altUnitText, altUnitProblem,
   lineInUnit, adjustmentProblem, makeAdjustment, reorderLines, productSales, serialTrail } from '../src/utils/stock.js';
 import { stockEffect, baseQty, hsnUqc } from '../src/utils.js';
-import { closingStock, costOfGoodsSold } from '../src/utils/products.js';
+import { closingStock, costOfGoodsSold, businessMoves } from '../src/utils/products.js';
 import { hsnSummary } from '../src/utils/gstr1Json.js';
 import { debitNoteStock, returnableLines } from '../src/utils/debitNotes.js';
 import { billFormFromPo, poRemainingItems } from '../src/utils/purchaseOrders.js';
@@ -136,6 +136,24 @@ const trail = serialTrail('345689', purchases, sold);
 eq([trail.bought.length, trail.bought[0]?.invoiceNumber, trail.bought[0]?.supplierName], [1, 'DD-77', 'DiceCodes Distributors'], 'bought: the supplier bill');
 eq([trail.sold.length, trail.sold[0]?.invoiceNumber, trail.sold[0]?.clientName], [1, 'INV/26-27/0009', 'Riya'], 'sold: the invoice whose line names it');
 eq(serialTrail('35', purchases, sold), { bought: [], sold: [] }, 'fewer than 3 characters: nothing (too many matches)');
+
+// v1.10.90 - two businesses: each has its own products, so only the open
+// business's moves count. Other Traders bought a "Glue" by name (no productId);
+// DiceCodes' Glue must not lose stock for it. Records with no business count.
+{
+  const DICE = { businessName: 'DiceCodes', gstin: '29ABCDE1234F1ZW' };
+  const glue = [{ id: 'g1', name: 'Glue', stock: 10 }];
+  const purs = [
+    { date: '2026-12-20', ownerGstin: DICE.gstin, items: [{ productId: 'g1', quantity: 3 }] },
+    { date: '2026-12-20', ownerGstin: '27ZZZZZ9999Z1Z5', items: [{ name: 'glue', quantity: 5 }] },
+    { date: '2026-12-20', items: [{ name: 'Glue', quantity: 1 }] }, // before businesses were kept apart
+  ];
+  const mine = businessMoves({ purchases: purs, bills: undefined }, DICE);
+  eq([mine.purchases.length, mine.bills], [2, []], 'businessMoves: own and unassigned records, a missing list is empty');
+  eq(closingStock(glue, mine.bills, mine.purchases, '2026-12-01').get('g1'), 6, 'the other business\'s purchase by name does not count');
+  eq(closingStock(glue, [], purs, '2026-12-01').get('g1'), 1, 'every record (no filter) would take it off too');
+  eq(businessMoves({ purchases: purs }, null).purchases.length, 3, 'no business open: every record');
+}
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

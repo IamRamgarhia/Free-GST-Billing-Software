@@ -1,12 +1,12 @@
 // v1.10.77 (#85) - closing stock and its value at the end of any month.
 // Calculation lives in utils/products.js (unit-tested); this file only shows
-// and exports it. Products and stock are shared by all your businesses, so
-// this report reads every invoice and purchase, not just the open company's.
+// and exports it. Each business keeps its own products and stock, so only the
+// open business's invoices, purchases and other moves count (businessMoves).
 import { useEffect, useMemo, useState } from 'react';
 import { Package, Trash2 } from 'lucide-react';
-import { getAllBills, getAllProducts, getAllPurchases, getAllProductions, getAllDebitNotes, getAllStockAdjustments, deleteStockAdjustment } from '../store';
+import { getAllBills, getAllProducts, getAllPurchases, getAllProductions, getAllDebitNotes, getAllStockAdjustments, deleteStockAdjustment, getProfile } from '../store';
 import { localToday } from '../utils';
-import { closingStock, stockValueOf } from '../utils/products';
+import { closingStock, stockValueOf, businessMoves } from '../utils/products';
 import { toast } from './Toast';
 import TableExport from './TableExport';
 import HelpButton from './HelpButton';
@@ -37,14 +37,10 @@ export default function StockReport({ businessName }) {
     // with the feature off: entries saved earlier still moved stock).
     // v1.10.85 (#168) - and purchase returns (debit notes).
     // v1.10.85 - and stock adjustments (damaged, found, ...).
-    Promise.all([getAllProducts(), getAllBills(), getAllPurchases(), getAllProductions().catch(() => []), getAllDebitNotes().catch(() => []), getAllStockAdjustments().catch(() => [])])
-      .then(([products, bills, purchases, productions, debitNotes, adjustments]) => setData({
+    Promise.all([getAllProducts(), getAllBills(), getAllPurchases(), getAllProductions().catch(() => []), getAllDebitNotes().catch(() => []), getAllStockAdjustments().catch(() => []), getProfile().catch(() => null)])
+      .then(([products, bills, purchases, productions, debitNotes, adjustments, profile]) => setData({
         products: products || [],
-        bills: bills || [],
-        purchases: purchases || [],
-        productions: productions || [],
-        debitNotes: debitNotes || [],
-        adjustments: adjustments || [],
+        ...businessMoves({ bills, purchases, productions, debitNotes, adjustments }, profile),
       }))
       .catch(() => toast('Failed to load stock', 'error'));
   }, [reload]);

@@ -1,5 +1,5 @@
 // v1.10.77 (#85) - product helpers for bulk edit and the stock report.
-import { appliedStock, isCancelledBill, isServiceProduct, salesSign, stockQty } from '../utils.js';
+import { appliedStock, isCancelledBill, isServiceProduct, salesSign, stockQty, belongsToProfile } from '../utils.js';
 import { unitCost } from './manufacturing.js';
 import { parseDiscountCell } from './priceLevels.js';
 import { billRate } from './fx.js';
@@ -40,6 +40,14 @@ export const bulkRowToProduct = (product, edits) => {
     },
   };
 };
+
+// Each business keeps its own products and stock, so only the open business's
+// moves count: a purchase line with no productId finds its product by name, and
+// another business's purchase of a same-named item would count here otherwise.
+// lists: { bills, purchases, ... } -> the same lists, only `profile`'s records
+// (those that name no business count everywhere, as belongsToProfile says).
+export const businessMoves = (lists, profile) => Object.fromEntries(Object.entries(lists)
+  .map(([k, rows]) => [k, (rows || []).filter((r) => belongsToProfile(r, profile))]));
 
 // Closing stock of each product at the end of a day (YYYY-MM-DD), worked
 // back from today's stock: take off what purchases dated after it brought in,

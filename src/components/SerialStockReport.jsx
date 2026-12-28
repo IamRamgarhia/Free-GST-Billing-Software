@@ -1,13 +1,14 @@
 // v1.10.90 (#311) - IMEI / serial stock: every serial number or IMEI on a
 // purchase bill, and whether it is in stock, sold (invoice, client, date,
-// price) or returned. The maths is utils/serialStock.js. Reads every
-// business's records, like the Stock report: products and stock are shared.
+// price) or returned. The maths is utils/serialStock.js. Only the open
+// business's records, like the Stock report: each keeps its own stock.
 import { useEffect, useMemo, useState } from 'react';
 import { Smartphone } from 'lucide-react';
 import { getAllBills, getAllPurchases, getAllDebitNotes, getProfile } from '../store';
 import { formatCurrency, parseLocalDate } from '../utils';
 import { baseCurrencyOf } from '../utils/fx';
 import { serialStock, serialRowMatches, serialCounts, SERIAL_STATUS } from '../utils/serialStock';
+import { businessMoves } from '../utils/products';
 import { toast } from './Toast';
 import TableExport from './TableExport';
 import HelpButton from './HelpButton';
@@ -24,7 +25,7 @@ export default function SerialStockReport({ businessName = '' }) {
   useEffect(() => {
     Promise.all([getAllPurchases(), getAllBills(), getAllDebitNotes().catch(() => []), getProfile().catch(() => null)])
       .then(([purchases, bills, debitNotes, profile]) => setData({
-        rows: serialStock({ purchases: purchases || [], bills: bills || [], debitNotes: debitNotes || [] }),
+        rows: serialStock(businessMoves({ purchases, bills, debitNotes }, profile)),
         currency: baseCurrencyOf(profile),
       }))
       .catch(() => toast('Could not load the IMEI / serial stock', 'error'));

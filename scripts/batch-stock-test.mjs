@@ -11,6 +11,7 @@ import {
 import { dispatchDraft, orderStatus } from '../src/utils/salesOrders.js';
 import { purchaseStockPlan } from '../src/utils/purchaseStock.js';
 import { debitNoteFromBill } from '../src/utils/debitNotes.js';
+import { businessMoves } from '../src/utils/products.js';
 
 const TODAY = '2026-11-28';
 const rows = (product, moves, stock) => productBatches(product, moves, stock).map((r) => [r.batch, r.expiry, r.qty]);
@@ -57,6 +58,17 @@ test('a batch can be sold until the end of its expiry month', () => {
 test('purchases add, sales take, credit notes put back, debit notes take out', () => {
   // Cancelled bills and quotations move nothing (their stock record is empty).
   assert.deepEqual(rows(stocked, batchMoves(docs)), [['b2', '2027-01', 7], ['B1', '2027-06', 13], [UNBATCHED, '', 10]]);
+});
+
+// v1.10.90 - each business has its own products: another business's purchase
+// of a "Paracetamol 500" (by name) must not add a batch here.
+test('two businesses: only the open one\'s purchases make batches', () => {
+  const DICE = { businessName: 'DiceCodes', gstin: '29ABCDE1234F1ZW' };
+  const theirs = { id: 'pur9', date: '2026-11-02', ownerGstin: '27ZZZZZ9999Z1Z5', items: [{ name: 'Paracetamol 500', quantity: 50, batch: 'X9', expiry: '2027-02' }] };
+  const all = { ...docs, purchases: [...purchases, theirs] };
+  const mine = { products: all.products, ...businessMoves({ bills: all.bills, purchases: all.purchases, debitNotes: all.debitNotes }, DICE) };
+  assert.deepEqual(rows(stocked, batchMoves(mine)), [['b2', '2027-01', 7], ['B1', '2027-06', 13], [UNBATCHED, '', 10]]);
+  assert.ok(rows(stocked, batchMoves(all)).some(([b]) => b === 'X9'), 'unfiltered, it would show');
 });
 
 test('the batch rows always add up to the product stock', () => {

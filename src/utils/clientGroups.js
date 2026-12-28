@@ -23,8 +23,8 @@ export function groupOptions(clients) {
 export function groupByClientKey(clients) {
   const map = new Map();
   for (const c of clients || []) {
-    const key = clientKey(c.name);
-    if (key && !map.has(key)) map.set(key, String(c.group ?? '').trim().replace(/\s+/g, ' '));
+    const key = clientKey(c?.name);
+    if (key && !map.has(key)) map.set(key, String(c?.group ?? '').trim().replace(/\s+/g, ' '));
   }
   return map;
 }
@@ -36,5 +36,5 @@ export function billsInGroup(bills, clients, group) {
   const want = clientKey(group);
   if (!want) return bills || [];
   const byKey = groupByClientKey(clients);
-  return (bills || []).filter((b) => clientKey(byKey.get(clientKey(b.clientName))) === want);
+  return (bills || []).filter((b) => clientKey(byKey.get(clientKey(b?.clientName))) === want);
 }

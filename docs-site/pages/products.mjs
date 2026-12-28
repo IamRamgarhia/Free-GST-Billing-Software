@@ -186,7 +186,7 @@ export default [
 
 <section id="batches">
 <h2>Batch numbers and expiry dates</h2>
-<p>For medicine shops and distributors: keep stock by batch, see the expiry of each, and sell the batch that expires first. It is off to start. Turn it on in <a href="settings.html#features">Settings → Features</a> (${ui('Batch and expiry')}, under the Products screen) and save. Turned off, nothing about batches shows anywhere, on screen or in print; what you entered stays saved.</p>
+<p>For medicine shops and distributors: keep stock by batch, see the expiry of each, and sell the batch that expires first. It is off to start. Turn it on in <a href="settings.html#features">Settings → Features</a> (${ui('Batch and expiry')}, under the Products screen); it works at once. Turned off, nothing about batches shows anywhere, on screen or in print; what you entered stays saved.</p>
 <ol class="steps">
   <li><strong>Mark the product</strong>Open the product and tick ${ui('Track batches')}. Only products you tick keep batches. A new item bought on a purchase bill with a batch no. is ticked for you.</li>
   <li><strong>Buy</strong>On a <a href="purchases.html#purchase-items">purchase bill</a>, the line of that product gets <b>Batch no.</b> and <b>Expiry</b> (the month and year on the pack, such as 03/2027); the line's <b>MRP</b> box, if you fill it, is the batch's MRP. Saving adds the quantity to that batch.</li>
@@ -310,7 +310,7 @@ Demo Printing service,Service,998912,Page,,5,,,18,,Sample service row - a servic
 <section id="manufacturing">
 <h2>Manufacturing: making products from raw materials</h2>
 <p>If you make what you sell (furniture, sweets, garments, printed boxes), the app can use up the raw materials and add the finished product to stock in one step, and tell you what each unit costs you to make.</p>
-<p>Turn it on first: <a href="settings.html#features">Settings → Features</a>, tick ${ui('Manufacturing (bill of materials)')} and save. It is off to start, and turning it off again hides it without deleting anything. Once on, you get:</p>
+<p>Turn it on first: <a href="settings.html#features">Settings → Features</a>, switch on ${ui('Manufacturing (bill of materials)')} (it works at once). It is off to start, and turning it off again hides it without deleting anything. Once on, you get:</p>
 <ul>
   <li>a <b>Made here (from raw materials)</b> tick in the product form, for its <a href="#bill-of-materials">bill of materials</a>;</li>
   <li>a <b>Kit: sell from its items</b> tick beside it, for <a href="#kits">kits</a> you sell without making them first;</li>

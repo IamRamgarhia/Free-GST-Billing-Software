@@ -91,8 +91,10 @@ try {
     'an open-period adjustment deletes, answering with what it moved');
   ok((await call('DELETE', '/stock-adjustments/adj_oct')).status === 404, 'deleting it again: 404 (so no stock is put back twice)');
 
-  // (review) Express matches any case, a trailing slash and %-encoding: so does the lock.
-  ok((await call('DELETE', '/BILLS/DC-0901/')).status === 423 && (await call('DELETE', '/bill%73/DC-0901')).status === 423, 'deleting by /api/BILLS/x/ or %-encoded: refused too');
+  // (review) Express matches any case, a trailing slash and an encoded id (not
+  // an encoded route name, which reaches no route): so does the lock.
+  ok((await call('DELETE', '/BILLS/DC-0901/')).status === 423 && (await call('DELETE', '/bills/%44C-0901')).status === 423, 'deleting by /api/BILLS/x/ or a %-encoded id: refused too');
+  ok((await call('DELETE', '/bill%73/DC-0901')).status === 404 && (await call('GET', '/bills')).json?.some((b) => b.id === 'DC-0901'), 'an encoded route name reaches nothing: the invoice is still there');
   ok((await call('POST', '/Expenses/', { id: 'exp_aug2', date: '2026-08-10', amount: 500 })).status === 423, 'saving by /api/Expenses/: refused too');
   ok((await call('POST', '/meta/periodLock', { value: null })).status === 403 && (await call('GET', '/period-lock')).json?.upTo === '2026-09-30', 'the books cannot be opened through /api/meta');
   ok((await call('POST', '/receipts', { id: 'rcp_sep', date: '2026-09-12', amount: 300 })).status === 200, 'a receipt dated in the closed period saves (it is a payment)');

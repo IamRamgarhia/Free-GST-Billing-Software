@@ -56,4 +56,14 @@ const boxed = productHistory({ ...records, purchases: [{ date: '2026-12-02', ite
 assert.equal(boxed.rows[0].qty, 24, '2 boxes of 12 = 24');
 assert.equal(boxed.rows[0].price, 70, 'price per piece = 840 / 12');
 
+// v1.10.90 - two businesses: only the open one's moves count. Other Traders
+// bought 'A4 Paper' by name too; it must not land on DiceCodes' product.
+const DICE = { businessName: 'DiceCodes', gstin: '29ABCDE1234F1ZW' };
+const theirs = { date: '2026-12-02', ownerGstin: '27ZZZZZ9999Z1Z5', items: [{ name: 'A4 Paper', quantity: 7, rate: 50 }] };
+const ours = { ...records, purchases: [...purchases.map((x) => ({ ...x, ownerGstin: DICE.gstin })), theirs] };
+const two = productHistory(ours, 'p1', { from: '2026-12-01', to: '2026-12-31', profile: DICE });
+assert.deepEqual(two.rows.map((r) => r.type), h.rows.map((r) => r.type), 'the other business\'s purchase is not a move here');
+assert.equal(two.opening.qty, h.opening.qty, 'nor does it change the stock at the start');
+assert.equal(productHistory(ours, 'p1', { from: '2026-12-01' }).rows.filter((r) => r.type === 'Purchase').length, 2, 'no profile: every record, as before');
+
 console.log('product-history-test: all passed');

@@ -141,7 +141,7 @@ function CashBookMain({ tabs, onOpenView, onOpenAccounts }) {
   useEffect(() => { getAllClients().then((c) => setClientNames((c || []).map((x) => x.name))).catch(() => {}); }, []);
   const profile = moneyBook?.profile || null;
   const entries = moneyBook?.records.cashEntries;
-  // Names to pick from: clients (shared by every business) and names used here before.
+  // Names to pick from: this business's clients and names used here before.
   const names = useMemo(() => [...new Set([...clientNames, ...(entries || []).map((e) => e.name), ...added].filter(Boolean))].sort(), [clientNames, entries, added]);
   // v1.10.88 (#245) - Cash in hand's lines: the cash book's own entries, cash
   // recorded elsewhere, and cash moved to or from the bank.

@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Search, Command, ExternalLink, HelpCircle, BookOpen } from 'lucide-react';
-import { getAllBills, getAllClients, getAllProducts } from '../store';
-import { docsLink, trackedStock } from '../utils';
+import { getAllBills, getAllClients, getAllProducts, getProfile } from '../store';
+import { docsLink, trackedStock, belongsToProfile } from '../utils';
 import { HOW_TO, VIEW_LABELS, matchHowTo, matchHelp, whereLabel } from '../utils/howTo';
 import HELP_INDEX from '../utils/helpIndex.json';
 import { openCustomiseMenu } from './MenuCustomise';
@@ -36,9 +36,11 @@ export default function QuickSearch({
   useEffect(() => {
     let live = true;
     Promise.all([
-      getAllBills().catch(() => []), getAllClients().catch(() => []), getAllProducts().catch(() => []),
-    ]).then(([bills, clients, products]) => {
-      if (live) setCorpus({ bills: bills.slice(0, 100), clients: clients.slice(0, 200), products: products.slice(0, 200) });
+      getAllBills().catch(() => []), getAllClients().catch(() => []), getAllProducts().catch(() => []), getProfile().catch(() => null),
+    ]).then(([bills, clients, products, profile]) => {
+      // v1.10.90 - the open business's invoices only.
+      const own = bills.filter((b) => belongsToProfile(b, profile));
+      if (live) setCorpus({ bills: own.slice(0, 100), clients: clients.slice(0, 200), products: products.slice(0, 200) });
     });
     return () => { live = false; };
   }, []);

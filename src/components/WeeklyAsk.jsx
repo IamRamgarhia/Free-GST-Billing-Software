@@ -52,14 +52,15 @@ export default function WeeklyAsk({ onOpenSupport }) {
   return (
     <div className="modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div className="modal-content weekly-ask" role="dialog" aria-modal="true" aria-labelledby="weekly-ask-title" aria-describedby="weekly-ask-text"
-        onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } }} style={{ maxWidth: 480 }}>
+        onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } }} style={{ maxWidth: 600 }}>
         <h2 id="weekly-ask-title" style={{ margin: '0 0 0.5rem', fontSize: '1.25rem' }}>Enjoying Free GST Billing?</h2>
         <p id="weekly-ask-text" style={{ margin: '0 0 1.25rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
           {starred
             ? 'Any amount by UPI keeps it free for every business.'
             : 'A star on GitHub or any amount by UPI keeps it free for every business.'}
         </p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+        {/* v1.10.90 - one row of equal buttons (Share on WhatsApp used to wrap onto a line of its own); stacked on phones. */}
+        <div className="weekly-ask-actions">
           {!starred && (
             <a ref={firstBtn} className="btn btn-primary" href={REPO_URL} target="_blank" rel="noopener noreferrer" style={btn}
               onClick={() => close({ starDone: true })} title="Open the project on GitHub and click Star (a free GitHub account is needed)">

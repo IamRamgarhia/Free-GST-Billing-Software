@@ -25,7 +25,7 @@ export default function CheckBooks({ onOpenView }) {
 
   // The balance sheet as on today, as Reports -> Balance sheet shows it.
   const bs = balanceSheet({
-    ...more, bills: book.all.bills, purchases: book.all.purchases,
+    ...more, bills: book.records.bills, purchases: book.records.purchases,
     expenses: book.records.expenses, receipts: book.records.receipts, suppliers: book.records.suppliers,
     lines, accounts: book.accounts, profile: book.profile, asOn: localToday(),
   });

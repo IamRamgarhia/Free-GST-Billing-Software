@@ -171,7 +171,9 @@ copyFileSync(join(REPO_ROOT, 'src', 'utils', 'expensePayment.js'), join(SYSTEM, 
 // updateFile.js (Update from a file, #292; imports fflate), confirmDialog.js (its Yes window
 // on the PC), reportScrub.js (Report a problem).
 // v1.10.90 (#288) - staffAccess.js: what a staff login may change (no imports).
-for (const f of ['purchasePayments.js', 'purchaseOrders.js', 'appHome.js', 'serverLock.js', 'setupDownload.js', 'makeDir.js', 'phoneAccess.js', 'selfSignedCert.js', 'pairPage.js', 'periodLock.js', 'transfers.js', 'staffSalary.js', 'jobWork.js', 'installKind.js', 'productUpdates.js', 'termsDefaults.js', 'pdfClipboard.js', 'backupKeep.js', 'pictureStore.js', 'safeFolder.js', 'pickFolder.js', 'companyBackup.js', 'bizKeys.js', 'updateFile.js', 'reportScrub.js', 'confirmDialog.js', 'leftovers.js', 'staffAccess.js']) {
+// v1.10.90 (#326) - separateBooks.js and autoSeries.js: each business its own books and numbering;
+// products.js (+ manufacturing, priceLevels, fx) for the stock each copy starts with.
+for (const f of ['purchasePayments.js', 'purchaseOrders.js', 'appHome.js', 'serverLock.js', 'setupDownload.js', 'makeDir.js', 'phoneAccess.js', 'selfSignedCert.js', 'pairPage.js', 'periodLock.js', 'transfers.js', 'staffSalary.js', 'jobWork.js', 'installKind.js', 'productUpdates.js', 'termsDefaults.js', 'pdfClipboard.js', 'backupKeep.js', 'pictureStore.js', 'safeFolder.js', 'pickFolder.js', 'companyBackup.js', 'bizKeys.js', 'updateFile.js', 'reportScrub.js', 'confirmDialog.js', 'leftovers.js', 'staffAccess.js', 'separateBooks.js', 'autoSeries.js', 'products.js', 'manufacturing.js', 'priceLevels.js', 'fx.js']) {
   copyFileSync(join(REPO_ROOT, 'src', 'utils', f), join(SYSTEM, 'src', 'utils', f));
 }
 

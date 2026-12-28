@@ -162,6 +162,7 @@ eq(Object.values(findReminders()).every(v => Array.isArray(v)), true, 'nothing l
 console.log('filings: 26Q and advance tax have their own reminders');
 eq(findAttention({ now: new Date(2026, 11, 10) }).filings.some(f => /^Advance Tax/.test(f.label)), false, 'no advance tax among the GST dates');
 eq(findAttention({ now: new Date(2027, 0, 25) }).filings.some(f => /^Form 26Q/.test(f.label)), false, 'no Form 26Q among the GST dates');
+eq(findAttention({ now: new Date(2026, 4, 5) }).filings.some(f => f.label.startsWith('Form 27EQ') && f.dueDate === '2026-05-15'), true, 'the January-March TCS return is there in May');
 
 console.log('reminder switches');
 eq(reminderOn('overdue'), true, 'old kinds start on');

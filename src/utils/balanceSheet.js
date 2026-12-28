@@ -35,7 +35,7 @@
 import { salesSign, amountDue, belongsToProfile } from '../utils.js';
 import { creditNoteUses } from './creditNoteApply.js';
 import { prepare, netSale } from './overview.js';
-import { costOfGoodsSold, closingStock, stockValueOf } from './products.js';
+import { costOfGoodsSold, closingStock, stockValueOf, businessMoves } from './products.js';
 import { purchaseTotals } from './purchaseOrders.js';
 import { purchaseOwed, purchaseTotal, purchaseRcmTax, supplierOpeningOf } from './purchasePayments.js';
 import { isKit } from './manufacturing.js';
@@ -53,8 +53,9 @@ const day = (d) => String(d || '').slice(0, 10);
 const sum = (list, f) => r2((list || []).reduce((s, x) => s + (Number(f(x)) || 0), 0));
 const signed = (l) => (l.type === 'out' ? -l.amount : l.amount);
 
-// Stock value at purchase price at the end of `asOf` (products are shared by
-// every business, so pass every record, as the Stock report does).
+// Stock value at purchase price at the end of `asOf`. Pass only this business's
+// records (businessMoves in products.js), as the Stock report does: each
+// business keeps its own products and stock.
 export function stockValueOn({ products = [], bills = [], purchases = [], productions = [], debitNotes = [], adjustments = [] }, asOf) {
   const qty = closingStock(products, bills, purchases, asOf, productions, debitNotes, adjustments);
   return sum(products.filter((p) => !isKit(p) && (qty.get(p.id) || 0) > 0), (p) => stockValueOf(p, qty.get(p.id)).value);
@@ -201,7 +202,7 @@ const line = (label, amount, extra = {}) => ({ label, amount: r2(amount), ...ext
 const shown = (rows) => rows.filter((r) => r.always || Math.abs(r.amount) >= 0.005);
 
 // The balance sheet as on `asOn` (YYYY-MM-DD). Records are every business's
-// (filtered to `profile` here, except for stock: products are shared);
+// (filtered to `profile` here, stock too: each business has its own products);
 // `lines` and `accounts` from utils/accounts.js for this business.
 export function balanceSheet({ bills = [], purchases = [], expenses = [], receipts = [], suppliers = [], clients = [], products = [], debitNotes = [], productions = [], adjustments = [], lines = [], accounts = [], profile = null, asOn }) {
   const upTo = (d) => !!day(d) && day(d) <= asOn;
@@ -214,7 +215,7 @@ export function balanceSheet({ bills = [], purchases = [], expenses = [], receip
   const co = clientOpenings(clients, prep.sales, (receipts || []).filter((r) => belongsToProfile(r, profile)), profile, upTo);
   const o = ownerSide(lines, upTo);
   const cogs = costOfGoodsSold(sales, products);
-  const stockData = { products, bills, purchases, productions, debitNotes, adjustments };
+  const stockData = { products, ...businessMoves({ bills, purchases, productions, debitNotes, adjustments }, profile) };
   const stock = stockValueOn(stockData, asOn);
   const startStock = stockValueOn(stockData, '0000-00-00');
   // Receipts on no invoice: an advance, unless they paid off an opening balance.

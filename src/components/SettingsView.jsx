@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { shrinkPicture } from '../utils/shrinkPicture';
-import { getProfile, saveProfile, exportAllData, importData, inspectBackup, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, getLastTermsPreset, saveTermsTemplate, deleteTermsTemplate, getAllProfiles, saveBusinessProfile, deleteBusinessProfile, getRegionMode, setRegionMode, getStockAlertSettings, saveStockAlertSettings, renameNumberSeries, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getCostCentres, saveCostCentres, setCompanyHidePin, keepOpened, switchBusiness } from '../store';
+import { getProfile, saveProfile, exportAllData, importData, inspectBackup, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, getLastTermsPreset, saveTermsTemplate, deleteTermsTemplate, getAllProfiles, saveBusinessProfile, deleteBusinessProfile, getRegionMode, setRegionMode, getStockAlertSettings, saveStockAlertSettings, renameNumberSeries, renameBusinessOwner, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, getCostCentres, saveCostCentres, setCompanyHidePin, keepOpened, switchBusiness } from '../store';
 import RichEditor from './RichEditor';
 import { htmlLines } from '../utils/invoiceStart';
 import { ensureToken, findOrCreateFolder, uploadJSON } from '../services/googleDrive';
@@ -277,7 +277,12 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
   // v1.10.89 (#279) - another business opened: every panel reads its settings afresh.
   const [bizTick, setBizTick] = useState(0);
   useEffect(() => {
-    const on = () => { setBizTick((n) => n + 1); loadTemplates().catch(() => {}); };
+    const on = () => {
+      setBizTick((n) => n + 1);
+      loadTemplates().catch(() => {});
+      // v1.10.90 - each business has its own low-stock settings.
+      getStockAlertSettings().then((v) => { setStockAlerts(v); setStockSaved(JSON.stringify(v)); }).catch(() => {});
+    };
     window.addEventListener(BUSINESS_SETTINGS_EVENT, on);
     return () => window.removeEventListener(BUSINESS_SETTINGS_EVENT, on);
   }, []);
@@ -483,6 +488,9 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
         const list = await getAllProfiles().catch(() => []);
         const entry = copyOfBusiness(list, activeBusiness);
         if (entry && !copyOfBusiness(list, profile)) await saveBusinessProfile({ ...profile, id: entry.id });
+        // v1.10.90 (#326) - its own clients, products and suppliers go along
+        // (after its entry above: the server refuses while the old one is saved).
+        await renameBusinessOwner(activeBusiness, profile).catch(() => {});
         loadBusinessProfiles();
       }
       // v1.10.83 (#112) - and its cost centres.
@@ -1208,7 +1216,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
 
       {/* v1.10.83 - Business type (first tab) and Features: FeatureSettings.jsx. */}
       <BusinessTypePanel features={features} />
-      <FeaturesPanel features={features} regionMode={regionMode} />
+      <FeaturesPanel features={features} regionMode={regionMode} canApply={!!businessKeyOf(activeBusiness) || !liveBusiness()} />
 
       {/* v1.10.83 (#112) - only while the feature is on, right under Features. */}
       {isModuleEnabled('costCentres', features.saved.modules) && (

@@ -1,6 +1,7 @@
 // v1.10.86 - the documentation pages and their sections, shared by the docs
 // build (build.mjs) and the app's quick search index (scripts/build-help-index.mjs),
 // so both read the same section ids and titles.
+import home from './pages/home.mjs';
 import start from './pages/start.mjs';
 import gstBasics from './pages/gst-basics.mjs';
 import install from './pages/install.mjs';
@@ -19,7 +20,7 @@ import help from './pages/help.mjs';
 import about from './pages/about.mjs';
 import security from './pages/security.mjs';
 
-export const PAGES = [...start, ...gstBasics, ...install, ...invoice, ...daily, ...clients, ...products, ...payments, ...buying, ...money, ...reports, ...incomeTax, ...setup, ...print, ...help, ...about, ...security];
+export const PAGES = [...home, ...start, ...gstBasics, ...install, ...invoice, ...daily, ...clients, ...products, ...payments, ...buying, ...money, ...reports, ...incomeTax, ...setup, ...print, ...help, ...about, ...security];
 
 export const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
   .replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim();

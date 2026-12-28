@@ -243,6 +243,7 @@ export default [
   <li><strong>With serial numbers</strong>, the view and the PDF show <b>S/N:</b> and the numbers under the item, and the search box of the purchase list finds a bill by any serial number or IMEI, or part of one.</li>
 </ul>
 <p>${ui('Add Item')} adds a new row and puts the cursor in its name, so you can keep typing: ${key('Tab')} to the button, ${key('Enter')}, and type the next item.</p>
+<p id="purchase-delivery-charges"><b>Delivery charges</b> (since version 1.10.90): ${ui('Delivery charges')} next to Add Item adds a <i>Delivery charges</i> line (SAC 996812) at the highest GST rate of the goods on the bill; type the amount and change the rate if the supplier charged another. It counts in the bill's total and GST like any line, but never in stock and never becomes a product. One per bill: clicking again goes to the line already there.</p>
 <p>Clicking <b>Qty</b>, <b>Rate</b> or <b>Cess %</b> selects what is in it, so typing replaces it (you get 18, not 018).</p>
 <p>If you pick a different item in the same row, its details replace the old item's. A value you typed yourself is kept.</p>
 <p>The <a href="#purchase-totals">totals bar</a> at the bottom adds up as you type: <b>Discount on bill</b> when there is one (see <a href="#bill-discount">Discount on the whole bill</a>), <b>Taxable</b> (quantity × rate for every row, less any discount), <b>CGST</b> and <b>SGST</b> (half the GST each) or <b>IGST</b> for an inter-state bill, <b>Cess</b> when there is any, <b>Round-off</b> when ticked, and <b>Total payable</b>.</p>
@@ -523,7 +524,7 @@ export default [
 <section id="purchase-orders">
 <h2>Purchase orders</h2>
 <p>A purchase order (PO) is what you send a supplier <b>before</b> the goods come: what you want, how many, at what rate. It is not a bill, so it changes neither your stock nor your GST returns. When the goods come, you turn it into a purchase bill in one click.</p>
-<p>Turn it on in <a href="settings.html#features">Settings, Features</a>: tick <b>Purchase orders</b> under <b>Purchases screen</b>, and save. It is on to start if you picked <b>Wholesale / trading</b> or <b>Manufacturing</b> as your <a href="settings.html#business-type">business type</a>. Purchases then has two buttons under the title, ${ui('Purchase bills')} and ${ui('Purchase orders')}. On the purchase orders tab, the top-right button is ${ui('New purchase order')}.</p>
+<p>Turn it on in <a href="settings.html#features">Settings, Features</a>: switch on <b>Purchase orders</b> under <b>Purchases screen</b> (it works at once). It is on to start if you picked <b>Wholesale / trading</b> or <b>Manufacturing</b> as your <a href="settings.html#business-type">business type</a>. Purchases then has two buttons under the title, ${ui('Purchase bills')} and ${ui('Purchase orders')}. On the purchase orders tab, the top-right button is ${ui('New purchase order')}.</p>
 <ol class="steps">
   <li><strong>Make one</strong>Click ${ui('New purchase order')}, fill in the supplier and items, and ${ui('Save')}. See <a href="#new-po">The purchase order form</a>.</li>
   <li><strong>Send it</strong>Click the eye to view it, then ${ui('WhatsApp')}, ${ui('Email')}, ${ui('Print')} or ${ui('Download PDF')}. See <a href="#po-view">Viewing and sending a purchase order</a>.</li>

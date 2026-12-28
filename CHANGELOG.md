@@ -7,9 +7,120 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased] - planned for Saturday 26 December 2026 (v1.10.90)
+## [1.10.90] - 2026-12-26
+
+### How to update
+
+**Current version:** 1.10.89  →  **New version:** 1.10.90
+
+**With two or more businesses:** the first start after this update sorts out
+each business's own clients, products, suppliers and stock (a product or
+client used by more than one business gets a copy for each). It takes a few
+seconds; today's backup is made first, and the files it changes are copied to
+`backups/before-separate-...` in your books folder. Check your stock report
+once after it.
+
+#### If the in-app Update button works for you (1.10.73 and later)
+1. Open the app and click **Update to v1.10.90** in the menu, or
+   **Settings → App & updates → Update Now**.
+2. A progress screen shows while it updates. When it says it is done, reload
+   the page.
+
+#### Installed with the Windows Setup
+Click **Update Now** in the app (or right-click the icon near the clock →
+**Check for updates**). Nothing to download by hand. If the update stops,
+download `Free-GST-Billing-Windows-Setup.exe` from the Releases page and run
+it once.
+
+#### On 1.10.72 or older
+Use the launcher: **More options → Update to the latest version**, then
+**Open App**.
+
+#### If that does not work (or you are unsure)
+1. Download `Free-GST-Billing.zip` from the
+   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+2. Close the app (**Settings → App & updates → Stop Server**, or the launcher's
+   **More options → Stop the app**).
+3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
+4. Extract over your existing Free GST Billing folder, replacing files when asked.
+5. Double-click **Free GST Billing - WINDOWS**.
+
+#### No internet on this PC
+Download `Free-GST-Billing.zip` on another computer, copy it over, then
+**Settings → App & updates → Update from a file** (new in this version; on
+1.10.89 use the steps above).
+
+#### Mac
+Use the **Update** button in the app. **Never drag the new folder over the
+old one on a Mac**: Finder's Replace swaps the whole folder, including
+`_system/data` with your invoices. Step by step:
+[Updating on a Mac](https://dicecodes.com/free-gst-software-documentation/update.html#mac).
+
+#### Linux / NAS
+Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
+the old folder. Restart the app afterwards. The `.deb` and the AppImage:
+download the new file and install or use it instead of the old one.
+**Docker:** put `1.10.90` in the `image:` line of your `docker-compose.yml`,
+then `docker compose pull` and `docker compose up -d`.
+
+Your invoices, clients, products and settings are never touched by an update;
+a backup is made first.
+
+New features come **once a month**, on the first Saturday; the next one is planned for **Saturday 6 February 2027**. Bug fixes come **every week**, and urgent fixes straight away.
+
+If the app helps you, a ⭐ on [GitHub](https://github.com/IamRamgarhia/Free-GST-Billing-Software) helps other businesses find it.
+
+### Changed
+- **Each business keeps its own books (#326)**: with two or more businesses,
+  each has its own clients, products, suppliers and stock. Selling from one
+  business no longer changes another business's stock, and its lists, stock
+  report, product history and balance sheet show only its own. On the first
+  start after the update, a client or product used by more than one business
+  gets a copy for each, and each copy's stock is worked out from that
+  business's own bills and purchases (the stocks add up to what you had).
+  Every file it changes is copied first, exactly as it was, to
+  backups/before-separate-<time>; the app changes nothing if the stock would
+  not add up. With one business nothing changes.
+- **Everything else is each business's own too**: invoices, receipts,
+  expenses, purchases, recurring invoices, templates, the cash book and the
+  Trash show only the open business's (records from before that name no
+  business still show under every business, ready to assign). Another
+  business's record cannot be changed or deleted from here, also not from a
+  phone. **Close the books** is per business, and so is the edit history. Old
+  receipts and saved templates are given the business they belong to, and a
+  sale to a client billed by both no longer counts toward the other
+  business's Rs 50 lakh TDS/TCS limit.
+- **Staff phones**: a login without Products and stock (or Purchases) changes
+  stock only by selling; a stock figure typed in is refused by the server.
+  A business hidden behind a PIN no longer shows its GSTIN in the numbering
+  settings.
+- **No more numbering clash between businesses**: the business with the most
+  invoices keeps the shared numbering; every other business numbers on its own,
+  with its initials (such as DR) at the front of its numbers, and is told so
+  once when it opens. Change the prefix in Settings, Invoice number format.
+  A one-company backup now carries that company's own clients, products and
+  stock adjustments.
 
 ### Fixed
+- A proforma in the Modern design now says "This is not a tax invoice", as the
+  other designs do (it said only "For estimation purposes only").
+- **Features switch on and off at once**: Settings, Features has on/off
+  switches (with On or Off beside each name) that work straight away, no Save
+  needed, and a message says what happened and where to find it ("Counter is
+  on: find it under Sales in the menu"). The menu order and Reset to my
+  business type also apply at once. The Counter screen has a **Turn off
+  Counter** button. Business type and price level names still wait for Save all
+  changes.
+- **TDS on an invoice says what it comes to**: under the TDS box a line gives
+  the TDS on this invoice. Under Purchase of goods it is 0 until the client
+  buys more than Rs 50 lakh in the year, which looked like "TDS does not print";
+  the line now explains that, and points services and contract work to their
+  own section.
+- **Own numbering without a prefix**: the warning names the box to fill in
+  ("Prefix for this business") and takes you to it.
+- **The weekly "Enjoying Free GST Billing?" window**: its three buttons sit in
+  one even row (Share on WhatsApp no longer wraps onto a line of its own), and
+  stack on a phone.
 - **Updates clean up after themselves**: only the newest 3 "before update"
   backups are kept (one full copy of the books was added at every update and
   never removed), and at each start the app removes its own leftovers: old
@@ -76,6 +187,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   due; a fully paid invoice says Total, not Total Due (#318).
 
 ### Added
+- Delivery charges on purchase bills (#325): a **Delivery charges** button
+  next to Add Item adds a line (SAC 996812, at the goods' GST rate) that counts
+  in the total and GST but never in stock.
 - Counter billing (#288): a full-screen counter for walk-in sales. Scan or
   type items, take Cash (with change), UPI (QR) or Card, then save and print
   the receipt and start the next bill (F9). On for Retail shop and Restaurant;

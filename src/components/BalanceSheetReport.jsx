@@ -35,7 +35,7 @@ export default function BalanceSheetReport({ businessName }) {
 
   const date = /^\d{4}-\d{2}-\d{2}$/.test(asOn) ? asOn : localToday();
   const bs = balanceSheet({
-    ...stock, bills: book.all.bills, purchases: book.all.purchases,
+    ...stock, bills: book.records.bills, purchases: book.records.purchases,
     expenses: book.records.expenses, receipts: book.records.receipts, suppliers: book.records.suppliers,
     lines, accounts: book.accounts, profile: book.profile, asOn: date,
   });

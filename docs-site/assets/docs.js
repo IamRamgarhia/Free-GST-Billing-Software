@@ -188,6 +188,7 @@
     var id = decodeURIComponent(location.hash.slice(1));
     var el = id && document.getElementById(id);
     if (!el) return;
+    if (el.tagName === 'DETAILS') el.open = true; // home page questions
     el.scrollIntoView({ block: 'start' });
     el.classList.remove('arrived'); void el.offsetWidth; el.classList.add('arrived');
   }

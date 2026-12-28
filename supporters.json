@@ -1,8 +1,8 @@
 {
   "_how": "Update with: node scripts/add-supporter.mjs \"Name\" <amount> (or edit on GitHub). The app's Support & About page and the docs site read this file live. totalReceived: rupees received. supporters: how many people. people: each named supporter, their amount and date (newest last). thanks: the same names, for app versions before 1.10.83. goal: optional target. Names only with the supporter's permission.",
   "currency": "INR",
-  "totalReceived": 5728,
-  "supporters": 40,
+  "totalReceived": 7429,
+  "supporters": 46,
   "goal": {
     "amount": 50000,
     "label": "Bank & cash book, cash flow and balance sheet"
@@ -47,9 +47,15 @@
     "Shashikumar",
     "Manish Yadav",
     "Sagar Rameshbhai",
-    "Alim Shaikh"
+    "Alim Shaikh",
+    "Raghavendra S Pai",
+    "Saiyed Azeem",
+    "Milind Patel",
+    "Rahul K Agrawat",
+    "Prem Rajeev",
+    "Abhishek Nath"
   ],
-  "updated": "2026-12-13",
+  "updated": "2026-12-26",
   "people": [
     {
       "name": "Kuldeep Suthar",
@@ -250,6 +256,36 @@
       "name": "Alim Shaikh",
       "amount": 500,
       "date": "2026-12-09"
+    },
+    {
+      "name": "Raghavendra S Pai",
+      "amount": 1000,
+      "date": "2026-12-17"
+    },
+    {
+      "name": "Saiyed Azeem",
+      "amount": 100,
+      "date": "2026-12-17"
+    },
+    {
+      "name": "Milind Patel",
+      "amount": 101,
+      "date": "2026-12-18"
+    },
+    {
+      "name": "Rahul K Agrawat",
+      "amount": 200,
+      "date": "2026-12-21"
+    },
+    {
+      "name": "Prem Rajeev",
+      "amount": 200,
+      "date": "2026-12-22"
+    },
+    {
+      "name": "Abhishek Nath",
+      "amount": 100,
+      "date": "2026-12-26"
     }
   ]
 }

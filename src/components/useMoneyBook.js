@@ -1,8 +1,7 @@
 // v1.10.88 (#245) - the records every Cash & bank screen reads: this
 // business's invoices, receipts, expenses, purchase bills, cash book entries
 // and transfers, its accounts (utils/accounts.js) and every money line.
-// `all` keeps every business's invoices and bills (the balance sheet's stock
-// needs them: products are shared). `patch(key, fn)` updates one list after a save.
+// `patch(key, fn)` updates one list after a save.
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { getProfile, getAllBills, getAllReceipts, getAllExpenses, getAllPurchases, getAllCashEntries, getAllTransfers, getAllSuppliers } from '../store';
 import { belongsToProfile } from '../utils';
@@ -22,7 +21,6 @@ export function useMoneyBook() {
       setBook({
         profile,
         accounts: moneyAccounts(profile),
-        all: { bills: bills || [], purchases: purchases || [] },
         records: { bills: mine(bills), receipts: mine(receipts), expenses: mine(expenses), purchases: mine(purchases), cashEntries: mine(cashEntries), transfers: mine(transfers), suppliers: mine(suppliers) },
       });
     } catch {

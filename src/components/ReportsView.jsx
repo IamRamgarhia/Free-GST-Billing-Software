@@ -83,7 +83,7 @@ export default function ReportsView({ onOpenView } = {}) {
   const [ccOn] = useState(costCentresOn);
   const [agentsOn] = useState(() => isModuleEnabled('agents', getEnabledModules())); // v1.10.90 (#265)
   // v1.10.85 (#142) - Product Performance filters, and the purchases a serial
-  // number is looked up in (every business's: products are shared).
+  // number is looked up in (this business's: each keeps its own products).
   const [prodFilter, setProdFilter] = useState({ item: '', category: '', brand: '', serial: '' });
   const [purchases, setPurchases] = useState([]);
   // (#300) - the saved clients and the group picked for Client Analytics and
@@ -102,7 +102,7 @@ export default function ReportsView({ onOpenView } = {}) {
         getAllBills(), getAllExpenses(), getProfile().catch(() => null), getAllProducts().catch(() => []),
       ]);
       setProducts(productData || []);
-      getAllPurchases().then((p) => setPurchases(p || [])).catch(() => {});
+      getAllPurchases().then((p) => setPurchases((p || []).filter((x) => belongsToProfile(x, prof)))).catch(() => {});
       getAllClients().then((c) => setClients(c || [])).catch(() => {});
       // v1.10.64 (#55) — reports are per business. Mixing two companies'
       // turnover into one profit figure is simply a wrong number.
