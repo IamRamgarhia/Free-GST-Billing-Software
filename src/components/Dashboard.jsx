@@ -130,6 +130,7 @@ function ReceiptModal({ target, onClose }) {
   const businessGstin = bill.data?.profile?.gstin || '';
   const businessPhone = bill.data?.profile?.phone || '';
   const businessEmail = bill.data?.profile?.email || '';
+  const businessLogo = bill.data?.profile?.logo || ''; // v1.10.91 (#348) - as on the invoice
   const clientName = bill.data?.client?.name || bill.clientName || 'Client';
   const clientAddress = bill.data?.client?.address || '';
   const clientPhone = bill.data?.client?.phone || '';
@@ -170,6 +171,7 @@ function ReceiptModal({ target, onClose }) {
           border: '1px solid #e5e7eb', borderRadius: 6, fontFamily: 'Helvetica, Arial, sans-serif',
         }}>
           <div style={{ textAlign: 'center', borderBottom: '2px solid #0f172a', paddingBottom: '0.75rem', marginBottom: '1rem' }}>
+            {businessLogo && <img src={businessLogo} alt="" style={{ display: 'block', maxHeight: 56, maxWidth: 180, objectFit: 'contain', margin: '0 auto 0.5rem' }} />}
             <div style={{ fontSize: '1.3rem', fontWeight: 700, letterSpacing: '0.05em' }}>{businessName}</div>
             {businessAddress && <div style={{ fontSize: '0.75rem', color: '#475569', marginTop: 3 }}>{businessAddress}</div>}
             <div style={{ fontSize: '0.72rem', color: '#475569', marginTop: 3 }}>

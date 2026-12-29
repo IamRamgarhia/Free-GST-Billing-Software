@@ -136,15 +136,26 @@ export default function ReceiptVoucher() {
           .receipt-sig { text-align: center; }
           .receipt-sig-line { width: 180px; border-bottom: 1.5px solid #1e293b; margin-bottom: 0.25rem; }
           .receipt-sig-label { font-size: 0.75rem; color: #64748b; }
+          .receipt-logo { display: block; max-height: 60px; max-width: 180px; object-fit: contain; margin: 0 auto 0.5rem; }
           .business-name { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.25rem; }
           .business-details { font-size: 0.75rem; color: #64748b; }
           @media print { body { margin: 0; } .receipt-box { border: none; } }
         </style></head><body>
         ${el.innerHTML}
-        <script>window.print(); window.close();</script>
         </body></html>
       `);
       printWindow.document.close();
+      // v1.10.91 (#348) - "in receipt no print option". The window used to
+      // print itself with a script inside it, which the app's own security rule
+      // (script-src 'self') blocks: it opened and nothing happened. The app
+      // prints it now, once the logo has loaded (3 s at most).
+      const pictures = [...printWindow.document.images].map((img) => (img.complete ? null
+        : new Promise((done) => { img.onload = img.onerror = done; setTimeout(done, 3000); })));
+      Promise.all(pictures).then(() => {
+        printWindow.onafterprint = () => printWindow.close();
+        printWindow.focus();
+        printWindow.print();
+      });
       setPreviewReceipt(null);
     }, 100);
   };
@@ -186,6 +197,8 @@ export default function ReceiptVoucher() {
         <div style={{ position: 'absolute', left: '-9999px' }} ref={receiptRef}>
           <div className="receipt-box">
             <div className="receipt-header">
+              {/* v1.10.91 (#348) - the business logo, as on its invoices. */}
+              {profile.logo && <img className="receipt-logo" src={profile.logo} alt="" />}
               <p className="business-name">{profile.businessName || 'Your Business'}</p>
               <p className="business-details">{profile.address}</p>
               {profile.gstin && <p className="business-details">GSTIN: {profile.gstin}</p>}
