@@ -84,6 +84,7 @@ import { lastBilledRate, lineStock, hsnSuggestions, salePriceHistory, recentPric
 import { useInvoiceCards, InvoiceCard, useLineDrag } from './InvoiceCards';
 import { placeAt } from '../utils/invoiceCards';
 import { withPdfText } from '../utils/pdfText';
+import { loadPicture, placeOnLetterhead } from '../utils/letterheadPage';
 
 // Load draft from sessionStorage
 function loadDraft() {
@@ -3679,6 +3680,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           inv.style.width = `${scalePlan.layoutWidthMm}mm`;
           inv.style.overflow = 'visible'; inv.style.minHeight = 'unset';
           inv.style.border = 'none'; inv.style.boxShadow = 'none'; inv.style.borderRadius = '0';
+          // v1.10.91 (#343) - the letterhead is drawn under each page below, not captured with the invoice.
+          inv.style.backgroundImage = 'none';
           // v1.9.2 — add printing-mode class so CSS rules force darker colours
           // in the PDF capture. Fixes user complaint that A4/A5 output had
           // very-light gray text that faded on paper printers. Users can
@@ -3719,6 +3722,16 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     const mBottom = Math.max(0, Number(printSettings.marginBottom) || 0);
     const mLeft = Math.max(0, Number(printSettings.marginLeft) || 0);
     const mRight = Math.max(0, Number(printSettings.marginRight) || 0);
+
+    // v1.10.91 (#343) - the letterhead fills each page; the margins move only
+    // the invoice. Not on paper that already has it printed, nor on a receipt roll.
+    const letterheadSrc = !isThermalPdf && printSettings.letterheadEnabled && !printSettings.letterheadOnPaper ? printSettings.letterheadImage : '';
+    let letterhead = null;
+    if (letterheadSrc) {
+      try { letterhead = await loadPicture(letterheadSrc); } catch (e) { toast(`${e.message} The invoice is made without it.`, 'warning'); }
+    }
+    const imgMime = imgFormat === 'PNG' ? 'image/png' : 'image/jpeg';
+    const place = (canvas, x, y, w, h) => placeOnLetterhead({ canvas, letterhead, x, y, w, h, pageW: pdfWidth, pageH: pdfPageHeight, mime: imgMime, quality: jpegQuality });
 
     // v1.10.10 — PDF Font Scale now applies at the PDF-placement layer,
     // not just via CSS on the preview. Prior fix (v1.10.9) set an inline
@@ -3789,7 +3802,6 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     if (fitsOnePage) {
       // Single-page fits — no cropping needed. Page 1 has no header/footer
       // bands so we can use the full page height (no v1.10.45 reserve).
-      const mainImg = mainCanvas.toDataURL(imgFormat === 'PNG' ? 'image/png' : 'image/jpeg', jpegQuality);
       const fit = paperCfg.kind === 'thermal' ? 1 : Math.min(1, contentHeightFull / scaledImgHeight);
       const finalH = paperCfg.kind === 'thermal' ? Math.min(scaledImgHeight, contentHeightFull) : scaledImgHeight * fit;
       const finalW = contentWidth * fit;
@@ -3815,8 +3827,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           compress: true,
         }));
       }
-      pdf.addImage(mainImg, imgFormat, finalX, contentYOffset, finalW, finalH, undefined, 'MEDIUM');
-      pageRecipes.push({ img: mainImg, y: contentYOffset, h: finalH, x: finalX, w: finalW });
+      const placed = place(mainCanvas, finalX, contentYOffset, finalW, finalH);
+      pdf.addImage(placed.img, imgFormat, placed.x, placed.y, placed.w, placed.h, undefined, 'MEDIUM');
+      pageRecipes.push(placed);
     } else {
       // v1.10.8 multi-page path — snap page breaks to safe DOM row boundaries.
       //
@@ -3886,12 +3899,12 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, tmp.width, cropHeight);
         ctx.drawImage(mainCanvas, 0, -start);
-        const pageImg = tmp.toDataURL(imgFormat === 'PNG' ? 'image/png' : 'image/jpeg', jpegQuality);
         const pageMmHeight = (cropHeight * contentWidth) / mainCanvas.width;
         if (i > 0) pdf.addPage();
         const yForThisPage = contentYOffset + (i > 0 ? pageHeaderReserve : 0);
-        pdf.addImage(pageImg, imgFormat, contentXOffset, yForThisPage, contentWidth, pageMmHeight, undefined, 'MEDIUM');
-        pageRecipes.push({ img: pageImg, y: yForThisPage, h: pageMmHeight, x: contentXOffset, w: contentWidth });
+        const placed = place(tmp, contentXOffset, yForThisPage, contentWidth, pageMmHeight);
+        pdf.addImage(placed.img, imgFormat, placed.x, placed.y, placed.w, placed.h, undefined, 'MEDIUM');
+        pageRecipes.push(placed);
       }
     }
 
@@ -3908,11 +3921,11 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
         ...captureOptions(pageEl),
         onclone: (cd) => { showHiddenPaneInClone(cd); cd.querySelectorAll('*').forEach(n => { n.style.letterSpacing = '0px'; n.style.wordSpacing = '0px'; }); }
       });
-      const extraImg = c.toDataURL(imgFormat === 'PNG' ? 'image/png' : 'image/jpeg', jpegQuality);
       const extraH = Math.min((c.height * pdfWidth) / c.width, extraMaxH);
       pdf.addPage();
-      pdf.addImage(extraImg, imgFormat, 0, extraYOffset, pdfWidth, extraH, undefined, 'MEDIUM');
-      pageRecipes.push({ img: extraImg, y: extraYOffset, h: extraH });
+      const placed = place(c, 0, extraYOffset, pdfWidth, extraH);
+      pdf.addImage(placed.img, imgFormat, placed.x, placed.y, placed.w, placed.h, undefined, 'MEDIUM');
+      pageRecipes.push(placed);
     }
 
     // v1.10.3 — scalerEl restoration moved to outer buildPDF's `finally`

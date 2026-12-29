@@ -659,9 +659,12 @@ export default function PrintSettings() {
           {/* COMPANY LETTERHEAD */}
           <SettingGroup title="Company letterhead" doc="print-settings#letterhead">
             <ToggleRow label="Use pre-printed letterhead image" value={settings.letterheadEnabled} onChange={v => set({ letterheadEnabled: v })}
-              hint="Upload your own designed letterhead as a full-page background. Invoice content prints on top. Best for businesses with formal branded stationery." />
+              hint="Your letterhead fills every page of the PDF and the print, and the invoice prints on top, inside the margins. Best for businesses with formal branded stationery." />
             {settings.letterheadEnabled && (
               <>
+                {/* v1.10.91 (#343) - printing on stationery that already has the letterhead. */}
+                <ToggleRow label="My paper already has the letterhead printed on it" value={settings.letterheadOnPaper} onChange={v => set({ letterheadOnPaper: v })}
+                  hint="Nothing is printed for the letterhead: the invoice goes in the space below it. Set the top and bottom margins under More print options. A picture of your paper, if you upload one, only shows on screen to line things up." />
                 {settings.letterheadImage ? (
                   <>
                     <div style={{ padding: '0.5rem', background: '#fff', borderRadius: 4, textAlign: 'center', marginBottom: '0.4rem' }}>
@@ -679,9 +682,9 @@ export default function PrintSettings() {
                          image left `letterheadImage = ''` which silently
                          does nothing at render time. Warn the user
                          instead of letting them think it's on. */}
-                    <div style={{ padding: '0.5rem 0.75rem', background: 'var(--warn-bg)', border: '1px solid var(--warn-border)', color: 'var(--warn-text)', borderRadius: 6, fontSize: '0.78rem', marginBottom: '0.6rem' }}>
+                    {!settings.letterheadOnPaper && <div style={{ padding: '0.5rem 0.75rem', background: 'var(--warn-bg)', border: '1px solid var(--warn-border)', color: 'var(--warn-text)', borderRadius: 6, fontSize: '0.78rem', marginBottom: '0.6rem' }}>
                       ⚠ Letterhead is enabled but no image is uploaded yet. Upload a PNG or JPG below (A4 recommended) — the toggle does nothing until an image is set.
-                    </div>
+                    </div>}
                     <label style={{ fontSize: '0.78rem', display: 'block', marginBottom: 3 }}>Upload letterhead (PNG / JPG, A4 recommended)</label>
                     <input type="file" accept="image/png,image/jpeg,image/webp"
                       onChange={e => {

@@ -730,6 +730,40 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-133 - Pre-printed letterhead and print margins don't work
+
+**Version:** v1.10.90 (#343)
+**Reported by:** @deepizandu, issue #343 (28 Dec 2026)
+
+**Symptom.** "Pre printed letterhead doesn't work, as well as the print
+margins. They both don't adjust the print according to the pre printed
+letterhead." Top margin 45 mm, bottom 25 mm, a letterhead picture uploaded.
+
+**Cause.** The letterhead was the invoice's CSS background
+(`backgroundSize: cover` on #invoice-preview), so it was captured with the
+invoice: the PDF copy drops the sheet's page height, so it was stretched over
+the invoice's own height (cut off or missing on a short bill, one picture
+across every page of a long one). The margins moved and shrank that picture
+along with the text. A user whose paper already had the letterhead could not
+hide the app's header without uploading a picture to print over it.
+
+**Rule.** Page furniture (letterhead, page header, page number) belongs to the
+PDF page, never to the captured invoice: the margins move only the invoice.
+
+**Fix (v1.10.91).** The capture leaves the letterhead out; each PDF page is put
+together on a canvas (utils/letterheadPage.js): the letterhead fills the page,
+the invoice is multiplied over it inside the margins (jsPDF has no blend
+modes). New setting **My paper already has the letterhead printed on it**
+(letterheadOnPaper): nothing printed for it, the header hidden without a
+picture, a picture only a guide on screen. Not used on thermal rolls.
+
+**Guard.** None automated in the repo. Checked in Edge on scratch books: the
+PDF page is one A4 picture with the letterhead's top band at the top and its
+bottom band at the bottom (the old code: a 0.61-ratio picture, no letterhead);
+with the paper option, no letterhead in the PDF.
+
+---
+
 ## ERR-132 - Client import drops the PIN code
 
 **Version:** v1.10.90 (#345)

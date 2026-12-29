@@ -297,10 +297,11 @@ export default [
 
 <section id="letterhead">
 <h2>Company letterhead</h2>
-<p>If you have printed stationery, upload it as a picture and invoices print on top of it.</p>
+<p>Your letterhead can be printed with each invoice, or you can print on paper that already has it.</p>
 <ol class="steps">
   <li><strong>Turn it on</strong>Tick <b>Use pre-printed letterhead image</b>.</li>
-  <li><strong>Upload</strong>Under <b>Upload letterhead</b>, pick a PNG, JPG or WebP picture of the full A4 page, up to 3 MB. Until you do, a yellow warning says the switch does nothing yet.</li>
+  <li><strong>Paper already printed?</strong>Tick <b>My paper already has the letterhead printed on it</b>. Nothing is printed for the letterhead; the invoice goes in the space you leave with the top and bottom <a href="#margins">margins</a>. You can still upload a picture of your paper: it only shows on screen, to line things up.</li>
+  <li><strong>Upload</strong>Otherwise, under <b>Upload letterhead</b>, pick a PNG, JPG or WebP picture of the full A4 page. It fills every page of the PDF and the print, and the invoice prints on top of it inside the margins. Until you upload one, a yellow warning says the switch does nothing yet.</li>
   <li><strong>Avoid printing your details twice</strong><b>Hide invoice header block</b>, on by default, drops the app's own header because the letterhead already has your name and address.</li>
 </ol>
 <p>${ui('Remove letterhead')} takes the picture off. Use <a href="#margins">Print margins</a> to keep the invoice clear of the letterhead's printed parts.</p>

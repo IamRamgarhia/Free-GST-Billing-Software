@@ -144,6 +144,7 @@ export const DEFAULT_PRINT_SETTINGS = {
   letterheadImage: '',       // base64 data URL — full-page A4 background (renders behind content)
   letterheadOpacity: 100,    // 0-100 (typically 100 for pre-designed letterhead)
   letterheadHideHeader: true, // when using letterhead, most users hide the generated header block
+  letterheadOnPaper: false,  // v1.10.91 (#343) - the paper already has it printed: the picture (if any) is only a guide on screen
 
   // -- Preview zoom (app-only, saved for user's preference) --
   previewZoom: 100,          // 50-200 percent

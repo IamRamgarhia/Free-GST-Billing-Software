@@ -1186,7 +1186,8 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   // v1.9.2 — user-configurable colours via CSS custom properties + font scale
   const _ps_final = _ps;  // v1.10.4 — reuse top-of-function read
   const letterheadOn = _ps_final.letterheadEnabled && _ps_final.letterheadImage;
-  const hideHeaderBecauseLetterhead = letterheadOn && _ps_final.letterheadHideHeader;
+  // v1.10.91 (#343) - paper that already has the letterhead printed needs no picture to hide the header.
+  const hideHeaderBecauseLetterhead = _ps_final.letterheadEnabled && _ps_final.letterheadHideHeader && !!(_ps_final.letterheadImage || _ps_final.letterheadOnPaper);
 
   // v1.9.14 — Inline style typography wiring. Data-attribute CSS from
   // v1.9.13 lost specificity wars against dark-mode overrides and
