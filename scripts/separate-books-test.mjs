@@ -4,7 +4,7 @@
 // Run: `node --test scripts/separate-books-test.mjs`
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planSeparation, copyId } from '../src/utils/separateBooks.js';
+import { planSeparation, copyId, waitsForSeparation } from '../src/utils/separateBooks.js';
 import { businessKeyOf, belongsToProfile, withFormerDetails, wasFormerly } from '../src/utils.js';
 
 const A = { id: 'p1', businessName: 'DiceCodes', gstin: '29ABCDE1234F1ZW' };
@@ -276,4 +276,13 @@ test('#328 wasFormerly says yes only to a record naming a former GSTIN or name, 
   const withGstin = { ...co, gstin: '29ZZZZZ9999Z1Z9' };
   assert.equal(wasFormerly({ ownerGstin: '27AAAAA0000A1Z5', ownerName: 'DiceCodes' }, withGstin), false, 'both have GSTINs and they differ: the GSTIN decides');
   assert.equal(wasFormerly({ ownerName: 'DiceCodes' }, null), false);
+});
+
+test('#332 the start screen\'s check (HEAD /api/profile) never waits for the books to be separated; changes and lists do', () => {
+  assert.equal(waitsForSeparation('HEAD', '/api/profile'), false, 'HEAD reads like GET');
+  assert.equal(waitsForSeparation('GET', '/api/profile'), false);
+  assert.equal(waitsForSeparation('GET', '/api/bills'), true, 'a list it changes');
+  assert.equal(waitsForSeparation('HEAD', '/api/clients'), true);
+  assert.equal(waitsForSeparation('POST', '/api/profile'), true, 'a change');
+  assert.equal(waitsForSeparation('DELETE', '/api/bills/x'), true);
 });

@@ -1,6 +1,6 @@
 import express from 'express';
 import { installPriceUpdates } from './src/utils/productUpdates.js';
-import { planSeparation } from './src/utils/separateBooks.js';
+import { planSeparation, waitsForSeparation } from './src/utils/separateBooks.js';
 import { planOwnSeries } from './src/utils/autoSeries.js';
 // v1.10.0 — `cors` package no longer imported. The CORS-lockdown
 // middleware below is intentionally custom + strict (localhost only)
@@ -419,9 +419,8 @@ app.use(async (req, res, next) => {
 // at start, and after a business is added, books imported or a backup
 // restored: separateBooksNow below), the lists it changes wait for it.
 let booksSeparated = Promise.resolve();
-const SEPARATED_LISTS = /^\/api\/(clients|products|suppliers|stock-adjustments|bills|purchases|purchase-orders|recurring|debit-notes|productions|client-material|job-work|export|meta)/i;
 app.use(async (req, res, next) => {
-  if (req.method !== 'GET' || SEPARATED_LISTS.test(req.path)) await booksSeparated; // review: no change slips in mid-run
+  if (waitsForSeparation(req.method, req.path)) await booksSeparated; // review: no change slips in mid-run
   if (req.method === 'POST' && /^\/api\/(profiles|import|backups\/[^/]+\/restore)$/i.test(req.path)) {
     res.on('finish', () => { if (res.statusCode < 300) separateBooksNow(req.path); });
   }

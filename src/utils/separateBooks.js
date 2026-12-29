@@ -39,6 +39,15 @@ const hash6 = (text) => {
   }
   return h.toString(36).padStart(6, '0').slice(-6);
 };
+// v1.10.90 (#326) - while the books are being separated (at start and after a
+// business is added, books imported or a backup restored), a change and the
+// lists it touches wait for it.
+// v1.10.91 (#332) - "stuck at starting screen some time": HEAD reads like GET.
+// Waiting on it held the start screen's check (HEAD /api/profile) for as long
+// as the separation took, so a big set of books timed it out again and again.
+export const SEPARATED_LISTS = /^\/api\/(clients|products|suppliers|stock-adjustments|bills|purchases|purchase-orders|recurring|debit-notes|productions|client-material|job-work|export|meta)/i;
+export const waitsForSeparation = (method, path) => (method !== 'GET' && method !== 'HEAD') || SEPARATED_LISTS.test(path);
+
 export const copyId = (id, businessKey) => `${id}-${hash6(businessKey)}`;
 
 const hasOwner = (r) => !!(String(r?.ownerGstin || '').trim() || String(r?.ownerName || '').trim());
