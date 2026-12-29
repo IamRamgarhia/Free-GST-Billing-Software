@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased] - planned for Saturday 2 January 2027 (v1.10.91)
 
+### Added
+- A "Signature on the stamp" layout prints your signature over your stamp. Choose it in Settings → Business, under the signature and stamp pictures (#341, thanks @Sohail099).
+
 ### Fixed
+- GSTR-1 JSON: a credit note to an unregistered buyer goes in Table 9B when its original invoice was B2C Large, also from an earlier month. The limit is the one on the invoice's date (#334, thanks @davidcelekli).
 - Changing a business's name (or correcting its GSTIN) no longer hides all its invoices, purchases, receipts and expenses. The business remembers its old name and GSTIN, and old invoices keep printing the name they were made with (#328).
 - The January-March TCS and TDS returns (Form 27EQ on 15 May, Form 26Q on 31 May) no longer drop out of the bell on 1 May (#327, thanks @imeerkhurram).
 - A blank entry in the clients list no longer breaks client groups (#301, thanks @kaileyventures).
