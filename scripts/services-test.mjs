@@ -93,10 +93,10 @@ console.log('\n[#121] Clients sample file imports back with zero errors');
   const r = clientsCsvToList(CLIENTS_SAMPLE);
   eq(r.errors, [], 'No errors');
   eq(r.clients.map((c) => c.name), ['Demo Traders', 'Sample Studio'], 'Both example rows');
-  eq(r.clients[0].address, 'Shop 4, Demo Market, Pune', 'An address with a comma stays whole');
+  eq(`${r.clients[0].address}|${r.clients[0].city}`, 'Shop 4, Demo Market|Pune', 'An address with a comma stays whole (#345: the city in its own column)');
   eq([r.clients[0].state, r.clients[0].gstin], ['Maharashtra', '27AAAAA0000A1Z5'], 'State and GSTIN');
   eq(clientsCsvToList(CLIENTS_SAMPLE, [{ name: ' demo traders ' }]).skipped, 1, 'A client already saved is skipped (any case, trimmed)');
-  eq(clientsCsvToList('﻿Customer Name,Mobile\r\nRavi,98000\r\n').clients[0], { name: 'Ravi', address: '', state: '', gstin: '', email: '', phone: '98000' }, 'Excel BOM and other headings (Customer Name, Mobile)');
+  eq(clientsCsvToList('﻿Customer Name,Mobile\r\nRavi,98000\r\n').clients[0], { name: 'Ravi', address: '', city: '', pin: '', state: '', gstin: '', email: '', phone: '98000' }, 'Excel BOM and other headings (Customer Name, Mobile)');
 }
 
 console.log('\n[#143] Unit NA: a service with no quantity');
