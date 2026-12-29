@@ -312,6 +312,7 @@ export default [
   <li><b>Side by side</b>: the signature and stamp next to each other. The default.</li>
   <li><b>Stamp above the signature</b>: the stamp on top, the signature under it.</li>
   <li><b>Stamp on the signature</b>: the stamp printed over the signature, as a real rubber stamp often is.</li>
+  <li><b>Signature on the stamp</b>: the signature printed over the centre of the stamp. Use a signature image with a transparent background so the stamp remains visible.</li>
 </ul>
 <p>The white <b>Preview</b> box below shows the result at the sizes you set. Save with ${ui('Save business details')} or ${ui('Save all changes')}.</p>
 </section>
