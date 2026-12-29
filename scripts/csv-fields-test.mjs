@@ -88,12 +88,13 @@ test('suppliers: export imports back, sample imports', () => {
 test('clients: export row with group, opening and fields imports back; required checked', () => {
   const cl = fieldsFor(defs, 'client', {});
   const profile = { gstin: '27AAAAA0000A1Z2' };
-  const c = { name: 'DiceCodes Mart', gstin: '', phone: '98', email: '', address: 'Pune', state: 'Maharashtra', group: 'Dealer',
+  const c = { name: 'DiceCodes Mart', gstin: '', phone: '98', email: '', address: 'Shop 4', city: 'Pune', pin: '411001', state: 'Maharashtra', group: 'Dealer',
     openingBalance: 200, openingBalanceType: 'advance', custom: { f_fssai: '123', f_code: 'C-1' } };
   const row = clientCsvRow(c, cl, profile);
-  assert.deepEqual(row, ['DiceCodes Mart', '', '98', '', 'Pune', 'Maharashtra', 'Dealer', -200, '123', 'C-1']);
+  assert.deepEqual(row, ['DiceCodes Mart', '', '98', '', 'Shop 4', 'Pune', '411001', 'Maharashtra', 'Dealer', -200, '123', 'C-1']);
   const back = clientsCsvToList(csv([[...CLIENT_COLUMNS, 'FSSAI no.', 'Client code'], row]), [], '2026-12-22', cl).clients[0];
   assert.equal(back.group, 'Dealer');
+  assert.equal(`${back.city}|${back.pin}`, 'Pune|411001'); // #345
   assert.equal(back.openingBalanceType, 'advance');
   assert.deepEqual(back.custom, { f_fssai: '123', f_code: 'C-1' });
   const missing = clientsCsvToList('Name,Client code\nNo Code,\n', [], '2026-12-22', cl);

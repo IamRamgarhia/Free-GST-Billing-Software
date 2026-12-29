@@ -812,7 +812,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
 
       {showImport && (
         <CsvListImport what="clients" sample={sampleWithFields(CLIENTS_SAMPLE, clientFields)} sampleName="Clients-sample.csv" doc="clients#import-csv"
-          intro={`One client per row: Name (required), GSTIN, Phone, Email, Address, State, Group and Opening Balance (optional)${clientFields.length ? `, and your fields: ${clientFields.map((f) => f.label).join(', ')}` : ''}.`}
+          intro={`One client per row: Name (required), GSTIN, Phone, Email, Address, City, PIN code, State, Group and Opening Balance (optional)${clientFields.length ? `, and your fields: ${clientFields.map((f) => f.label).join(', ')}` : ''}.`}
           parse={(rows) => {
             const r = clientsCsvToList(rows, clients, localToday(), clientFields);
             // v1.10.86 (#214) - an opening balance is with the business you are in.

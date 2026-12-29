@@ -53,6 +53,9 @@ const CLIENT_FIELDS = {
   phone: ['phone', 'mobile', 'phone number', 'phone no', 'mobile no', 'contact no', 'party phone no'],
   email: ['email', 'email id'],
   address: ['address', 'billing address'],
+  // (#345) - City and PIN code, as on the client form.
+  city: ['city', 'town', 'city / town'],
+  pin: ['pin code', 'pin', 'pincode', 'postal code', 'zip', 'zip code', 'post code'],
   state: ['state'],
   // (#300) - optional: the client's group, as on the client form.
   group: ['group', 'client group', 'tag', 'client tag'],
@@ -230,7 +233,7 @@ export function clientsCsvToList(text, existing = [], today = '', defs = []) {
     const own = csvFieldValues(defs, cells.get(r._line));
     if (own.problem) { out.errors.push(`Row ${r._line} (${name}): ${own.problem}`); continue; }
     out.clients.push({
-      name, address: r.address || '', state: r.state || '', gstin: (r.gstin || '').toUpperCase(), email: r.email || '', phone: r.phone || '',
+      name, address: r.address || '', city: r.city || '', pin: r.pin || '', state: r.state || '', gstin: (r.gstin || '').toUpperCase(), email: r.email || '', phone: r.phone || '',
       ...(String(r.group || '').trim() ? { group: String(r.group).trim().replace(/\s+/g, ' ') } : {}),
       ...(Math.abs(opening) > 0.005 ? openingFields({ openingBalance: Math.abs(opening), openingBalanceType: opening < 0 ? 'advance' : 'receivable' }, '', today || localToday()) : {}),
       ...withCustom(own.values),
@@ -241,8 +244,8 @@ export function clientsCsvToList(text, existing = [], today = '', defs = []) {
 
 // v1.10.90 (#300) - the Clients list as a CSV in the import's own columns,
 // so it imports back. Opening Balance: with this business (minus: their advance).
-export const CLIENT_COLUMNS = ['Name', 'GSTIN', 'Phone', 'Email', 'Address', 'State', 'Group', 'Opening Balance'];
-export const clientCsvRow = (c, defs, profile) => [c.name || '', c.gstin || '', c.phone || '', c.email || '', c.address || '', c.state || '',
+export const CLIENT_COLUMNS = ['Name', 'GSTIN', 'Phone', 'Email', 'Address', 'City', 'PIN code', 'State', 'Group', 'Opening Balance'];
+export const clientCsvRow = (c, defs, profile) => [c.name || '', c.gstin || '', c.phone || '', c.email || '', c.address || '', c.city || '', c.pin || '', c.state || '',
   c.group || '', openingOf(c, profile) || '', ...csvCells(defs, c.custom)];
 
 // v1.10.90 - Purchases -> Suppliers: import and export, as for clients.
@@ -341,7 +344,7 @@ export const PRODUCTS_SAMPLE = [
 ].join('\n');
 
 export const CLIENTS_SAMPLE = [
-  toCsvLine(['Name', 'GSTIN', 'Phone', 'Email', 'Address', 'State', 'Group']),
-  toCsvLine(['Demo Traders', '27AAAAA0000A1Z5', '9800000001', 'accounts@demo-traders.example', 'Shop 4, Demo Market, Pune', 'Maharashtra', 'Dealer']),
-  toCsvLine(['Sample Studio', '', '9800000002', 'hello@sample-studio.example', '12 Sample Street, Kolkata', 'West Bengal', 'Retail']),
+  toCsvLine(['Name', 'GSTIN', 'Phone', 'Email', 'Address', 'City', 'PIN code', 'State', 'Group']),
+  toCsvLine(['Demo Traders', '27AAAAA0000A1Z5', '9800000001', 'accounts@demo-traders.example', 'Shop 4, Demo Market', 'Pune', '411001', 'Maharashtra', 'Dealer']),
+  toCsvLine(['Sample Studio', '', '9800000002', 'hello@sample-studio.example', '12 Sample Street', 'Kolkata', '700001', 'West Bengal', 'Retail']),
 ].join('\n');

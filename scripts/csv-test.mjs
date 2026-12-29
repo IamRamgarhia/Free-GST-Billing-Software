@@ -321,6 +321,9 @@ console.log('\n[#130] Files exported from Vyapar (layouts seen in real exports)'
   eq(r.errors.length, 0, '#300 the clients sample imports without errors');
   eq(r.clients.map((c) => c.group).join('|'), 'Dealer|Retail', '#300 groups from the sample land on the clients');
   const tagged = clientsCsvToList('Name,Tag\nAcme,Wholesale\nBeta,', []).clients;
+  // #345: City and PIN code come in too (any usual heading), and the sample shows them.
+  eq(r.clients.map((c) => `${c.city}|${c.pin}`).join(), 'Pune|411001,Kolkata|700001', '#345 city and PIN code from the sample land on the clients');
+  eq(clientsCsvToList('Party Name,Pincode,Town\nAcme,141001,Ludhiana', []).clients.map((c) => `${c.pin}|${c.city}`).join(), '141001|Ludhiana', '#345 Pincode and Town headings are read');
   eq(`${tagged[0].group}|${'group' in tagged[1]}`, 'Wholesale|false', '#300 a Tag column is read as the group; blank stays off');
 }
 
