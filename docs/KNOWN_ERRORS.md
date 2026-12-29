@@ -730,6 +730,72 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-134 - The app is slow to open, or does not open at all
+
+**Version:** v1.10.90 (#332, #347, and the not-opening reports before them)
+**Reported by:** @SANDEEP-ENT, issues #332 and #347 (28-29 Dec 2026); found
+while fixing ERR-130
+
+**Symptom.** With big books (5,000 bills, two businesses) the app took 7-12
+seconds to answer after it opened, the bills list 11-15 seconds, and the
+screen froze for up to 4 seconds at a time. Sometimes it never opened: the
+start screen stayed up, or nothing showed at all.
+
+**Cause.** Several things, each harmless on small books:
+- The one-time "separate the books per business" job ran at EVERY start,
+  read every record and planned again before the server answered anything,
+  even when nothing had changed since the last run.
+- The scan that moves pictures out of invoices also ran at every start,
+  over every backup folder too. Worse, it was meant to let the server answer
+  between files, but files with no picture (nearly all) skipped that wait:
+  5,000 bills were read in one 15-second block, and the server could not
+  even take a connection. When it ended it threw away the folders read
+  meanwhile, so the separation read them all again.
+- The PDF makers (about 600 KB) loaded with the first screen.
+- The server re-read a whole folder (thousands of files) 5 seconds after
+  its last read, so a busy screen read the same bills again and again.
+- Recurring invoices read all bills once per template.
+- The update check had a timer that a stuck connection could outlive.
+- The page counted the server as gone after missed checks even when the
+  profile had loaded, and the bell recomputed on every change.
+- The Windows window waited for WebView2 with no time limit; clicking the
+  icon while Quit was still stopping the server did nothing.
+- Run hidden from the icon, the ZIP's first start downloaded Node.js where
+  nobody could see it (the winget question waited for ever).
+- When the app's code could not load after the one automatic retry, the
+  window stayed white with no message.
+
+**Rule.** Nothing that reads every record runs before the server answers,
+and nothing runs again when its inputs have not changed. Every wait has a
+time limit, and every failure ends on a screen with details to copy.
+
+**Fix (v1.10.91).**
+- The separation job remembers a fingerprint of the records with no
+  business; at start it skips when that is unchanged.
+- Pictures are moved once per folder (a `.pictures-moved` marker); a
+  restore still scans. The scan waits for the server before every file, and
+  keeps the folders read meanwhile unless it rewrote something.
+- The PDF makers load when a PDF is made (vite.config.js chunks by package
+  folder: jspdf's own dependencies, used at start, stay out of 'pdf').
+- Lists over 300 files are re-read only when the folder changed; folders
+  are read in the background right after the server starts, and a list
+  request waits for that read instead of starting its own.
+- Recurring invoices read bills once. `HEAD /api/profile` answers at once.
+  The update check stops after 4 seconds.
+- The window gives WebView2 60 seconds, then opens the app in Edge; a click
+  during Quit opens the app again after it closes.
+- The ZIP opens a visible window for the one-time Node.js and package setup.
+- The start-up guard shows "The app could not load" with Copy details and
+  Try again.
+
+**Guard.** picture-store-test "the move lets the server answer between
+files"; separate-books-server-test "#332 a second start with nothing new
+does not plan the books again" (no new backup, `.pictures-moved` written, HEAD
+answers). The window, ZIP and guard changes have no automated test: check
+by hand (PRE_RELEASE_CHECKS).
+
+---
+
 ## ERR-133 - Pre-printed letterhead and print margins don't work
 
 **Version:** v1.10.90 (#343)
@@ -836,6 +902,7 @@ and the lists that work changes. HEAD is a read, like GET.
 straight through unless the path is one of the separated lists.
 
 **Guard.** separate-books-test "#332 the start screen's check never waits".
+Why the separation took so long at every start: ERR-134.
 
 ---
 

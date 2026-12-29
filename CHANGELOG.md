@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - GSTR-1 JSON: a credit note to an unregistered buyer goes in Table 9B when its original invoice was B2C Large, also from an earlier month. The limit is the one on the invoice's date (#334, thanks @davidcelekli).
 - The app no longer sits on "Starting again..." when it opens with two or more businesses and big books (#332, #347).
+- The app opens much faster with big books: work that only needs to happen once no longer runs at every start, and big lists are read once in the background instead of again and again. Tested with 5,000 bills: the app answers in under half a second instead of 7-17 seconds, the bills list shows in 1-4 seconds instead of 11-36, and the screen no longer freezes while it starts.
+- If the app's screens cannot load, you see "The app could not load" with Copy details and Try again, not a white window.
+- Windows app: if the window's browser part does not start in 60 seconds, the app opens in Edge instead of waiting for ever. Clicking the icon while the app is closing opens it again.
+- ZIP download: the one-time Node.js setup on the first start now shows its window, so you can see the progress and answer its question.
 - Print on the Receipts page opens the print box again, and both payment receipts show the business logo (#348).
 - A two-digit year in a date box means 20xx: typing 26 gives 2026, not 0026 (#333).
 - A pre-printed letterhead fills every page of the PDF and the print, and the print margins move only the invoice. New option for paper that already has the letterhead printed: nothing is printed for it and the app's header stays off (#343).
