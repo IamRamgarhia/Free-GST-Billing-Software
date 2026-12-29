@@ -1363,7 +1363,8 @@ export default function GSTReturns({ onOpenPurchases, onOpenInvoice, onOpenProdu
     const gstin = profile.gstin || '';
     const fp = getReturnPeriod();
     // v1.10.88 - built in utils/gstr1Build.js (checked by scripts/gst-json-validate.mjs).
-    const gstr1 = buildGstr1Json({ gstin, fp, bills: filteredBills, supplyBills, docBills: [...allFilteredBills, ...cancelledInPeriod] });
+    const gstr1 = buildGstr1Json({ gstin, fp, bills: filteredBills, supplyBills, docBills: [...allFilteredBills, ...cancelledInPeriod],
+      allBills: bills.filter(b => !b.fxMissing) }); // a credit note's invoice can be from an earlier period
     const unknownUnitCount = hsnSum.customUnit;
 
     const blob = new Blob([JSON.stringify(gstr1, null, 2)], { type: 'application/json' });

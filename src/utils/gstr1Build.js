@@ -10,6 +10,7 @@ import {
   hsnTable, stripEmpty, lineTreatment, nilTable, expTable, exportNote, b2bInvType, shippingBillFields,
   docIssueSummary, docIssueDetails, hsnSummary, billIsInterstate, billSplit, isExportBill, hsnSign, ecoSummary,
 } from './gstr1Json.js';
+import { linkedInvoice } from './creditNoteApply.js';
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
@@ -77,6 +78,10 @@ export function shortValueDocs(file) {
   return out;
 }
 
+// B2C Large (Table 5): an inter-state sale to a buyer without a GSTIN, above
+// the limit on the invoice's date.
+const isLarge = (b) => billIsInterstate(b) && (b.totalAmount || 0) > b2clThreshold(b.invoiceDate);
+
 // Which table each bill of the period goes in. `bills` are the period's tax
 // invoices and credit notes (not cancelled, in rupees).
 // v1.10.66 (#61) - exports stay in regularBills, so the HSN and document
@@ -87,7 +92,6 @@ export function gstr1Groups(bills) {
   const exportBills = regularBills.filter(isExportBill);
   const b2bRegular = regularBills.filter(b => b.data?.client?.gstin && !isExportBill(b));
   const b2cRegular = regularBills.filter(b => !b.data?.client?.gstin && !isExportBill(b));
-  const isLarge = (b) => billIsInterstate(b) && (b.totalAmount || 0) > b2clThreshold(b.invoiceDate);
   return {
     creditNotes, regularBills, exportBills, b2bRegular, b2cRegular,
     b2cLarge: b2cRegular.filter(isLarge),
@@ -115,7 +119,9 @@ export function nilRowsOf(bills, supplyBills = []) {
 //   bills       - the period's tax invoices and credit notes (not cancelled, in rupees)
 //   supplyBills - the period's bills of supply (Table 8 and Table 12)
 //   docBills    - every document of the period, cancelled ones too (Table 13)
-export function buildGstr1Json({ gstin, fp, bills = [], supplyBills = [], docBills = [] }) {
+//   allBills    - the bills of every period (not cancelled, in rupees), only to
+//                 find the invoice a credit note is against
+export function buildGstr1Json({ gstin, fp, bills = [], supplyBills = [], docBills = [], allBills = bills }) {
   const { creditNotes, exportBills, b2bRegular, b2cLarge, b2cSmall } = gstr1Groups(bills);
 
   const b2bMap = {};
@@ -158,11 +164,22 @@ export function buildGstr1Json({ gstin, fp, bills = [], supplyBills = [], docBil
   });
 
   // v1.10.83 (#133) - credit notes to buyers without a GSTIN (not exports):
-  // a large inter-state one goes in Table 9B (cdnur, as B2CL); the rest
+  // one against a B2C Large invoice goes in Table 9B (cdnur, as B2CL); the rest
   // reduce their B2CS row, as the portal expects (and as GSTR-3B and the HSN
   // summary already do). typ "OE" (not e-commerce) on every B2CS row.
+  // The original invoice decides (its value, and the limit on its date), also
+  // when it is from an earlier period: a small note on a large invoice is 9B.
+  // The note's own value and date decide only when its Original Invoice
+  // Reference is blank or names no inter-state B2C tax invoice of that client,
+  // or one worth less than the note.
   const unregNotes = creditNotes.filter(b => !b.data?.client?.gstin && !isExportBill(b));
-  const isLargeNote = (b) => billIsInterstate(b) && (b.totalAmount || 0) > b2clThreshold(b.invoiceDate);
+  const interB2c = gstr1Groups(allBills.filter(b => b.data && (b.invoiceType || 'tax-invoice') === 'tax-invoice')).b2cRegular.filter(billIsInterstate);
+  const isLargeNote = (note) => {
+    if (!billIsInterstate(note)) return false;
+    const inv = linkedInvoice(note, interB2c);
+    return isLarge(inv && inv.totalAmount >= note.totalAmount ? inv : note);
+  };
+  const largeNotes = unregNotes.filter(isLargeNote);
   const b2csMap = {};
   const addB2cs = (bill, sign) => {
     const { profile: prof, client, items, details } = bill.data;
@@ -182,8 +199,8 @@ export function buildGstr1Json({ gstin, fp, bills = [], supplyBills = [], docBil
     });
   };
   b2cSmall.forEach(bill => addB2cs(bill, 1));
-  unregNotes.filter(b => !isLargeNote(b)).forEach(bill => addB2cs(bill, -1));
-  const cdnurArr = unregNotes.filter(isLargeNote).map(bill => {
+  unregNotes.filter(b => !largeNotes.includes(b)).forEach(bill => addB2cs(bill, -1));
+  const cdnurArr = largeNotes.map(bill => {
     const { client, items, details } = bill.data;
     const rateMap = {};
     (items || []).filter(taxableLine(bill)).forEach(item => {

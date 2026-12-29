@@ -1,7 +1,8 @@
 // v1.10.83 (#133) - GSTR-1 JSON parts the GST portal is strict about.
 // Run: `node scripts/gstr1-json-test.mjs`
 import { hsnSplitFrom, hsnTable, stripEmpty, lineTreatment, nilTable, expTable, exportNote, b2bInvType, docIssueSummary, docIssueDetails, cleanGstin, gstinFormatOk, hsnSummary, hsnIsB2B, isExportBill, hsnCsvRow, HSN_CSV_HEADERS, mergeHsnRows, ecoSummary, cleanHsn, hsnFormatOk, shippingBillFields } from '../src/utils/gstr1Json.js';
-import { docValue, shortValueDocs } from '../src/utils/gstr1Build.js';
+import { buildGstr1Json, docValue, shortValueDocs } from '../src/utils/gstr1Build.js';
+import { computeInvoiceTotals } from '../src/utils.js';
 
 let passed = 0, failed = 0;
 function eq(actual, expected, label) {
@@ -230,6 +231,87 @@ eq(['4802', '480290', '48029010', '48', '48029', 'ABCD', '4802 90'].map(hsnForma
     { b2b: false, hsn_sc: '1905', desc: 'Biscuits', uqc: 'PCS', qty: 8, rt: 5, txval: 160, iamt: 0, camt: 4, samt: 4, csamt: 0 },
   ];
   eq(hsnTable(rows, '102026').hsn_b2c.map((r) => `${r.num}:${r.hsn_sc}`), ['1:1905'], 'a row sold and fully returned in the month (all zeros) is not written');
+}
+
+console.log('\nCredit notes to buyers without a GSTIN: the original invoice decides between Table 9B and B2CS');
+{
+  const SELLER = { country: 'India', state: 'Karnataka', gstin: '29ABCDE1234F1ZW', businessName: 'DiceCodes' };
+  const AWAY = { name: 'Asha Test', state: 'Maharashtra', country: 'India' };
+  const LOCAL = { ...AWAY, state: 'Karnataka' };
+  const REG = { ...AWAY, gstin: '27AAAAA0000A1Z5' };
+  const ABROAD = { name: 'Asha Test', country: 'United States' };
+  // One line at 18%, saved as the invoice screen saves it.
+  const doc = (invoiceNumber, invoiceDate, rate, { type = 'tax-invoice', client = AWAY, ref = '' } = {}) => {
+    const details = { invoiceNumber, invoiceDate, placeOfSupply: client.state || '', originalInvoiceRef: ref };
+    const items = [{ name: 'Laptop', hsn: '84713010', unit: 'Nos', quantity: 1, rate, taxPercent: 18 }];
+    const invoiceOptions = { showGST: true };
+    const totals = computeInvoiceTotals({ items, profile: SELLER, client, details, showGST: true, taxInclusive: false, invoiceOptions });
+    return { id: invoiceNumber, invoiceNumber, invoiceDate, invoiceType: type, clientName: client.name, status: 'unpaid', totalAmount: totals.total,
+      data: { profile: SELLER, client, details, items, totals, invoiceType: type, invoiceOptions, taxInclusive: false } };
+  };
+  const note = (no, date, rate, ref, client = AWAY) => doc(no, date, rate, { type: 'credit-note', client, ref });
+  // The file of one month, given every bill in the books (as the screen does).
+  const fileOf = (month, all) => {
+    const bills = all.filter((b) => b.invoiceDate.startsWith(month) && ['tax-invoice', 'credit-note'].includes(b.invoiceType));
+    return buildGstr1Json({ gstin: SELLER.gstin, fp: month.slice(5) + month.slice(0, 4), bills, docBills: bills, allBills: all });
+  };
+  const b2cs = (f) => (f.b2cs || []).map((r) => [r.sply_ty, r.pos, r.txval, r.iamt, r.camt]);
+  const cdnur = (f) => (f.cdnur || []).map((n) => [n.typ, n.nt_num, n.val, n.itms[0].itm_det?.txval, n.itms[0].itm_det?.iamt]);
+  const tables = (f) => ({ b2cs: b2cs(f), cdnur: cdnur(f) });
+
+  const large = doc('INV/1', '2026-11-20', 150000); // 1,77,000 with IGST: Table 5 in November
+  const small = doc('INV/2', '2026-12-04', 30000); // 35,400: B2CS in December
+  const IN_9B = [['B2CL', 'CN/1', 23600, 20000, 3600]];
+  const cn = note('CN/1', '2026-12-05', 20000, 'INV/1');
+  const dec = fileOf('2026-12', [large, small, cn]);
+  eq(tables(dec), { b2cs: [['INTER', '27', 30000, 5400, 0]], cdnur: IN_9B }, 'a 23,600 note on a 1,77,000 invoice of an earlier month: 9B, and B2CS keeps its 30,000');
+  eq(dec.b2cl, undefined, 'the earlier invoice itself is not reported again: no Table 5');
+  eq([dec.hsn.hsn_b2c[0].txval, dec.doc_issue.doc_det.map((d) => d.docs[0].totnum)], [10000, [1, 1]], '...nor in the HSN summary (30,000 less 20,000) or the document counts');
+  const nov = fileOf('2026-11', [large, note('CN/1', '2026-11-28', 20000, ' inv/1 ')]);
+  eq([tables(nov), nov.b2cl[0].inv[0].val], [{ b2cs: [], cdnur: IN_9B }, 177000], 'in the same month, the reference typed in small letters: 9B beside its Table 5 invoice');
+
+  eq(tables(fileOf('2026-12', [large, small, note('CN/1', '2026-12-05', 20000, 'INV/2')])), { b2cs: [['INTER', '27', 10000, 1800, 0]], cdnur: [] }, 'a note on a small invoice still reduces B2CS');
+  const LESS = { b2cs: [['INTER', '27', 10000, 1800, 0]], cdnur: [] };
+  eq(tables(fileOf('2026-12', [large, small, note('CN/1', '2026-12-05', 20000, '')])), LESS, 'no reference: the note\'s own value decides, as before');
+  eq(tables(fileOf('2026-12', [large, small, note('CN/1', '2026-12-05', 20000, 'INV/9')])), LESS, 'a reference that is not in the books: the same');
+  eq(tables(fileOf('2026-12', [{ ...large, clientName: 'Ravi Test' }, small, cn])), LESS, 'another client\'s invoice of that number: the same');
+  for (const [other, label] of [[doc('INV/1', '2026-11-20', 150000, { client: REG }), 'a B2B invoice'], [doc('INV/1', '2026-11-20', 150000, { client: ABROAD }), 'an export'],
+    [doc('INV/1', '2026-11-20', 150000, { client: LOCAL }), 'an intra-state invoice'], [doc('INV/1', '2026-11-20', 150000, { type: 'bill-of-supply' }), 'a bill of supply'], [doc('INV/1', '2026-11-20', 150000, { type: 'proforma' }), 'a proforma']]) {
+    eq(tables(fileOf('2026-12', [other, small, cn])), LESS, `a reference to ${label}: the same`);
+  }
+  const BIG = [['B2CL', 'CN/1', 141600, 120000, 21600]];
+  eq(cdnur(fileOf('2026-12', [small, note('CN/1', '2026-12-05', 120000, '')])), BIG, 'a note above the limit with no reference: 9B, as before');
+  eq(cdnur(fileOf('2026-12', [small, note('CN/1', '2026-12-05', 120000, 'INV/2')])), BIG, 'a note worth more than the invoice it names (a wrong reference): its own value decides');
+
+  eq(cdnur(fileOf('2026-12', [doc('INV/1', '2026-11-20', 150000, { client: LOCAL }), note('CN/1', '2026-12-05', 120000, 'INV/1')])), BIG, 'a large inter-state note naming an intra-state invoice: its own value decides');
+  eq(tables(fileOf('2026-12', [large, note('CN/1', '2026-12-05', 20000, 'INV/1', LOCAL)])), { b2cs: [['INTRA', '29', -20000, 0, -1800]], cdnur: [] }, 'an intra-state note naming a large inter-state invoice stays in B2CS: 9B takes inter-state notes only');
+
+  // The limit is the one on the invoice's date: above 2,50,000 before 1 Aug 2024, above 1,00,000 from then.
+  const aug = (invoiceDate, rate, noteRate) => tables(fileOf('2024-09', [doc('INV/1', invoiceDate, rate), note('CN/1', '2024-09-05', noteRate, 'INV/1')]));
+  const NET = (taxable, igst) => ({ b2cs: [['INTER', '27', -taxable, -igst, 0]], cdnur: [] });
+  eq(aug('2024-07-31', 150000, 20000), NET(20000, 3600), '1,77,000 of 31 July 2024 was in B2CS, so its note reduces B2CS');
+  eq(aug('2024-07-31', 150000, 120000), NET(120000, 21600), '...also a note of 1,41,600, above the new limit');
+  eq(aug('2024-08-01', 150000, 20000), { b2cs: [], cdnur: IN_9B }, 'the same invoice of 1 August 2024 was in Table 5, so its note is in 9B');
+  eq(aug('2024-07-31', 250000, 20000), { b2cs: [], cdnur: IN_9B }, '2,95,000 of July 2024 was above the old limit: 9B');
+  // 1,00,000 exactly is not above the limit.
+  eq([doc('INV/1', '2024-08-02', 84745.76).totalAmount, aug('2024-08-02', 84745.76, 1000).cdnur], [100000, []], 'an invoice of 1,00,000 exactly is small: its note is not in 9B');
+
+  // Every other note is where it was, with or without the reference.
+  const same = (client, label) => {
+    const inv = doc('INV/1', '2026-12-02', 150000, { client });
+    const f = (ref) => fileOf('2026-12', [inv, note('CN/1', '2026-12-05', 20000, ref, client)]);
+    eq(f('INV/1'), f(''), `${label}: the reference changes nothing`);
+    return f('INV/1');
+  };
+  eq(tables(same(LOCAL, 'an intra-state note')), { b2cs: [['INTRA', '29', 130000, 0, 11700]], cdnur: [] }, '...it reduces its B2CS row, whatever the invoice was worth');
+  eq(same(REG, 'a note to a registered buyer').cdnr[0].nt[0].val, 23600, '...it is in CDNR');
+  eq(same(ABROAD, 'a note on an export').cdnur.map((n) => [n.typ, n.val]), [['EXPWP', 23600]], '...it is in 9B as EXPWP');
+
+  // Moving the note between the tables moves no money: B2C less 9B is the same.
+  const net = (f) => [3, 4].map((i) => cdnur(f).reduce((s, n) => s - n[i], b2cs(f).reduce((s, r) => s + r[i - 1], 0)));
+  const without = fileOf('2026-12', [large, small, note('CN/1', '2026-12-05', 20000, '')]);
+  eq([net(dec), net(without)], [[10000, 1800], [10000, 1800]], 'B2CS less 9B: 10,000 and 1,800 either way');
+  eq([dec.hsn, dec.doc_issue], [without.hsn, without.doc_issue], 'the HSN summary and the document summary are the same');
 }
 
 console.log('\n────────────────────────────────────────');
