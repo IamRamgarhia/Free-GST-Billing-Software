@@ -5,9 +5,9 @@
 // its CSV files and this builder share the grouping below (gstr1Groups,
 // nilRowsOf), so they always put a bill in the same table.
 
-import { getStateCode, formatDateGST, b2clThreshold } from '../utils.js';
+import { getStateCode, formatDateGST, b2clThreshold, placeOfSupplyLabel } from '../utils.js';
 import {
-  hsnTable, stripEmpty, lineTreatment, nilTable, expTable, exportNote, b2bInvType, shippingBillFields,
+  hsnTable, stripEmpty, lineTreatment, nilTable, expTable, exportNote, b2bInvType, INV_TYPE_WORDS, shippingBillFields,
   docIssueSummary, docIssueDetails, hsnSummary, billIsInterstate, billSplit, isExportBill, hsnSign, ecoSummary,
 } from './gstr1Json.js';
 import { linkedInvoice } from './creditNoteApply.js';
@@ -99,6 +99,37 @@ export function gstr1Groups(bills) {
   };
 }
 
+// Reverse charge and type of an invoice or credit note to a buyer with a GSTIN.
+// The JSON (b2b, cdnr) and the CSV / Excel rows below all take them from here.
+// v1.10.31 — GST-M3 + L5: billIsLut uses the explicit flag first, term-scanning
+// fallback for legacy bills. GST-M9: GSTN rejects SEWP/SEWOP with rchrg='Y', so
+// reverse charge is filed as R. v1.10.84 - deemed exports (the client's tick)
+// are DE.
+export function b2bFlags(bill) {
+  const { client, invoiceOptions } = bill.data;
+  const rcm = !!invoiceOptions?.reverseCharge;
+  return {
+    rchrg: rcm ? 'Y' : 'N',
+    inv_typ: b2bInvType({ deemedExport: !!client?.isDeemedExport, rcm, sez: !!client?.isSEZ, lut: billIsLut(bill) }),
+  };
+}
+
+export const getTaxableAmount = (totals) => totals?.taxableAmount ?? ((totals?.subtotal || 0) - (totals?.totalDiscount || 0));
+
+// The B2B and CDNR rows of the screen's CSV files and of its Excel file.
+export const b2bCsvTable = (b2bRegular) => ({ sheet: 'B2B', file: 'GSTR1_B2B_Invoices.csv',
+  headers: ['GSTIN/UIN', 'Receiver Name', 'Invoice Number', 'Invoice Date', 'Invoice Value', 'Place of Supply', 'Reverse Charge', 'Invoice Type', 'Supply Type', 'Taxable Value', 'CGST Amount', 'SGST Amount', 'IGST Amount'],
+  rows: b2bRegular.map(bill => {
+    const { client, totals, details } = bill.data;
+    const isInter = billIsInterstate(bill);
+    const pos = getStateCode(details?.placeOfSupply || client?.state || '');
+    const { rchrg, inv_typ } = b2bFlags(bill);
+    return [client.gstin, client.name || bill.clientName || '', bill.invoiceNumber || '', formatDateGST(bill.invoiceDate), (totals?.total || 0).toFixed(2), placeOfSupplyLabel(pos), rchrg, INV_TYPE_WORDS[inv_typ], isInter ? 'Inter State' : 'Intra State', getTaxableAmount(totals).toFixed(2), isInter ? 0 : (totals?.cgst || 0).toFixed(2), isInter ? 0 : ((totals?.sgst || 0) + (totals?.utgst || 0)).toFixed(2), isInter ? (totals?.igst || 0).toFixed(2) : 0];
+  }) });
+export const cdnrCsvTable = (creditNotes) => ({ sheet: 'CDNR', file: 'GSTR1_CDNR.csv',
+  headers: ['GSTIN/UIN', 'Receiver Name', 'Note Number', 'Note Date', 'Note Type', 'Place of Supply', 'Reverse Charge', 'Note Value', 'Taxable Value', 'IGST Amount', 'CGST Amount', 'SGST Amount'],
+  rows: creditNotes.filter(b => b.data?.client?.gstin).map(bill => { const { client, totals } = bill.data; const isInter = billIsInterstate(bill); const pos = getStateCode(bill.data.details?.placeOfSupply || client?.state || ''); return [client.gstin, client.name || bill.clientName, bill.invoiceNumber, formatDateGST(bill.invoiceDate), 'C', pos, b2bFlags(bill).rchrg, (totals?.total || 0).toFixed(2), getTaxableAmount(totals).toFixed(2), isInter ? (totals?.igst || 0).toFixed(2) : '0.00', isInter ? '0.00' : (totals?.cgst || 0).toFixed(2), isInter ? '0.00' : ((totals?.sgst || 0) + (totals?.utgst || 0)).toFixed(2)]; }) });
+
 // Table 8 / GSTR-3B 3.1(c), 3.1(e): every line that is not taxable, of the
 // tax invoices / credit notes and the bills of supply.
 export function nilRowsOf(bills, supplyBills = []) {
@@ -130,7 +161,6 @@ export function buildGstr1Json({ gstin, fp, bills = [], supplyBills = [], docBil
     const ctin = client.gstin;
     const isInter = billIsInterstate(bill);
     const isIntraUT = billIsIntraUT(bill);
-    const isRcm = !!bill.data?.invoiceOptions?.reverseCharge;
     const pos = getStateCode(details?.placeOfSupply || client?.state || '');
     const rateMap = {};
     (items || []).filter(taxableLine(bill)).forEach(item => {
@@ -144,14 +174,6 @@ export function buildGstr1Json({ gstin, fp, bills = [], supplyBills = [], docBil
       rateMap[rate].samt += split.sgst + split.utgst;
       rateMap[rate].csamt += split.cess;
     });
-    const rchrg = isRcm ? 'Y' : 'N';
-    const isSEZ = !!client?.isSEZ;
-    // v1.10.31 — GST-M3 + L5: `isLUT` uses the explicit flag first, term-
-    // scanning fallback for legacy bills. GST-M9: GSTN rejects SEWP/SEWOP
-    // with rchrg='Y', so reverse charge is filed as R.
-    const isLUT = billIsLut(bill);
-    // v1.10.84 - deemed exports (the client's tick) are DE.
-    const invType = b2bInvType({ deemedExport: !!client?.isDeemedExport, rcm: isRcm, sez: isSEZ, lut: isLUT });
     // An invoice whose lines are all nil-rated / exempt is only in Table 8.
     if (!Object.keys(rateMap).length) return;
     if (!b2bMap[ctin]) b2bMap[ctin] = { ctin, inv: [] };
@@ -159,7 +181,7 @@ export function buildGstr1Json({ gstin, fp, bills = [], supplyBills = [], docBil
     // (reverse charge with its tax, before round-off).
     const itms = Object.entries(rateMap).map(([rt, d], i) => ({ num: i + 1, itm_det: { rt: Number(rt), txval: round2(d.txval), iamt: round2(d.iamt), camt: round2(d.camt), samt: round2(d.samt), csamt: round2(d.csamt) } }));
     b2bMap[ctin].inv.push({
-      inum: bill.invoiceNumber, idt: formatDateGST(bill.invoiceDate), val: docValue(bill, rowsOf(itms)), pos, rchrg, inv_typ: invType, itms,
+      inum: bill.invoiceNumber, idt: formatDateGST(bill.invoiceDate), val: docValue(bill, rowsOf(itms)), pos, ...b2bFlags(bill), itms,
     });
   });
 
@@ -265,18 +287,14 @@ export function buildGstr1Json({ gstin, fp, bills = [], supplyBills = [], docBil
       rateMap[rate].txval += split.taxable; rateMap[rate].iamt += split.igst; rateMap[rate].camt += split.cgst; rateMap[rate].samt += split.sgst + split.utgst;
       rateMap[rate].csamt += split.cess;
     });
-    // Same rchrg / inv_typ derivation as B2B — credit notes carry the same
-    // classification as the original supply (P1 #11, #12, #13).
-    const rchrg = bill.data?.invoiceOptions?.reverseCharge ? 'Y' : 'N';
-    const isSEZ = !!client?.isSEZ;
-    const isLUT = billIsLut(bill);
-    const invType = b2bInvType({ deemedExport: !!client?.isDeemedExport, rcm: rchrg === 'Y', sez: isSEZ, lut: isLUT });
     if (!Object.keys(rateMap).length) return;
     if (!cdnrMap[ctin]) cdnrMap[ctin] = { ctin, nt: [] };
     // v1.10.88 - valued like a B2B invoice (docValue): a reverse-charge note
     // was worth its taxable value only, less than its own rows.
     const itms = Object.entries(rateMap).map(([rt, d], i) => ({ num: i + 1, itm_det: { rt: Number(rt), txval: round2(d.txval), iamt: round2(d.iamt), camt: round2(d.camt), samt: round2(d.samt), csamt: round2(d.csamt) } }));
-    cdnrMap[ctin].nt.push({ ntty: 'C', nt_num: bill.invoiceNumber, nt_dt: formatDateGST(bill.invoiceDate), val: docValue(bill, rowsOf(itms)), pos, rchrg, inv_typ: invType, itms });
+    // The same flags as B2B: a note carries the classification of the original
+    // supply (P1 #11, #12, #13).
+    cdnrMap[ctin].nt.push({ ntty: 'C', nt_num: bill.invoiceNumber, nt_dt: formatDateGST(bill.invoiceDate), val: docValue(bill, rowsOf(itms)), pos, ...b2bFlags(bill), itms });
   });
 
   // v1.10.43 - the portal rejects an HSN of 'N/A' or blank, so hsnSummary
