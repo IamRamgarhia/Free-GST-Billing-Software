@@ -5079,6 +5079,11 @@ html[data-theme="dark"][data-amoled="true"] .btn-secondary[aria-pressed="true"] 
 html[data-theme="dark"][data-amoled="true"] .data-table th {
   background: #161616;
 }
+html[data-theme="dark"][data-amoled="true"] .data-table td.col-actions,
+html[data-theme="dark"][data-amoled="true"] .data-table th.col-actions,
+html[data-theme="dark"][data-amoled="true"] .data-table td:last-child {
+  background-color: #121212 !important;
+}
 html[data-theme="dark"][data-amoled="true"] .data-table tr:hover td {
   background: rgba(255, 255, 255, 0.05);
 }
