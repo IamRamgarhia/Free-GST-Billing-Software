@@ -5030,3 +5030,55 @@ button.ov-hbar { cursor: pointer; }
 .weekly-ask-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5rem; }
 .weekly-ask-actions > .btn { justify-content: center; white-space: nowrap; padding-left: 0.6rem; padding-right: 0.6rem; }
 @media (max-width: 600px) { .weekly-ask-actions { grid-auto-flow: row; } }
+
+/* AMOLED Black theme — pure #000000 background with distinct black/charcoal shades */
+html[data-theme="dark"][data-amoled="true"] {
+  --bg: #000000;
+  --bg-primary: #000000;
+  --bg-secondary: #121212;
+  --bg-tertiary: #1e1e1e;
+  --card-bg: #121212;
+  --surface: #121212;
+  --border: #2a2a2a;
+  --border-color: #2a2a2a;
+  --text: #f8fafc;
+  --text-primary: #f8fafc;
+  --text-secondary: #a1a1aa;
+  --text-muted: #9ca3af;
+}
+html[data-theme="dark"][data-amoled="true"] body,
+html[data-theme="dark"][data-amoled="true"] .app-layout,
+html[data-theme="dark"][data-amoled="true"] .app-shell,
+html[data-theme="dark"][data-amoled="true"] .main-content,
+html[data-theme="dark"][data-amoled="true"] .dashboard-container {
+  background-color: #000000 !important;
+}
+html[data-theme="dark"][data-amoled="true"] .sidebar,
+html[data-theme="dark"][data-amoled="true"] .mobile-topbar,
+html[data-theme="dark"][data-amoled="true"] .glass-panel,
+html[data-theme="dark"][data-amoled="true"] .stat-card,
+html[data-theme="dark"][data-amoled="true"] .modal-content,
+html[data-theme="dark"][data-amoled="true"] .gear-panel,
+html[data-theme="dark"][data-amoled="true"] .combo-pop {
+  background-color: #121212 !important;
+  border-color: #2a2a2a !important;
+}
+html[data-theme="dark"][data-amoled="true"] .form-input,
+html[data-theme="dark"][data-amoled="true"] .search-input,
+html[data-theme="dark"][data-amoled="true"] .filter-select,
+html[data-theme="dark"][data-amoled="true"] .filter-date,
+html[data-theme="dark"][data-amoled="true"] .btn-secondary {
+  background-color: #1a1a1a !important;
+  border-color: #333333 !important;
+}
+html[data-theme="dark"][data-amoled="true"] .btn-secondary[aria-pressed="true"] {
+  background-color: var(--primary) !important;
+  border-color: var(--primary) !important;
+  color: #ffffff !important;
+}
+html[data-theme="dark"][data-amoled="true"] .data-table th {
+  background: #161616;
+}
+html[data-theme="dark"][data-amoled="true"] .data-table tr:hover td {
+  background: rgba(255, 255, 255, 0.05);
+}
