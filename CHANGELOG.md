@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - GSTR-1 JSON: a credit note to an unregistered buyer goes in Table 9B when its original invoice was B2C Large, also from an earlier month. The limit is the one on the invoice's date (#334, thanks @davidcelekli).
+- The app no longer sits on "Starting again..." when it opens with two or more businesses and big books (#332, #347).
+- Print on the Receipts page opens the print box again, and both payment receipts show the business logo (#348).
+- A two-digit year in a date box means 20xx: typing 26 gives 2026, not 0026 (#333).
 - A client list imported from a CSV keeps each client's City and PIN code, and the sample file and the export have both columns (#345).
 - Changing a business's name (or correcting its GSTIN) no longer hides all its invoices, purchases, receipts and expenses. The business remembers its old name and GSTIN, and old invoices keep printing the name they were made with (#328).
 - The January-March TCS and TDS returns (Form 27EQ on 15 May, Form 26Q on 31 May) no longer drop out of the bell on 1 May (#327, thanks @imeerkhurram).

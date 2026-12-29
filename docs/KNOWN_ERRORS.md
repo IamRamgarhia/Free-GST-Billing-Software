@@ -730,6 +730,81 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-132 - Client import drops the PIN code
+
+**Version:** v1.10.90 (#345)
+**Reported by:** @debudosti, issue #345 (28 Dec 2026)
+
+**Symptom.** "While importing client list, there is no pin code. In your
+client sample file also there is no pin code."
+
+**Cause.** The client form has City and PIN code, but the client CSV mapping
+(listCsv CLIENT_FIELDS), the export columns and the sample left both out, so
+an imported PIN code was dropped without a word.
+
+**Rule.** A field on the client form is a column in the client import, export
+and sample, read under its usual headings.
+
+**Fix (v1.10.91).** City (City, Town) and PIN code (PIN code, Pincode, PIN,
+Postal code, ZIP) are read, exported and in the sample.
+
+**Guard.** csv-test (#345: sample and other headings) and csv-fields-test
+(export row imports back with city and PIN code).
+
+---
+
+## ERR-131 - Print on the Receipts page does nothing
+
+**Version:** v1.10.90 (#348)
+**Reported by:** @fnsolutions2020, issue #348 (29 Dec 2026)
+
+**Symptom.** "In receipt no print option and no logo and GST number." Print on
+a receipt in the Receipts list opened a window and no print box came up.
+
+**Cause.** The receipt window printed itself with a `<script>` written into
+it. The app's Content-Security-Policy is `script-src 'self'` (no inline
+scripts), and a window opened from the app keeps that policy, so the script
+never ran. Neither receipt layout had the logo. The GSTIN prints only when it
+is saved in Settings.
+
+**Rule.** Never write a `<script>` into a window or frame the app opens: the
+app's own CSP blocks it. Call the window's print() from the app's code, after
+its pictures have loaded (TableExport does the same).
+
+**Fix (v1.10.91).** ReceiptVoucher prints the window from the app once its
+images load (3 s at most) and closes it after printing. Both receipts (the
+Receipts page and the Dashboard's) show the business logo.
+
+**Guard.** None automated (it needs a print dialog). By hand: Receipts, Print
+on a row, the print box opens with the logo.
+
+---
+
+## ERR-130 - Stuck on "Starting again..." when the app opens
+
+**Version:** v1.10.90 (#332, #347)
+**Reported by:** @SANDEEP-ENT, issues #332 and #347 (28-29 Dec 2026)
+
+**Symptom.** The window stayed on "Starting again..." and then "Still not
+started ... TimeoutError: signal timed out"; it opened on the third try.
+
+**Cause.** The page asks `HEAD /api/profile` (8 s limit) whether the server is
+up. Since v1.10.90 every request that is not a GET waits while the books are
+separated per business, which runs at every start with two or more
+businesses and reads every record. HEAD is not GET, so the check waited for
+the whole run and timed out again and again on big books. The window's own
+check (`GET /api/version`) answered, so it never stepped in.
+
+**Rule.** A wait for background work holds only changes (POST, PUT, DELETE)
+and the lists that work changes. HEAD is a read, like GET.
+
+**Fix (v1.10.91).** separateBooks waitsForSeparation: GET and HEAD go
+straight through unless the path is one of the separated lists.
+
+**Guard.** separate-books-test "#332 the start screen's check never waits".
+
+---
+
 ## ERR-129 - All data gone after changing the business name
 
 **Version:** v1.10.81, still in v1.10.90 (#328)
