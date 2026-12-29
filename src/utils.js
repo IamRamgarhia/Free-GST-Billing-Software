@@ -1988,6 +1988,18 @@ export const belongsToProfile = (record, profile) => {
   return true;
 };
 
+// v1.10.91 (#328) - true only when the record names a GSTIN or name this
+// business had BEFORE. Unlike belongsToProfile it never says yes to a record
+// it cannot compare: the server uses it to pick a business's closed books and
+// a recurring template's business, where a wrong yes loosens a lock.
+export const wasFormerly = (record, company) => {
+  if (!company) return false;
+  const seller = getRecordSeller(record);
+  if (seller.gstin && wasCalled(company.formerGstins, seller.gstin, normaliseGstin)) return true;
+  if (seller.gstin && normaliseGstin(company.gstin)) return false; // GSTINs decide, as in belongsToProfile
+  return !!seller.name && wasCalled(company.formerNames, seller.name, normaliseName);
+};
+
 export const getFinancialYearStart = (date = new Date()) => (
   date.getMonth() >= 3 ? date.getFullYear() : date.getFullYear() - 1
 );

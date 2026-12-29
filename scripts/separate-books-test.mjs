@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planSeparation, copyId } from '../src/utils/separateBooks.js';
-import { businessKeyOf, belongsToProfile, withFormerDetails } from '../src/utils.js';
+import { businessKeyOf, belongsToProfile, withFormerDetails, wasFormerly } from '../src/utils.js';
 
 const A = { id: 'p1', businessName: 'DiceCodes', gstin: '29ABCDE1234F1ZW' };
 const B = { id: 'p2', businessName: 'Other Traders', gstin: '' }; // no GSTIN: by name
@@ -264,4 +264,16 @@ test('#328 a different business typed over this one (name and GSTIN both new) ge
   assert.equal(other.formerNames, undefined);
   assert.equal(other.formerGstins, undefined);
   assert.equal(withFormerDetails(A, A), A, 'nothing changed: nothing added');
+});
+
+test('#328 wasFormerly says yes only to a record naming a former GSTIN or name, never to one it cannot compare', () => {
+  const co = { businessName: 'DiceCodes Desk', gstin: '', formerNames: ['DiceCodes'], formerGstins: ['29ABCDE1234F1ZW'] };
+  assert.equal(wasFormerly({ ownerName: 'dicecodes' }, co), true, 'former name, any capitals');
+  assert.equal(wasFormerly({ ownerGstin: '29abcde1234f1zw' }, co), true, 'former GSTIN');
+  assert.equal(wasFormerly({ ownerGstin: '27AAAAA0000A1Z5' }, co), false, 'a GSTIN only, not a former one: belongsToProfile would say yes here');
+  assert.equal(wasFormerly({}, co), false, 'names no business');
+  assert.equal(wasFormerly({ ownerName: 'Other Shop' }, co), false, 'another name');
+  const withGstin = { ...co, gstin: '29ZZZZZ9999Z1Z9' };
+  assert.equal(wasFormerly({ ownerGstin: '27AAAAA0000A1Z5', ownerName: 'DiceCodes' }, withGstin), false, 'both have GSTINs and they differ: the GSTIN decides');
+  assert.equal(wasFormerly({ ownerName: 'DiceCodes' }, null), false);
 });

@@ -22,7 +22,7 @@ import { validateTransfer, cleanTransfer } from './src/utils/transfers.js';
 import { validateStaff, cleanStaff, validateAttendance, cleanAttendance } from './src/utils/staffSalary.js';
 import { validateJob, cleanJob, validateMaterial, cleanMaterial } from './src/utils/jobWork.js';
 import { validatePurchasePayments, validateSupplierOpening } from './src/utils/purchasePayments.js';
-import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, copyOfBusiness, getFinancialYearLabel, INVOICE_TYPES, withNewActSections, paymentStatusFor, amountDue, belongsToProfile, appliedStock, stockDelta, stockEffect, getRecordSeller } from './src/utils.js';
+import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, copyOfBusiness, getFinancialYearLabel, INVOICE_TYPES, withNewActSections, paymentStatusFor, amountDue, belongsToProfile, wasFormerly, appliedStock, stockDelta, stockEffect, getRecordSeller } from './src/utils.js';
 import { resolveAppHome, HOME_ENV } from './src/utils/appHome.js';
 import { makeDir, makeDirAsync } from './src/utils/makeDir.js';
 import { lockProblem, bookedOn, isLockDate } from './src/utils/periodLock.js';
@@ -485,7 +485,7 @@ const recordBusinessKey = (r) => {
   const companies = key ? allCompanies() : [];
   if (!key || companies.some((c) => businessKeyOf(c) === key)) return key;
   // v1.10.91 (#328) - made under a name or GSTIN its business had before.
-  const owner = companies.find((c) => (c.formerNames || c.formerGstins) && belongsToProfile(r, c));
+  const owner = companies.find((c) => wasFormerly(r, c));
   return owner ? businessKeyOf(owner) : key;
 };
 // (security review) A record naming no saved business fails closed: the
@@ -4745,8 +4745,7 @@ function templateBusiness(tpl) {
     || profiles.find(p => p.id && tpl.profileId && p.id === tpl.profileId)
     || profiles.find(p => n(p.businessName) && n(p.businessName) === n(tpl.profileBusinessName || tpl.ownerName))
     // v1.10.91 (#328) - or a name or GSTIN its business had before.
-    || ((tpl.ownerGstin || tpl.ownerName || tpl.profileBusinessName)
-      && profiles.find(p => (p.formerNames || p.formerGstins) && belongsToProfile({ ownerGstin: tpl.ownerGstin, ownerName: tpl.profileBusinessName || tpl.ownerName }, p)));
+    || profiles.find(p => wasFormerly({ ownerGstin: tpl.ownerGstin, ownerName: tpl.profileBusinessName || tpl.ownerName }, p));
   if (found) return found;
   const namesOne = tpl.ownerGstin || tpl.ownerName || tpl.profileId || tpl.profileBusinessName;
   return namesOne && separateBooks() ? null : readJSON(PROFILE_PATH, {});
