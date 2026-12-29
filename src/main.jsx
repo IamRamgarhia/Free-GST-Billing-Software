@@ -11,6 +11,7 @@ import { restorePrefs, startMirroring } from './utils/prefsMirror'
 import { applyAppLook } from './utils/appLook'
 import { startTooltips } from './utils/tooltips'
 import { startSpelling } from './utils/spelling'
+import { startShortYear } from './utils/shortYear'
 // v1.10.83 - Inter from the app's own files, not Google Fonts. Each file holds
 // every alphabet with a unicode-range, so the browser fetches only the parts it
 // needs (Latin; Latin-extended has the ₹ sign).
@@ -195,6 +196,7 @@ restorePrefs().catch(() => false).then((restored) => {
   safely(applyAppLook)
   safely(startTooltips)
   safely(startSpelling)
+  safely(startShortYear)
   createRoot(document.getElementById('root')).render(
     <StrictMode>
       {/* v1.10.83 - two last lines against a white screen: around the
