@@ -137,6 +137,9 @@ static class Program
             Application.Run(); // until the window really closes (ExitThread)
             GC.KeepAlive(one);
         }
+        // v1.10.91 - the icon clicked while Quit was still stopping the server:
+        // open again now that this copy has let go (it used to do nothing).
+        if (OpenAgain) { try { Process.Start(Application.ExecutablePath); } catch (Exception) { } }
         return 0;
     }
 
@@ -304,6 +307,7 @@ static class Program
     }
 
     // As before this window existed: Edge's app window, else the default browser.
+    public static bool OpenAgain; // see the end of Main
     public static void Fallback(string why)
     {
         Smoke("mode=fallback\r\nwhy=" + why + "\r\n");
@@ -490,7 +494,7 @@ class MainForm : Form
 
     void ShowFromTray()
     {
-        if (reallyClose) return;
+        if (reallyClose) { Program.OpenAgain = true; Program.Trace("open again after quit"); return; }
         if (!Visible) Show();
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
         Activate();
@@ -735,8 +739,12 @@ class MainForm : Form
         try
         {
             Directory.CreateDirectory(Program.DataDir);
-            CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "WebView2"), null);
-            await web.EnsureCoreWebView2Async(env);
+            // v1.10.91 (#332) - with no time limit, a WebView2 that never came up
+            // (a stuck msedgewebview2, antivirus, the runtime updating) left the
+            // start screen up for ever. After 60 s: the app in Edge instead.
+            Task init = StartWebView();
+            if (await Task.WhenAny(init, Task.Delay(60000)) != init) throw new TimeoutException("it did not come up in 60 seconds");
+            await init;
         }
         catch (Exception ex)
         {
@@ -759,6 +767,12 @@ class MainForm : Form
         origin = new Uri(r[0]).GetLeftPart(UriPartial.Authority);
         web.CoreWebView2.Navigate(origin + "/" + (PendingView != null ? "?view=" + PendingView : ""));
         PendingView = null;
+    }
+
+    async Task StartWebView()
+    {
+        CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "WebView2"), null);
+        await web.EnsureCoreWebView2Async(env);
     }
 
     void Configure(CoreWebView2 core)

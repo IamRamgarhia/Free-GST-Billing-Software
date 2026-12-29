@@ -18,11 +18,12 @@
       .then(function (r) { if (r.ok) clearAndReload(); })
       .catch(function () { /* server not running: the app says so itself */ });
   }
+  var failed = []; // the files that did not load, for the message below
   function clearAndReload() {
     try {
-      if (sessionStorage.getItem(KEY)) return; // tried once this session: do not loop
+      if (sessionStorage.getItem(KEY)) { showProblem(); return; } // tried once this session: do not loop
       sessionStorage.setItem(KEY, '1');
-    } catch { return; }
+    } catch { showProblem(); return; }
     var jobs = [];
     if (navigator.serviceWorker) {
       jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
@@ -36,10 +37,53 @@
     }
     Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
   }
+  // v1.10.91 - the retry did not help either: the window stayed white with
+  // nothing to go on. Now a message with details to copy into a report.
+  function showProblem() {
+    if (window.__fgsbBooted || document.getElementById('fgsb-boot-problem')) return;
+    var text = [
+      'Free GST Billing could not load its screens.',
+      'When: ' + new Date().toString(),
+      'Address: ' + location.href,
+      'Browser: ' + navigator.userAgent,
+      'Files that did not load: ' + (failed.length ? failed.join(', ') : 'none reported (the app code did not start)')
+    ].join('\n');
+    var box = document.createElement('div');
+    box.id = 'fgsb-boot-problem';
+    box.style.cssText = 'font:15px/1.5 system-ui,sans-serif;max-width:640px;margin:48px auto;padding:24px;color:#1f2937';
+    var h = document.createElement('h1');
+    h.style.cssText = 'font-size:20px;margin:0 0 8px';
+    h.textContent = 'The app could not load';
+    var p = document.createElement('p');
+    p.textContent = 'Your invoices and settings are safe: they are in the data folder, not here. Close the app and open it again. If this keeps happening, copy the details below into a report on GitHub (Issues).';
+    var pre = document.createElement('textarea');
+    pre.readOnly = true;
+    pre.value = text;
+    pre.style.cssText = 'width:100%;height:150px;font:12px/1.4 monospace;box-sizing:border-box';
+    var row = document.createElement('p');
+    function button(label, act) {
+      var el = document.createElement('button');
+      el.type = 'button';
+      el.textContent = label;
+      el.style.cssText = 'margin-right:8px;padding:8px 14px;font:inherit;cursor:pointer';
+      el.addEventListener('click', act);
+      row.appendChild(el);
+      return el;
+    }
+    var copy = button('Copy details', function () {
+      pre.select();
+      var done = function () { copy.textContent = 'Copied'; };
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { try { document.execCommand('copy'); done(); } catch { /* select is enough */ } });
+      else { try { document.execCommand('copy'); done(); } catch { /* select is enough */ } }
+    });
+    button('Try again', function () { try { sessionStorage.removeItem(KEY); } catch { /* blocked */ } location.reload(); });
+    box.appendChild(h); box.appendChild(p); box.appendChild(pre); box.appendChild(row);
+    (document.body || document.documentElement).appendChild(box);
+  }
   // The app's code (or a file it needs) failed to load.
   window.addEventListener('error', function (e) {
     var t = e.target;
-    if (t && t.tagName === 'SCRIPT' && t.type === 'module') recover();
+    if (t && t.tagName === 'SCRIPT' && t.type === 'module') { failed.push(t.src); recover(); }
   }, true);
   // Belt and braces: main.jsx sets __fgsbBooted as soon as it runs.
   window.addEventListener('load', function () {

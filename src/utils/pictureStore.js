@@ -150,6 +150,11 @@ export async function movePicturesOut(root, log = () => {}) {
     let names = [];
     try { names = fs.readdirSync(path.join(root, dir)).filter(n => n.endsWith('.json')); } catch { continue; }
     for (const name of names) {
+      // Let the app answer between files. v1.10.91 (ERR-134) - first thing,
+      // not last: a file with no picture (nearly all) left by `continue`
+      // before the wait, so a folder of 5,000 bills was read in one block and
+      // the server answered nobody for 15 seconds.
+      await new Promise(r => setImmediate(r));
       if (!fs.existsSync(path.join(root, dir))) break; // a backup copy deleted meanwhile
       const file = path.join(root, dir, name);
       try {
@@ -174,7 +179,6 @@ export async function movePicturesOut(root, log = () => {}) {
         // ENOENT: deleted or moved to the Trash meanwhile - nothing to keep.
         if (err.code !== 'ENOENT') log(`left ${dir}/${name} as it was (${err.code || err.message})`);
       }
-      await new Promise(r => setImmediate(r)); // let the app answer between files
     }
   }
   return moved;

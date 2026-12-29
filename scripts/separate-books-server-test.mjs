@@ -340,6 +340,34 @@ try {
     const openNow = JSON.parse(fs.readFileSync(path.join(ren, 'profile.json'), 'utf8'));
     ok((openNow.formerNames || []).join() === 'DiceCodes Studio', '#328 a backup\'s open business keeps no other business\'s name', JSON.stringify(openNow.formerNames));
   });
+
+  // 5. #332 - "stuck at starting screen": a stock adjustment with no business
+  // is left so on purpose, and every start read the whole books again for it.
+  const startBooks = seed('again', [A, B]);
+  put(startBooks, 'stock-adjustments/s1.json', { id: 's1', productId: 'p1', qty: 1, date: '2026-01-01' });
+  const reportOf = () => JSON.parse(fs.readFileSync(path.join(startBooks, 'separate-books-report.json'), 'utf8'));
+  await withServer(path.join(T, 'again'), async () => {
+    await call('GET', '/bills'); // the start's work has run once this answers
+    await sleep(500);
+  });
+  const first = reportOf();
+  ok(!!first.ownerlessMark, '#332 the first start remembers what it left without an owner', JSON.stringify(first));
+  ok(fs.existsSync(path.join(startBooks, '.pictures-moved')), '#332 the first start marks the pictures as looked through');
+  const backupsAfterFirst = fs.readdirSync(path.join(startBooks, 'backups')).filter((n) => n.startsWith('before-separate')).length;
+  await sleep(50);
+  await withServer(path.join(T, 'again'), async () => {
+    const head = await fetch(`${BASE}/profile`, { method: 'HEAD' });
+    ok(head.status === 200, '#332 HEAD /api/profile answers');
+    const bills = await call('GET', '/bills');
+    ok(bills.status === 200 && Array.isArray(bills.json) && bills.json.length === 1, '#332 the invoice list loads (read ahead at start)', String(bills.json?.length));
+    await sleep(500);
+  });
+  ok(reportOf().at === first.at, '#332 a second start with nothing new does not plan the books again', `${first.at} -> ${reportOf().at}`);
+  ok(fs.readdirSync(path.join(startBooks, 'backups')).filter((n) => n.startsWith('before-separate')).length === backupsAfterFirst, '#332 and makes no new before-separate copy');
+  // A change to what has no owner: planned again at the next start.
+  put(startBooks, 'stock-adjustments/s2.json', { id: 's2', productId: 'p1', qty: 2, date: '2026-01-02' });
+  await withServer(path.join(T, 'again'), async () => { await call('GET', '/bills'); await sleep(500); });
+  ok(reportOf().at !== first.at, '#332 a new record without an owner is planned at the next start');
 } catch (e) {
   failed++;
   console.log(`  FAIL the test could not finish: ${e.message}`);

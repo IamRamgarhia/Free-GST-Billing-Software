@@ -273,15 +273,24 @@ export default defineConfig({
     chunkSizeWarningLimit: 900,
     rollupOptions: {
       output: {
-        manualChunks: {
-          // v1.10.2 — React was in the main bundle; every app-code
-          // change invalidated the React runtime for cached clients.
-          // Now: cache hit on React across releases as long as versions
-          // don't move.
-          'react-vendor': ['react', 'react-dom'],
-          'pdf': ['jspdf', 'html2canvas'],
-          'icons': ['lucide-react'],
-          'qr': ['qrcode'],
+        // v1.10.2 — React was in the main bundle; every app-code
+        // change invalidated the React runtime for cached clients.
+        // Now: cache hit on React across releases as long as versions
+        // don't move.
+        // v1.10.91 (ERR-134) - by package folder only. The list form also
+        // pulled jspdf's own dependencies (dompurify, fflate) into 'pdf';
+        // the app uses those at start, so the whole 600 KB PDF chunk loaded
+        // with the first screen although it is only needed for a PDF.
+        manualChunks(id) {
+          // Shared by the app and jspdf: left alone, Rollup put them in 'pdf'.
+          if (id.includes('vite/preload-helper')) return 'shared';
+          const pkg = id.match(/node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)[\\/]/)?.[1];
+          if (pkg === 'react' || pkg === 'react-dom' || pkg === 'scheduler') return 'react-vendor';
+          if (pkg === 'jspdf' || pkg === 'html2canvas') return 'pdf';
+          if (pkg === 'lucide-react') return 'icons';
+          if (pkg === 'qrcode') return 'qr';
+          if (pkg === 'fflate' || pkg === '@babel/runtime') return 'shared';
+          return undefined;
         },
       },
     },

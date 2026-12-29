@@ -70,6 +70,21 @@ test('old books: every invoice moved over, exactly, and a second run does nothin
   assert.equal(await movePicturesOut(root), 0);
 });
 
+// ERR-134: files with no picture (nearly all) skipped the wait between files,
+// so 5,000 bills were read in one block and the server answered nobody.
+test('the move lets the server answer between files, also files with no picture', async () => {
+  const root = tmpBooks();
+  fs.mkdirSync(path.join(root, 'bills'));
+  for (let i = 0; i < 40; i++) fs.writeFileSync(path.join(root, 'bills', `b${i}.json`), JSON.stringify(bill(`b${i}`, {})));
+  let turns = 0;
+  let on = true;
+  const tick = () => { turns++; if (on) setImmediate(tick); };
+  setImmediate(tick);
+  assert.equal(await movePicturesOut(root), 0);
+  on = false;
+  assert.ok(turns >= 40, `the server got ${turns} turns while 40 files were read`);
+});
+
 test('an export file brings only pictures whose name matches their contents', () => {
   const from = pictureShelf(tmpBooks());
   pullPictures(bill('A', { stamp: png(5000) }), from.save);

@@ -341,33 +341,85 @@ const ERRORS_LOG = path.join(DATA_DIR, 'errors.log');
 // able to hand-edit JSON files in data/*; prior code never noticed
 // external edits until a POST/DELETE happened to invalidate. Now: any
 // cached entry older than 5 seconds is treated as stale and re-read.
+// v1.10.91 (#332) - "stuck at starting screen": every list older than 5 s was
+// read again file by file, with the server answering nobody meanwhile (5,000
+// invoices: about 6 s on a fast PC, each time the bell or a screen asked).
+// Now a big list (over 300 files) stays while its folder is unchanged (the
+// folder's own time: the app saves by writing a new file and renaming it), for
+// 60 s at most so a file edited by hand still shows up; a small one is read
+// again after 5 s as before. The app's own saves clear it at once.
 const dirCache = {};
+const dirGen = {}; // bumped by every clear: a read begun before it is not kept
 const DIR_CACHE_TTL_MS = 5000;
-function invalidateCache(dir) { delete dirCache[dir]; }
+const DIR_CACHE_MAX_MS = 60000;
+const BIG_LIST = 300;
+function invalidateCache(dir) { delete dirCache[dir]; dirGen[dir] = (dirGen[dir] || 0) + 1; }
+const dirStamp = (dirPath) => { try { return fs.statSync(dirPath).mtimeMs; } catch { return -1; } };
 
-// Helper: read all JSON files from a directory (cached, 5s TTL)
+// One saved record from its text, or null (named once in errors.log).
+function recordFrom(dir, f, text) {
+  try {
+    // A file saved by Notepad / PowerShell 5.1 starts with a byte-order
+    // mark, which JSON.parse refuses: it is not damage, so read past it.
+    const v = JSON.parse(text.replace(/^\uFEFF/, ''));
+    // v1.10.83 - "null", a number or a list is as damaged as a broken file:
+    // the screens expect an object and crashed on anything else.
+    if (v && typeof v === 'object' && !Array.isArray(v)) return v;
+  } catch { /* reported below */ }
+  reportDamagedFile(dir, f);
+  return null;
+}
+
+// Helper: read all JSON files from a directory (cached, see above)
 function readAllFromDir(dir) {
   const entry = dirCache[dir];
-  if (entry && (Date.now() - entry.at) < DIR_CACHE_TTL_MS) return entry.value;
   const dirPath = path.join(DATA_DIR, dir);
+  if (entry) {
+    const age = Date.now() - entry.at;
+    if (age < DIR_CACHE_TTL_MS || (entry.value.length > BIG_LIST && age < DIR_CACHE_MAX_MS && dirStamp(dirPath) === entry.stamp)) return entry.value;
+  }
   if (!fs.existsSync(dirPath)) return [];
+  const stamp = dirStamp(dirPath); // before reading: a change meanwhile reads again
   const results = fs.readdirSync(dirPath)
     .filter(f => f.endsWith('.json'))
     .map(f => {
-      try {
-        // A file saved by Notepad / PowerShell 5.1 starts with a byte-order
-        // mark, which JSON.parse refuses: it is not damage, so read past it.
-        const v = JSON.parse(fs.readFileSync(path.join(dirPath, f), 'utf-8').replace(/^\uFEFF/, ''));
-        // v1.10.83 - "null", a number or a list is as damaged as a broken file:
-        // the screens expect an object and crashed on anything else.
-        if (v && typeof v === 'object' && !Array.isArray(v)) return v;
-      } catch { /* reported below */ }
-      reportDamagedFile(dir, f);
-      return null;
+      let text;
+      try { text = fs.readFileSync(path.join(dirPath, f), 'utf-8'); } catch { text = ''; }
+      return recordFrom(dir, f, text);
     })
     .filter(Boolean);
-  dirCache[dir] = { at: Date.now(), value: results };
+  dirCache[dir] = { at: Date.now(), stamp, value: results };
   return results;
+}
+
+// v1.10.91 (#332) - right after start, the big lists are read in the
+// background, many files at a time, without stopping the server answering,
+// so the first screen finds them ready. A list asked for meanwhile waits for
+// its read instead of starting a second one that would stop the server.
+const warming = {}; // folder -> its read in progress (one at a time per folder)
+const warmDir = (dir) => (warming[dir] ||= readDirAhead(dir).catch((err) => console.warn(`[start] could not read ${dir} ahead:`, err.message))
+  .finally(() => { delete warming[dir]; }));
+async function readDirAhead(dir) {
+  const dirPath = path.join(DATA_DIR, dir);
+  const gen = dirGen[dir] || 0;
+  const stamp = dirStamp(dirPath);
+  const at = Date.now();
+  let names;
+  try { names = (await fs.promises.readdir(dirPath)).filter(f => f.endsWith('.json')); } catch { return; }
+  const out = new Array(names.length).fill(null);
+  let next = 0;
+  await Promise.all(Array.from({ length: 16 }, async () => {
+    while (next < names.length) {
+      const k = next++;
+      let text;
+      try { text = await fs.promises.readFile(path.join(dirPath, names[k]), 'utf-8'); } catch { continue; } // gone meanwhile
+      out[k] = recordFrom(dir, names[k], text);
+    }
+  }));
+  if ((dirGen[dir] || 0) === gen && !dirCache[dir]) dirCache[dir] = { at, stamp, value: out.filter(Boolean) };
+}
+async function warmLists() {
+  for (const dir of ['bills', 'products', 'clients', 'receipts', 'purchases', 'expenses']) await warmDir(dir);
 }
 
 // v1.10.83 - one damaged file (power cut mid-save, a disk error, a hand
@@ -403,14 +455,26 @@ const pictures = pictureShelf(DATA_DIR);
 // are moved out once, file by file. The lists that carry pictures wait for it;
 // everything else answers at once.
 let picturesMoved = Promise.resolve();
-function movePicturesNow() {
+// v1.10.91 (#332) - the look through every saved record ran at EVERY start
+// (and the invoice list waited for it), though new records never hold a
+// picture (writeJSON takes them out). Once a folder has been looked through,
+// this file says so; a restore looks again.
+const PICTURES_DONE = '.pictures-moved';
+const picturesDone = (root) => fs.existsSync(path.join(root, PICTURES_DONE));
+const markPicturesDone = (root) => { try { fs.writeFileSync(path.join(root, PICTURES_DONE), new Date().toISOString()); } catch { /* looked through again next start */ } };
+function movePicturesNow({ always = true } = {}) {
+  if (!always && picturesDone(DATA_DIR)) return picturesMoved;
   picturesMoved = picturesMoved.then(() => movePicturesOut(DATA_DIR, (m) => console.warn(`[pictures] ${m}`)))
-    .then((n) => { if (n) console.log(`[pictures] ${n} saved records now keep their pictures once, in data/pictures`); })
-    .catch((err) => console.warn('[pictures] could not move the pictures:', err.message))
-    .finally(() => { for (const dir of DIRS) invalidateCache(dir); });
+    .then((n) => {
+      markPicturesDone(DATA_DIR);
+      if (!n) return; // nothing rewritten: the lists read meanwhile are still right
+      console.log(`[pictures] ${n} saved records now keep their pictures once, in data/pictures`);
+      for (const dir of DIRS) invalidateCache(dir);
+    })
+    .catch((err) => { console.warn('[pictures] could not move the pictures:', err.message); for (const dir of DIRS) invalidateCache(dir); });
   return picturesMoved;
 }
-movePicturesNow();
+movePicturesNow({ always: false });
 app.use(async (req, res, next) => {
   if (/^\/api\/(bills|recurring|trash|export)/i.test(req.path)) await picturesMoved;
   next();
@@ -419,6 +483,12 @@ app.use(async (req, res, next) => {
 // at start, and after a business is added, books imported or a backup
 // restored: separateBooksNow below), the lists it changes wait for it.
 let booksSeparated = Promise.resolve();
+// v1.10.91 (#332) - a list being read ahead at start: wait for that read.
+app.use(async (req, res, next) => {
+  const m = req.method === 'GET' && /^\/api\/([a-z-]+)/i.exec(req.path);
+  if (m && warming[m[1]]) await warming[m[1]];
+  next();
+});
 app.use(async (req, res, next) => {
   if (waitsForSeparation(req.method, req.path)) await booksSeparated; // review: no change slips in mid-run
   if (req.method === 'POST' && /^\/api\/(profiles|import|backups\/[^/]+\/restore)$/i.test(req.path)) {
@@ -837,6 +907,10 @@ const DEFAULT_PROFILE = {
   logo: '', signature: '', upiId: '', googleClientId: '', googleDriveFolder: 'GST Billing Invoices',
 };
 
+// v1.10.91 (#332) - the page asks "are you there?" with HEAD every 5 s. Express
+// answers a HEAD with the GET handler, which read and encoded the whole profile
+// (pictures included) only to throw it away.
+app.head('/api/profile', (req, res) => res.status(200).end());
 app.get('/api/profile', (req, res) => {
   res.json(readJSON(PROFILE_PATH, DEFAULT_PROFILE));
 });
@@ -3045,13 +3119,12 @@ app.get('/api/check-update', async (req, res) => {
   try {
     // The GitHub Releases API: the latest release's tag and notes. 4s timeout
     // so a flaky network can't lock the UI.
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 4000);
+    // v1.10.91 - the 4 s now covers reading the reply too (it was cleared
+    // before the body was read, so a reply that stalled could hang here).
     const relRes = await fetch('https://api.github.com/repos/IamRamgarhia/Free-GST-Billing-Software/releases/latest', {
-      signal: ctrl.signal,
+      signal: AbortSignal.timeout(4000),
       headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'FreeGSTBill-update-check' },
     }).catch(() => null);
-    clearTimeout(t);
 
     let releaseNotes = null;
     let releaseUrl = null;
@@ -3868,7 +3941,9 @@ setTimeout(() => runDailyBackup().then(async () => {
   let names = [];
   try { names = fs.readdirSync(BACKUPS_DIR).filter(n => DATE_DIR.test(n)); } catch { return; }
   for (const name of names) {
-    const n = await movePicturesOut(path.join(BACKUPS_DIR, name), (m) => console.warn(`[pictures] backup ${name}: ${m}`)).catch(() => 0);
+    const dir = path.join(BACKUPS_DIR, name);
+    if (picturesDone(dir)) continue; // v1.10.91 (#332) - looked through before
+    const n = await movePicturesOut(dir, (m) => console.warn(`[pictures] backup ${name}: ${m}`)).then((k) => { markPicturesDone(dir); return k; }).catch(() => 0);
     if (n) console.log(`[pictures] backup ${name}: ${n} records slimmed`);
   }
 }), 5000);
@@ -4752,7 +4827,8 @@ function templateBusiness(tpl) {
 // A template is the open business's only when both its seller and the
 // business it will bill say so (security review).
 const templateIsMine = (tpl, open) => belongsToProfile(tpl, open) && businessKeyOf(templateBusiness(tpl)) === businessKeyOf(open);
-function generateFromTemplate(tpl, today) {
+// billsNow: the invoices already read, when many templates are due at once.
+function generateFromTemplate(tpl, today, billsNow = null) {
       const profile = templateBusiness(tpl);
       // (security review) Its own GSTIN / name must agree with the business found;
       // the message names only the template (logs are pasted into bug reports).
@@ -4788,7 +4864,7 @@ function generateFromTemplate(tpl, today) {
       // Recurring screen, so the amount it shows is the amount billed.
       // The client's sales so far this year, for the ₹50L TCS/TDS threshold.
       // v1.10.90 (#326, audit) - this business's sales only: the limit is per seller.
-      const ytd = clientYearToDate(readAllFromDir('bills').filter((b) => belongsToProfile(b, profile)), tpl.clientName, today);
+      const ytd = clientYearToDate((billsNow || readAllFromDir('bills')).filter((b) => belongsToProfile(b, profile)), tpl.clientName, today);
       // v1.10.85 (#180) - a template made before 1 April 2026 bills under the 2025 Act's sections.
       // v1.10.88 - a new invoice: CGST + SGST add up to its tax exactly (GST_SPLIT_EXACT).
       const opts = { ...withNewActSections(tpl.invoiceOptions || {}, invoiceDate), gstSplit: GST_SPLIT_EXACT };
@@ -4864,13 +4940,20 @@ async function processDueRecurring() {
   const templates = readAllFromDir('recurring');
   let fired = 0;
   const yieldToLoop = () => new Promise(r => setImmediate(r));
+  // v1.10.91 (#332) - every new invoice cleared the list, so each due template
+  // read every invoice again (after a long break: dozens of times at start).
+  // Read once, in the background, and the new ones added as they are made.
+  let billsNow = null;
   for (const tpl of templates) {
     await yieldToLoop();
     if (!tpl || !templateIsActive(tpl)) continue;
     if (!tpl.nextDate || tpl.nextDate > today) continue;
     if (templateHasEnded(tpl, today)) continue;
     try {
-      generateFromTemplate(tpl, today);
+      if (!billsNow) { await warmDir('bills'); billsNow = [...readAllFromDir('bills')]; }
+      const made = generateFromTemplate(tpl, today, billsNow);
+      const saved = made && readJSON(path.join(DATA_DIR, 'bills', safeFileName(made) + '.json'), null);
+      if (saved) billsNow.push(saved);
       fired += 1;
     } catch (err) {
       logFatal(err, 'recurring');
@@ -4926,22 +5009,43 @@ const SEPARATE_FOLDERS = {
   templates: 'templates', // a saved template goes to the business whose products it uses
 };
 const SEPARATE_REPORT = path.join(DATA_DIR, 'separate-books-report.json');
+// v1.10.91 (#332) - the records with no owner, and a short mark of them and of
+// the businesses: the same mark at the next start means nothing new to plan.
+const OWNERLESS_FOLDERS = ['clients', 'products', 'suppliers', 'stock-adjustments', 'receipts'];
+function ownerlessNow(companies) {
+  const list = OWNERLESS_FOLDERS.flatMap((f) => readAllFromDir(f).filter((r) => r?.id && !hasOwner(r)).map((r) => `${f}/${r.id}`));
+  const mark = crypto.createHash('sha256').update(`${list.sort().join('\n')}|${companies.map(businessKeyOf).sort().join(',')}`).digest('hex').slice(0, 16);
+  return { list, mark };
+}
 async function separateOwnRecords(why) {
   // Plan and write with no wait in between, so nothing saved meanwhile is
   // written over by an older plan (reviews). Every file is copied as it was to
   // backups/before-separate-<time> first: the way back. (Not waiting for the
   // daily backup: its copy to an extra folder can take long, review.)
   // Nothing without an owner: nothing to plan (each later start is quick).
-  if (!['clients', 'products', 'suppliers', 'stock-adjustments', 'receipts'].some((f) => readAllFromDir(f).some((r) => r?.id && !hasOwner(r)))) return;
+  // v1.10.91 (#332) - the folders are read first in the background (warmDir),
+  // so the server keeps answering; the plan below then reads them from memory.
+  for (const f of OWNERLESS_FOLDERS) await warmDir(f);
   const companies = allCompanies();
+  const { list: ownerless, mark } = ownerlessNow(companies);
+  if (!ownerless.length) return;
+  // v1.10.91 (#332) - a run that left records without an owner (on purpose, as
+  // stock adjustments, or because the plan was refused) read every folder of
+  // the books again at EVERY start, and the server answered nobody meanwhile:
+  // "stuck at starting screen". At start it runs again only when those records
+  // or the businesses have changed since.
+  const lastReport = readJSON(SEPARATE_REPORT, {}) || {};
+  if (why === 'start' && lastReport.ownerlessMark === mark) return;
+  const remember = (report) => writeJSON(SEPARATE_REPORT, { ...report, ownerlessMark: mark });
+  for (const f of new Set(Object.values(SEPARATE_FOLDERS))) await warmDir(f);
   const all = Object.fromEntries(Object.entries(SEPARATE_FOLDERS).map(([key, folder]) => [key, readAllFromDir(folder)]));
   const { writes, report } = planSeparation(all, companies, readJSON(PROFILE_PATH, null));
   if (!report.ok) {
-    writeJSON(SEPARATE_REPORT, { ...report, at: new Date().toISOString(), why });
+    remember({ ...report, at: new Date().toISOString(), why });
     console.warn(`[separate] the businesses were not separated, nothing changed: ${report.reason}`);
     return;
   }
-  if (!writes.length) return;
+  if (!writes.length) { remember(lastReport); return; }
   // The files as they were just before, exactly: the way back for this change.
   const before = path.join(BACKUPS_DIR, `before-separate-${Date.now()}`);
   const targets = writes.map((w) => {
@@ -4960,15 +5064,18 @@ async function separateOwnRecords(why) {
     if (when) { try { fs.utimesSync(t.file, when, when); } catch { /* the date only */ } }
   }
   for (const folder of new Set(targets.map((t) => t.folder))) invalidateCache(folder);
-  writeJSON(SEPARATE_REPORT, { ...report, at: new Date().toISOString(), why, before: path.basename(before) });
+  // The mark of what is left without an owner now, so the next start can skip.
+  writeJSON(SEPARATE_REPORT, { ...report, at: new Date().toISOString(), why, before: path.basename(before), ownerlessMark: ownerlessNow(companies).mark });
   console.log(`[separate] each business now has its own clients, products and suppliers (${targets.length} files; the files before are in backups/${path.basename(before)})`);
 }
 function assignOwnSeries() {
   const meta = readJSON(META_PATH, {});
-  const bills = readAllFromDir('bills');
+  // v1.10.91 (#332) - every bill was read at every start; only needed to pick
+  // which business keeps the shared numbering, which is rarely asked.
+  let bills = null;
   const { owner, add, notice } = planOwnSeries({
     companies: allCompanies(), seriesMap: meta.invoiceNumberSeries || {}, shared: meta.invoiceNumberSettings || {},
-    billsOf: (key) => bills.filter((b) => businessKeyOf(b?.data?.profile) === key).length,
+    billsOf: (key) => (bills ||= readAllFromDir('bills')).filter((b) => businessKeyOf(b?.data?.profile) === key).length,
     ownerKey: meta.numberSeriesOwner || '', activeKey: businessKeyOf(readJSON(PROFILE_PATH, null)),
   });
   if (!Object.keys(add).length && (meta.numberSeriesOwner || '') === owner) return;
@@ -5002,6 +5109,8 @@ function separateBooksNow(why) {
 separateBooksNow('start');
 
 startServer(STARTING_PORT);
+// v1.10.91 (#332) - and the big lists are read ahead (see warmLists).
+warmLists();
 // Fire once after a short delay so the listener is up first; then once a day
 // for users whose server stays up >24h.
 // v1.10.6 — audit L19: async caller. Uncaught rejections logged via

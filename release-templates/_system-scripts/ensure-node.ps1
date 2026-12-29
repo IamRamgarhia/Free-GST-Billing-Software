@@ -147,7 +147,7 @@ function Install-PortableNode {
   $tmpDir = Join-Path $env:TEMP "fgstbill-node-$([Guid]::NewGuid().ToString('N'))"
   try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    Invoke-WebRequest -Uri "https://nodejs.org/dist/$PortableNodeVersion/$name.zip" -OutFile $tmpZip -UseBasicParsing -ErrorAction Stop
+    Invoke-WebRequest -Uri "https://nodejs.org/dist/$PortableNodeVersion/$name.zip" -OutFile $tmpZip -UseBasicParsing -TimeoutSec 900 -ErrorAction Stop
     Write-Host '  Unpacking...'
     Expand-Archive -Path $tmpZip -DestinationPath $tmpDir -Force
     if (Test-Path $AppNodeDir) { Remove-Item $AppNodeDir -Recurse -Force -ErrorAction SilentlyContinue }

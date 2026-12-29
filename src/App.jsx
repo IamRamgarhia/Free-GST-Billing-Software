@@ -367,10 +367,15 @@ function App() {
   const profileRef = useRef(null);
   profileRef.current = profile;
   const profileKey = `${profile?.gstin || ''}|${profile?.businessName || ''}`;
+  // v1.10.91 (#332) - each look reads every invoice, product and template; on
+  // big books every screen change made the app read them all again. A screen
+  // change looks again after a minute at most (a save still looks at once).
+  const bellLooked = useRef({ at: 0, key: '' });
   useEffect(() => {
     let cancelled = false;
     let saveTimer = null;
     const compute = async () => {
+      bellLooked.current = { at: Date.now(), key: profileKey };
       try {
         const [bills, products, stockAlertCfg, templates] = await Promise.all([
           getAllBills().catch(() => []),
@@ -415,7 +420,7 @@ function App() {
         setNotifications({ overdue, dueSoon, lowStock, filings, autoFire, recurringDue, expiring, expired, expiryDays: Number(stockAlertCfg?.expiryDays ?? 90), backup, ...more });
       } catch { /* offline / server down — leave previous counts */ }
     };
-    compute();
+    if (bellLooked.current.key !== profileKey || Date.now() - bellLooked.current.at > 60 * 1000) compute();
     const interval = setInterval(compute, 10 * 60 * 1000);
     // Not while an invoice is open: its auto-save would redraw the app
     // between keystrokes. Leaving the editor looks again anyway.
@@ -481,7 +486,10 @@ function App() {
         const live = await fetch('/api/profile', { method: 'HEAD', cache: 'no-store', signal: timeoutSignal(8000) });
         if (live.ok) {
           if (cancelled) return;
-          misses = 0;
+          // v1.10.91 (#332) - only once the books have opened: a server that
+          // answers "here" but cannot give the business kept resetting this,
+          // so the start screen went round for ever and never showed why.
+          if (profileLoaded.current) misses = 0;
           setServerDown(false);
           setServerCheckError('');
           setServerStatus('online');
@@ -490,7 +498,10 @@ function App() {
             if (!res.ok) throw new Error('not ok');
             const p = await res.json();
             profileLoaded.current = true; // only now: a reply cut short is asked again
-            await takeSettingsOf(p); // v1.10.89 (#279)
+            misses = 0;
+            // v1.10.89 (#279) - this business's own settings. v1.10.91 (#332):
+            // the first screen waits 5 s for them at most; they follow when ready.
+            await Promise.race([takeSettingsOf(p), new Promise((r) => setTimeout(r, 5000))]);
             setProfile(p);
             // v1.10.90 (ERR-122) - older pictures too big for an invoice, made smaller once.
             // (#288) Left to the owner or a login with Settings: the server refuses others.
