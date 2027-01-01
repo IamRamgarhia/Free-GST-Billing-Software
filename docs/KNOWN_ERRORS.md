@@ -730,6 +730,53 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-136 - Clicking the icon again opens a second app window
+
+**Version:** v1.10.90, ZIP download on Windows (#364)
+**Reported by:** @narayanbhatjoshi, issue #364 (1 Jan 2027)
+
+**Symptom.** Each click on the desktop icon while the app was open opened
+another window of it; two windows on the same books invite double entries.
+
+**Cause.** The ZIP's launcher (start-windows.ps1) saw the server running and
+opened a new Edge app window (`--app=`) every time. The Setup version's own
+window already brings the open one forward (a single-instance mutex).
+
+**Rule.** Opening the app when it is already open shows the open window.
+
+**Fix (v1.10.91).** Show-OpenWindow: an Edge window whose title is the app's
+("<screen> - <business name>", or "Free GST Billing") is restored and brought
+to the front; only when there is none does the launcher open a window.
+
+**Guard.** None automated (it needs a desktop): PRE_RELEASE_CHECKS, ZIP item.
+
+---
+
+## ERR-135 - New invoice offers a number that is already used
+
+**Version:** v1.10.90 (#366)
+**Reported by:** @kalpeshkumarmakasana-lab, issue #366 (1 Jan 2027)
+
+**Symptom.** An invoice saved as 41 was edited and renumbered 43. The next
+new invoice was offered number 43, which already existed.
+
+**Cause.** The number offered is the series' counter plus one. A number
+typed on a NEW invoice moves the series on (#145), but changing the number
+of a saved invoice never did, and the offered number was never checked
+against the invoices that exist. The save then refused the duplicate.
+
+**Rule.** The number the editor offers, and the one it reserves on save, is
+never one already used by a saved invoice or one in the Trash.
+
+**Fix (v1.10.91).** `HEAD /api/bills/:number` answers 200 when an invoice
+or a Trash entry has that number; getNextInvoiceNumber (store.js) skips
+those, both when it shows the number and when it reserves it. The series
+is not moved: the gap before a renumbered invoice is filled first.
+
+**Guard.** period-lock-server-test "#366 ..." (the check endpoint).
+
+---
+
 ## ERR-134 - The app is slow to open, or does not open at all
 
 **Version:** v1.10.90 (#332, #347, and the not-opening reports before them)

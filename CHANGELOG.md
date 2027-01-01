@@ -14,7 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - GSTR-1 JSON: a credit note to an unregistered buyer goes in Table 9B when its original invoice was B2C Large, also from an earlier month. The limit is the one on the invoice's date (#334, thanks @davidcelekli).
-- The app no longer sits on "Starting again..." when it opens with two or more businesses and big books (#332, #347).
+- The app no longer sits on "Starting again..." when it opens with two or more businesses and big books (#332, #347, #356).
+- A new invoice never gets a number that is already used: after you change a saved invoice's number by hand, the next invoice skips it (#366).
+- ZIP download on Windows: clicking the app's icon while it is open brings the open window to the front instead of opening a second one (#364).
 - The app opens much faster with big books: work that only needs to happen once no longer runs at every start, and big lists are read once in the background instead of again and again. Tested with 5,000 bills: the app answers in under half a second instead of 7-17 seconds, the bills list shows in 1-4 seconds instead of 11-36, and the screen no longer freezes while it starts.
 - If the app's screens cannot load, you see "The app could not load" with Copy details and Try again, not a white window.
 - Windows app: if the window's browser part does not start in 60 seconds, the app opens in Edge instead of waiting for ever. Clicking the icon while the app is closing opens it again.
