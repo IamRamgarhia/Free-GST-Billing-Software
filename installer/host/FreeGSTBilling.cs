@@ -139,7 +139,14 @@ static class Program
         }
         // v1.10.91 - the icon clicked while Quit was still stopping the server:
         // open again now that this copy has let go (it used to do nothing).
-        if (OpenAgain) { try { Process.Start(Application.ExecutablePath); } catch (Exception) { } }
+        // By its installed name: after an update this copy may be the renamed
+        // "*.old" file, which Windows would not run as a program.
+        if (OpenAgain)
+        {
+            string exe = Path.Combine(AppDir, "Free GST Billing.exe");
+            if (!File.Exists(exe)) exe = Application.ExecutablePath;
+            try { Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = AppDir }); } catch (Exception) { }
+        }
         return 0;
     }
 

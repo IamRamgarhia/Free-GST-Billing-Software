@@ -3126,12 +3126,13 @@ app.get('/api/check-update', async (req, res) => {
     return;
   }
   try {
-    // The GitHub Releases API: the latest release's tag and notes. 4s timeout
-    // so a flaky network can't lock the UI.
-    // v1.10.91 - the 4 s now covers reading the reply too (it was cleared
-    // before the body was read, so a reply that stalled could hang here).
+    // The GitHub Releases API: the latest release's tag and notes, with a time
+    // limit so a flaky network can't lock the UI.
+    // v1.10.91 - the limit now covers reading the reply too (it was cleared
+    // before the body was read, so a reply that stalled could hang here), so
+    // 10 s, not 4: the notes on a slow mobile connection must still arrive.
     const relRes = await fetch('https://api.github.com/repos/IamRamgarhia/Free-GST-Billing-Software/releases/latest', {
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(10000),
       headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'FreeGSTBill-update-check' },
     }).catch(() => null);
 
