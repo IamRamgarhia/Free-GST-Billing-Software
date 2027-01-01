@@ -305,30 +305,6 @@ export default function MonthlyPurchasesView() {
             <h2 className="stat-value stat-value-purple">{formatCurrency(overallTotal)}</h2>
           </div>
         </div>
-        {highestMonth && (
-          <div className="stat-card" style={{ cursor: 'pointer' }} onClick={() => setSelectedYm(highestMonth.ym)}>
-            <div style={{ flex: 1 }}>
-              <p className="stat-label">Highest Purchase Month</p>
-              <h2 className="stat-value" style={{ color: 'var(--primary)' }}>{highestMonth.label}</h2>
-              <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 2 }}>
-                {formatCurrency(highestMonth.total)} ({highestMonth.bills.length} bill{highestMonth.bills.length === 1 ? '' : 's'})
-              </div>
-            </div>
-          </div>
-        )}
-        {topSuppliers.length > 0 && (
-          <div className="stat-card" style={{ alignItems: 'flex-start' }}>
-            <div style={{ flex: 1 }}>
-              <p className="stat-label" style={{ marginBottom: '0.4rem' }}>Top 3 Suppliers</p>
-              {topSuppliers.map(([name, amt], i) => (
-                <div key={name} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', fontSize: '0.84rem', padding: '0.15rem 0' }}>
-                  <span>{i + 1}. <strong>{name}</strong></span>
-                  <span style={{ whiteSpace: 'nowrap' }}>{formatCurrency(amt)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
 
       {monthlySummaries.length === 0 ? (
