@@ -486,6 +486,7 @@ export default [
 
 <section id="bulk">
 <h2>Ticking several invoices</h2>
+<p>With more than 200 invoices in the list, the first 200 are shown, with ${ui('Show 200 more')} and ${ui('Show all')} under them (from version 1.10.91, so the list opens fast). The totals, search, filters and the header tick box still cover every invoice in the list.</p>
 <p>Tick the box at the start of each row, or the box in the header to tick every row in the list as filtered. For a set of dates, such as one month, fill in <b>From</b> and <b>To</b> under ${ui('Dates & more')} first, then tick the header box. A blue bar appears above the list with how many are ticked, such as <b>3 selected</b>, and these buttons:</p>
 <table>
   <tr><th>Button</th><th>What it does</th></tr>
