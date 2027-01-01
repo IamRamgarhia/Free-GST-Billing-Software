@@ -5068,8 +5068,9 @@ html[data-theme="dark"][data-amoled="true"] .search-input,
 html[data-theme="dark"][data-amoled="true"] .filter-select,
 html[data-theme="dark"][data-amoled="true"] .filter-date,
 html[data-theme="dark"][data-amoled="true"] .btn-secondary {
-  background-color: #1a1a1a !important;
-  border-color: #333333 !important;
+  /* no !important (review): a button's own active colour (the Dashboard's folder tabs) must win */
+  background-color: #1a1a1a;
+  border-color: #333333;
 }
 html[data-theme="dark"][data-amoled="true"] .btn-secondary[aria-pressed="true"] {
   background-color: var(--primary) !important;
@@ -5082,7 +5083,7 @@ html[data-theme="dark"][data-amoled="true"] .data-table th {
 html[data-theme="dark"][data-amoled="true"] .data-table td.col-actions,
 html[data-theme="dark"][data-amoled="true"] .data-table th.col-actions,
 html[data-theme="dark"][data-amoled="true"] .data-table td:last-child {
-  background-color: #121212 !important;
+  background-color: #121212; /* no !important: row hover and ticked rows show here too */
 }
 html[data-theme="dark"][data-amoled="true"] .data-table tr:hover td {
   background: rgba(255, 255, 255, 0.05);

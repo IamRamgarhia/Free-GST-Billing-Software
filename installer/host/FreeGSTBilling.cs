@@ -1025,7 +1025,7 @@ class Splash : Control
             }
             catch (Exception) { }
             string prefs = File.ReadAllText(Path.Combine(books, "data", "local-prefs.json"));
-            return Regex.IsMatch(prefs, "\"freegstbill_theme\"\\s*:\\s*\"dark\"");
+            return Regex.IsMatch(prefs, "\"freegstbill_theme\"\\s*:\\s*\"(dark|amoled)\"");
         }
         catch (Exception) { return false; }
     }

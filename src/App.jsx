@@ -1583,7 +1583,7 @@ function App() {
             onNewInvoice={handleNewInvoice} onEditInvoice={handleEditInvoice} onView={setCurrentView}
             onNewPurchase={handleNewPurchase} onRecordPayment={handleRecordPayment}
             onNewClient={() => setQuickAdd({ kind: 'client' })} onNewExpense={handleNewExpense} onCashEntry={handleCashEntry}
-            onSettings={openSettingsSection} onDarkMode={() => setDarkMode(d => !d)}
+            onSettings={openSettingsSection} onDarkMode={() => setThemeMode((m) => (m === 'light' ? 'dark' : 'light'))}
             onShortcuts={() => setShowShortcutsHelp(true)} onUpdate={() => setShowUpdateModal(true)} onOpenDocs={openDocs} />
         </Suspense>
       )}
