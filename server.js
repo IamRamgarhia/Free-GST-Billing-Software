@@ -775,6 +775,15 @@ app.post('/api/pictures/:name/slim', (req, res) => {
   } catch (err) { errRes(res, 400, 'bad-picture', err); }
 });
 
+// v1.10.91 (#366) - is this invoice number taken (saved, or in the Trash)?
+// The number the editor offers skips taken ones: an invoice renumbered by hand
+// (41 changed to 43) left 43 to be offered again, and the save then failed.
+app.head('/api/bills/:id', (req, res) => {
+  const fname = safeFileName(req.params.id) + '.json';
+  const taken = ['bills', 'trash'].some((dir) => fs.existsSync(path.join(DATA_DIR, dir, fname)));
+  res.status(taken ? 200 : 404).end();
+});
+
 app.post('/api/bills', (req, res) => {
   const bill = req.body;
   if (!bill || !bill.id) return res.status(400).json({ error: 'Bill must have an id' });

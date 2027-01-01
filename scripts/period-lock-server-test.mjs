@@ -118,6 +118,10 @@ try {
   const change = history.find((h) => h.action === 'changed' && h.number === 'DC-0901');
   ok(change?.totalBefore === 1180 && change?.total === 1180 && change?.date === '2026-09-01' && change?.from === 'pc', 'an entry has the total before and after, its date and where it came from', JSON.stringify(change));
   ok(new Date(history[0].at) >= new Date(history[history.length - 1].at), 'newest first');
+  // #366 - the editor's next number skips a number already used (saved or in the Trash).
+  const head = async (id) => (await fetch(`${BASE}/bills/${encodeURIComponent(id)}`, { method: 'HEAD' })).status;
+  ok(await head('DC-0901') === 200 && await head('DC-1005') === 200 && await head('DC-7777') === 404, '#366 a number in the Trash counts as taken, one never used is free');
+  ok((await call('POST', '/bills', bill('INV/2026-27/0043', '2026-12-01'))).status === 200 && await head('INV/2026-27/0043') === 200 && await head('INV/2026-27/0042') === 404, '#366 a saved number is taken, the one before it is free');
 } catch (e) {
   failed++;
   console.log(`  FAIL the test could not finish: ${e.message}`);

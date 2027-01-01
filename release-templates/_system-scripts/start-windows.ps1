@@ -295,7 +295,56 @@ function Show-StartProblem([string]$what) {
   if ($saved) { Write-Host "  These details are saved in $ProblemFile - send that file with your report." }
 }
 
+# v1.10.91 (#364) - the icon clicked again opened a second app window every
+# time. Now the open one comes to the front. Its title is the page's:
+# "<screen> - <business name>" (App.jsx), or "Free GST Billing" without a name.
+function Show-OpenWindow {
+  $name = 'Free GST Billing'
+  try {
+    $p = Get-Content -LiteralPath (Join-Path $DataDir 'profile.json') -Raw -ErrorAction Stop | ConvertFrom-Json
+    if ("$($p.businessName)".Trim()) { $name = "$($p.businessName)".Trim() }
+  } catch { }
+  $edgeIds = @(Get-Process -Name msedge -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+  if ($edgeIds.Count -eq 0) { return $false }
+  try {
+    Add-Type -ErrorAction Stop -TypeDefinition @'
+using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
+public static class FgsbWindows {
+  delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  public static bool Show(int[] pids, string pattern) {
+    var ids = new HashSet<int>(pids); var re = new System.Text.RegularExpressions.Regex(pattern); IntPtr found = IntPtr.Zero;
+    EnumWindows(delegate (IntPtr h, IntPtr l) {
+      uint pid; GetWindowThreadProcessId(h, out pid);
+      if (!ids.Contains((int)pid) || !IsWindowVisible(h)) return true;
+      var sb = new StringBuilder(512); GetWindowText(h, sb, 512);
+      if (re.IsMatch(sb.ToString())) { found = h; return false; }
+      return true;
+    }, IntPtr.Zero);
+    if (found == IntPtr.Zero) return false;
+    if (IsIconic(found)) ShowWindow(found, 9);
+    return SetForegroundWindow(found) || true;
+  }
+}
+'@
+  } catch { }
+  try {
+    $pattern = '^(.+ - )?' + [regex]::Escape($name) + '( \(update .+ available\))?$'
+    return [FgsbWindows]::Show([int[]]$edgeIds, $pattern)
+  } catch { return $false }
+}
+
 if (TestServerUp -p $port) {
+  if ($AppWindow -and -not $PrintUrl -and -not $env:FREEGSTBILL_TEST -and (Show-OpenWindow)) {
+    Write-Host "  The app is already open - brought its window to the front."
+    exit 0
+  }
   Write-Host "  Server already running on port $port - opening the app..."
   Open-App $port
   exit 0

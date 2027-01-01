@@ -450,17 +450,29 @@ export const typedNumberInSeries = async (typed, prefix = 'INV', opts = {}) => {
 export const raiseInvoiceCounter = (key, n) =>
   apiFetch(`${API}/meta/${encodeURIComponent(key)}/raise`, { method: 'POST', body: JSON.stringify({ value: n }) });
 
+// v1.10.91 (#366) - a number already used by a saved invoice (or one in the
+// Trash): an invoice renumbered by hand took a number the series had not
+// reached yet, and the series then offered it again. Not apiFetch: 404 is an
+// answer here. A check that fails counts as free; the save still refuses a
+// duplicate (409).
+const MAX_SKIP = 500;
+const numberTaken = async (num) => {
+  try { return (await fetch(`${API}/bills/${encodeURIComponent(num)}`, { method: 'HEAD' })).status === 200; } catch { return false; }
+};
+
 export const getNextInvoiceNumber = async (prefix = 'INV', { peek = false, explicitPrefix = false, invoiceType = null, businessKey = '', invoiceDate = '' } = {}) => {
   const { key, start, format } = await seriesOf(prefix, { explicitPrefix, invoiceType, businessKey, invoiceDate });
+  // Encoded: a key can hold a business name ("M/S Sharma", "Shop #12").
+  const reserve = async () => (await apiFetch(`${API}/meta/${encodeURIComponent(key)}/increment`, { method: 'POST', body: JSON.stringify({ start }) })).value;
   let next;
   if (peek) {
-    // Encoded: a key can hold a business name ("M/S Sharma", "Shop #12").
     const { value: current } = await apiFetch(`${API}/meta/${encodeURIComponent(key)}`);
     // Same rule the server uses when the number is reserved.
     next = nextCounterValue(current, start);
+    for (let i = 0; i < MAX_SKIP && await numberTaken(format(next)); i++) next += 1;
   } else {
-    const inc = await apiFetch(`${API}/meta/${encodeURIComponent(key)}/increment`, { method: 'POST', body: JSON.stringify({ start }) });
-    next = inc.value;
+    next = await reserve();
+    for (let i = 0; i < MAX_SKIP && await numberTaken(format(next)); i++) next = await reserve();
   }
 
   // v1.10.10 — When `explicitPrefix` is true, the caller (per-type
