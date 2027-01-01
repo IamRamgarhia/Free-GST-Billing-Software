@@ -26,7 +26,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { SCREEN_NEWS } from '../src/utils/screenNews.js';
 
 const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..');
-const OLD_TAG = 'v1.10.89';
+const OLD_TAG = 'v1.10.90';
 const OLD_PORT = 47410;
 const NEW_PORT = 47411;
 const DIR = path.resolve(process.env.UPGRADE_DIR || path.join(os.tmpdir(), 'fgsb-upgrade-check'));
@@ -254,7 +254,7 @@ async function makeOldBooks(oldApi, O) {
   const { value: rcp2 } = await oldApi.post(`/api/meta/${utils.counterKeyFor('RCP', {}, '')}/increment`, { start: 1 });
   await oldApi.post('/api/receipts', { date: '2026-10-25', receiptNo: utils.formatDocNumber({ settings: {}, typePrefix: 'RCP', next: rcp2, fyLabel: fy }), clientName: 'Abc Traders', clientAddress: '', amount: 2000, paymentMode: 'Cash', referenceNo: '', againstInvoice: '', note: 'Advance for November order', ...owner });
   await oldApi.post('/api/recurring', { id: 'upg-t1', clientName: 'ABC Traders', frequency: 'monthly', interval: 1, endMode: 'never', endDate: '', maxOccurrences: '',
-    items: [{ name: 'Website design', hsn: '998314', quantity: 1, rate: 5000, taxPercent: 18, discount: 0 }], notes: 'Monthly maintenance', nextDate: '2027-01-01', active: true, ...owner });
+    items: [{ name: 'Website design', hsn: '998314', quantity: 1, rate: 5000, taxPercent: 18, discount: 0 }], notes: 'Monthly maintenance', nextDate: '2099-01-01', active: true, ...owner });
   return { inv1, inv2, inv3, inv4, bos, p1Id: p1Saved.id, p2Id: p2Saved.id };
 }
 
