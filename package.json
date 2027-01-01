@@ -111,11 +111,11 @@
     "test:upgrade": "node scripts/upgrade-check.mjs"
   },
   "dependencies": {
-    "@fontsource/inter": "^5.3.0",
+    "@fontsource/inter": "^5.3.2",
     "cors": "^2.8.6",
-    "dompurify": "^3.5.0",
+    "dompurify": "^3.5.2",
     "express": "^5.3.0",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.577.0",
