@@ -15,9 +15,9 @@ export default function MonthlySalesView() {
   const [bills, setBills] = useState([]);
   const [profile, setProfile] = useState(null);
   const [selectedYm, setSelectedYm] = useState(null);
-  const [fyFilter, setFyFilter] = useState('all');
-  const [busy, setBusy] = useState(false);
   const fyOptions = useMemo(() => getFYOptions(), []);
+  const [fyFilter, setFyFilter] = useState(() => getFYOptions()[0]?.value || 'all');
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     Promise.all([
