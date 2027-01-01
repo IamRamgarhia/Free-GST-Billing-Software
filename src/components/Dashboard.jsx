@@ -58,6 +58,9 @@ import SortTh from './SortTh';
 import DashboardCustomise from './DashboardCustomise';
 import { promptAction } from './ConfirmModal';
 
+// v1.10.91 - invoice rows drawn at a time (see rowLimit).
+const ROW_STEP = 200;
+
 // v1.10.85 (#135) - the dispatch status badge of a sales order.
 const SO_STATUS_COLORS = {
   open: { bg: 'rgba(37, 99, 235, 0.14)', color: '#3b82f6' },
@@ -658,6 +661,10 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   const profitOn = !!visibleColumns.profit;
   const profits = useMemo(() => (profitOn ? invoiceProfits(bills, allProducts, baseCur) : null), [profitOn, bills, allProducts, baseCur]);
   const shownBills = useMemo(() => sortRows(filtered, sort, profits ? { ...SORT_GETTERS, profit: (b) => profits.get(b.id) } : SORT_GETTERS), [filtered, sort, profits]);
+  // v1.10.91 - every row drawn at once took 4-7 s with 3,000 invoices (40 s on
+  // a slow PC). The first 200 are drawn; more on a click. Totals, search,
+  // filters and Select all still cover the whole list.
+  const [rowLimit, setRowLimit] = useState(ROW_STEP);
   useEffect(() => {
     if (!scrollToList || productCount === null) return; // wait until the blocks above have loaded
     const t = setTimeout(() => { listRef.current?.scrollIntoView({ block: 'start' }); setScrollToList(false); }, 150);
@@ -2163,7 +2170,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 </tr>
               </thead>
               <tbody>
-                {shownBills.map(bill => {
+                {shownBills.slice(0, rowLimit).map(bill => {
                   const status = bill.status || 'unpaid';
                   const sc = STATUS_CONFIG[status] || STATUS_CONFIG.unpaid;
                   // v1.10.76 (#83) - only real sales get paid, so only they get the
@@ -2320,6 +2327,13 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 })}
               </tbody>
             </table>
+            {shownBills.length > rowLimit && (
+              <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', padding: '0.75rem' }}>
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Showing {rowLimit.toLocaleString('en-IN')} of {shownBills.length.toLocaleString('en-IN')}</span>
+                <button type="button" className="btn btn-secondary" style={{ fontSize: '0.8rem', padding: '0.3rem 0.75rem' }} onClick={() => setRowLimit((n) => n + ROW_STEP)} title="Show the next 200 invoices in this list">Show 200 more</button>
+                <button type="button" className="btn btn-secondary" style={{ fontSize: '0.8rem', padding: '0.3rem 0.75rem' }} onClick={() => setRowLimit(Infinity)} title="Show every invoice in this list (slower with thousands)">Show all</button>
+              </div>
+            )}
           </div>
         )}
       </div>}

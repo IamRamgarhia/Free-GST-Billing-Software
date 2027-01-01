@@ -44,13 +44,17 @@ export const numberToWords = (num) => {
   return (result + ' Only').replace(/\s+/g, ' ');
 };
 
+// v1.10.91 - one formatter per currency: making one is slow, and a big
+// invoice list formats thousands of amounts.
+const currencyFormats = new Map();
 export const formatCurrency = (amount, currency = 'INR') => {
-  const locale = currency === 'INR' ? 'en-IN' : 'en-US';
-  return new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency: currency || 'INR',
-    minimumFractionDigits: 2
-  }).format(amount || 0);
+  const cur = currency || 'INR';
+  let f = currencyFormats.get(cur);
+  if (!f) {
+    f = new Intl.NumberFormat(cur === 'INR' ? 'en-IN' : 'en-US', { style: 'currency', currency: cur, minimumFractionDigits: 2 });
+    currencyFormats.set(cur, f);
+  }
+  return f.format(amount || 0);
 };
 
 // v1.10.66 (#63) — CSV cells that start with = + - @ (or a tab / carriage
