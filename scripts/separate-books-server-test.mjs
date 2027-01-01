@@ -173,18 +173,18 @@ try {
     await call('POST', '/profile', B);
     // (security review) Another business's trashed invoice and recurring invoice.
     put(two, 'trash/A-T.json', bill('A-T', A, 1));
-    put(two, 'recurring/r-a.json', { id: 'r-a', clientName: 'DiceCodes Labs', frequency: 'monthly', nextDate: '2027-01-01', ownerGstin: A.gstin, ownerName: A.businessName, items: [] });
+    put(two, 'recurring/r-a.json', { id: 'r-a', clientName: 'DiceCodes Labs', frequency: 'monthly', nextDate: '2099-01-01', ownerGstin: A.gstin, ownerName: A.businessName, items: [] });
     ok((await call('POST', '/trash/A-T/restore')).status === 404, 'its trashed DiceCodes invoice cannot be brought back');
     ok((await call('DELETE', '/trash/A-T')).status === 404 && fs.existsSync(path.join(two, 'trash', 'A-T.json')), 'nor deleted for good');
     ok((await call('POST', '/recurring/r-a/generate')).status === 404, 'nor a DiceCodes recurring invoice made');
     ok((await call('POST', '/recurring', { id: 'r-x', clientName: 'DiceCodes Labs', frequency: 'monthly', profileId: 'biz_0', items: [] })).status === 404, 'nor a template saved that would bill DiceCodes');
-    ok((await call('POST', '/recurring', { id: 'r-b', clientName: 'DiceCodes Labs', frequency: 'monthly', items: [] })).status === 200, 'its own template with no business named saves');
+    ok((await call('POST', '/recurring', { id: 'r-b', clientName: 'DiceCodes Labs', frequency: 'monthly', nextDate: '2099-01-01', items: [] })).status === 200, 'its own template with no business named saves');
     const rb = JSON.parse(fs.readFileSync(path.join(two, 'recurring', 'r-b.json'), 'utf8'));
     ok(rb.ownerGstin === B.gstin && !('profileId' in rb), 'and is stamped as DiceCodes Retail\'s', JSON.stringify(rb));
     // A template naming a business no longer saved: in no list, never made.
-    put(two, 'recurring/r-n.json', { id: 'r-n', clientName: 'DiceCodes Labs', frequency: 'monthly', nextDate: '2027-01-01', ownerName: ' dicecodes  retail ', items: [] });
-    put(two, 'recurring/r-m.json', { id: 'r-m', clientName: 'DiceCodes Labs', frequency: 'monthly', nextDate: '2027-01-01', ownerGstin: '29ZZZZZ0000Z1Z0', ownerName: 'DiceCodes Retail', items: [] });
-    put(two, 'recurring/r-g.json', { id: 'r-g', clientName: 'DiceCodes Labs', frequency: 'monthly', nextDate: '2027-01-01', ownerName: 'Gone Traders', items: [] });
+    put(two, 'recurring/r-n.json', { id: 'r-n', clientName: 'DiceCodes Labs', frequency: 'monthly', nextDate: '2099-01-01', ownerName: ' dicecodes  retail ', items: [] });
+    put(two, 'recurring/r-m.json', { id: 'r-m', clientName: 'DiceCodes Labs', frequency: 'monthly', nextDate: '2099-01-01', ownerGstin: '29ZZZZZ0000Z1Z0', ownerName: 'DiceCodes Retail', items: [] });
+    put(two, 'recurring/r-g.json', { id: 'r-g', clientName: 'DiceCodes Labs', frequency: 'monthly', nextDate: '2099-01-01', ownerName: 'Gone Traders', items: [] });
     await sleep(5200);
     const recIds = ((await call('GET', '/recurring')).json || []).map((t) => t.id).sort().join();
     ok(recIds === 'r-b,r-n', 'the recurring list has only its own templates (a name typed in other case and spacing counts)', recIds);
