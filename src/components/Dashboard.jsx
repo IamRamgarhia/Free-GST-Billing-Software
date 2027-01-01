@@ -12,7 +12,7 @@ import { prepareEInvoices, parseIrpResponse, matchIrnEntries, downloadJson, einv
 import { EInvoiceReport } from './EInvoiceModal';
 import { downloadBlob, openWhatsAppShare, invoiceShareMessage, sendPdfOnWhatsApp } from '../utils/share';
 // v1.10.86 - the single-invoice PDF moved to utils/billPdf.js (Clients uses it too).
-import { addCanvasAsA4Pages, safeBreaks, billPdfBlob, billPdfName, captureClone } from '../utils/billPdf';
+import { addCanvasAsA4Pages, safeBreaks, billPdfBlob, billPdfName, captureClone, pdfLetterhead } from '../utils/billPdf';
 import { keepPdfCopy, keepPdfCopies } from './PdfCopies';
 import PageHeader, { BarButton } from './PageHeader';
 import ActionsMenu from './ActionsMenu';
@@ -1416,6 +1416,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       // per-invoice progress toast, immediate abort via
       // window.__fgsbBulkAbort.
       const capScale = Math.min(4, Math.max(2, Math.round((window.devicePixelRatio || 1) * 1.2)));
+      const letterhead = await pdfLetterhead();
       if (document.fonts && document.fonts.ready) {
         try { await document.fonts.ready; } catch { /* non-fatal */ }
       }
@@ -1460,7 +1461,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             onclone: captureClone,
           });
           const breaks = safeBreaks(container.firstElementChild || container, canvas);
-          addCanvasAsA4Pages(doc, canvas, ok > 0, breaks);
+          addCanvasAsA4Pages(doc, canvas, ok > 0, breaks, { letterhead });
           ok++;
         } catch { /* skip broken bill silently */ }
         // Yield to the event loop between invoices so the browser can

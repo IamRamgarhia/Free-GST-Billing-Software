@@ -5,13 +5,20 @@
 import { INVOICE_TYPES, getPaperSize } from '../utils';
 import { singleTableLines } from './invoiceFit';
 import { getPrintSettings } from './printSettings';
+import { loadPicture, placeOnLetterhead } from './letterheadPage';
 
-// v1.10.91 (#343 review) - paper that already has the letterhead printed gets
-// none in the PDF; the picture is only a guide on screen.
+// v1.10.91 (#343 review) - as the editor's own PDF: the letterhead is not
+// captured with the invoice (stretched over its height) but drawn under each
+// page (pdfLetterhead); paper that already has it printed gets none.
 export const captureClone = (_doc, el) => {
   singleTableLines(el);
-  if (el && getPrintSettings().letterheadOnPaper) el.style.backgroundImage = 'none';
+  if (el && getPrintSettings().letterheadEnabled) el.style.backgroundImage = 'none';
 };
+export async function pdfLetterhead() {
+  const ps = getPrintSettings();
+  if (!ps.letterheadEnabled || ps.letterheadOnPaper || !ps.letterheadImage) return null;
+  try { return await loadPicture(ps.letterheadImage); } catch { return null; }
+}
 
 // v1.10.79 - put a captured invoice on A4 pages. It used to be drawn into one
 // page whatever its height (`Math.min(h, 297)`), so a long invoice shared on
@@ -21,7 +28,7 @@ export const captureClone = (_doc, el) => {
 // see safeBreaks): a page ends at the last one that fits, so rows and the
 // signature are not cut in half.
 // `paper`: another page size (v1.10.89).
-export function addCanvasAsA4Pages(doc, canvas, startOnNewPage, breaks = [], { pageW = 210, pageH = 297 } = {}) {
+export function addCanvasAsA4Pages(doc, canvas, startOnNewPage, breaks = [], { pageW = 210, pageH = 297, letterhead = null } = {}) {
   const slicePx = Math.floor((canvas.width * pageH) / pageW);
   for (let y = 0, page = 0; y < canvas.height; page++) {
     let h = Math.min(slicePx, canvas.height - y);
@@ -41,7 +48,8 @@ export function addCanvasAsA4Pages(doc, canvas, startOnNewPage, breaks = [], { p
     ctx.fillRect(0, 0, slice.width, slice.height);
     ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
     if (page > 0 || startOnNewPage) doc.addPage();
-    doc.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pageW, Math.min(pageH, (h * pageW) / canvas.width), undefined, 'FAST');
+    const p = placeOnLetterhead({ canvas: slice, letterhead, x: 0, y: 0, w: pageW, h: Math.min(pageH, (h * pageW) / canvas.width), pageW, pageH, mime: 'image/jpeg', quality: 0.92 });
+    doc.addImage(p.img, 'JPEG', p.x, p.y, p.w, p.h, undefined, 'FAST');
     y += h;
   }
 }
@@ -94,7 +102,8 @@ export async function billPdfBlob(bill) {
     const pageW = paper.widthMm;
     const pageH = paper.kind === 'thermal' ? Math.ceil((canvas.height * pageW) / canvas.width) + 1 : paper.heightMm;
     const doc = new jsPDF({ orientation: pageW > pageH ? 'landscape' : 'portrait', unit: 'mm', format: [pageW, pageH], compress: true });
-    addCanvasAsA4Pages(doc, canvas, false, safeBreaks(container.firstElementChild || container, canvas), { pageW, pageH });
+    const letterhead = paper.kind === 'thermal' ? null : await pdfLetterhead();
+    addCanvasAsA4Pages(doc, canvas, false, safeBreaks(container.firstElementChild || container, canvas), { pageW, pageH, letterhead });
     return doc.output('blob');
   } finally {
     root.unmount();
