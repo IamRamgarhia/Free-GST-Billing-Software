@@ -208,9 +208,11 @@ function App() {
       return saved ? JSON.parse(saved) : null;
     } catch { return null; }
   });
-  const [darkMode, setDarkMode] = useState(() => {
-    return localStorage.getItem(THEME_KEY) === 'dark';
+  const [themeMode, setThemeMode] = useState(() => {
+    const v = localStorage.getItem(THEME_KEY);
+    return v === 'dark' || v === 'amoled' ? v : 'light';
   });
+  const darkMode = themeMode !== 'light';
   const [showWelcome, setShowWelcome] = useState(false);
   // v1.10.89 (ERR-119) - a browser that has not been through the welcome: until
   // the profile says whether it is needed, the app does not show. On a slow PC
@@ -559,16 +561,22 @@ function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
-    localStorage.setItem(THEME_KEY, darkMode ? 'dark' : 'light');
-    // v1.10.88 - Settings -> Appearance has a Dark mode switch too (utils/appLook.js).
-    window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: darkMode }));
+    if (themeMode === 'amoled') document.documentElement.setAttribute('data-amoled', 'true');
+    else document.documentElement.removeAttribute('data-amoled');
+    localStorage.setItem(THEME_KEY, themeMode);
+    // v1.10.88 - Settings -> Appearance has a Theme switch too (utils/appLook.js).
+    window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: themeMode }));
     // v1.10.85 - the Windows Setup's window turns its title bar dark too.
     try { window.chrome?.webview?.postMessage(`theme:${darkMode ? 'dark' : 'light'}`); } catch { /* not the Setup's window */ }
-  }, [darkMode]);
+  }, [themeMode, darkMode]);
 
-  // v1.10.88 - the Dark mode switch in Settings -> Appearance.
+  // v1.10.88 - the Theme switch in Settings -> Appearance.
   useEffect(() => {
-    const onTheme = (e) => setDarkMode(!!e.detail);
+    const onTheme = (e) => {
+      const d = e.detail;
+      if (d === 'light' || d === 'dark' || d === 'amoled') setThemeMode(d);
+      else setThemeMode(d ? 'dark' : 'light');
+    };
     window.addEventListener(THEME_EVENT, onTheme);
     return () => window.removeEventListener(THEME_EVENT, onTheme);
   }, []);
@@ -952,10 +960,12 @@ function App() {
       setCurrentView('settings');
     }} />,
     darkMode: (
-      <button key={id} type="button" className={row} onClick={() => setDarkMode(d => !d)}
-        title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'} aria-label={darkMode ? 'Light mode' : 'Dark mode'}>
+      <button key={id} type="button" className={row}
+        onClick={() => setThemeMode((m) => (m === 'light' ? 'dark' : m === 'dark' ? 'amoled' : 'light'))}
+        title={`Theme: ${themeMode === 'amoled' ? 'AMOLED Black' : themeMode === 'dark' ? 'Dark' : 'Light'} (click to switch)`}
+        aria-label="Switch theme">
         {darkMode ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
-        <span className="pb-label">{darkMode ? 'Light mode' : 'Dark mode'}</span>
+        <span className="pb-label">{themeMode === 'amoled' ? 'AMOLED Black' : themeMode === 'dark' ? 'Dark mode' : 'Light mode'}</span>
       </button>
     ),
   })[id]).flat().filter(Boolean);
