@@ -2335,6 +2335,8 @@ export const MENU_ITEMS = [
   // v1.10.90 (#288 counter) - on for the retail shop and restaurant business types (utils/counter.js).
   { id: 'counter', label: 'Counter', module: 'counter', defaultOn: false, section: 'main', help: 'A full-screen counter for walk-in sales: scan or type items, take cash, UPI or card, print the receipt and start the next bill.' },
   { id: 'clients', label: 'Clients', module: 'clients', core: true, section: 'main', help: 'The people and businesses you bill.' },
+  { id: 'monthlysales', label: 'Monthly Sales', module: 'monthlySales', defaultOn: false, section: 'main', help: 'Month-by-month sales, GST, paid, and pending summary.' },
+  { id: 'monthlypurchases', label: 'Monthly Purchases', module: 'monthlyPurchases', defaultOn: false, section: 'main', help: 'Month-by-month purchases, input GST, and pending supplier payments.' },
   // v1.10.86 - listed in the order of the default menu groups
   // (utils/menuGroups.js): Sales, Stock & buying, Money & reports.
   { id: 'receipts', label: 'Receipts', module: 'receipts', section: 'main', help: 'Payment receipts for money you receive.' },

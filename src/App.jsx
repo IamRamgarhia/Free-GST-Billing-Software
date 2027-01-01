@@ -52,6 +52,8 @@ const InventoryView = lazy(() => import('./components/InventoryView'));
 const ReportsView = lazy(() => import('./components/ReportsView'));
 const ExpenseTracker = lazy(() => import('./components/ExpenseTracker'));
 const RecurringInvoices = lazy(() => import('./components/RecurringInvoices'));
+const MonthlySalesView = lazy(() => import('./components/MonthlySalesView'));
+const MonthlyPurchasesView = lazy(() => import('./components/MonthlyPurchasesView'));
 const ReceiptVoucher = lazy(() => import('./components/ReceiptVoucher'));
 const CashBook = lazy(() => import('./components/CashBook'));
 const GSTReturns = lazy(() => import('./components/GSTReturns'));
@@ -807,7 +809,7 @@ function App() {
   // If the user just disabled the module backing the current view, kick them to dashboard
   // so they don't land on an empty page after toggling.
   useEffect(() => {
-    const map = { new: 'invoicing', clients: 'clients', inventory: 'inventory', expenses: 'expenses', purchases: 'purchases', suppliers: 'purchases', recurring: 'recurring', receipts: 'receipts', cashbook: 'cashBook', reports: 'reports', filing: 'gstReturns', incometax: 'incomeTax', staff: 'staff', jobwork: 'jobWork', counter: 'counter' };
+    const map = { new: 'invoicing', clients: 'clients', inventory: 'inventory', expenses: 'expenses', purchases: 'purchases', suppliers: 'purchases', recurring: 'recurring', receipts: 'receipts', cashbook: 'cashBook', reports: 'reports', filing: 'gstReturns', incometax: 'incomeTax', staff: 'staff', jobwork: 'jobWork', counter: 'counter', monthlysales: 'monthlySales', monthlypurchases: 'monthlyPurchases' };
     const moduleForView = map[currentView];
     if (moduleForView && !isModuleEnabled(moduleForView, enabledModules)) {
       setCurrentView('dashboard');
@@ -824,6 +826,8 @@ function App() {
     new: { icon: Plus, label: 'New Invoice', onClick: handleNewInvoice },
     counter: { icon: Store, label: 'Counter' }, // v1.10.90 (#288 counter)
     clients: { icon: Users, label: 'Clients' },
+    monthlysales: { icon: BarChart3, label: 'Monthly Sales' },
+    monthlypurchases: { icon: ShoppingCart, label: 'Monthly Purchases' },
     inventory: { icon: Package, label: 'Products' },
     expenses: { icon: Wallet, label: 'Expenses' },
     purchases: { icon: ShoppingCart, label: 'Purchases' },
@@ -1415,6 +1419,12 @@ function App() {
         )}
         {currentView === 'recurring' && (
           <RecurringInvoices key={businessKey} onEdit={handleEditInvoice} />
+        )}
+        {currentView === 'monthlysales' && (
+          <MonthlySalesView key={businessKey} />
+        )}
+        {currentView === 'monthlypurchases' && (
+          <MonthlyPurchasesView key={businessKey} />
         )}
         {currentView === 'receipts' && (
           <ReceiptVoucher key={businessKey} />
