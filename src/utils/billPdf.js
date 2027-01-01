@@ -4,6 +4,14 @@
 // with it; Dashboard's Bulk PDF imports them from here.
 import { INVOICE_TYPES, getPaperSize } from '../utils';
 import { singleTableLines } from './invoiceFit';
+import { getPrintSettings } from './printSettings';
+
+// v1.10.91 (#343 review) - paper that already has the letterhead printed gets
+// none in the PDF; the picture is only a guide on screen.
+export const captureClone = (_doc, el) => {
+  singleTableLines(el);
+  if (el && getPrintSettings().letterheadOnPaper) el.style.backgroundImage = 'none';
+};
 
 // v1.10.79 - put a captured invoice on A4 pages. It used to be drawn into one
 // page whatever its height (`Math.min(h, 297)`), so a long invoice shared on
@@ -81,7 +89,7 @@ export async function billPdfBlob(bill) {
     const capScale = Math.min(4, Math.max(2, Math.round((window.devicePixelRatio || 1) * 1.2)));
     const canvas = await html2canvas(container.firstElementChild || container, {
       scale: capScale, backgroundColor: '#ffffff', useCORS: false, logging: false,
-      onclone: (_doc, el) => singleTableLines(el),
+      onclone: captureClone,
     });
     const pageW = paper.widthMm;
     const pageH = paper.kind === 'thermal' ? Math.ceil((canvas.height * pageW) / canvas.width) + 1 : paper.heightMm;

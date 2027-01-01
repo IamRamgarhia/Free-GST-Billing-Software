@@ -192,9 +192,9 @@ function Show-NodeHelp {
 # Finds or sets up a good Node.js and puts it first on PATH (so "npm" is its
 # npm too). Returns the node.exe path, or $null after saying what to do.
 # $script:NodeWasFetched tells the caller a new Node.js was just set up.
-function Use-GoodNode {
+function Use-GoodNode([string]$found = '') {
   $script:NodeWasFetched = $false
-  $exe = Find-GoodNode
+  $exe = if ($found) { $found } else { Find-GoodNode }
   if (-not $exe) {
     if (-not (Test-WindowsVersion)) { return $null }
     if ($script:OldNodeVersion) {

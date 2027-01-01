@@ -274,6 +274,8 @@ try {
     await call('POST', '/profile', withGstin);
     const late = await call('POST', '/bills', { ...bill('L-2', withGstin, 1), data: { profile: withGstin, items: [] } });
     ok(late.status === 423, '#328 GSTIN added: a new invoice dated in its closed books is refused', `${late.status} ${JSON.stringify(late.json)}`);
+    const keptNames = JSON.parse(fs.readFileSync(path.join(lk, 'profile.json'), 'utf8')).formerNames || [];
+    ok(keptNames.includes('DiceCodes Desk'), '#328 GSTIN added after a rename: the former name stays (its old invoices stay its own)', JSON.stringify(keptNames));
   });
 
   // 3. #328 - a business with no GSTIN renamed: its older invoices stay its own.

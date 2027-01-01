@@ -12,7 +12,7 @@ import { prepareEInvoices, parseIrpResponse, matchIrnEntries, downloadJson, einv
 import { EInvoiceReport } from './EInvoiceModal';
 import { downloadBlob, openWhatsAppShare, invoiceShareMessage, sendPdfOnWhatsApp } from '../utils/share';
 // v1.10.86 - the single-invoice PDF moved to utils/billPdf.js (Clients uses it too).
-import { addCanvasAsA4Pages, safeBreaks, billPdfBlob, billPdfName } from '../utils/billPdf';
+import { addCanvasAsA4Pages, safeBreaks, billPdfBlob, billPdfName, captureClone } from '../utils/billPdf';
 import { keepPdfCopy, keepPdfCopies } from './PdfCopies';
 import PageHeader, { BarButton } from './PageHeader';
 import ActionsMenu from './ActionsMenu';
@@ -20,7 +20,6 @@ import { currentStaff } from '../utils/appLock';
 import { can, canAny } from '../utils/staffAccess';
 import BulkCsvImport from './BulkCsvImport';
 import PrintPreviewModal from './PrintPreviewModal';
-import { singleTableLines } from '../utils/invoiceFit';
 import InvoiceTrash from './InvoiceTrash';
 import SupportNudge from './SupportNudge';
 import WelcomeCard from './WelcomeCard';
@@ -1458,7 +1457,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           const canvas = await html2canvas(container.firstElementChild || container, {
             scale: capScale,
             backgroundColor: '#ffffff', useCORS: false, logging: false,
-            onclone: (_doc, el) => singleTableLines(el),
+            onclone: captureClone,
           });
           const breaks = safeBreaks(container.firstElementChild || container, canvas);
           addCanvasAsA4Pages(doc, canvas, ok > 0, breaks);

@@ -312,7 +312,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
   const isCompactGst = pdfStyleRaw === 'compact-gst';
   const hsnTitle = isCompactGst && hsnHeader !== 'SAC' ? <>HSN<br />/SAC</> : hsnHeader;
   // Its own line in the Compact GST header; the due date has its own line too.
-  const compactPaymentTerms = isCompactGst && !(_ps.letterheadEnabled && _ps.letterheadImage && _ps.letterheadHideHeader) ? String(details?.paymentTerms || '').trim() : '';
+  const compactPaymentTerms = isCompactGst && !(_ps.letterheadEnabled && _ps.letterheadHideHeader && (_ps.letterheadImage || _ps.letterheadOnPaper)) ? String(details?.paymentTerms || '').trim() : '';
 
   // Check if any item has discount
   // v1.10.85 (#190) - or a part of a whole-bill discount taken before GST, so

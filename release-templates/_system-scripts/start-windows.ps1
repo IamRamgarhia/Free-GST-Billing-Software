@@ -380,11 +380,12 @@ if ($Installed) {
 # v1.10.91 - run hidden (the icon), a Node.js download or a package install
 # went on where nobody could see it, and the winget question waited for ever:
 # the app seemed not to open. That one-time work now runs in a window.
-if ($Hidden -and -not $env:FREEGSTBILL_TEST -and -not $PrintUrl -and (-not (Find-GoodNode) -or -not (Test-PackagesReady))) {
+$goodNode = Find-GoodNode   # once: it runs node -v and npm -v (review)
+if ($Hidden -and -not $env:FREEGSTBILL_TEST -and -not $PrintUrl -and (-not $goodNode -or -not (Test-PackagesReady))) {
   Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -AppWindow"
   exit 0
 }
-$NodeExe = Use-GoodNode
+$NodeExe = Use-GoodNode $goodNode
 if (-not $NodeExe) { Exit-WithProblem }
 }
 # v1.10.83 - the ZIP ships complete packages, which work with any Node.js 18+;
