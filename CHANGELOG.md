@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - GSTR-1 JSON: a credit note to an unregistered buyer goes in Table 9B when its original invoice was B2C Large, also from an earlier month. The limit is the one on the invoice's date (#334, thanks @davidcelekli).
+- GSTR-1 CSV and Excel: the B2B and CDNR files say reverse charge, and SEZ or deemed export as the invoice type, the same as the JSON. They said "N" and "Regular" for every invoice (#352, thanks @davidcelekli).
 - The app no longer sits on "Starting again..." when it opens with two or more businesses and big books (#332, #347, #356).
 - A new invoice never gets a number that is already used: after you change a saved invoice's number by hand, the next invoice skips it (#366).
 - ZIP download on Windows: clicking the app's icon while it is open brings the open window to the front instead of opening a second one (#364).
