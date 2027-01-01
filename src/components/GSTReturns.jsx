@@ -15,7 +15,7 @@ import HelpButton from './HelpButton';
 import PageHeader, { BarButton } from './PageHeader';
 import { billInInr } from '../utils/fx';
 import { zeroRatedTotals, withoutZeroRated } from '../utils/lut';
-import { buildGstr1Json, gstr1Groups, nilRowsOf, exportWopay, billIsIntraUT, shortValueDocs } from '../utils/gstr1Build';
+import { buildGstr1Json, gstr1Groups, nilRowsOf, exportWopay, billIsIntraUT, shortValueDocs, getTaxableAmount, b2bCsvTable, cdnrCsvTable } from '../utils/gstr1Build';
 import { cessNote, CESS_NIL_NOTE } from '../utils/gstRateRules';
 // v1.10.86 - (#175) a "2B only" row opens a purchase bill filled in from 2B.
 import { purchaseFromTwoB, putTwoBDraft, keepTwoBFile, keptTwoBFile, wantsBackToTwoB, clearBackToTwoB, twoBNoteCount } from '../utils/gstr2bBill';
@@ -91,10 +91,6 @@ function readFilingStatus(key) {
 // billSplit, billIsInterstate and isExportBill live in utils/gstr1Json.js so
 // the HSN summary (Table 12) can be tested; see v1.10.84 (#166) there.
 // billIsLut, exportWopay and the GSTR-1 JSON builder live in utils/gstr1Build.js (v1.10.88).
-
-function getTaxableAmount(totals) {
-  return totals?.taxableAmount ?? ((totals?.subtotal || 0) - (totals?.totalDiscount || 0));
-}
 
 // ========== GSTR-2B reconciliation helpers ==========
 // Normalises an invoice number for fuzzy matching: uppercase, strip non-alphanumeric.
@@ -1028,14 +1024,7 @@ export default function GSTReturns({ onOpenPurchases, onOpenInvoice, onOpenProdu
   // v1.10.87 (#227) - each GSTR-1 table's rows come from one builder
   // ({ sheet, file, headers, rows }), used by its CSV button and by
   // "All tables in one Excel", so both carry the same figures.
-  const b2bTable = () => ({ sheet: 'B2B', file: 'GSTR1_B2B_Invoices.csv',
-    headers: ['GSTIN/UIN', 'Receiver Name', 'Invoice Number', 'Invoice Date', 'Invoice Value', 'Place of Supply', 'Reverse Charge', 'Invoice Type', 'Supply Type', 'Taxable Value', 'CGST Amount', 'SGST Amount', 'IGST Amount'],
-    rows: b2bRegular.map(bill => {
-      const { client, totals, details } = bill.data;
-      const isInter = billIsInterstate(bill);
-      const pos = getStateCode(details?.placeOfSupply || client?.state || '');
-      return [client.gstin, client.name || bill.clientName || '', bill.invoiceNumber || '', formatDateGST(bill.invoiceDate), (totals?.total || 0).toFixed(2), placeOfSupplyLabel(pos), 'N', 'Regular', isInter ? 'Inter State' : 'Intra State', getTaxableAmount(totals).toFixed(2), isInter ? 0 : (totals?.cgst || 0).toFixed(2), isInter ? 0 : ((totals?.sgst || 0) + (totals?.utgst || 0)).toFixed(2), isInter ? (totals?.igst || 0).toFixed(2) : 0];
-    }) });
+  const b2bTable = () => b2bCsvTable(b2bRegular);
   const exportB2B = () => {
     if (b2bRows.length === 0) { toast('No B2B data to export', 'warning'); return; }
     const t = b2bTable();
@@ -1086,9 +1075,7 @@ export default function GSTReturns({ onOpenPurchases, onOpenInvoice, onOpenProdu
     toast(hsnSplit ? 'HSN CSV downloaded - B2B and B2C files, GSTR-1 Table 12 format' : 'HSN CSV downloaded - GSTR-1 Table 12 format', 'success');
   };
 
-  const cdnrTable = () => ({ sheet: 'CDNR', file: 'GSTR1_CDNR.csv',
-    headers: ['GSTIN/UIN', 'Receiver Name', 'Note Number', 'Note Date', 'Note Type', 'Place of Supply', 'Reverse Charge', 'Note Value', 'Taxable Value', 'IGST Amount', 'CGST Amount', 'SGST Amount'],
-    rows: creditNotes.filter(b => b.data?.client?.gstin).map(bill => { const { client, totals } = bill.data; const isInter = billIsInterstate(bill); const pos = getStateCode(bill.data.details?.placeOfSupply || client?.state || ''); return [client.gstin, client.name || bill.clientName, bill.invoiceNumber, formatDateGST(bill.invoiceDate), 'C', pos, 'N', (totals?.total || 0).toFixed(2), getTaxableAmount(totals).toFixed(2), isInter ? (totals?.igst || 0).toFixed(2) : '0.00', isInter ? '0.00' : (totals?.cgst || 0).toFixed(2), isInter ? '0.00' : ((totals?.sgst || 0) + (totals?.utgst || 0)).toFixed(2)]; }) });
+  const cdnrTable = () => cdnrCsvTable(creditNotes);
   const cdnurTable = () => ({ sheet: 'CDNUR', file: 'GSTR1_CDNUR.csv',
     headers: ['Note Number', 'Note Date', 'Note Type', 'Place of Supply', 'Note Value', 'Taxable Value', 'IGST Amount', 'Cess Amount'],
     rows: creditNotes.filter(b => !b.data?.client?.gstin).map(bill => { const { client, totals } = bill.data; const pos = getStateCode(bill.data.details?.placeOfSupply || client?.state || ''); return [bill.invoiceNumber, formatDateGST(bill.invoiceDate), 'C', pos, (totals?.total || 0).toFixed(2), getTaxableAmount(totals).toFixed(2), (totals?.igst || 0).toFixed(2), (totals?.cess || 0).toFixed(2)]; }) });

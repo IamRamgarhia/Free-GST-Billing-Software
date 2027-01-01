@@ -1,8 +1,10 @@
 // v1.10.83 (#133) - GSTR-1 JSON parts the GST portal is strict about.
 // Run: `node scripts/gstr1-json-test.mjs`
-import { hsnSplitFrom, hsnTable, stripEmpty, lineTreatment, nilTable, expTable, exportNote, b2bInvType, docIssueSummary, docIssueDetails, cleanGstin, gstinFormatOk, hsnSummary, hsnIsB2B, isExportBill, hsnCsvRow, HSN_CSV_HEADERS, mergeHsnRows, ecoSummary, cleanHsn, hsnFormatOk, shippingBillFields } from '../src/utils/gstr1Json.js';
-import { buildGstr1Json, docValue, shortValueDocs } from '../src/utils/gstr1Build.js';
-import { computeInvoiceTotals } from '../src/utils.js';
+import { hsnSplitFrom, hsnTable, stripEmpty, lineTreatment, nilTable, expTable, exportNote, b2bInvType, docIssueSummary, docIssueDetails, cleanGstin, gstinFormatOk, hsnSummary, hsnIsB2B, isExportBill, hsnCsvRow, HSN_CSV_HEADERS, mergeHsnRows, ecoSummary, cleanHsn, hsnFormatOk, shippingBillFields, gstr1Workbook } from '../src/utils/gstr1Json.js';
+import { buildGstr1Json, docValue, shortValueDocs, gstr1Groups, b2bCsvTable, cdnrCsvTable } from '../src/utils/gstr1Build.js';
+import { computeInvoiceTotals, toCsvLine } from '../src/utils.js';
+import { buildXlsxMulti } from '../src/utils/xlsx.js';
+import { readXlsx } from '../src/utils/xlsxRead.js';
 
 let passed = 0, failed = 0;
 function eq(actual, expected, label) {
@@ -312,6 +314,59 @@ console.log('\nCredit notes to buyers without a GSTIN: the original invoice deci
   const without = fileOf('2026-12', [large, small, note('CN/1', '2026-12-05', 20000, '')]);
   eq([net(dec), net(without)], [[10000, 1800], [10000, 1800]], 'B2CS less 9B: 10,000 and 1,800 either way');
   eq([dec.hsn, dec.doc_issue], [without.hsn, without.doc_issue], 'the HSN summary and the document summary are the same');
+}
+
+console.log('\nB2B and CDNR in the CSV and the Excel: reverse charge and invoice type as in the JSON');
+{
+  const SELLER = { country: 'India', state: 'Karnataka', gstin: '29ABCDE1234F1ZW', businessName: 'DiceCodes' };
+  const GSTIN = '27AAAAA0000A1Z5';
+  // One line of 1,00,000 at 18%, saved as the invoice screen saves it.
+  const doc = (invoiceNumber, invoiceType, flags = {}, options = {}, customTerms = '') => {
+    const client = { name: 'Asha Traders', state: 'Maharashtra', country: 'India', gstin: GSTIN, ...flags };
+    const details = { invoiceNumber, invoiceDate: '2026-12-02', placeOfSupply: client.state };
+    const items = [{ name: 'Laptop', hsn: '84713010', unit: 'Nos', quantity: 1, rate: 100000, taxPercent: 18 }];
+    const invoiceOptions = { showGST: true, ...options };
+    const totals = computeInvoiceTotals({ items, profile: SELLER, client, details, showGST: true, taxInclusive: false, invoiceOptions });
+    return { id: invoiceNumber, invoiceNumber, invoiceDate: details.invoiceDate, invoiceType, clientName: client.name, totalAmount: totals.total,
+      data: { profile: SELLER, client, details, items, totals, invoiceType, invoiceOptions, customTerms, taxInclusive: false } };
+  };
+  const SEZ = { isSEZ: true }, DEEMED = { isDeemedExport: true }, RCM = { reverseCharge: true }, LUT = { isLUT: true };
+  const kinds = (p, type) => [
+    doc(`${p}/1`, type), doc(`${p}/2`, type, {}, RCM), doc(`${p}/3`, type, SEZ), doc(`${p}/4`, type, SEZ, LUT), doc(`${p}/5`, type, DEEMED),
+    doc(`${p}/6`, type, SEZ, RCM), doc(`${p}/7`, type, SEZ, {}, 'Supply under LUT'), doc(`${p}/8`, type, DEEMED, RCM),
+  ];
+  const bills = [...kinds('INV', 'tax-invoice'), ...kinds('CN', 'credit-note')];
+  const file = buildGstr1Json({ gstin: SELLER.gstin, fp: '122026', bills });
+  const { b2bRegular, creditNotes } = gstr1Groups(bills);
+  const tables = [b2bCsvTable(b2bRegular), cdnrCsvTable(creditNotes)];
+  // A sheet's cells under the named headers.
+  const pick = ([head, ...body], ...names) => body.map((r) => names.map((n) => r[head.indexOf(n)]));
+  const csv = tables.map((t) => [t.headers, ...t.rows].map((r) => toCsvLine(r).split(',').map((c) => c.replace(/^"|"$/g, ''))));
+  const excel = readXlsx(buildXlsxMulti(gstr1Workbook(tables, { gstin: SELLER.gstin, fp: '122026' }))).slice(1).map((s) => s.rows);
+
+  // Document, what it is, JSON rchrg and inv_typ, and the offline tool's word.
+  const EXPECT = [
+    ['1', 'a regular sale', 'N', 'R', 'Regular B2B'],
+    ['2', 'reverse charge', 'Y', 'R', 'Regular B2B'],
+    ['3', 'SEZ with IGST', 'N', 'SEWP', 'SEZ supplies with payment'],
+    ['4', 'SEZ under a LUT', 'N', 'SEWOP', 'SEZ supplies without payment'],
+    ['5', 'a deemed export', 'N', 'DE', 'Deemed Exp'],
+    ['6', 'SEZ under reverse charge', 'Y', 'R', 'Regular B2B'],
+    ['7', 'SEZ with LUT only in the terms, IGST charged', 'N', 'SEWP', 'SEZ supplies with payment'],
+    ['8', 'a deemed export under reverse charge', 'Y', 'DE', 'Deemed Exp'],
+  ];
+  const B2B = ['Invoice Number', 'Reverse Charge', 'Invoice Type'], CDNR = ['Note Number', 'Reverse Charge'];
+  EXPECT.forEach(([n, label, rchrg, code, word], i) => {
+    const inv = file.b2b[0].inv[i], nt = file.cdnr[0].nt[i];
+    eq([inv.inum, inv.rchrg, inv.inv_typ], [`INV/${n}`, rchrg, code], `JSON, ${label}: ${rchrg}, ${code}`);
+    eq(pick(csv[0], ...B2B)[i], [`INV/${n}`, rchrg, word], '...the B2B CSV says the same');
+    eq(pick(excel[0], ...B2B)[i], [`INV/${n}`, rchrg, word], '...and the Excel');
+    eq([nt.nt_num, nt.rchrg, nt.inv_typ], [`CN/${n}`, rchrg, code], '...a credit note in the JSON');
+    eq([pick(csv[1], ...CDNR)[i], pick(excel[1], ...CDNR)[i]], [[`CN/${n}`, rchrg], [`CN/${n}`, rchrg]], '...in the CDNR CSV and Excel');
+  });
+  // Nothing else in the row depends on them.
+  eq(tables[0].rows[0], [GSTIN, 'Asha Traders', 'INV/1', '02-12-2026', '118000.00', '27-Maharashtra', 'N', 'Regular B2B', 'Inter State', '100000.00', 0, 0, '18000.00'], 'a whole B2B row');
+  eq(tables[1].rows[0], [GSTIN, 'Asha Traders', 'CN/1', '02-12-2026', 'C', '27', 'N', '118000.00', '100000.00', '18000.00', '0.00', '0.00'], 'a whole CDNR row');
 }
 
 console.log('\n────────────────────────────────────────');

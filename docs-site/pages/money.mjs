@@ -153,7 +153,7 @@ export default [
   <tr><td>Total</td><td>The invoice total</td></tr>
 </table></div>
 <p>The last row, <b>B2B Total</b>, adds them up. "No B2B invoices for this period." means no invoice in the period had a client GSTIN.</p>
-<p>In the JSON, a <a href="invoices.html#reverse-charge">reverse-charge</a> invoice is marked so, and an invoice to an SEZ client goes in as an SEZ supply (with or without payment of tax, from the invoice's LUT option).</p>
+<p>In the JSON, the B2B CSV and the Excel file, a <a href="invoices.html#reverse-charge">reverse-charge</a> invoice is marked so, and an invoice to an SEZ client goes in as an SEZ supply (with or without payment of tax, from the invoice's LUT option).</p>
 <div class="note tip"><strong>Something wrong?</strong>
 <p>A sale to a business is in B2C instead? The client had no GSTIN on that invoice. Add the GSTIN to the client, open the invoice, pick the client again so the GSTIN is copied in, and save. Wrong Intra/Inter? See <a href="troubleshooting.html#wrong-tax">wrong tax split</a>.</p></div>
 </section>

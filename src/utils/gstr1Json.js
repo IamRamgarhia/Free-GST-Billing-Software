@@ -181,6 +181,10 @@ export function b2bInvType({ deemedExport, rcm, sez, lut }) {
   return 'R';
 }
 
+// The same types in the words of the GST portal's Returns Offline Tool (the
+// Invoice Type column of its b2b,sez,de sheet), for the B2B CSV and Excel.
+export const INV_TYPE_WORDS = { R: 'Regular B2B', SEWP: 'SEZ supplies with payment', SEWOP: 'SEZ supplies without payment', DE: 'Deemed Exp' };
+
 // ---------------------------------------------------------------------------
 // Table 13, documents issued (moved here from GSTReturns.jsx in v1.10.84 so it
 // is tested; ERR-056). One row per number series under the portal's nature
