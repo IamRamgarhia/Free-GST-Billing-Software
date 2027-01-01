@@ -1938,6 +1938,29 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             <option value="all">All Years</option>
             {fyOptions.map(fy => <option key={fy.value} value={fy.value}>{fy.label}</option>)}
           </select>
+          {(() => {
+            const setMonthRange = (ym) => {
+              if (!ym) { setDateFrom(''); setDateTo(''); return; }
+              const [y, m] = ym.split('-').map(Number);
+              const lastDay = new Date(y, m, 0).getDate();
+              setFyFilter('all');
+              setDateFrom(`${ym}-01`);
+              setDateTo(`${ym}-${String(lastDay).padStart(2, '0')}`);
+            };
+            const activeYm = dateFrom && dateTo && dateFrom.slice(0, 7) === dateTo.slice(0, 7) && dateFrom.endsWith('-01') ? dateFrom.slice(0, 7) : '';
+            const billMonths = [...new Set(bills.map((b) => String(b.invoiceDate || '').slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m)))].sort().reverse();
+            return (
+              <select className="filter-select" title="Choose a month" aria-label="Filter invoices by month"
+                value={activeYm} onChange={(e) => setMonthRange(e.target.value)}>
+                <option value="">Choose a month…</option>
+                {billMonths.map((ym) => {
+                  const [y, m] = ym.split('-').map(Number);
+                  const lbl = new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+                  return <option key={ym} value={ym}>{lbl}</option>;
+                })}
+              </select>
+            );
+          })()}
           <select className="filter-select dash-type-select" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
             <option value="all">All Types</option>
             {Object.entries(INVOICE_TYPES).map(([key, val]) => <option key={key} value={key}>{val.label}</option>)}
