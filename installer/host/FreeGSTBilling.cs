@@ -478,12 +478,18 @@ class MainForm : Form
         waiter.Start();
     }
 
+    static bool TrayOnCloseEnabled()
+    {
+        try { return !File.Exists(Path.Combine(Program.DataDir, "no-tray-on-close")); } catch (Exception) { return true; }
+    }
     void OnClosing(object sender, FormClosingEventArgs e)
     {
         // X (or Alt+F4): to the tray. Windows shutting down, Task Manager, Quit,
         // the uninstaller and a window that only shows a problem: really closed.
+        // Disabled minimize-to-tray on close so X / Alt+F4 exits the app completely
         if (!reallyClose && !problem && e.CloseReason == CloseReason.UserClosing)
         {
+            if (!TrayOnCloseEnabled()) { e.Cancel = true; Quit(); return; }
             e.Cancel = true;
             SavePlace();
             Hide();
@@ -796,6 +802,16 @@ class MainForm : Form
             string m;
             try { m = a.TryGetWebMessageAsString(); } catch (Exception) { return; }
             if (m == "theme:dark" || m == "theme:light") Program.DarkTitle(Handle, m == "theme:dark");
+            else if (m == "trayOnClose:get")
+            {
+                try { if (web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsString("trayOnClose:" + (TrayOnCloseEnabled() ? "1" : "0")); } catch (Exception) { }
+            }
+            else if (m == "trayOnClose:1" || m == "trayOnClose:0")
+            {
+                string flag = Path.Combine(Program.DataDir, "no-tray-on-close");
+                try { if (m == "trayOnClose:0") { Directory.CreateDirectory(Program.DataDir); File.WriteAllText(flag, "1"); } else if (File.Exists(flag)) File.Delete(flag); } catch (Exception) { }
+                try { if (web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsString("trayOnClose:" + (TrayOnCloseEnabled() ? "1" : "0")); } catch (Exception) { }
+            }
         };
         core.NavigationStarting += delegate (object o, CoreWebView2NavigationStartingEventArgs a)
         {
