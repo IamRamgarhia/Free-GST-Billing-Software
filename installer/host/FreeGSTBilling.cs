@@ -804,13 +804,13 @@ class MainForm : Form
             if (m == "theme:dark" || m == "theme:light") Program.DarkTitle(Handle, m == "theme:dark");
             else if (m == "trayOnClose:get")
             {
-                try { web.CoreWebView2?.PostWebMessageAsString("trayOnClose:" + (TrayOnCloseEnabled() ? "1" : "0")); } catch (Exception) { }
+                try { if (web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsString("trayOnClose:" + (TrayOnCloseEnabled() ? "1" : "0")); } catch (Exception) { }
             }
             else if (m == "trayOnClose:1" || m == "trayOnClose:0")
             {
                 string flag = Path.Combine(Program.DataDir, "no-tray-on-close");
                 try { if (m == "trayOnClose:0") { Directory.CreateDirectory(Program.DataDir); File.WriteAllText(flag, "1"); } else if (File.Exists(flag)) File.Delete(flag); } catch (Exception) { }
-                try { web.CoreWebView2?.PostWebMessageAsString("trayOnClose:" + (TrayOnCloseEnabled() ? "1" : "0")); } catch (Exception) { }
+                try { if (web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsString("trayOnClose:" + (TrayOnCloseEnabled() ? "1" : "0")); } catch (Exception) { }
             }
         };
         core.NavigationStarting += delegate (object o, CoreWebView2NavigationStartingEventArgs a)
